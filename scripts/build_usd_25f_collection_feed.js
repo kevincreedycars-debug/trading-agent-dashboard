@@ -102,6 +102,11 @@ const STAGE = {
   access_verified_schedule_unverified: { rag: "amber", word: "Access tested, schedule not verified" },
   access_verified_consensus_unverified: { rag: "amber", word: "Access tested, pre-release consensus not verified" },
   access_verified_calendar_unverified: { rag: "amber", word: "Access tested, calendar and consensus not verified" },
+  // 2026-12-10. Three states the earlier vocabulary had no word for, each kept apart from "access tested" because
+  // the thing that was decided and the thing that is still missing are different questions.
+  access_verified_approved_proxy: { rag: "amber", word: "Access tested, proxy approved by owner" },
+  access_verified_storage_withheld: { rag: "amber", word: "Retrieved, storage not permitted" },
+  internal_rule_no_external_source: { rag: "grey", word: "No external source required" },
   access_partial_history: { rag: "amber", word: "Access tested for part of the window only" },
   collecting: { rag: "amber", word: "Collecting" },
   partial: { rag: "amber", word: "Partially collected" },
@@ -476,6 +481,603 @@ const MODEL_DECISIONS = {
 };
 
 /**
+ * The dated refresh of 2026-12-10: six facts that moved after the inventory was written.
+ *
+ * The inventory, the route table and the audit are left as the records they are. This table is read *over*
+ * them, and every entry names the artefacts that carry the new facts plus the numbered claims the build
+ * re-checks before publishing them, so a refreshed sentence cannot outlive its evidence. The build refuses a
+ * claim that no longer holds; it never falls back to the older sentence.
+ *
+ * Three things the refresh deliberately does not do:
+ *
+ *   - it does not move a requirement off UNRESOLVED. CH-F6, CH-F10, CH-F11, CH-F12, CH-F13 and CH-F22 keep
+ *     their register status: the owner approved *instruments*, and an approved instrument is not a satisfied
+ *     requirement, a storage right or a packaged morning;
+ *   - it does not turn a retrieved series into a stored one. A 200 with a body answers one question; the rights
+ *     lane answers the other, and two of the four series below were refused storage by name;
+ *   - it does not give any factor the word "Identified". The page reserves that word for artefacts that name
+ *     the exact source of every declared series, and none of these six reaches it.
+ *
+ * `supersedes` is the list of sentences this table withdraws, quoted, so a reader can see what is no longer
+ * true rather than diff two versions of a feed.
+ */
+const GOLD_BUNDLE = "data/usd-layer1-backtester/h1-v1/gold.json";
+const ICE_BUNDLE = "data/usd-layer1-backtester/h1-v1/ice.json";
+const DXY_PROXY = "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json";
+const SELECTED_RUN = "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json";
+const F8_ARCHIVE = "data/usd-layer1-backtester/f8-fomc-statements-v1.json";
+const FRED_ROUTE_TEST = `${ASSIGNMENT}/acquisition/samples/fred-route-test-20261210.json`;
+const MACRO_IMPORT = `${ASSIGNMENT}/acquisition/samples/macro-storage-import.json`;
+const CFTC_ROUTE_TEST = `${ASSIGNMENT}/acquisition/samples/cftc-cot-route-test-20261210.json`;
+
+/**
+ * Re-check one entry's numbered claims against the files it names.
+ *
+ * Four claim shapes cover every fact published here, and each fails closed: a missing file, a missing field, a
+ * changed number, a changed word or a shortened array all throw, and the message names the factor, the file,
+ * the field and what was expected.
+ */
+function assertRefreshClaims(code, entry) {
+  for (const claim of entry.claims || []) {
+    let document;
+    try {
+      document = readJson(claim.path);
+    } catch (error) {
+      throw new Error(`${code}: the refresh cites ${claim.path}, which could not be read (${error.message})`);
+    }
+    let base = document;
+    if (claim.factor_code) {
+      const list = Array.isArray(document.factors) ? document.factors : [];
+      base = list.find((entry) => entry.code === claim.factor_code) || null;
+      if (!base) throw new Error(`${code}: ${claim.path} carries no factor ${claim.factor_code}`);
+    }
+    const value = lookup(base, claim.field);
+    const where = `${code}: ${claim.path}${claim.factor_code ? `#factors[code=${claim.factor_code}]` : ""}#${claim.field}`;
+    if ("equals" in claim) {
+      if (value !== claim.equals) {
+        throw new Error(`${where} reads ${JSON.stringify(value)}, not ${JSON.stringify(claim.equals)}`);
+      }
+    } else if ("includes" in claim) {
+      if (!Array.isArray(value) || value.indexOf(claim.includes) === -1) {
+        throw new Error(`${where} no longer contains ${JSON.stringify(claim.includes)}`);
+      }
+    } else if ("length" in claim) {
+      if (!Array.isArray(value) || value.length !== claim.length) {
+        throw new Error(`${where} has ${Array.isArray(value) ? value.length : "no"} entries, not ${claim.length}`);
+      }
+    } else if ("contains_text" in claim) {
+      if (typeof value !== "string" || value.indexOf(claim.contains_text) === -1) {
+        throw new Error(`${where} no longer says ${JSON.stringify(claim.contains_text)}`);
+      }
+    } else {
+      throw new Error(`${code}: the claim on ${where} states nothing to check`);
+    }
+  }
+}
+
+const FACTOR_REFRESH = {
+  /**
+   * Gold. The instrument question is answered for this variant; the licence question is not.
+   *
+   * The owner approved the OANDA XAU/USD proxy on 2026-12-10 and it is bound as the `gold` input by amendment
+   * `H1-A03`. The bundle that binding produced supplies the coverage figure quoted here, and it is factor
+   * coverage: a morning needs six printed boundaries for the five-interval return, an outcome needs two.
+   */
+  F6: {
+    as_of: "2026-12-10",
+    decided_by: "owner",
+    decision: { id: "H1-A03", dated_on: "2026-12-10", status: "accepted_by_owner" },
+    access: {
+      state: "access_verified_approved_proxy",
+      words:
+        "The owner approved the OANDA XAU/USD proxy for this backtest variant on 2026-12-10 and amendment H1-A03 " +
+        "(contract v0.1.3) binds it as the gold input: XAU/USD one-hour candle, five completed intervals, simple " +
+        "return in percent, 96 hours. It is a broker quote - not the LBMA Gold Price PM auction and not a COMEX " +
+        "settlement - and it is never reported as one. Coverage is measured, not assumed: 514 of the 521 requested " +
+        "sessions carry a factor value, and the 7 that do not are venue closures with no 05:00 bar (2024-12-25, " +
+        "2025-01-01, 2025-04-18, 2025-06-23, 2025-12-25, 2026-01-01, 2026-04-03). No bar is borrowed and nothing " +
+        "is interpolated. What the approval does not grant: a storage, derived-reuse or redistribution right for " +
+        "the broker lane (none is recorded in the rights matrix), and no dataset version packages the bundle.",
+    },
+    investigation: {
+      state: "evidenced_candidate",
+      candidate: "OANDA XAU/USD one-hour candle, approved by the owner on 2026-12-10 (amendment H1-A03)",
+      evidence:
+        "514 factor records over the 521 requested sessions in data/usd-layer1-backtester/h1-v1/gold.json, every " +
+        "record carrying six operands and observed == published; the 7 excluded mornings are venue closures, listed " +
+        "by date in the bundle's own report",
+    },
+    storage_state: "stored_approved_proxy_only",
+    collection_words:
+      "514 of 521 requested sessions carry a value in the committed factor bundle " +
+      "data/usd-layer1-backtester/h1-v1/gold.json; 7 are venue closures with no 05:00 bar. The bundle is in no " +
+      "dataset version, so a stored value is not yet a packaged morning.",
+    next_action:
+      "No collection is outstanding for the window. What remains is packaging and rights: seal the 514-session " +
+      "bundle into a dataset version, and record the broker lane's storage and derived-reuse terms. CH-F6 stays " +
+      "UNRESOLVED in the register, because the owner approved an instrument for this variant and not a change to " +
+      "the requirement.",
+    owner: ["data-gatherer", "owner"],
+    remaining: [
+      "package the 514-session bundle in a dataset version (data-gatherer, needs the sealer and storage access)",
+      "record the broker lane's storage and derived-reuse terms (owner)",
+      "CH-F6 remains UNRESOLVED in the register for the official variant (owner)",
+    ],
+    supersedes: [
+      "Access tested, instrument not accepted - the owner approved the OANDA proxy on 2026-12-10",
+      "Decide D7: whether F6 consumes the LBMA/IBA benchmark or an exchange contract - decided for this variant by H1-A03",
+      "Full collection has not started: no session of any dataset version carries a gold price",
+    ],
+    claims: [
+      { path: GOLD_BUNDLE, field: "amendment.id", equals: "H1-A03" },
+      { path: GOLD_BUNDLE, field: "amendment.status", equals: "accepted_by_owner" },
+      { path: GOLD_BUNDLE, field: "report.sessions", equals: 521 },
+      { path: GOLD_BUNDLE, field: "report.records", equals: 514 },
+      { path: GOLD_BUNDLE, field: "report.excluded", equals: 7 },
+      { path: SELECTED_RUN, field: "coverage.missing_by_input.gold", equals: 7 },
+    ],
+  },
+  /**
+   * Equities. A second route answered and the instrument is still not the one the package names.
+   */
+  F10: {
+    as_of: "2026-12-10",
+    decided_by: "data-gatherer",
+    access: {
+      state: "access_verified_identity_pending",
+      words:
+        "A second route answered on 2026-12-10: FRED served NASDAQ100 on both its CSV and its series page (HTTP 200, " +
+        "209,280 CSV bytes, 10,678 rows, 507 of them inside the requested window and 9,809 warm-up rows), so the " +
+        "earlier rejection was one route - Alpha Vantage's adjusted endpoint - and not the instrument. The " +
+        "instrument is still open: NASDAQ100 is the Nasdaq-100 index level while the package names the Invesco QQQ " +
+        "official close, and no owner decision makes one a proxy for the other. Storage was refused as well: the " +
+        "index lane leaves storage UNRESOLVED, so the series was retrieved and withheld.",
+    },
+    investigation: {
+      state: "evidenced_candidate",
+      candidate:
+        "FRED NASDAQ100, retrieved 2026-12-10 - the Nasdaq-100 index, not the Invesco QQQ close the package names",
+      evidence:
+        "507 observations inside the requested window with 9,809 warm-up rows, recorded with status, bytes and " +
+        "sha256 in fred-route-test-20261210.json; storage withheld on the index lane",
+    },
+    storage_state: "retrieved_not_stored",
+    collection_words:
+      "507 observations inside the window were retrieved and none was stored: the index lane carries no storage " +
+      "right, and no dataset version packages an equity series.",
+    next_action:
+      "Owner: approve NAS100 as the labelled equity input for this variant, or name an approved QQQ official-close " +
+      "source; Astra: confirm the QQQ-versus-Nasdaq-100 instrument. Until then the series is retrieved and withheld, " +
+      "and the run's equity input stays the unapproved substitution it is already declared to be.",
+    owner: ["owner", "astra"],
+    remaining: [
+      "decide the equity instrument: an approved QQQ close, or NAS100 declared as a labelled proxy (owner)",
+      "record the index lane's storage and derived-reuse terms (owner)",
+      "the 35 tail sessions after 2026-10-12 still need the frame rebuild (data-gatherer)",
+    ],
+    supersedes: [
+      "Route rejected on evidence - a second route answered on 2026-12-10; the instrument, not the route, is what is open",
+      "Identify and check an alternative QQQ route - an alternative route answered; the instrument question is what remains",
+    ],
+    claims: [
+      { path: FRED_ROUTE_TEST, field: "routes.0.factor", equals: "F10" },
+      { path: FRED_ROUTE_TEST, field: "routes.0.retrieval_status", equals: "RETRIEVED" },
+      { path: FRED_ROUTE_TEST, field: "routes.0.observations.rows", equals: 10678 },
+      { path: FRED_ROUTE_TEST, field: "routes.0.cutoff_profile.rows_inside_requested_window", equals: 507 },
+      {
+        path: FRED_ROUTE_TEST,
+        field: "routes.0.storage_rights.nearest_index_lane.storage_in_supabase",
+        equals: "UNRESOLVED",
+      },
+      { path: SELECTED_RUN, field: "coverage.missing_by_input.qqq", equals: 35 },
+    ],
+  },
+  /**
+   * USD session momentum. The owner approved a proxy instrument; the lookback is still a coordinator decision.
+   */
+  F11: {
+    as_of: "2026-12-10",
+    decided_by: "owner",
+    awaiting_coordinator: true,
+    decision: { id: "OD-6", dated_on: "2026-12-10", status: "approved_for_this_variant" },
+    access: {
+      state: "access_verified_approved_proxy",
+      words:
+        "The owner approved the FTMO DXY.cash tape as the labelled PROXY_BROKER_DXY input for this backtest " +
+        "variant on 2026-12-10 (OD-6, binding USD-L1-25F-PROXY-DXY-v1.0.0), and the read rule is fixed: the " +
+        "observation is the close of the one-hour bar that ends at the 05:00 London cutoff. Coverage against the " +
+        "521 requested sessions: 455 carry an `ice` value and 66 do not, and 479 carry a cutoff price under F11's " +
+        "one-boundary rule. The 66 are attributed from the bytes rather than described as structural - 96 Fridays " +
+        "in the wider population end on a Saturday the venue is shut, plus the June 2025 export hole, six half-days " +
+        "and five venue closures. The approval is an instrument decision, not a rights grant: no broker lane is " +
+        "recorded in the rights matrix.",
+    },
+    investigation: {
+      state: "evidenced_candidate",
+      candidate: "FTMO DXY.cash one-hour tape, approved as PROXY_BROKER_DXY on 2026-12-10 (OD-6)",
+      evidence:
+        "455 of 521 sessions carry an `ice` evidence value and 479 carry a cutoff price; the binding publishes the " +
+        "read rule, the DST resolution and the priced-unpriced split with causes",
+    },
+    storage_state: "stored_approved_proxy_only",
+    collection_words:
+      "455 of 521 requested sessions carry an `ice` value in the H1 evidence bundle, and the tape is in no dataset " +
+      "version. The 66 missing mornings are attributed by cause rather than left as a gap count.",
+    next_action:
+      "Coordinator: ratify K. The frozen row fixes no lookback; the unratified v2 draft states one session and five " +
+      "sessions on the EUR/USD H1 boundary close and names a USD/JPY mirror no file defines. Until K is ratified the " +
+      "`usd` family carries only `broad_dollar`.",
+    owner: ["model", "owner"],
+    remaining: [
+      "ratify K in {1 session, 5 sessions} on the EUR/USD H1 boundary close, or withdraw the signal (coordinator)",
+      "define the USD/JPY mirror and the averaging rule, or drop the mirror sentence (coordinator)",
+      "record the broker lane's storage and derived-reuse terms (owner)",
+    ],
+    supersedes: [
+      "Access not established: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised",
+      "No candidate identity is on record for this factor",
+      "Owner decision: authorise an ICE enquiry or accept that the label is unavailable",
+    ],
+    claims: [
+      { path: DXY_PROXY, field: "version", equals: "USD-L1-25F-PROXY-DXY-v1.0.0" },
+      { path: DXY_PROXY, field: "owner_decision.id", equals: "OD-6" },
+      { path: DXY_PROXY, field: "owner_decision.dated_on", equals: "2026-12-10" },
+      { path: DXY_PROXY, field: "rights.lane_recorded", equals: false },
+      { path: ICE_BUNDLE, field: "amendment.id", equals: "H1-A01" },
+      { path: ICE_BUNDLE, field: "report.records", equals: 455 },
+      { path: SELECTED_RUN, field: "coverage.missing_by_input.ice", equals: 66 },
+    ],
+  },
+  /**
+   * USD overnight range position. Same approved tape, and the gate is a calculation the register contradicts.
+   */
+  F12: {
+    as_of: "2026-12-10",
+    decided_by: "owner",
+    awaiting_coordinator: true,
+    decision: { id: "OD-6", dated_on: "2026-12-10", status: "approved_for_this_variant" },
+    access: {
+      state: "access_verified_approved_proxy",
+      words:
+        "The instrument and the read rule are F11's: the owner approved the FTMO DXY.cash tape as PROXY_BROKER_DXY " +
+        "for this variant on 2026-12-10 (OD-6) and the cutoff observation is the close of the bar ending at the " +
+        "boundary. 455 of 521 sessions carry a value, 66 do not, and each cause is attributed. The gate on this " +
+        "factor is a calculation, not a collection: the v2 draft writes the formula, the anchor and the 14-to-24-bar " +
+        "window, while RG-3 freezes 0.70/0.30 and a 10-pip floor by judgement - and the row's own frozen text says " +
+        "\"no band, no threshold and no size weighting\". Two records disagree and neither is authoritative until the " +
+        "coordinator says which.",
+    },
+    investigation: {
+      state: "evidenced_candidate",
+      candidate: "FTMO DXY.cash cutoff observation (approved 2026-12-10), consumed by the v2 draft's range formula",
+      evidence:
+        "455 of 521 sessions carry a value under the fixed read rule; the formula, anchor and window are written in " +
+        "the v2 draft and the thresholds in RG-3",
+    },
+    storage_state: "stored_approved_proxy_only",
+    collection_words:
+      "455 of 521 requested sessions carry an `ice` value in the H1 evidence bundle; no dataset version packages it.",
+    next_action:
+      "Coordinator: ratify the v2 draft's window (the session's own hours, starting at the previous boundary) and " +
+      "RG-3's 0.70/0.30 and 10-pip values, or replace them - and settle the contradiction between RG-3 and the row's " +
+      "own \"no band, no threshold\" sentence on the record before any morning uses this factor.",
+    owner: ["model", "owner"],
+    remaining: [
+      "ratify or replace RG-3's 0.70/0.30 and the 10-pip floor (coordinator)",
+      "ratify the v2 draft's window and anchor, and resolve its conflict with the frozen row's text (coordinator)",
+      "record the broker lane's storage and derived-reuse terms (owner)",
+    ],
+    supersedes: [
+      "Access not established: no entitlement to the official ICE DXY cash index is held",
+      "No candidate identity is on record for this factor",
+    ],
+    claims: [
+      { path: DXY_PROXY, field: "owner_decision.id", equals: "OD-6" },
+      { path: DXY_PROXY, field: "requirements_binding.rows.2.requirement", equals: "CH-F12" },
+      { path: DXY_PROXY, field: "requirements_binding.rows.2.register_status", equals: "UNRESOLVED" },
+      { path: ICE_BUNDLE, field: "report.records", equals: 455 },
+      { path: SELECTED_RUN, field: "coverage.missing_by_input.ice", equals: 66 },
+    ],
+  },
+  /**
+   * Session volatility regime. Inactive by its own row, so it imposes no requirement; only the floor is open.
+   */
+  F13: {
+    as_of: "2026-12-10",
+    decided_by: "owner",
+    awaiting_coordinator: true,
+    decision: { id: "OD-6", dated_on: "2026-12-10", status: "approved_for_this_variant" },
+    access: {
+      state: "access_verified_approved_proxy",
+      words:
+        "The tape and the write-down are F11's and F12's - FTMO DXY.cash, approved as PROXY_BROKER_DXY on " +
+        "2026-12-10 (OD-6), 455 of 521 sessions carrying a value - but this factor imposes no requirement on this " +
+        "model: its frozen row is `inactive` with an empty signal list, and IR-9 says an inactive row cannot be " +
+        "switched on by a good morning. The 120-bar volatility window and the nested ratio are specified in the v2 " +
+        "draft, and RG-4's 1.0 gate floor is the only part that reaches a decision - which is why the floor, not the " +
+        "data, is the open item.",
+    },
+    investigation: {
+      state: "evidenced_candidate",
+      candidate: "FTMO DXY.cash cutoff observation (approved 2026-12-10), unused while the row stays inactive",
+      evidence:
+        "455 of 521 sessions carry a value; the row's own role is `inactive` with an empty signal list, so no " +
+        "morning can require it",
+    },
+    storage_state: "stored_approved_proxy_only",
+    collection_words:
+      "455 of 521 requested sessions carry an `ice` value in the H1 evidence bundle; nothing is packaged and the " +
+      "factor is not required by this model.",
+    next_action:
+      "Coordinator: confirm the row stays inactive and ratify or withdraw RG-4's 1.0 gate floor. Nothing else about " +
+      "this factor blocks a call today.",
+    owner: ["model"],
+    remaining: [
+      "confirm the row stays inactive and ratify or withdraw the 1.0 gate floor (coordinator)",
+      "no collection action while the row is inactive",
+    ],
+    supersedes: [
+      "Access not established: no entitlement to the official ICE DXY cash index is held",
+      "No candidate identity is on record for this factor",
+    ],
+    claims: [
+      { path: DXY_PROXY, field: "owner_decision.id", equals: "OD-6" },
+      { path: ICE_BUNDLE, field: "report.records", equals: 455 },
+      { path: SELECTED_RUN, field: "coverage.missing_by_input.ice", equals: 66 },
+    ],
+  },
+  /**
+   * The Fed-bias archive. "No staged input" was the wrong finding: the archive is staged, validates, and is read
+   * read-only on every morning. What is unsettled is the labelling rule, which is a development assumption.
+   */
+  F8: {
+    as_of: "2026-12-10",
+    decided_by: "coordinator",
+    awaiting_coordinator: true,
+    access: {
+      state: "partial",
+      words:
+        "The archive is staged and the factor is read read-only. 23 FOMC statements (2024-01-31 to 2026-10-28) carry " +
+        "their full text, release instant in UTC, bias, shift, score and vote, and an as-of rule keeps a 14:00 New " +
+        "York statement out of the same date's 05:00 London morning. The 521-session run resolved it on all 521 " +
+        "mornings - neutral 78, hawkish 348, dovish 95 by label, 105 hawkish and 65 dovish votes with 351 no-change - " +
+        "and reported it with counts_in_score false, because the selected package excludes the event channel from the " +
+        "score and every gate. The labelling rule behind those numbers is recorded as a development assumption, not a " +
+        "validated one.",
+    },
+    investigation: {
+      state: "evidenced_candidate",
+      candidate: "the staged FOMC statement archive with its frozen labeller (f8-fed-bias-labeller-v1)",
+      evidence:
+        "23 statements over the window, validated for uniqueness, chronology and clock completeness, resolved on " +
+        "521 of 521 mornings in the 521-session run with counts_in_score false",
+    },
+    storage_state: "staged_archive_present",
+    collection_words:
+      "The archive is committed at data/usd-layer1-backtester/f8-fomc-statements-v1.json and is read on 521 of 521 " +
+      "sessions. It is not packaged in a dataset version and it is not scored.",
+    next_action:
+      "Coordinator: ratify the labelling assumption or replace it. The wiring question is closed - the factor may be " +
+      "reported and must not be scored until it is ratified - and nothing more is collectable from this source.",
+    owner: ["model", "owner"],
+    remaining: [
+      "ratify the labelling rule (policy action, phrase weights, bias and shift thresholds) or replace it (coordinator)",
+      "no collection action: 23 statements over the window is the source's own population",
+    ],
+    supersedes: [
+      "No staged input for F8 - the archive is staged, validates and resolves on 521 of 521 mornings",
+      "Read the bodies the factor would consume - the statements were read and the archive was built on 2026-12-05",
+    ],
+    claims: [
+      { path: F8_ARCHIVE, field: "statements", length: 23 },
+      { path: SELECTED_RUN, field: "fed_bias_factor.coverage.sessions", equals: 521 },
+      { path: SELECTED_RUN, field: "fed_bias_factor.coverage.sessions_without", equals: 0 },
+      { path: SELECTED_RUN, field: "fed_bias_factor.counts_in_score", equals: false },
+    ],
+  },
+  /**
+   * Positioning. The one factor whose public route had never been tested, tested on 2026-12-10.
+   *
+   * The route answers and the window is covered weekly; what is open is the contract the register does not name,
+   * and the release clock, which is declared rather than measured.
+   */
+  F16: {
+    as_of: "2026-12-10",
+    decided_by: "data-gatherer",
+    awaiting_coordinator: true,
+    access: {
+      state: "access_verified_clock_unverified",
+      words:
+        "The CFTC public reporting API answered on 2026-12-10 with no key, account or purchase: for the contract " +
+        "\"USD INDEX - ICE FUTURES U.S.\" it returned 104 weekly reports inside the requested window, 2024-12-03 to " +
+        "2026-11-24, with no month missing, carrying open interest and the dealer long/short positions. Two things " +
+        "stay open. The clock is declared, not measured: the report date is the Tuesday of the positions and the " +
+        "Commission publishes the following Friday at 15:30 ET, so a 05:00 London session reads positions two to " +
+        "nine days old and the age is computed per session rather than assumed. And the contract is not named by " +
+        "the register, which asks for positioning, open interest or options skew without saying which market. The " +
+        "reports were retrieved and nothing was stored: the rights matrix records no lane for CFTC public data, and " +
+        "no dataset version packages a positioning series.",
+    },
+    investigation: {
+      state: "evidenced_candidate",
+      candidate: "CFTC Commitments of Traders, USD INDEX - ICE FUTURES U.S. (Legacy Futures Only)",
+      evidence:
+        "104 weekly report dates over the window with open interest and dealer positions, recorded with status, " +
+        "bytes and sha256 in cftc-cot-route-test-20261210.json; nothing stored, because no lane is recorded",
+    },
+    storage_state: "retrieved_not_stored",
+    collection_words:
+      "104 weekly reports over the window were retrieved and none was stored: the rights matrix records no lane for " +
+      "CFTC public data, and a public page read does not approve one. No dataset version packages a positioning " +
+      "series.",
+    next_action:
+      "Coordinator: name the contract F16 reads - this ICE USDX futures report, another currency futures contract, " +
+      "or an options-skew series - and say whether a weekly Friday print is admissible at a 05:00 London cutoff. " +
+      "Then a storage lane has to be recorded before any import.",
+    owner: ["model", "data-gatherer"],
+    remaining: [
+      "name the contract F16 reads, or withdraw the factor (coordinator)",
+      "record a storage lane for CFTC public data before any import (owner)",
+      "measure the Friday publication clock, or keep it declared (data-gatherer)",
+    ],
+    supersedes: [
+      "A named weekly release exists; no access check was run and the release clock is not recorded",
+      "Check the download route and record the publication clock against the session clock - the route answered on 2026-12-10",
+    ],
+    claims: [
+      { path: CFTC_ROUTE_TEST, field: "routes.0.factor", equals: "F16" },
+      { path: CFTC_ROUTE_TEST, field: "routes.0.retrieval_status", equals: "RETRIEVED" },
+      { path: CFTC_ROUTE_TEST, field: "routes.0.request.status", equals: 200 },
+      { path: CFTC_ROUTE_TEST, field: "routes.0.observations.rows", equals: 104 },
+      { path: CFTC_ROUTE_TEST, field: "routes.0.observations.first_report_date", equals: "2024-12-03" },
+      { path: CFTC_ROUTE_TEST, field: "routes.0.observations.last_report_date", equals: "2026-11-24" },
+      { path: CFTC_ROUTE_TEST, field: "routes.0.storage_rights.lane_recorded_in_matrix", equals: false },
+    ],
+  },
+  /**
+   * The data-quality gate. There is no provider to identify: CH-F17 is FIXED and its inputs are the gatherer's
+   * own states.
+   *
+   * This is the one row whose page word is still wrong, and the reason is recorded rather than papered over: the
+   * panel's Source column has three words and none of them means "needs no external source", so the row paints
+   * grey. Adding a fourth word is a page change and is handed to the coordinator rather than made here.
+   */
+  F17: {
+    as_of: "2026-12-10",
+    decided_by: "data-gatherer",
+    awaiting_coordinator: true,
+    access: {
+      state: "internal_rule_no_external_source",
+      words:
+        "There is no external provider to identify. CH-F17 is FIXED and its inputs are the gatherer's own source " +
+        "identity, clock, completeness and age states plus a criticality label - the four independent session-status " +
+        "fields this assignment already publishes - so no licence, route or collection is involved. The only open " +
+        "item is the gate's own definition: which state abstains, and at what criticality. That is a model-owner " +
+        "decision, not a source question.",
+    },
+    investigation: null,
+    storage_state: "metadata_ledger_present",
+    collection_words:
+      "The ledger the factor reads exists as data (source observations and availability evidence). No market series " +
+      "is stored for this factor and none is needed.",
+    next_action:
+      "No collection action: there is no external source to collect. The gate definition - which state abstains and " +
+      "at what criticality - is the model owner's decision and is published beside the factor rather than collected.",
+    owner: ["model"],
+    remaining: [
+      "define the abstention gate from the existing ledger fields (coordinator)",
+      "no collection, licence or provider question",
+    ],
+    supersedes: [
+      "Not started / access not established - CH-F17 needs no external source; it reads the gatherer's own states",
+      "Check the download route and record the publication clock - there is no download route for an internal rule",
+    ],
+    page_word_note:
+      "the panel's Source column has three words and none means \"needs no external source\", so this row paints " +
+      "grey. A fourth word is a page change and is handed to the coordinator rather than made here.",
+    claims: [
+      { path: INVENTORY, factor_code: "F17", field: "requirement_status", equals: "CH-F17:FIXED" },
+      { path: INVENTORY, factor_code: "F17", field: "storage_state", equals: "metadata_ledger_present" },
+    ],
+  },
+  /**
+   * The credit spread. Retrieval succeeded on 2026-12-10 and storage was refused by name, which is the whole
+   * point of keeping the two questions apart.
+   */
+  F22: {
+    as_of: "2026-12-10",
+    decided_by: "data-gatherer",
+    access: {
+      state: "access_verified_storage_withheld",
+      words:
+        "Retrieval succeeded on 2026-12-10 and the series is not stored. FRED served BAMLH0A0HYM2 on both its CSV " +
+        "and its series page (HTTP 200, 12,686 CSV bytes, sha256 d8847dad..., 793 rows, 785 valued, 2023-12-11 to " +
+        "2026-12-08, 528 rows inside the requested window and 257 warm-up rows), so the earlier four zero-byte GETs " +
+        "were a route failure at one host, not an absent series. Storage did not follow retrieval: the importer " +
+        "withheld the key because ICE's terms condition database storage on written permission " +
+        "(ICE_WRITTEN_PERMISSION_REQUIRED) and no derived-reuse or redistribution term is recorded. A 200 is not a " +
+        "right.",
+    },
+    investigation: {
+      state: "evidenced_candidate",
+      candidate: "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index option-adjusted spread, retrieved 2026-12-10",
+      evidence:
+        "793 rows with 528 inside the window, recorded with status, bytes and sha256 in fred-route-test-20261210.json; " +
+        "withheld from storage by name in macro-storage-import.json",
+    },
+    storage_state: "retrieved_not_stored",
+    collection_words:
+      "528 observations inside the window were retrieved and none was stored: the ICE lane conditions database " +
+      "storage on written permission, and the importer withheld the key rather than extend it.",
+    next_action:
+      "Owner and Astra: obtain ICE Data Indices' written permission for storage and derived reuse of BAMLH0A0HYM2, " +
+      "or name a licensed ICE end-of-day route with its storage clause quoted. Retrieval is no longer the blocker; " +
+      "the right is.",
+    owner: ["owner", "astra"],
+    remaining: [
+      "obtain ICE's written storage and derived-reuse permission, or a licensed route (owner, with Astra)",
+      "no retrieval work outstanding: the series answers and 528 in-window rows were returned",
+    ],
+    supersedes: [
+      "Access not established: four zero-byte GETs were a route failure at one host",
+      "Astra answers F22-ROUTE: an alternative route for the same FRED identifier - a second route answered on 2026-12-10",
+    ],
+    claims: [
+      { path: FRED_ROUTE_TEST, field: "routes.1.factor", equals: "F22" },
+      { path: FRED_ROUTE_TEST, field: "routes.1.retrieval_status", equals: "RETRIEVED" },
+      { path: FRED_ROUTE_TEST, field: "routes.1.observations.rows", equals: 793 },
+      { path: FRED_ROUTE_TEST, field: "routes.1.cutoff_profile.rows_inside_requested_window", equals: 528 },
+      {
+        path: FRED_ROUTE_TEST,
+        field: "routes.1.storage_rights.ice_lane.storage_in_supabase",
+        equals: "ICE_WRITTEN_PERMISSION_REQUIRED",
+      },
+      { path: MACRO_IMPORT, field: "withheld.1.key", equals: "credit_spread_hy" },
+      { path: MACRO_IMPORT, field: "withheld.1.storage_in_supabase", equals: "ICE_WRITTEN_PERMISSION_REQUIRED" },
+    ],
+  },
+};
+
+/**
+ * Apply the refresh over a row built from the inventory and the route table.
+ *
+ * The row keeps every field it had; what the refresh changes, it changes by name, and it carries the list of
+ * sentences it withdraws so the older wording is not silently dropped.
+ */
+function withRefresh(row, code) {
+  const entry = FACTOR_REFRESH[code];
+  if (!entry) return row;
+  assertRefreshClaims(code, entry);
+  return Object.assign({}, row, {
+    access: stage(entry.access.state, entry.access.words),
+    investigation: entry.investigation
+      ? {
+          state: entry.investigation.state,
+          candidate: entry.investigation.candidate,
+          evidence: entry.investigation.evidence,
+          routes: row.investigation.routes,
+          blocker: entry.next_action,
+        }
+      : row.investigation,
+    storage_state: entry.storage_state,
+    collection: Object.assign({}, row.collection, { words: entry.collection_words }),
+    owner: entry.owner.slice(),
+    next_action: entry.next_action,
+    refresh: {
+      as_of: entry.as_of,
+      decided_by: entry.decided_by,
+      decision: entry.decision || null,
+      remaining: entry.remaining.slice(),
+      supersedes: entry.supersedes.slice(),
+      evidence: entry.claims.map((claim) => `${claim.path}#${claim.field}`),
+      page_word_note: entry.page_word_note || null,
+      awaiting_coordinator: entry.awaiting_coordinator === true,
+    },
+  });
+}
+
+
+/**
  * The route table: one row per source route the register names, with the verdict the audit recorded.
  *
  * `audit` names the field of the audit the verdict is read from, so a verdict cannot drift away from the
@@ -684,12 +1286,13 @@ const ROUTES = [
     title: "CFTC Commitments of Traders",
     provider: "Commodity Futures Trading Commission",
     audit: null,
-    stage: "source_candidate_found",
-    words: "A named weekly release exists; no access check was run and the release clock (Friday publication for Tuesday positions) is not recorded.",
+    stage: "access_verified_clock_unverified",
+    words:
+      "The public reporting API answered on 2026-12-10 with no key, account or purchase: 104 weekly reports for \"USD INDEX - ICE FUTURES U.S.\" inside the requested window, open interest and dealer positions included. The release clock is declared rather than measured - positions of a Tuesday, published the following Friday at 15:30 ET - and the register names no contract for this factor, so the instrument is open while the route is not.",
     collection: "not_started",
-    collectionWords: "No session of this route is stored.",
+    collectionWords: "No session of this route is stored: the reports were retrieved, no lane is recorded, so nothing was imported.",
     engineWords: "Nothing is ready to export.",
-    next: "Check the download route and record the publication clock against the session clock.",
+    next: "Coordinator: name the contract F16 reads; then record a storage lane for CFTC public data before any import.",
   },
 ];
 
@@ -792,12 +1395,15 @@ const ACCESS_RANK = [
   "not_started",
   "source_candidate_found",
   "checking_access",
+  "internal_rule_no_external_source",
   "access_partial_history",
   "access_verified_identity_pending",
+  "access_verified_storage_withheld",
   "access_verified_consensus_unverified",
   "access_verified_calendar_unverified",
   "access_verified_clock_unverified",
   "access_verified_schedule_unverified",
+  "access_verified_approved_proxy",
   "collecting",
   "partial",
   "access_verified",
@@ -1137,7 +1743,7 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
     // The row's decision block: the inventory's gating decision where it names one, otherwise the choice the
     // row's own identity gap is waiting on. One row, one decision, so a reader cannot be told two different things.
     const publishedDecision = decision || (identityGap && identityGap.decision ? identityGap.decision : null);
-    return {
+    const row = {
       code: factor.code,
       name: factor.name,
       required_input: requiredInput,
@@ -1216,6 +1822,7 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
         source_routes: routeIds,
       },
     };
+    return withRefresh(row, factor.code);
   });
   rows.sort((a, b) => Number(a.code.slice(1)) - Number(b.code.slice(1)));
   return rows;
@@ -1267,6 +1874,27 @@ function summaryOf(rows, routes, register) {
       total: ((register && register.requirements) || []).length,
       ready: 0,
       note: "requirements are counted from the register, a different denominator from factors and routes",
+    },
+    // The 2026-12-10 refresh, counted by what it changed rather than by what it hopes for. Four lists, four
+    // different questions, and none of them is a readiness count.
+    refresh: {
+      as_of: "2026-12-10",
+      refreshed: rows.filter((row) => row.refresh).map((row) => row.code),
+      instrument_approved_by_owner: rows.filter((row) => row.refresh && row.refresh.decision).map((row) => row.code),
+      stored_approved_proxy_only: rows.filter((row) => row.storage_state === "stored_approved_proxy_only").map((row) => row.code),
+      retrieved_not_stored: rows.filter((row) => row.storage_state === "retrieved_not_stored").map((row) => row.code),
+      staged_archive: rows.filter((row) => row.storage_state === "staged_archive_present").map((row) => row.code),
+      internal_rule: rows.filter((row) => row.access.state === "internal_rule_no_external_source").map((row) => row.code),
+      awaiting_a_coordinator_definition: rows
+        .filter((row) => row.refresh && row.refresh.awaiting_coordinator)
+        .map((row) => row.code),
+      ready: 0,
+      note:
+        "an approved instrument is not a satisfied requirement, a storage right or a packaged morning: no factor " +
+        "in these lists is ready, and no dataset version packages any of them. Each list answers one question - " +
+        "what an owner approved, what was approved and is stored only as a proxy, what was retrieved and refused " +
+        "storage, what is staged as an archive, what needs no external source, and what is waiting on a coordinator " +
+        "definition - and they are never added together",
     },
     sessions: {
       requested: rows.length ? rows[0].collection.requested_sessions : null,
@@ -1543,6 +2171,10 @@ function build() {
       "that a stored value was knowable at 05:00 London, or that a stored value is a ready morning",
       "that the engine has loaded the export, or that any model call can be generated",
       "that one collected component satisfies a factor or a requirement",
+      // Added with the 2026-12-10 refresh, because the four owner approvals are the easiest thing here to misread.
+      "that an owner-approved instrument is a satisfied requirement, a storage right or a packaged morning",
+      "that a retrieved series is a stored one: two of the series retrieved on 2026-12-10 were refused storage by name",
+      "that a factor which needs no external source is a factor whose rule is defined",
     ],
   };
 }

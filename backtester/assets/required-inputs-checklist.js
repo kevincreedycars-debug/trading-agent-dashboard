@@ -10,11 +10,13 @@
   The Source word is one of three - Identified, In progress or Not identified - and the Engine input word is
   Ready or Not ready. A factor no artefact reports reads "Not yet reported" rather than as a negative
   measurement, and no source word claims a value was collected, permitted, verified or loaded. Under the four
-  column names one legend defines the words a reader is about to meet - the three source words and the engine
-  word - and it defines them with the requirement set's own declared sentences, so a definition can never
-  drift from the row it explains. One press on a
-  row opens what is missing and the next action, with the series, the register requirement behind it and the
-  artefacts it was read from kept behind a closed "Technical details" disclosure. Everything technical about
+  column names one legend defines every word a reader is about to meet - the three source words and both engine
+  words - and it defines them with the requirement set's own declared sentences, so a definition can never
+  drift from the row it explains. A word that is not the word the row prints says so.
+  One press on a row opens what is missing and the next action, then the two bottlenecks apart: the
+  gatherer's own record of the source, its own record of the engine input, whose move it is and whether that
+  move is the reader's own. The series, the register requirement behind it and the artefacts it was read from
+  are kept behind a closed "Technical details" disclosure. Everything technical about
   the panel as a whole - the counts, the storage, export and engine stages, the source routes, the register's
   cross-cutting requirements and the rules - sits behind one more closed disclosure at the foot.
 
@@ -416,36 +418,46 @@
     return head;
   }
 
-  // --- The four words, defined once where the rows are read --------------
-  // A legend may not say more than the row it explains, so the four meanings are the requirement set's own
-  // declared sentences (source_words.means and engine_words.means) rather than prose written here. The words are
-  // the manifest's labels too, so a renamed word renames in both places or fails in neither. Four terms and no
-  // fifth: the three source words a row prints in the Source column, and the one engine word that closes a row -
-  // named by its column, because the column prints the short word "Ready" and the legend is about the column.
+  // --- Every word a row prints, defined once where the rows are read ----
+  // A legend may not say more than the row it explains, so the meanings are the requirement set's own declared
+  // sentences (source_words.means and engine_words.means) rather than prose written here. The words are the
+  // manifest's labels too, so a renamed word renames in both places or fails in neither. No term is invented: the
+  // three source words, and both engine words. The positive engine word closes a row; the negative one is what
+  // every row of this requirement set prints today, so it needs its definition as much as the positive one does,
+  // and the row prints the feed's own sentence for why under it. A requirement set that declares only one of the
+  // two engine meanings draws only the one it declares.
   function legendTerms(spec) {
     var source = (spec && spec.source_words) || {};
     var engine = (spec && spec.engine_words) || {};
     var words = wordsFor(spec);
     var means = source.means || {};
     var engineMeans = engine.means || {};
+    var columns = (spec && spec.columns) || [];
+    var engineColumn = columns[2] || "Engine input";
     return [
       { key: "identified", term: words.identified, printed: words.identified, tone: "done", meaning: means.identified },
       { key: "in_progress", term: words.in_progress, printed: words.in_progress, tone: "part", meaning: means.in_progress },
       { key: "not_identified", term: words.not_identified, printed: words.not_identified, tone: "none", meaning: means.not_identified },
-      { key: "engine_ready", term: "Engine input ready", printed: words.ready, tone: "done", meaning: engineMeans.ready }
+      { key: "engine_ready", term: engineColumn + " ready", printed: words.ready, tone: "done", meaning: engineMeans.ready },
+      { key: "engine_not_ready", term: engineColumn + " not ready", printed: words.not_ready, tone: "none", meaning: engineMeans.not_ready }
     ].filter(function (entry) { return Boolean(entry.meaning); });
   }
 
+  // How many words the legend defines, spelled out, so its title cannot disagree with its list.
+  var NUMERALS = { 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven" };
+
   // One line per word, directly under the four column names: the chip carries the same word and the same tone the
-  // row carries, and the fourth says which column prints it, so a reader matches legend to row by word, by tone
-  // and by column instead of guessing. A requirement set that declares no meanings draws no legend at all.
+  // row carries, and every term says which column prints its word whenever the row prints a shorter one, so a
+  // reader matches legend to row by word, by tone and by column instead of guessing. A requirement set that
+  // declares no meanings draws no legend at all.
   function legendBlock(spec) {
     var terms = legendTerms(spec);
     if (!terms.length) { return null; }
     var columns = (spec && spec.columns) || [];
+    var title = "What the " + (NUMERALS[terms.length] || String(terms.length)) + " words mean";
     var wrap = el("section", "ri-legend");
-    wrap.setAttribute("aria-label", "What the four words mean");
-    wrap.append(el("h3", "ri-block-title", "What the four words mean"));
+    wrap.setAttribute("aria-label", title);
+    wrap.append(el("h3", "ri-block-title", title));
     var list = el("dl", "ri-legend-list");
     terms.forEach(function (entry) {
       var item = el("div", "ri-legend-item");
@@ -455,8 +467,8 @@
       word.setAttribute("data-tone", entry.tone);
       word.setAttribute("data-legend-word", entry.key);
       head.append(word);
-      // The engine column prints "Ready", not "Engine input ready", so the legend says so rather than leaving a
-      // reader to notice that the word in the row is shorter than the word in the definition.
+      // The engine column prints "Ready" and "Not ready", not the longer term, so the legend says so rather than
+      // leaving a reader to notice that the word in the row is shorter than the word in the definition.
       if (entry.printed && entry.printed !== entry.term) {
         head.append(el("span", "ri-legend-print",
           "printed as \u201c" + entry.printed + "\u201d in the " + (columns[2] || "Engine input") + " column"));
@@ -509,6 +521,11 @@
     return found;
   }
 
+  // States in which the feed records that there is no external source to collect at all (F17 reads the
+  // gatherer's own identity, clock, completeness and age states). A row in one of them is grey because the factor
+  // is a rule, not because a route is open, so no action sentence is printed under its word.
+  var NO_SOURCE_STATES = ["internal_rule_no_external_source"];
+
   function sourceState(row, spec, feed) {
     var words = wordsFor(spec);
     if (!row.included) { return { label: null, tone: "muted", key: "not_applicable" }; }
@@ -555,7 +572,19 @@
     if (!factor && !row.legs.length && !row.note) {
       return { label: words.unreported, tone: "none", key: "unreported" };
     }
-    return { label: words.not_identified, tone: "none", key: "not_identified" };
+    // A grey row still states its own bottleneck: where the feed records an action for this factor, that sentence
+    // is printed under the word and marked as the record rather than as a stage note, so a reader never has to
+    // open the row to learn that the open question is an owner decision or a permission. It is withheld only where
+    // the feed records that there is no external source to collect.
+    var recordedAction = factor && factor.next_action ? factor.next_action : null;
+    var collectable = NO_SOURCE_STATES.indexOf(state) === -1;
+    return {
+      label: words.not_identified,
+      tone: "none",
+      key: "not_identified",
+      blocker: collectable ? recordedAction : undefined,
+      record: Boolean(collectable && recordedAction)
+    };
   }
 
   function cellInput(row) {
@@ -581,22 +610,52 @@
     // next action, printed under the word and clamped to two lines with the whole of it on the title.
     if (state.blocker) {
       var blocker = el("span", "ri-word-blocker", state.blocker);
-      // The attribution names where the sentence came from: the gap record, a candidate's investigation, or the
-      // row's route stage. A gap sentence is not a stage note, so it is marked apart rather than reported as one.
-      blocker.setAttribute("data-source-blocker", state.identityGap ? "gap" : (state.investigation || "stage"));
+      // The attribution names where the sentence came from: the gap record, a candidate's investigation, the
+      // feed's own action for an uncollected factor, or the row's route stage. A gap sentence is not a stage note,
+      // so it is marked apart rather than reported as one.
+      blocker.setAttribute("data-source-blocker", state.identityGap
+        ? "gap"
+        : (state.investigation || (state.record ? "record" : "stage")));
       blocker.title = (state.candidate ? state.candidate + " \u2014 " : "") + state.blocker;
       cell.append(blocker);
     }
     return cell;
   }
 
-  function cellEngine(row, spec) {
+  // The engine column answers a different question from the source column, in its own words, and the two are
+  // never collapsed: a factor can be identified and packaged while no run of this model has loaded the package.
+  // The word is the manifest's; the sentence under it is the feed's own record of this factor's engine input, so
+  // the reader sees whether the block is that nothing is packaged or that nothing has read what is packaged.
+  function engineState(row, spec) {
     var words = wordsFor(spec);
+    var recorded = (row.recorded && row.recorded.engine_input) || null;
+    if (row.engineReady) {
+      return { label: words.ready, key: "ready", tone: "done", blocker: null, record: null, word: null };
+    }
+    return {
+      label: words.not_ready,
+      key: "not_ready",
+      tone: "none",
+      blocker: recorded && recorded.words ? recorded.words : null,
+      record: recorded ? "feed" : null,
+      word: recorded && recorded.word ? recorded.word : null,
+      state: recorded && recorded.state ? recorded.state : null
+    };
+  }
+
+  function cellEngine(row, spec) {
+    var state = engineState(row, spec);
     var cell = el("span", "ri-cell ri-cell-engine");
-    var word = el("span", "ri-word", row.engineReady ? words.ready : words.not_ready);
-    word.setAttribute("data-tone", row.engineReady ? "done" : "none");
-    word.setAttribute("data-engine-state", row.engineReady ? "ready" : "not_ready");
+    var word = el("span", "ri-word", state.label);
+    word.setAttribute("data-tone", state.tone);
+    word.setAttribute("data-engine-state", state.key);
     cell.append(word);
+    if (state.blocker) {
+      var blocker = el("span", "ri-word-blocker", state.blocker);
+      blocker.setAttribute("data-engine-blocker", state.record);
+      blocker.title = (state.word ? state.word + " \u2014 " : "") + state.blocker;
+      cell.append(blocker);
+    }
     return cell;
   }
 
@@ -772,6 +831,79 @@
     return details;
   }
 
+  // --- The two bottlenecks, in the feed's own words ---------------------
+  // The feed is the only artefact that states, for one factor, what the source side is waiting on and what the
+  // engine side is waiting on. The row prints both side by side so the two are never read as one problem, names
+  // the owners the feed records, and says plainly when part of the next move is the reader's own: an owner
+  // decision is not something the gatherer or the model can take, and a reader who does not know that reads the
+  // row as somebody else's unfinished work.
+  var FEED_OWNER_KEYS = { "data-gatherer": "gatherer", "model": "model", "astra": "model", "coordinator": "controller" };
+
+  function feedOwnerLabel(key, spec) {
+    var owners = (spec && spec.owners) || {};
+    var known = FEED_OWNER_KEYS[key];
+    if (known && owners[known] && owners[known].label) { return owners[known].label; }
+    // The feed names the owner of the book as "owner", which this requirement set has no agent for: that move is
+    // the reader's, not an agent's, and it is labelled as such rather than dropped.
+    if (key === "owner") { return "Owner (you)"; }
+    return key;
+  }
+
+  function feedOwnerNames(list, spec) {
+    var seen = [];
+    (list || []).forEach(function (key) {
+      var label = feedOwnerLabel(key, spec);
+      if (seen.indexOf(label) === -1) { seen.push(label); }
+    });
+    return seen;
+  }
+
+  function bottleneckBlock(row, spec) {
+    var recorded = row.recorded;
+    if (!recorded) { return null; }
+    var access = recorded.access || null;
+    var engine = recorded.engine_input || null;
+    var wrap = block("The two bottlenecks, in the feed's words");
+    wrap.append(kv([
+      ["Source", access && access.word ? access.word : null],
+      ["Engine input", engine && engine.word ? engine.word : null],
+      ["Recorded by", feedOwnerNames(recorded.owner, spec).join(", ") || null]
+    ]));
+    if ((recorded.owner || []).indexOf("owner") !== -1) {
+      var yours = el("p", "ri-user-only", "You are one of the recorded owners of this factor: part of its next " +
+        "action is an owner decision that the gatherer and the model cannot take for you.");
+      yours.setAttribute("data-user-action", "owner");
+      wrap.append(yours);
+    }
+    return wrap;
+  }
+
+  // The same record, unabridged, inside the row's one disclosure: the access sentence, the engine input sentence
+  // and the action the feed records, each quoted rather than summarised. The open body keeps the short words.
+  function feedRecordBlock(row, spec) {
+    var recorded = row.recorded;
+    var wrap = block("The feed's own sentences for this factor");
+    var list = el("ul", "ri-evidence-list");
+    function entry(label, text) {
+      if (!text) { return; }
+      var item = el("li", "ri-evidence-item");
+      item.append(el("span", "ri-evidence-path", label));
+      item.append(el("p", "ri-quote", text));
+      list.append(item);
+    }
+    entry("Source \u00b7 " + ((recorded.access && recorded.access.word) || "not recorded"),
+      recorded.access && recorded.access.words);
+    entry("Engine input \u00b7 " + ((recorded.engine_input && recorded.engine_input.word) || "not recorded"),
+      recorded.engine_input && recorded.engine_input.words);
+    if (recorded.decision && recorded.decision.status) {
+      entry("Decision on the source", "The feed records the source decision as " + recorded.decision.status +
+        " for this factor.");
+    }
+    entry("Records " + (feedOwnerNames(recorded.owner, spec).join(" and ") || "no owner"), recorded.next_action);
+    wrap.append(list);
+    return wrap;
+  }
+
   function rowBody(row, body, spec) {
     body.append(el("p", "ri-block-title", "Missing"));
     var why = el("p", "ri-why", row.reason);
@@ -782,6 +914,9 @@
     var next = el("p", "ri-next", row.nextAction || "");
     next.setAttribute("data-tone", row.ownerKey);
     body.append(next);
+
+    var bottleneck = bottleneckBlock(row, spec);
+    if (bottleneck) { body.append(bottleneck); }
 
     // Everything technical about the row sits behind one closed disclosure: the series it declares and the
     // verdict each one carries, the register requirement behind it, the shared requirements it stands on, and the
@@ -803,6 +938,7 @@
     // it is the reason the row is not green even when every leg the contract carries resolves cleanly. It is drawn
     // from the feed's record of the gap, not re-derived here.
     if (row.identityGap) { details.append(identityGapBlock(row.identityGap)); }
+    if (row.recorded) { details.append(feedRecordBlock(row, spec)); }
     if (row.requirements.length) { details.append(requirementBlock(row)); }
     if (row.sharedDeps && row.sharedDeps.length) { details.append(sharedDepsBlock(row)); }
     details.append(rowEvidence(row, spec));
@@ -1034,8 +1170,11 @@
     // The two words about the source column, exported so a node test can hold the amber distinction without a
     // document: "In progress" is work under way with a candidate in hand, and it is never "Identified".
     sourceState: sourceState,
+    // The engine column's answer, exported for the same reason: it is a different question from the source
+    // column's, it carries the feed's own sentence for why, and it is never inferred from the source word.
+    engineState: engineState,
     feedFactor: feedFactor,
-    // The four legend terms, pure and therefore testable in node: the words and the meanings are the requirement
+    // The legend terms, pure and therefore testable in node: the words and the meanings are the requirement
     // set's own, so the test can hold them to the manifest without a document.
     legendTerms: legendTerms
   };

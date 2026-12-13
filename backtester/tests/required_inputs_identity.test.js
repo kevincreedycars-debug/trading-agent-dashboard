@@ -44,6 +44,50 @@ test("the approved USD selection binds one asset, model, assignment, register, p
   assert.equal(expected.sessions, 521);
 });
 
+// Every row quotes the gatherer feed's own record of its factor: the feed's source word, its engine sentence, its
+// owners and its next action. The panel may repeat that record; it may not replace it with a sentence of its own,
+// which is why a decided factor's action is the recorded decision rather than the advice to name a provider.
+test("every row carries the feed's own record, and a decided factor's action is the decision's", () => {
+  const result = build();
+  const feed = BASE.collection;
+  assert.equal(feed.factors.length, result.rows.length);
+  result.rows.forEach(row => {
+    const entry = feed.factors.find(factor => factor.code === row.numberLabel);
+    assert.ok(row.recorded, `${row.numberLabel} carries no record`);
+    assert.equal(row.recorded.code, row.numberLabel);
+    assert.equal(row.recorded.access.word, entry.access.word);
+    assert.equal(row.recorded.engine_input.word, entry.engine_input.word);
+    assert.equal(row.recorded.engine_input.words, entry.engine_input.words);
+    assert.deepEqual(row.recorded.owner, entry.owner);
+    assert.equal(row.recorded.next_action, entry.next_action);
+  });
+  // F3 is decided, so the action under it is the recorded decision and never the fallback advice.
+  const clock = result.rows.find(row => row.numberLabel === "F3");
+  const decided = feed.factors.find(factor => factor.code === "F3");
+  assert.equal(clock.nextAction, decided.next_action, "F3's action is not the feed's recorded action");
+  assert.equal(clock.nextAction, clock.recorded.next_action);
+  assert.doesNotMatch(clock.nextAction, /provider/i);
+  // The engine sentence is carried whole, and a source word cannot be read as the engine's answer.
+  assert.match(clock.recorded.engine_input.words, /no run of this model has loaded/i);
+  // Without the feed there is no record at all, and the row falls back to its own sentence rather than quoting one.
+  const withoutFeed = build({ collection: undefined });
+  assert.equal(withoutFeed.rows.every(row => row.recorded === null), true);
+});
+
+// The floor of the panel is still the register's own advice, and it is printed only where the feed has no record:
+// the fallback is a fallback, not a second opinion that runs beside the feed's action.
+test("a row without a feed record keeps the register's own next action", () => {
+  const withoutFeed = build({ collection: undefined });
+  const rows = withoutFeed.rows.filter(row => row.nextAction && row.recorded === null);
+  assert.ok(rows.length > 0, "no row exercises the fallback");
+  const withProviderAdvice = rows.filter(row => /provider/i.test(row.nextAction));
+  assert.ok(withProviderAdvice.length > 0, "the register's fallback advice is not being read any more");
+  // The same factor, once the feed records it, prints the feed's action instead of the fallback.
+  const code = withProviderAdvice[0].numberLabel;
+  const fed = build().rows.find(row => row.numberLabel === code);
+  assert.notEqual(fed.nextAction, withProviderAdvice[0].nextAction);
+});
+
 test("the real artefacts name that selection, so its own twenty-five chains are drawn and none is ready", () => {
   const result = build();
   assert.equal(result.identity.state, "match");

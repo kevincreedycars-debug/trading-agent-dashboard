@@ -140,3 +140,18 @@ Detail in `27_FRAME_REBUILD_AND_IMPORT_20261210.md`. Only the storage lane moved
 | Broker tape (FTMO `DXY.cash`) | cause of every named gap now attributed from the bytes: 96 Fridays are the **model window**, the 16 June sessions are an **export hole**, 6 are **half-days**, 5 are **venue closures** |
 | Calendar / consensus | unchanged: no point-in-time consensus, so F7/F25 stay unresolved |
 
+## Update 2026-12-10 (later) — the four facts this checklist no longer states
+
+`29_FACTOR_CHECKLIST_REFRESH_20261210.md` refreshes the 25-row checklist from current evidence and withdraws
+the superseded next actions. Four rows of the table above move, and are kept here rather than rewritten:
+
+| Source | Position after the refresh |
+| --- | --- |
+| Gold | **instrument approved**: OANDA XAU/USD bound by `H1-A03` (2026-12-10), 514 of 521 sessions; the licence lane is still empty, so the row is amber and still not packaged |
+| ICE cash DXY | **proxy approved**: FTMO `DXY.cash` as `PROXY_BROKER_DXY` for this variant by OD-6 (2026-12-10); no ICE enquiry is needed and none is open, and no broker lane is recorded in the rights matrix |
+| ICE BofA HY OAS | **retrieval succeeded, storage refused**: `BAMLH0A0HYM2` answered on 2026-12-10 with 528 in-window rows and the importer withheld it on `ICE_WRITTEN_PERMISSION_REQUIRED` |
+| F17 data-quality gate | **no external source**: CH-F17 is `FIXED` and reads the gatherer's own states, so no provider, licence or collection is involved |
+
+All four keep their register requirement `UNRESOLVED`: an approved instrument is not a satisfied requirement, a
+storage right or a packaged morning.
+

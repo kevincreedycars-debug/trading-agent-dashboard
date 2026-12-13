@@ -8,7 +8,7 @@
     "id": "usd_l1_25f_h1",
     "version": "USD-L1-25F-H1-v0.1.0"
   },
-  "label": "Input status: 0 of 521 mornings ready, 521 blocked on the requested period 2024-12-02..2026-11-30; 3245 of 4689 input-mornings carry verified original evidence",
+  "label": "Input status: 0 of 521 mornings ready, 521 blocked on the requested period 2024-12-02..2026-11-30; 3759 of 4689 input-mornings carry verified original evidence",
   "window": {
     "start": "2024-12-02",
     "end": "2026-11-30",
@@ -60,8 +60,8 @@
     {
       "path": "data/usd-layer1-backtester/input-status-v1.json",
       "present": true,
-      "bytes": 1587466,
-      "sha256": "34f69f5e11cf9875a36690826814a9b0b1e7d07291961113f3224f8ddfbae102"
+      "bytes": 1462304,
+      "sha256": "931d451ba04d0da28365ed023673820610a728f44538d143ea9bec7f90c08f57"
     },
     {
       "path": "data/usd-layer1-inputs/contract-v1.json",
@@ -102,8 +102,8 @@
     {
       "path": "data/usd-layer1-backtester/n8n-execution-evidence-v1.json",
       "present": true,
-      "bytes": 1483063,
-      "sha256": "c8b183e40a9429565982bd8bbc2f280194a513ee27c996b84ec6551636a19934"
+      "bytes": 1487208,
+      "sha256": "c8ea1eaa32b1b400d64749aa39f200b4b9617763e324b2b487825ba6f93b6b70"
     }
   ],
   "components": [
@@ -117,9 +117,9 @@
         {
           "path": "data/usd-layer1-backtester/input-status-v1.json",
           "present": true,
-          "bytes": 1587466,
-          "sha256": "34f69f5e11cf9875a36690826814a9b0b1e7d07291961113f3224f8ddfbae102",
-          "shows": "9 inputs x 521 mornings = 4689 cells; 3245 eligible; 521 blocked mornings; 0 of 9 inputs evidence-satisfied",
+          "bytes": 1462304,
+          "sha256": "931d451ba04d0da28365ed023673820610a728f44538d143ea9bec7f90c08f57",
+          "shows": "9 inputs x 521 mornings = 4689 cells; 3759 eligible; 521 blocked mornings; 0 of 9 inputs evidence-satisfied",
           "checks": [
             "cutoff_reproduces_run:passed",
             "requested_calendar_is_the_agreed_one:passed",
@@ -176,8 +176,8 @@
         {
           "path": "data/usd-layer1-backtester/n8n-execution-evidence-v1.json",
           "present": true,
-          "bytes": 1483063,
-          "sha256": "c8b183e40a9429565982bd8bbc2f280194a513ee27c996b84ec6551636a19934",
+          "bytes": 1487208,
+          "sha256": "c8ea1eaa32b1b400d64749aa39f200b4b9617763e324b2b487825ba6f93b6b70",
           "shows": "4 recorded n8n execution case(s) with an execution id and URL: the bundle ran in the cloud"
         }
       ],
@@ -224,8 +224,8 @@
         {
           "path": "data/usd-layer1-backtester/n8n-execution-evidence-v1.json",
           "present": true,
-          "bytes": 1483063,
-          "sha256": "c8b183e40a9429565982bd8bbc2f280194a513ee27c996b84ec6551636a19934",
+          "bytes": 1487208,
+          "sha256": "c8ea1eaa32b1b400d64749aa39f200b4b9617763e324b2b487825ba6f93b6b70",
           "shows": "n8n execution ids and URLs for the cloud workflow: a workflow ran",
           "does_not_show": "an order id, a fill, a broker receipt or a position"
         }
@@ -261,8 +261,8 @@
     "blocked_morning": {
       "date": "2024-12-02",
       "cutoff_at_utc": "2024-12-02T05:00:00.000Z",
-      "eligible_inputs": 5,
-      "blocked_inputs": 4,
+      "eligible_inputs": 6,
+      "blocked_inputs": 3,
       "blocked_codes": [
         "missing_value",
         "stale_or_unproven"
@@ -273,29 +273,29 @@
       "ready_mornings": 0,
       "blocked_mornings": 521,
       "first_blocked_date": "2024-12-02",
-      "eligible_cells": 3245,
-      "blocked_cells": 1444,
-      "share_eligible_percent": 69.2,
+      "eligible_cells": 3759,
+      "blocked_cells": 930,
+      "share_eligible_percent": 80.17,
       "inputs_evidence_satisfied": 0,
-      "inputs_partial_evidence": 7,
-      "inputs_missing_value": 2
+      "inputs_partial_evidence": 8,
+      "inputs_missing_value": 1
     },
     "blocker_signatures": {
       "note": "the blocker signatures are mutually exclusive and cover the window exactly; they are the only per-morning partition that may be added up",
-      "profiles": 7,
+      "profiles": 9,
       "sessions": 521,
       "any_ready": false,
       "largest": [
         {
-          "signature": "gold:missing_value|calendar:missing_value",
+          "signature": "calendar:missing_value",
           "sessions": 336
         },
         {
-          "signature": "broad:stale_or_unproven|gold:missing_value|calendar:missing_value",
+          "signature": "broad:stale_or_unproven|calendar:missing_value",
           "sessions": 100
         },
         {
-          "signature": "vix:missing_value|front:missing_value|spread:missing_value|real:missing_value|broad:missing_value|ice:missing_value|gold:missing_value|qqq:missing_value|calendar:missing_value",
+          "signature": "vix:missing_value|front:missing_value|spread:missing_value|real:missing_value|broad:missing_value|ice:missing_value|qqq:missing_value|calendar:missing_value",
           "sessions": 35
         }
       ]
@@ -314,12 +314,12 @@
       {
         "check": "input cells sum to the published totals",
         "holds": true,
-        "note": "3245 eligible + 1444 blocked = 4689 cells"
+        "note": "3759 eligible + 930 blocked = 4689 cells"
       },
       {
         "check": "blocker signatures partition the window",
         "holds": true,
-        "note": "7 signatures over 521 mornings"
+        "note": "9 signatures over 521 mornings"
       },
       {
         "check": "the control is never added to coverage",
@@ -354,14 +354,14 @@
         },
         "published_at": "data/usd-layer1-backtester/input-status-v1.json#rules.rungs",
         "counts": {
-          "present": 3371,
-          "original": 3371,
-          "lookback": 3371,
-          "fresh": 3245,
-          "clocked": 3371,
-          "identity": 3371,
+          "present": 3885,
+          "original": 3885,
+          "lookback": 3885,
+          "fresh": 3759,
+          "clocked": 3885,
+          "identity": 3885,
           "schedule_complete": 4168,
-          "eligible": 3245
+          "eligible": 3759
         },
         "rule": "a cell must pass the rungs in order; a cell is eligible only when all seven pass",
         "not_to_be_confused_with": "input_code (per input, per window) and factor_status (per factor row)"
@@ -389,7 +389,7 @@
         },
         "published_at": "data/usd-layer1-backtester/input-status-v1.json#inputs[].code",
         "counts": {
-          "missing_value": 1318,
+          "missing_value": 804,
           "stale_or_unproven": 126
         },
         "rule": "the code names the rung that blocks the most cells; it is an aggregate over 4689 cells, not a rung",
@@ -404,8 +404,8 @@
           "unmeasurable"
         ],
         "counts": {
-          "partially_readable": 12,
-          "never_readable": 3,
+          "partially_readable": 13,
+          "never_readable": 2,
           "unmeasurable": 10
         },
         "published_at": "data/usd-layer1-backtester/input-status-v1.json#factors.rows[].status",
@@ -574,10 +574,10 @@
         "real",
         "broad",
         "ice",
+        "gold",
         "qqq"
       ],
       "bundles_absent": [
-        "gold",
         "calendar"
       ],
       "per_input": [
@@ -633,9 +633,9 @@
           "input": "gold",
           "has_source": true,
           "reachable": false,
-          "bundle_on_disk": false,
-          "eligible_of_sessions": "0/521",
-          "code": "missing_value"
+          "bundle_on_disk": true,
+          "eligible_of_sessions": "514/521",
+          "code": "partial_evidence"
         },
         {
           "input": "qqq",
@@ -667,12 +667,10 @@
       {
         "id": "bundles_absent",
         "inputs": [
-          "gold",
           "calendar"
         ],
-        "detail": "2 of 9 declared inputs have no evidence bundle in data/usd-layer1-backtester/h1-v1",
+        "detail": "1 of 9 declared inputs have no evidence bundle in data/usd-layer1-backtester/h1-v1",
         "consequence": [
-          "gold: 0/521 eligible, code missing_value",
           "calendar: 0/521 eligible, code missing_value"
         ],
         "next_action": "write the bundle, or record in the contract why the input cannot be reached; an absent bundle is not a blocked morning, it is a blocked definition"
@@ -881,8 +879,8 @@
         },
         {
           "input": "gold",
-          "eligible_of_sessions": "0/521",
-          "code": "missing_value"
+          "eligible_of_sessions": "514/521",
+          "code": "partial_evidence"
         },
         {
           "input": "qqq",
@@ -912,7 +910,7 @@
         "step": 1,
         "label": "model selection",
         "artefact": "backtester/lib/usd_layer1_backtester/model_registry.js",
-        "detail": "4 registered entries (current:control, challenger:challenger, challenger_v1:challenger, fixture_constant:fixture); the recorded run selected challenger"
+        "detail": "5 registered entries (current:control, challenger:challenger, challenger_v1:challenger, usd_l1_25f_h1:challenger, fixture_constant:fixture); the recorded run selected challenger"
       },
       {
         "step": 2,
@@ -1014,7 +1012,7 @@
       "id": "blocker_partition",
       "wrong": "the per-morning blocker reasons overlapped, so percentages of mornings could be added past 100 percent",
       "answered_in": "demonstrations#blocker_signatures",
-      "answer": "7 mutually exclusive signatures covering exactly 521 of 521 mornings",
+      "answer": "9 mutually exclusive signatures covering exactly 521 of 521 mornings",
       "check": "signatures_partition_the_window"
     },
     {
@@ -1028,7 +1026,7 @@
       "id": "definition_gap",
       "wrong": "\"25 factors, 9 inputs, 17 series\" and \"8 sources, 7 bundles\" were averaged into one coverage figure",
       "answered_in": "definition_gap",
-      "answer": "25 factors (18 with inputs) and 17 series against 8 sources and 7 bundles, with 4 named gaps",
+      "answer": "25 factors (18 with inputs) and 17 series against 8 sources and 8 bundles, with 4 named gaps",
       "check": "definition_totals_reconcile"
     },
     {
@@ -1066,7 +1064,7 @@
       {
         "check": "signatures_partition_the_window",
         "holds": true,
-        "note": "7 signatures = 521 mornings"
+        "note": "9 signatures = 521 mornings"
       },
       {
         "check": "vocabularies_are_distinct",
@@ -1076,7 +1074,7 @@
       {
         "check": "definition_totals_reconcile",
         "holds": true,
-        "note": "18+7=25 factor rows; 17 series by reachability; 7 of 9 inputs have a bundle"
+        "note": "18+7=25 factor rows; 17 series by reachability; 8 of 9 inputs have a bundle"
       },
       {
         "check": "progress_contract_is_enforced",

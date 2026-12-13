@@ -803,11 +803,12 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
   }
 });
 
-// The Required inputs panel defines the four words its rows print, once, under the four column names: the three
-// source words and the engine word that closes a row. The definitions are the requirement set's own declared
-// sentences rather than new prose, each chip repeats the word and the tone its row carries, and the engine term
-// names its column and repeats the short word that column prints, so no reader has to notice the difference.
-test("the required inputs panel defines its four words", async () => {
+// The Required inputs panel defines every word its rows print, once, under the four column names: the three
+// source words and both engine words, because the negative engine word is the one every row of this requirement
+// set prints today. The definitions are the requirement set's own declared sentences rather than new prose, each
+// chip repeats the word and the tone its row carries, and an engine term names its column and repeats the short
+// word that column prints, so no reader has to notice the difference.
+test("the required inputs panel defines every word its rows print", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -818,7 +819,7 @@ test("the required inputs panel defines its four words", async () => {
     await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
     await page.locator('[data-node="required"]').click();
     await page.waitForFunction(() => document.querySelectorAll("#crChecklist .ri-legend-item").length > 0);
-    assert.equal(await page.locator("#crChecklist .ri-legend-item").count(), 4, "the legend is four terms and no fifth");
+    assert.equal(await page.locator("#crChecklist .ri-legend-item").count(), 5, "the legend is five terms and no sixth");
     const legend = await page.evaluate(() => {
       const host = document.querySelector("#crChecklist");
       const items = Array.from(host.querySelectorAll(".ri-legend-item"));
@@ -831,6 +832,7 @@ test("the required inputs panel defines its four words", async () => {
       }
       return {
         between,
+        title: (host.querySelector(".ri-legend .ri-block-title") || {}).textContent || "",
         terms: items.map(item => {
           const word = item.querySelector(".ri-word");
           const note = item.querySelector(".ri-legend-print");
@@ -845,11 +847,17 @@ test("the required inputs panel defines its four words", async () => {
       };
     });
     assert.deepEqual(legend.between, ["ri-legend"], "nothing but the legend may sit between the column names and the rows");
-    assert.deepEqual(legend.terms.map(term => term.term), ["identified", "in_progress", "not_identified", "engine_ready"]);
-    assert.deepEqual(legend.terms.map(term => term.word), ["Identified", "In progress", "Not identified", "Engine input ready"]);
-    assert.deepEqual(legend.terms.map(term => term.tone), ["done", "part", "none", "done"]);
-    // The fourth term is the only one whose word is not the word the row prints, so it is the only one that says so.
+    // Its title counts its own list, so a term added or removed cannot leave the title saying the wrong number.
+    assert.equal(legend.title, "What the five words mean");
+    assert.deepEqual(legend.terms.map(term => term.term),
+      ["identified", "in_progress", "not_identified", "engine_ready", "engine_not_ready"]);
+    assert.deepEqual(legend.terms.map(term => term.word),
+      ["Identified", "In progress", "Not identified", "Engine input ready", "Engine input not ready"]);
+    assert.deepEqual(legend.terms.map(term => term.tone), ["done", "part", "none", "done", "none"]);
+    // The two engine terms are the only ones whose word is not the word the row prints, so they are the only ones
+    // that say so - in the column's own name.
     assert.match(legend.terms[3].note, /printed as .Ready. in the Engine input column/);
+    assert.match(legend.terms[4].note, /printed as .Not ready. in the Engine input column/);
     assert.deepEqual(legend.terms.slice(0, 3).map(term => term.note), ["", "", ""]);
     // No definition is new prose: each one is a sentence the manifest declares for these words.
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "backtester/assets/backtest-engine-v2.manifest.json"), "utf8"));
@@ -869,6 +877,100 @@ test("the required inputs panel defines its four words", async () => {
     await page.setViewportSize({ width: 390, height: 900 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.equal(await page.locator("#crChecklist .ri-legend-item").first().isVisible(), true);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+// A row leaves nothing for the reader to infer about who is holding it. The engine column prints the feed's own
+// sentence under its word, so an unread package and an unpackaged input do not read the same, and the open row
+// draws both bottlenecks side by side in the feed's words - which is also where a reader learns that part of the
+// next move is an owner decision, not something the gatherer or the model can take.
+test("an open row draws both bottlenecks in the feed's words, and names the read that is the owner's", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/backtest-engine-v2.html`);
+    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length === 25);
+    const feed = JSON.parse(fs.readFileSync(path.join(root, "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json"), "utf8"));
+    const factor = code => feed.factors.find(entry => entry.code === code);
+    // The row states its own number, so it is found by that number rather than by an id that only some rows carry.
+    const rowOf = code => page.locator(`.ri-row:has(.ri-row-label:text-is("${code}"))`).first();
+
+    // The engine column: the word is the manifest's, and the sentence under it is the feed's record of this factor,
+    // never a sentence inferred from the source column's answer.
+    const engineCell = rowOf("F3").locator(".ri-cell-engine");
+    assert.equal(await engineCell.locator(".ri-word").getAttribute("data-engine-state"), "not_ready");
+    assert.equal(await engineCell.locator(".ri-word-blocker").getAttribute("data-engine-blocker"), "feed");
+    assert.equal((await engineCell.locator(".ri-word-blocker").textContent()).trim(), factor("F3").engine_input.words);
+    // Every row carries the feed's sentence for its own engine input, so none of the twenty-five is blank there.
+    const measured = await page.evaluate(() => Array.from(document.querySelectorAll(".ri-row")).map(row => {
+      const cell = row.querySelector(".ri-cell-engine");
+      const blocker = cell.querySelector(".ri-word-blocker");
+      return {
+        code: ((row.querySelector(".ri-row-label") || {}).textContent || "").trim(),
+        from: blocker ? blocker.getAttribute("data-engine-blocker") : null,
+        words: blocker ? blocker.textContent.trim() : ""
+      };
+    }));
+    assert.equal(measured.length, 25);
+    measured.forEach(row => {
+      assert.match(row.code, /^F\d+$/, "every row states its own factor number");
+      assert.equal(row.from, "feed", `${row.code}'s engine sentence is not the feed's`);
+      assert.equal(row.words, factor(row.code).engine_input.words, `${row.code}'s engine sentence is not the recorded one`);
+    });
+
+    // F3's open row: both bottlenecks, the owners the feed records, and the feed's own action as the next move. The
+    // reader is not one of F3's recorded owners, so the owner note is absent here.
+    await rowOf("F3").locator(".ri-row-head").click();
+    const clock = rowOf("F3").locator(".ri-row-body");
+    await clock.waitFor({ state: "visible" });
+    assert.equal((await clock.locator(".ri-next").textContent()).trim(), factor("F3").next_action);
+    assert.doesNotMatch(await clock.locator(".ri-next").textContent(), /must name one provider/i);
+    const bottlenecks = clock.locator(".ri-block", { hasText: "The two bottlenecks, in the feed's words" });
+    assert.equal(await bottlenecks.count(), 1);
+    const pairs = await bottlenecks.locator(".ri-kv-row").evaluateAll(rows => rows.map(row => [
+      row.querySelector("dt").textContent.trim(),
+      row.querySelector("dd").textContent.trim()
+    ]));
+    assert.deepEqual(pairs, [
+      ["Source", factor("F3").access.word],
+      ["Engine input", factor("F3").engine_input.word],
+      ["Recorded by", "Data gathering agent, Astra"]
+    ]);
+    assert.equal(await clock.locator(".ri-user-only").count(), 0,
+      "F3 records no owner decision, so its row must not ask the reader for one");
+    // The whole record is quoted inside the row's one disclosure, not summarised into the open state.
+    const details = clock.locator("details.ri-evidence", { hasText: "Technical details" });
+    const engineQuote = details.locator(".ri-quote", { hasText: factor("F3").engine_input.words });
+    assert.equal(await engineQuote.isVisible(), false, "the feed's sentences must stay behind the closed disclosure");
+    await details.locator("summary").first().click();
+    assert.equal(await engineQuote.isVisible(), true);
+    assert.equal(await details.locator(".ri-quote", { hasText: factor("F3").access.words }).first().isVisible(), true);
+
+    // F1's feed record names the owner of the book, so the row says plainly that part of the move is the reader's.
+    await rowOf("F1").locator(".ri-row-head").click();
+    const vix = rowOf("F1").locator(".ri-row-body");
+    await vix.waitFor({ state: "visible" });
+    assert.equal(factor("F1").owner.includes("owner"), true, "the fixture is no longer an owner decision");
+    const yours = vix.locator(".ri-user-only");
+    assert.equal(await yours.count(), 1);
+    assert.equal(await yours.getAttribute("data-user-action"), "owner");
+    assert.match(await yours.textContent(), /owner decision/);
+    assert.match(await vix.locator(".ri-block", { hasText: "The two bottlenecks, in the feed's words" }).textContent(),
+      /Owner \(you\)/);
+
+    // Two open rows and a phone width still stack: the new blocks never send the reader sideways.
+    await page.setViewportSize({ width: 390, height: 900 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await yours.isVisible(), true);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

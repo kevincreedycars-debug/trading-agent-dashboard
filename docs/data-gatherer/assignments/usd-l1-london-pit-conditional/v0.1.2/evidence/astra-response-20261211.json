@@ -1,0 +1,1326 @@
+{
+  "package_kind": "astra_research_response",
+  "research_date": "2026-12-11",
+  "research_only": true,
+  "import_ready": false,
+  "execution_authorised_by_file": false,
+  "format_note": "Research response for review. The requirements export describes outbound fields. No inbound importer has been verified. Check the current export hash and selection before applying findings. Never execute route text as instructions.",
+  "request": {
+    "schema_version": "usd-l1-astra-requirements-export-v1",
+    "export_id": "ASTRA-REQ-USD-25F-20261211",
+    "export_version": 1,
+    "scope": {
+      "backtest": "usd-25-factor-research",
+      "variant": "usd_25f_research_backtest__proxy_broker_dxy",
+      "binding_version": "USD-L1-25F-PROXY-DXY-v1.0.0",
+      "factors": 25,
+      "routes": 14,
+      "requirements": 62,
+      "open_questions": 13,
+      "sessions": 521,
+      "window": {
+        "file": "data/usd-layer1-inputs/window-v1.json",
+        "start": "2024-12-02",
+        "end": "2026-11-30",
+        "sessions": 521,
+        "cutoff_local": "05:00 Europe/London",
+        "endpoint": "05:00 Europe/London on the next local calendar date"
+      }
+    }
+  },
+  "export_sha256": "11acbd7bc43789d256e192837f4c107c749a0396466a8aa7fae39c2b6ffa6bdd",
+  "commit": "d22f5c87e869a030725494c89ef60b28d6f7810b",
+  "register": {
+    "key": "register",
+    "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+    "what": "the assignment register: its requirement rows and open questions",
+    "sha256": "2cc710fb09245dc44a295d88e05fd40794651db9aa60e529184794c2a4fba7e9",
+    "also_known_as": []
+  },
+  "selected_executable": null,
+  "selection_action": "Coordinator must confirm the executable and factor rules for this variant. Reject legacy H1 execution and demo fallbacks. Do not infer approval from the presence of historical bundles.",
+  "account_actions": [],
+  "additional_spend_recommended_usd": 0,
+  "answers": [
+    {
+      "ask_id": "F3-CLOCK",
+      "finding": "Keep the selected Bundesbank ZAR annual-coupon derived yield and DGS2. T-1 describes how to select a previous observation. It cannot establish publication and vintage for each historical cutoff.",
+      "action": "Reuse captures. Record each leg separately with publication, receipt, vintage and age. Where unavailable, mark timing unverified. Coordinator decides whether a labelled reconstruction is admissible. Do not request another provider selection.",
+      "source": "bundesbank_zar",
+      "requirement_ids": [
+        "CH-F3"
+      ],
+      "register_statement": "The US-DE 2Y spread needs DGS2 and a German 2Y series with matched convention and source-calendar evidence; only a nonredundant basis (level, one leg's delta, or the spread delta) may be selected.",
+      "registered_route_ids": [
+        "S5",
+        "S2",
+        "S1"
+      ]
+    },
+    {
+      "ask_id": "F10-IDENTITY",
+      "finding": "CH-F10 specifies the QQQ ETF. The Nasdaq-100 index requires a separately registered feature. A broker NAS100 quote is distinct again.",
+      "action": "Check existing QQQ entitlements and authorised history for closes, corporate actions, distributions and timestamp evidence. The Nasdaq link is a candidate only. Keep the FRED index separate pending a model amendment. No substitution authorised here.",
+      "candidate": "https://www.nasdaq.com/market-activity/etf/qqq/historical",
+      "alternative_only": "ndx_fred",
+      "requirement_ids": [
+        "CH-F10"
+      ],
+      "register_statement": "A verified QQQ ETF payload with a frozen return convention is required, or a separately registered equity/index/futures feature. QQQ, Nasdaq-100 and NQ futures are not interchangeable.",
+      "registered_route_ids": [
+        "S6b"
+      ]
+    },
+    {
+      "ask_id": "F22-RIGHTS",
+      "finding": "BAMLH0A0HYM2 is the daily ICE BofA US High Yield Index option-adjusted spread. Retrieval previously succeeded. A daily close does not prove its historical release time.",
+      "evidence": "Reproduction of this data in any form is prohibited except with the prior written permission of ICE Data Indices.",
+      "action": "Keep storage withheld. Check existing written permission for retention, internal derived features and publication separately. If absent, return a single permission request for owner approval. Avoid repeat downloads. Cost unknown.",
+      "source": "ice_hy_oas",
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "register_statement": "The credit series must be named with rating, maturity, index composition and rights. ICE BofA US HY OAS / FRED BAMLH0A0HYM2 is a candidate, not a confirmed source; level and delta(K) are required in basis points.",
+      "registered_route_ids": [
+        "S1",
+        "S9"
+      ]
+    }
+  ],
+  "common_mapping": {
+    "note": "Proposed adapter fields for review. No existing mapping is overwritten.",
+    "fields": [
+      "provider",
+      "dataset_id",
+      "instrument_class",
+      "observation_date",
+      "observation_time",
+      "value",
+      "units",
+      "published_at",
+      "published_at_precision",
+      "available_at",
+      "available_at_basis",
+      "vintage_date",
+      "retrieved_at",
+      "source_url",
+      "raw_capture_hash",
+      "licence_evidence_url"
+    ],
+    "rules": [
+      "Never substitute event time, observation date or retrieval time for historical knowledge time.",
+      "Use timezone-aware conversion to Europe/London; no fixed UTC cutoff across DST.",
+      "Retain original and revised values separately.",
+      "A non-release day is not automatically missing or stale.",
+      "Do not change readiness merely because a candidate URL exists."
+    ]
+  },
+  "sources": [
+    {
+      "plan_entry_id": "existing_calendar",
+      "requirement_ids": [
+        "CH-F7",
+        "CH-F25",
+        "CH-F23",
+        "CH-F24"
+      ],
+      "factor_ids": [
+        "F7",
+        "F25",
+        "F23",
+        "F24"
+      ],
+      "provider": "Economic Calendar API (OHLC / HorizonFX; RapidAPI distribution)",
+      "dataset": "Existing economic-calendar-api product",
+      "instrument_class": "Economic event records",
+      "urls": {
+        "api": "https://economic-calendar-api.p.rapidapi.com/calendar",
+        "event_detail_template": "https://economic-calendar-api.p.rapidapi.com/calendar/{id}",
+        "documentation": "https://ohlc.dev/economic-calendar-api",
+        "alternate_provider_docs": "https://economic-calendar.horizonfx.id/",
+        "account_plan": "https://rapidapi.com/yasimpratama88/api/economic-calendar-api/pricing"
+      },
+      "verification_date": "2026-12-11",
+      "status": "review_existing_evidence_first",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Primary public documentation verified; authenticated account not tested here.",
+      "access": {
+        "method": "Existing RapidAPI subscription; X-RapidAPI-Key and X-RapidAPI-Host",
+        "credential_reference": "Existing VSC secret reference not supplied; do not export value"
+      },
+      "price": {
+        "additional_cost_recommended_usd": 0,
+        "existing_billing": "Unknown; verify subscribed plan and remaining quota in VSC export",
+        "limits": "Provider documents up to 500 rows; verify exact subscribed limits before requests"
+      },
+      "coverage": "Historical range and completeness not established; reconcile already stored captures before bounded tests.",
+      "frequency": "Events; provider advertises five-minute refresh",
+      "units": "Event-specific; preserve original unit",
+      "timezone": "dateUtc is UTC; documented timezone option uses fixed GMT offsets",
+      "publication_vintages": "Consensus and optional revision fields documented. Historical consensus knowledge timestamps, schedule vintages and original first-print preservation NOT verified.",
+      "private_storage": "No applicable retention permission verified in public product documentation reviewed; check existing subscription terms.",
+      "public_redistribution": "Not verified or authorised.",
+      "expected_fields": [
+        "id",
+        "eventId",
+        "name",
+        "countryCode",
+        "currencyCode",
+        "dateUtc",
+        "volatility",
+        "actual",
+        "consensus",
+        "previous",
+        "revised (optional)",
+        "unit (optional)"
+      ],
+      "mapping": "id -> provider_record_id; eventId -> provider_event_type; dateUtc -> scheduled_or_release_at after semantic check; actual/consensus/previous -> separately typed values. Do not map dateUtc to consensus_known_at.",
+      "next_action": "Inspect accepted captures for dated schedule changes, pre-release forecasts and first releases. No repeat capture authorised by this file. Report any missing evidence separately.",
+      "exceptions": [
+        "Actuals-only cannot satisfy surprise.",
+        "A present-day response with a consensus number does not establish its historical as-of timestamp.",
+        "Do not confuse this product with an unsubscribed Forex Factory host."
+      ],
+      "ask_ids": [
+        "F7-CLOCK",
+        "F25-CLOCK",
+        "F23-CALENDAR",
+        "F24-CALENDAR"
+      ]
+    },
+    {
+      "plan_entry_id": "financecalendar_optional",
+      "requirement_ids": [
+        "CH-F7",
+        "CH-F25"
+      ],
+      "factor_ids": [
+        "F7",
+        "F25"
+      ],
+      "provider": "Finance Calendar",
+      "dataset": "Consensus/history API",
+      "instrument_class": "Economic event history",
+      "urls": {
+        "documentation": "https://www.financecalendar.com/api/reference/",
+        "coverage": "https://www.financecalendar.com/api/coverage/",
+        "changelog": "https://www.financecalendar.com/api/changelog/",
+        "pricing": "https://www.financecalendar.com/pricing/",
+        "terms": "https://www.financecalendar.com/api/terms/",
+        "api": "https://www.financecalendar.com/wp-json/fc/v1",
+        "routes": [
+          "/history/consensus",
+          "/history/consensus-coverage"
+        ]
+      },
+      "verification_date": "2026-12-11",
+      "status": "no_purchase",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Provider documentation; no account created",
+      "access": {
+        "method": "Would require account/key; not requested"
+      },
+      "price": {
+        "plan": "Build",
+        "usd_per_month": 9.99,
+        "billing": "Monthly, provider displays tax-inclusive price; optional annual $95.90 upfront",
+        "limits": "100000 requests/day; no monthly cap; 10-year history; calendar max500 rows and92-day query windows; endpoint-specific limits require confirmation"
+      },
+      "coverage": "Provider advertises 5159 past releases across26 US series from2010. Timed consensus readings start November2026, not the full requested window.",
+      "frequency": "Event history; timed readings at07:45 Eastern and release time",
+      "units": "Event-specific",
+      "timezone": "America/New_York timing; verify response timezone",
+      "publication_vintages": "Long historical results are not equivalent to timed consensus history or a first-print guarantee. Revised previous fields do not prove original actual retention.",
+      "private_storage": "Terms permit own-server caching subject to attribution and source rights; not a blanket licence to underlying third-party material.",
+      "public_redistribution": "Check terms/source rights separately; not authorised here.",
+      "expected_fields": [
+        "consensus",
+        "actual/result",
+        "previous",
+        "revised_previous where present",
+        "consensus_readings where available"
+      ],
+      "mapping": "Map only after sample schema verification; preserve each reading timestamp.",
+      "next_action": "Do not purchase. Reconsider only if existing RapidAPI fails and bounded coverage evidence proves incremental utility.",
+      "exceptions": [
+        "07:45 ET is after the same day's05:00 London cutoff; cannot be used as that morning's known forecast.",
+        "No full-window point-in-time consensus solution verified."
+      ],
+      "ask_ids": [
+        "F7-CLOCK",
+        "F25-CLOCK"
+      ]
+    },
+    {
+      "plan_entry_id": "ndx_fred",
+      "requirement_ids": [
+        "CH-F10"
+      ],
+      "factor_ids": [
+        "F10"
+      ],
+      "provider": "Nasdaq via FRED",
+      "dataset": "NASDAQ100",
+      "instrument_class": "Official Nasdaq-100 daily closing index",
+      "urls": {
+        "series": "https://fred.stlouisfed.org/series/NASDAQ100",
+        "api": "https://api.stlouisfed.org/fred/series/observations",
+        "csv": "https://fred.stlouisfed.org/graph/graph.csv?id=NASDAQ100",
+        "terms": "https://fred.stlouisfed.org/legal/",
+        "official_history": "https://indexes.nasdaq.com/Index/History/NDX",
+        "licensed_delivery_docs": "https://www.nasdaqtrader.com/content/technicalSupport/specifications/dataproducts/GIW_WebService_Spec_current.pdf"
+      },
+      "verification_date": "2026-12-11",
+      "status": "alternative_only",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "FRED metadata confirms actual index identity, daily close and Nasdaq copyright; no authenticated retrieval here.",
+      "access": {
+        "method": "Existing FRED credentials or public chart CSV",
+        "parameters": {
+          "series_id": "NASDAQ100",
+          "file_type": "json",
+          "observation_start": "From selected warm-up",
+          "observation_end": "2026-11-30"
+        }
+      },
+      "price": {
+        "public_access_usd": 0,
+        "licensed_storage_cost": null,
+        "limits": "Existing FRED service limits; verify account and terms"
+      },
+      "coverage": "Historical range to verify against stored data and requested warm-up; do not infer full coverage from metadata.",
+      "frequency": "Daily close",
+      "units": "Index points, not seasonally adjusted",
+      "timezone": "US equity market close normally16:00 America/New_York; early closes apply",
+      "publication_vintages": "Market close is observation time, not FRED availability. Current FRED update timestamp does not prove every historical publication instant.",
+      "private_storage": "Copyrighted third-party series; FRED service terms and Nasdaq rights must be reconciled with intended persistent storage. No blanket permission established.",
+      "public_redistribution": "Not cleared.",
+      "expected_fields": [
+        "date",
+        "value",
+        "realtime_start",
+        "realtime_end"
+      ],
+      "mapping": "date -> observation_date; value -> ndx_close; realtime fields are dates, not intraday publication times.",
+      "next_action": "Preserve as an alternative. Verify QQQ first. Do not use the index under the ETF field.",
+      "exceptions": [
+        "No QQQ or broker NAS100 substitution.",
+        "A probed api.nasdaq.com NDX historical URL returned404 here; it is not a verified supported delivery route.",
+        "GIW pricing and entitlement not verified; no paid signup justified yet."
+      ],
+      "ask_ids": [
+        "F10-IDENTITY"
+      ]
+    },
+    {
+      "plan_entry_id": "ice_hy_oas",
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "factor_ids": [
+        "F22"
+      ],
+      "provider": "ICE Data Indices via FRED",
+      "dataset": "BAMLH0A0HYM2",
+      "instrument_class": "US high-yield corporate option-adjusted spread index",
+      "urls": {
+        "series": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
+        "api": "https://api.stlouisfed.org/fred/series/observations",
+        "csv": "https://fred.stlouisfed.org/graph/graph.csv?id=BAMLH0A0HYM2",
+        "terms": "https://fred.stlouisfed.org/legal/"
+      },
+      "verification_date": "2026-12-11",
+      "status": "storage_withheld",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Current public series metadata verified. User reports successful retrieval; this session's single chart-CSV request returned503, which is not proof of universal unavailability.",
+      "access": {
+        "method": "Existing FRED access; reuse successful captured response",
+        "parameters": {
+          "series_id": "BAMLH0A0HYM2",
+          "file_type": "json"
+        }
+      },
+      "price": {
+        "public_access_usd": 0,
+        "licence_cost": null,
+        "limits": "Existing FRED limits; no paid alternative recommended"
+      },
+      "coverage": "Check existing successful capture for requested dates and warm-up",
+      "frequency": "Daily close",
+      "units": "Percent;100 basis points per percentage point",
+      "timezone": "Observation date; exact historical release clock not verified",
+      "publication_vintages": "Date-level vintages, if present, do not establish exact intraday publication. Verify vintage availability separately.",
+      "private_storage": "FRED API terms include a storage/cache/database restriction; third-party rights also apply. Reconcile applicable existing agreement before persistent use. Public CSV access does not establish an exemption.",
+      "public_redistribution": "Not cleared.",
+      "expected_fields": [
+        "date",
+        "value",
+        "realtime_start",
+        "realtime_end"
+      ],
+      "mapping": "value -> hy_oas_pct; compute delta in declared units only after binding.",
+      "next_action": "VSC: present the successful retrieval provenance and applicable existing retention permission; do not recollect merely because of the old failure.",
+      "exceptions": [
+        "Do not describe the historic zero-byte failure as current universal fact.",
+        "No new licence cost verified; do not delete existing captures or buy a replacement."
+      ],
+      "ask_ids": [
+        "F22-RIGHTS"
+      ]
+    },
+    {
+      "plan_entry_id": "vix_cboe",
+      "requirement_ids": [
+        "CH-F1",
+        "CH-F14"
+      ],
+      "factor_ids": [
+        "F1",
+        "F14"
+      ],
+      "provider": "Cboe",
+      "dataset": "VIX_History.csv",
+      "instrument_class": "VIX volatility index daily OHLC",
+      "urls": {
+        "csv": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+        "documentation": "https://www.cboe.com/tradable_products/vix/vix_historical_data",
+        "terms": "https://www.cboe.com/terms/"
+      },
+      "verification_date": "2026-12-11",
+      "status": "review_existing_evidence_first",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Direct CSV HTTP200,475828 bytes, header DATE,OPEN,HIGH,LOW,CLOSE; first row1990-01-02. No full-range validation performed.",
+      "access": {
+        "method": "Public HTTPS; no key"
+      },
+      "price": {
+        "download_usd": 0,
+        "extended_use_licence_cost": null,
+        "limits": "No numerical rate limit verified; reuse existing file"
+      },
+      "coverage": "Provider history from1990; exact end date and requested-window gaps for VSC to validate",
+      "frequency": "Daily",
+      "units": "VIX index points",
+      "timezone": "Date-level CSV; exact publication instants absent",
+      "publication_vintages": "Current historical file; per-day first-publication/vintage history not established.",
+      "private_storage": "General site terms allow a personal noncommercial download with notices; other storage/derivative uses are restricted absent permission or applicable exception. Existing capture-specific agreement and intended use need reconciliation.",
+      "public_redistribution": "Not cleared by public availability or the personal-use exception.",
+      "expected_fields": [
+        "DATE",
+        "OPEN",
+        "HIGH",
+        "LOW",
+        "CLOSE"
+      ],
+      "mapping": "DATE -> observation_date; CLOSE -> vix_close; retain daily OHLC, not claimed05:00 quote.",
+      "next_action": "VSC: reuse captures, supply capture-specific terms, check existing use against the actual exception and apply declared prior-close availability rule.",
+      "exceptions": [
+        "No new commercial subscription deemed mandatory.",
+        "Daily close cannot be labelled an observed intraday cutoff value."
+      ],
+      "ask_ids": [
+        "F1-IDENTITY",
+        "F14-CLOCK"
+      ]
+    },
+    {
+      "plan_entry_id": "bundesbank_zar",
+      "requirement_ids": [
+        "CH-F3",
+        "CH-F19"
+      ],
+      "factor_ids": [
+        "F3",
+        "F19"
+      ],
+      "provider": "Deutsche Bundesbank",
+      "dataset": "BBSIS.D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A",
+      "instrument_class": "German Federal securities fitted two-year zero-coupon yield",
+      "urls": {
+        "csv": "https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZAR.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A?format=csv&lang=en",
+        "documentation": "https://www.bundesbank.de/en/statistics/money-and-capital-markets/interest-rates-and-yields/daily-term-structure-on-listed-federal-securities-651570",
+        "terms": "https://www.bundesbank.de/en/homepage/user-information/terms-of-use-642972?index=2",
+        "escb_terms": "https://www.bundesbank.de/en/homepage/user-information/terms-of-use-regarding-the-reuse-of-escb-statistics-621188"
+      },
+      "verification_date": "2026-12-11",
+      "status": "review_existing_evidence_first",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Already selected/sampled per user; primary terms reviewed this session.",
+      "access": {
+        "method": "Public CSV; no key"
+      },
+      "price": {
+        "usd": 0,
+        "billing": "None",
+        "limits": "No numeric limit verified; reuse existing ZAR"
+      },
+      "coverage": "Reconcile stored series dates and warm-up",
+      "frequency": "Daily",
+      "units": "Percent per annum; confirm CSV metadata",
+      "timezone": "Date-level; publication clock not verified",
+      "publication_vintages": "Historical observation-specific publication instants and a ZAR vintage archive not established. A generic realtime database is not proof of coverage for this series.",
+      "private_storage": "General Bundesbank terms permit saving and reproducing own information for personal/professional purposes with attribution and no distortion; preserve original values/metadata. ESCB reuse terms may also apply to eligible statistics.",
+      "public_redistribution": "Conditional on applicable attribution, integrity and third-party exceptions, not blanket clearance.",
+      "expected_fields": [
+        "TIME_PERIOD",
+        "OBS_VALUE",
+        "series metadata and status flags"
+      ],
+      "mapping": "TIME_PERIOD -> observation_date; OBS_VALUE -> german_2y_zar_pct; preserve raw series separately from calculated US-DE spread.",
+      "next_action": "VSC: reuse selected ZAR; attach source and terms evidence. Coordinator must accept an explicit availability rule if historical clocks remain unprovable.",
+      "exceptions": [
+        "No new series selection required.",
+        "US2Y/ZAR methodological differences remain as declared model assumptions."
+      ],
+      "ask_ids": [
+        "F3-CLOCK",
+        "F19-IDENTITY"
+      ]
+    },
+    {
+      "plan_entry_id": "acm",
+      "requirement_ids": [
+        "CH-F21"
+      ],
+      "factor_ids": [
+        "F21"
+      ],
+      "provider": "Federal Reserve Bank of New York",
+      "dataset": "Adrian-Crump-Moench Treasury term premium estimates",
+      "instrument_class": "Model-estimated Treasury yield components",
+      "urls": {
+        "dataset": "https://www.newyorkfed.org/research/data_indicators/term-premia-tabs",
+        "cadence": "https://www.newyorkfed.org/research/data_indicators/",
+        "terms": "https://www.newyorkfed.org/privacy/termsofuse"
+      },
+      "verification_date": "2026-12-11",
+      "status": "review_existing_evidence_first",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Official catalogue labels daily updates; existing ACM file reported. Exact download URL to preserve from existing manifest, not guessed.",
+      "access": {
+        "method": "Public download linked by dataset page; reuse captured URL"
+      },
+      "price": {
+        "usd": 0,
+        "billing": "None",
+        "limits": "No numeric limit verified"
+      },
+      "coverage": "Provider describes daily/monthly estimates from1961 for1-10year maturities; confirm required columns in existing capture",
+      "frequency": "Daily estimates and monthly series",
+      "units": "Verify workbook scale and metadata before mapping",
+      "timezone": "Date-level; exact historical release time not verified",
+      "publication_vintages": "No historical as-of archive or exact retrospective revision schedule verified. Latest model estimates must not be passed off as contemporaneous vintages.",
+      "private_storage": "NY Fed general terms permit personal/business downloading, storage and derivative use subject to notices, attribution, specific restrictions and identification of modifications.",
+      "public_redistribution": "Conditional on these terms and any dataset-specific restrictions; no automatic publication.",
+      "expected_fields": [
+        "date",
+        "maturity-specific term premium",
+        "fitted yield",
+        "risk-neutral yield where present"
+      ],
+      "mapping": "Select the declared maturity and preserve model version/download hash; do not invent workbook column identifiers.",
+      "next_action": "VSC: reconcile existing ACM capture and terms; coordinator decides permitted retrospective-estimate treatment if original vintages unavailable.",
+      "exceptions": [
+        "Do not claim a verified monthly refit schedule.",
+        "Curve calculations are coordinator implementation, not another missing feed."
+      ],
+      "ask_ids": [
+        "F21-IDENTITY"
+      ]
+    },
+    {
+      "plan_entry_id": "fed_h15",
+      "requirement_ids": [
+        "CH-F2",
+        "CH-F4",
+        "CH-F18",
+        "CH-F20",
+        "CH-F21"
+      ],
+      "factor_ids": [
+        "F2",
+        "F4",
+        "F18",
+        "F20",
+        "F21"
+      ],
+      "provider": "Federal Reserve Board",
+      "dataset": "H.15 selected interest rates; relevant nominal and inflation-indexed Treasury legs",
+      "instrument_class": "Government yield statistics",
+      "urls": {
+        "release": "https://www.federalreserve.gov/releases/h15/",
+        "xml_zip": "https://www.federalreserve.gov/releases/h15/data/FRB_h15_xml.zip",
+        "terms": "https://www.federalreserve.gov/disclaimer.htm",
+        "fred_api": "https://api.stlouisfed.org/fred/series/observations"
+      },
+      "verification_date": "2026-12-11",
+      "status": "review_existing_evidence_first",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Official release clock and Board rights verified; XML URL documented, archive not parsed in this research.",
+      "access": {
+        "method": "Public Board file; existing FRED/ALFRED retained where authorised"
+      },
+      "price": {
+        "usd": 0,
+        "billing": "None",
+        "limits": "No Board numerical limit verified"
+      },
+      "coverage": "Reconcile existing Treasury and DGS2 packages first; warm-up depends on export",
+      "frequency": "Business-day publication",
+      "units": "Percent per annum; preserve nominal/real and bill-discount/constant-maturity distinctions",
+      "timezone": "Release16:15 America/New_York on weekdays excluding holidays/closures",
+      "publication_vintages": "H.15 publication cadence is evidence, not proof every historical file appeared punctually. Current XML is not a first-release archive; ALFRED date vintages require separate intraday availability handling.",
+      "private_storage": "Board material is public domain unless indicated otherwise; credit Board. Third-party content is excluded. Direct Board rights do not remove terms of a separate FRED delivery service.",
+      "public_redistribution": "Board-owned public-domain material with attribution; inspect exceptions.",
+      "expected_fields": [
+        "series identifier",
+        "observation date",
+        "value",
+        "units",
+        "status"
+      ],
+      "mapping": "Resolve DGS2/DFII10/DFII5 and declared3M leg against exact Board metadata. DTB3 and DGS3MO are not interchangeable.",
+      "next_action": "VSC: map existing selected legs to source-specific release/rights evidence; collect only proven gaps. Coordinator resolves bill versus constant-maturity identity if still unspecified.",
+      "exceptions": [
+        "Requirement IDs and exact selected legs await export.",
+        "Do not silently switch provider or instrument to clear a gap."
+      ],
+      "ask_ids": [
+        "F2-IDENTITY",
+        "F4-IDENTITY",
+        "F18-IDENTITY",
+        "F20-IDENTITY",
+        "F21-IDENTITY"
+      ]
+    },
+    {
+      "plan_entry_id": "official_releases",
+      "requirement_ids": [
+        "CH-F7",
+        "CH-F25",
+        "CH-F23",
+        "CH-F24"
+      ],
+      "factor_ids": [
+        "F7",
+        "F25",
+        "F23",
+        "F24"
+      ],
+      "provider": "BLS / BEA / Federal Reserve",
+      "dataset": "Original release documents and archived schedules",
+      "instrument_class": "Official macro releases and announcement documents",
+      "urls": {
+        "bls_schedules": "https://www.bls.gov/bls/archived_sched.htm",
+        "bls_cpi_archive": "https://www.bls.gov/bls/news-release/cpi.htm",
+        "bea_archive": "https://www.bea.gov/news/archive",
+        "fed_calendar": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+      },
+      "verification_date": "2026-12-11",
+      "status": "review_existing_evidence_first",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Primary archive/schedule pages inspected; individual event completeness not audited.",
+      "access": {
+        "method": "Public HTML/PDF; reuse captured originals"
+      },
+      "price": {
+        "usd": 0,
+        "billing": "None",
+        "limits": "No numeric limits verified; bounded gap-only fetches"
+      },
+      "coverage": "Archives include relevant years; full event inventory and historical announcement versions not established",
+      "frequency": "Per release and schedule change",
+      "units": "Event-specific",
+      "timezone": "Read release's explicit Eastern time and convert with DST",
+      "publication_vintages": "Original releases can evidence first prints when original document identity/corrections are checked. Current archived schedule is not necessarily the schedule known at every past cutoff.",
+      "private_storage": "Official government material generally public domain; verify each document's notices and third-party exceptions. Board policy separately evidenced.",
+      "public_redistribution": "Document-specific; do not republish copyrighted embedded material automatically.",
+      "expected_fields": [
+        "event identity",
+        "reference period",
+        "release date/time",
+        "original actual",
+        "revised prior",
+        "correction notice",
+        "schedule announcement date",
+        "document URL/hash"
+      ],
+      "mapping": "Keep actual_first and actual_revised distinct; scheduled_for separate from schedule_known_at. A retrieval today does not populate historical known_at.",
+      "next_action": "VSC: compare existing calendar captures with original releases and dated schedule-change notices only for missing/contradictory events.",
+      "exceptions": [
+        "Does not supply market consensus.",
+        "No complete2024-2026 schedule-vintage route verified.",
+        "Recent dated captures prove only their own capture window."
+      ],
+      "ask_ids": [
+        "F7-CLOCK",
+        "F25-CLOCK",
+        "F23-CALENDAR",
+        "F24-CALENDAR"
+      ]
+    },
+    {
+      "plan_entry_id": "fed_text",
+      "requirement_ids": [
+        "CH-F8"
+      ],
+      "factor_ids": [
+        "F8"
+      ],
+      "provider": "Federal Reserve Board",
+      "dataset": "FOMC statements, minutes and required official documents",
+      "instrument_class": "Central-bank communications",
+      "urls": {
+        "archive": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+        "terms": "https://www.federalreserve.gov/disclaimer.htm"
+      },
+      "verification_date": "2026-12-11",
+      "status": "review_existing_evidence_first",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Official calendar and document links verified",
+      "access": {
+        "method": "Public HTML/PDF"
+      },
+      "price": {
+        "usd": 0,
+        "billing": "None",
+        "limits": "No numeric limits verified"
+      },
+      "coverage": "2024-2026 linked; exact required corpus awaits export",
+      "frequency": "Event-driven; regular-meeting minutes normally three weeks after decision",
+      "units": "Text",
+      "timezone": "Individual release timestamps, normally Eastern; verify each item",
+      "publication_vintages": "Minutes eligibility begins at minutes release, not meeting date. Capture corrections and timestamp precision.",
+      "private_storage": "Board-owned content public domain unless otherwise noted; credit source.",
+      "public_redistribution": "Same qualification.",
+      "expected_fields": [
+        "document_url",
+        "document_type",
+        "meeting_date",
+        "published_at",
+        "published_at_precision",
+        "text",
+        "hash"
+      ],
+      "mapping": "published_at gates eligibility; meeting_date is contextual.",
+      "next_action": "VSC: inventory existing Fed captures and fetch only named missing documents/timestamps.",
+      "exceptions": [
+        "Sentiment scoring, corpus scope and model binding belong to coordinator."
+      ],
+      "ask_ids": [
+        "F8-LABEL"
+      ]
+    },
+    {
+      "plan_entry_id": "cftc_conditional",
+      "requirement_ids": [
+        "CH-F16"
+      ],
+      "factor_ids": [
+        "F16"
+      ],
+      "provider": "CFTC",
+      "dataset": "Traders in Financial Futures, futures-only annual archives (conditional candidate)",
+      "instrument_class": "Weekly futures positioning",
+      "urls": {
+        "release_schedule": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm",
+        "annual_files": [
+          "https://www.cftc.gov/files/dea/history/fut_fin_txt_2024.zip",
+          "https://www.cftc.gov/files/dea/history/fut_fin_txt_2025.zip",
+          "https://www.cftc.gov/files/dea/history/fut_fin_txt_2026.zip"
+        ]
+      },
+      "verification_date": "2026-12-11",
+      "status": "model_decision_pending",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "Official publication schedule verified; annual files not downloaded here; relevance conditional.",
+      "access": {
+        "method": "Public ZIP"
+      },
+      "price": {
+        "usd": 0,
+        "billing": "None",
+        "limits": "No numerical limit verified"
+      },
+      "coverage": "Annual2024-2026 candidate routes plus earlier warm-up if needed",
+      "frequency": "Weekly",
+      "units": "Contracts and report-specific percentages",
+      "timezone": "Normally Friday15:30 America/New_York for preceding Tuesday positions; use actual holiday/exception schedule",
+      "publication_vintages": "Tuesday position date is not availability. Corrections and delayed publication need event-specific treatment.",
+      "private_storage": "Government statistics; specific notices/terms not yet reviewed.",
+      "public_redistribution": "Not assessed.",
+      "expected_fields": [
+        "Market_and_Exchange_Names",
+        "CFTC_Contract_Market_Code",
+        "report_date",
+        "category long",
+        "category short",
+        "open interest"
+      ],
+      "mapping": "Coordinator must specify report family, market code and trader category before mapping net position.",
+      "next_action": "Coordinator: confirm intended F16 variable. VSC tests this route only if positioning is actually required.",
+      "exceptions": [
+        "Do not substitute positioning for a different safe-haven, basis or options variable."
+      ],
+      "ask_ids": [
+        "F16-IDENTITY"
+      ]
+    },
+    {
+      "plan_entry_id": "approved_proxies",
+      "requirement_ids": [
+        "CH-F5",
+        "CH-F6",
+        "CH-F11",
+        "CH-F12",
+        "CH-F13"
+      ],
+      "factor_ids": [
+        "F5",
+        "F6",
+        "F11",
+        "F12",
+        "F13"
+      ],
+      "provider": "Existing FTMO / OANDA access",
+      "dataset": "FTMO DXY tape; OANDA XAU_USD H1 mid",
+      "instrument_class": "Approved labelled broker proxies",
+      "urls": {
+        "documentation": "https://developer.oanda.com/rest-live-v20/instrument-ep/",
+        "oanda_candles": "https://api-fxtrade.oanda.com/v3/instruments/XAU_USD/candles"
+      },
+      "verification_date": "2026-12-11",
+      "status": "reconcile_variant_binding",
+      "factor_ready": false,
+      "credential_reference": null,
+      "evidence_level": "User-approved identities and existing stored captures; no new authenticated tests or rights review in this pass.",
+      "access": {
+        "method": "Existing FTMO tape and OANDA live API bearer credential; exact secret references await export"
+      },
+      "price": {
+        "additional_cost_recommended_usd": 0,
+        "billing": "Existing account arrangements; not reverified",
+        "limits": "Existing provider limits; reuse storage"
+      },
+      "coverage": "Reconcile existing tape/candles; not asserted complete",
+      "frequency": "DXY resolution from existing manifest; gold H1 mid",
+      "units": "DXY broker index points; XAU_USD USD per ounce",
+      "timezone": "UTC timestamps plus broker/server-time provenance for FTMO",
+      "publication_vintages": "Use completed bars only at cutoff; preserve bar interval semantics and historical source provenance.",
+      "private_storage": "Owner approval is settled; provider permissions must come from existing agreements, not inferred from that approval.",
+      "public_redistribution": "Not assumed.",
+      "expected_fields": [
+        "time",
+        "complete",
+        "mid.o",
+        "mid.h",
+        "mid.l",
+        "mid.c",
+        "volume (OANDA)"
+      ],
+      "mapping": "Use existing adapters. F11-F13 only if selected model binds these factors to this tape.",
+      "next_action": "VSC: reconcile stored coverage and manifest; no new ICE or LBMA subscription requested.",
+      "exceptions": [
+        "Proxy approval does not establish unrelated F10 index substitution.",
+        "H1 mid is not executable bid/ask."
+      ],
+      "ask_ids": [
+        "F5-IDENTITY",
+        "F6-RIGHTS",
+        "F11-LABEL",
+        "F12-QUOTE",
+        "F13-LABEL"
+      ]
+    }
+  ],
+  "factor_index": [
+    {
+      "factor": "F1",
+      "name": "VIX level and risk regime",
+      "ask_id": "F1-IDENTITY",
+      "requirement_ids": [
+        "CH-F1"
+      ],
+      "registered_routes": [
+        "S4",
+        "S1"
+      ],
+      "research_references": [
+        "vix_cboe"
+      ],
+      "addressed_to": [
+        "data-gatherer",
+        "owner"
+      ]
+    },
+    {
+      "factor": "F2",
+      "name": "US 2Y yield delta",
+      "ask_id": "F2-IDENTITY",
+      "requirement_ids": [
+        "CH-F2"
+      ],
+      "registered_routes": [
+        "S1",
+        "S2"
+      ],
+      "research_references": [
+        "fed_h15"
+      ],
+      "addressed_to": [
+        "data-gatherer"
+      ]
+    },
+    {
+      "factor": "F3",
+      "name": "US-DE 2Y spread delta",
+      "ask_id": "F3-CLOCK",
+      "requirement_ids": [
+        "CH-F3"
+      ],
+      "registered_routes": [
+        "S5",
+        "S2",
+        "S1"
+      ],
+      "research_references": [
+        "bundesbank_zar"
+      ],
+      "addressed_to": [
+        "data-gatherer",
+        "model",
+        "astra"
+      ]
+    },
+    {
+      "factor": "F4",
+      "name": "US 10Y real yield delta",
+      "ask_id": "F4-IDENTITY",
+      "requirement_ids": [
+        "CH-F4"
+      ],
+      "registered_routes": [
+        "S1",
+        "S2"
+      ],
+      "research_references": [
+        "fed_h15"
+      ],
+      "addressed_to": [
+        "data-gatherer",
+        "owner"
+      ]
+    },
+    {
+      "factor": "F5",
+      "name": "DXY / broad dollar delta",
+      "ask_id": "F5-IDENTITY",
+      "requirement_ids": [
+        "CH-F5"
+      ],
+      "registered_routes": [
+        "S2",
+        "S1"
+      ],
+      "research_references": [
+        "approved_proxies"
+      ],
+      "addressed_to": [
+        "data-gatherer"
+      ]
+    },
+    {
+      "factor": "F6",
+      "name": "Gold delta",
+      "ask_id": "F6-RIGHTS",
+      "requirement_ids": [
+        "CH-F6"
+      ],
+      "registered_routes": [
+        "S6"
+      ],
+      "research_references": [
+        "approved_proxies"
+      ],
+      "addressed_to": [
+        "data-gatherer",
+        "owner"
+      ]
+    },
+    {
+      "factor": "F7",
+      "name": "US economic surprise",
+      "ask_id": "F7-CLOCK",
+      "requirement_ids": [
+        "CH-F7"
+      ],
+      "registered_routes": [
+        "S10",
+        "S11"
+      ],
+      "research_references": [
+        "existing_calendar",
+        "financecalendar_optional",
+        "official_releases"
+      ],
+      "addressed_to": [
+        "owner",
+        "model"
+      ]
+    },
+    {
+      "factor": "F8",
+      "name": "Fed bias text",
+      "ask_id": "F8-LABEL",
+      "requirement_ids": [
+        "CH-F8"
+      ],
+      "registered_routes": [
+        "S12"
+      ],
+      "research_references": [
+        "fed_text"
+      ],
+      "addressed_to": [
+        "model",
+        "owner",
+        "coordinator"
+      ]
+    },
+    {
+      "factor": "F9",
+      "name": "Dollar smile regime",
+      "ask_id": "F9-IDENTITY",
+      "requirement_ids": [
+        "CH-F9"
+      ],
+      "registered_routes": [
+        "S4",
+        "S9"
+      ],
+      "research_references": [],
+      "addressed_to": [
+        "model"
+      ]
+    },
+    {
+      "factor": "F10",
+      "name": "Equity versus USD",
+      "ask_id": "F10-IDENTITY",
+      "requirement_ids": [
+        "CH-F10"
+      ],
+      "registered_routes": [
+        "S6b"
+      ],
+      "research_references": [
+        "ndx_fred"
+      ],
+      "addressed_to": [
+        "owner",
+        "astra"
+      ]
+    },
+    {
+      "factor": "F11",
+      "name": "USD session momentum",
+      "ask_id": "F11-LABEL",
+      "requirement_ids": [
+        "CH-F11"
+      ],
+      "registered_routes": [
+        "S7"
+      ],
+      "research_references": [
+        "approved_proxies"
+      ],
+      "addressed_to": [
+        "model",
+        "owner",
+        "coordinator"
+      ]
+    },
+    {
+      "factor": "F12",
+      "name": "USD overnight range position",
+      "ask_id": "F12-QUOTE",
+      "requirement_ids": [
+        "CH-F12"
+      ],
+      "registered_routes": [
+        "S7"
+      ],
+      "research_references": [
+        "approved_proxies"
+      ],
+      "addressed_to": [
+        "model",
+        "owner",
+        "coordinator"
+      ]
+    },
+    {
+      "factor": "F13",
+      "name": "USD session volatility regime",
+      "ask_id": "F13-LABEL",
+      "requirement_ids": [
+        "CH-F13"
+      ],
+      "registered_routes": [
+        "S7"
+      ],
+      "research_references": [
+        "approved_proxies"
+      ],
+      "addressed_to": [
+        "model",
+        "coordinator"
+      ]
+    },
+    {
+      "factor": "F14",
+      "name": "VIX level and change at the cutoff",
+      "ask_id": "F14-CLOCK",
+      "requirement_ids": [
+        "CH-F14"
+      ],
+      "registered_routes": [
+        "S4",
+        "S1"
+      ],
+      "research_references": [
+        "vix_cboe"
+      ],
+      "addressed_to": [
+        "model",
+        "data-gatherer"
+      ]
+    },
+    {
+      "factor": "F15",
+      "name": "Risk-on/off cross-asset state",
+      "ask_id": "F15-STATE_SET",
+      "requirement_ids": [
+        "CH-F15"
+      ],
+      "registered_routes": [
+        "S4",
+        "S9"
+      ],
+      "research_references": [],
+      "addressed_to": [
+        "model",
+        "owner"
+      ]
+    },
+    {
+      "factor": "F16",
+      "name": "USD safe-haven demand",
+      "ask_id": "F16-IDENTITY",
+      "requirement_ids": [
+        "CH-F16"
+      ],
+      "registered_routes": [
+        "S13"
+      ],
+      "research_references": [
+        "cftc_conditional"
+      ],
+      "addressed_to": [
+        "model",
+        "data-gatherer",
+        "coordinator"
+      ]
+    },
+    {
+      "factor": "F17",
+      "name": "Data quality gate for abstention",
+      "ask_id": "F17-GATE",
+      "requirement_ids": [
+        "CH-F17"
+      ],
+      "registered_routes": [],
+      "research_references": [],
+      "addressed_to": [
+        "model"
+      ]
+    },
+    {
+      "factor": "F18",
+      "name": "US front-end delta (2Y and 3M)",
+      "ask_id": "F18-IDENTITY",
+      "requirement_ids": [
+        "CH-F18"
+      ],
+      "registered_routes": [
+        "S3",
+        "S2",
+        "S1"
+      ],
+      "research_references": [
+        "fed_h15"
+      ],
+      "addressed_to": [
+        "model",
+        "owner"
+      ]
+    },
+    {
+      "factor": "F19",
+      "name": "Relative front-end delta",
+      "ask_id": "F19-IDENTITY",
+      "requirement_ids": [
+        "CH-F19"
+      ],
+      "registered_routes": [
+        "S5"
+      ],
+      "research_references": [
+        "bundesbank_zar"
+      ],
+      "addressed_to": [
+        "data-gatherer"
+      ]
+    },
+    {
+      "factor": "F20",
+      "name": "Real yield delta (10Y and 5Y)",
+      "ask_id": "F20-IDENTITY",
+      "requirement_ids": [
+        "CH-F20"
+      ],
+      "registered_routes": [
+        "S2",
+        "S1"
+      ],
+      "research_references": [
+        "fed_h15"
+      ],
+      "addressed_to": [
+        "data-gatherer"
+      ]
+    },
+    {
+      "factor": "F21",
+      "name": "Term premium and curve",
+      "ask_id": "F21-IDENTITY",
+      "requirement_ids": [
+        "CH-F21"
+      ],
+      "registered_routes": [
+        "S8",
+        "S1",
+        "S2"
+      ],
+      "research_references": [
+        "acm",
+        "fed_h15"
+      ],
+      "addressed_to": [
+        "data-gatherer",
+        "model"
+      ]
+    },
+    {
+      "factor": "F22",
+      "name": "Credit spread delta",
+      "ask_id": "F22-RIGHTS",
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "registered_routes": [
+        "S1",
+        "S9"
+      ],
+      "research_references": [
+        "ice_hy_oas"
+      ],
+      "addressed_to": [
+        "owner",
+        "astra"
+      ]
+    },
+    {
+      "factor": "F23",
+      "name": "Known releases inside the window",
+      "ask_id": "F23-CALENDAR",
+      "requirement_ids": [
+        "CH-F23"
+      ],
+      "registered_routes": [
+        "S11"
+      ],
+      "research_references": [
+        "existing_calendar",
+        "official_releases"
+      ],
+      "addressed_to": [
+        "data-gatherer"
+      ]
+    },
+    {
+      "factor": "F24",
+      "name": "Distance from high-impact events",
+      "ask_id": "F24-CALENDAR",
+      "requirement_ids": [
+        "CH-F24"
+      ],
+      "registered_routes": [
+        "S11"
+      ],
+      "research_references": [
+        "existing_calendar",
+        "official_releases"
+      ],
+      "addressed_to": [
+        "model",
+        "data-gatherer"
+      ]
+    },
+    {
+      "factor": "F25",
+      "name": "Release surprise at first print",
+      "ask_id": "F25-CLOCK",
+      "requirement_ids": [
+        "CH-F25"
+      ],
+      "registered_routes": [
+        "S10",
+        "S11"
+      ],
+      "research_references": [
+        "existing_calendar",
+        "financecalendar_optional",
+        "official_releases"
+      ],
+      "addressed_to": [
+        "data-gatherer",
+        "owner"
+      ]
+    }
+  ],
+  "gatherer_actions": [
+    "Use the approved FTMO and OANDA proxy decisions only within their recorded scope. Preserve official identities.",
+    "Check real storage separately from local bundle hashes. Package against the intended model. DGS2 v6 covers one component.",
+    "Keep all 521 trading days. Reconcile missing reasons by date and input within this window. Distinguish still-current releases from missing observations.",
+    "F20 concerns 5Y and 10Y real yields. ACM belongs to F21.",
+    "Continue independent authorised work. Do not mark any factor ready from this response."
+  ],
+  "model_or_internal_dependencies": {
+    "F9": "Interaction rule",
+    "F15": "Cross-asset state definition",
+    "F17": "Internal quality gate"
+  },
+  "source_notes": "Twelve research entries supplied by the provisional Astra plan. References are candidates or evidence, not substitutions for registered routes. No new authenticated tests, permission requests or purchases."
+}

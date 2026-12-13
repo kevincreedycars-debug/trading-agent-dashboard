@@ -72,13 +72,26 @@ test("a candidate in hand is reported as progress, and only an absent candidate 
       assert.equal(block.blocker, row.next_action, `${row.code} prints a blocker that is not its own next action`);
     }
   }
-  // The one genuinely unidentified case: no entitlement is held and no enquiry is authorised, so no candidate
-  // identity is on record and the page may paint grey. A broad-dollar substitute does not fill this label.
+  // The four factors the owner approved an instrument for on 2026-12-10 carry a candidate and a blocker that
+  // names the calculation rule - not a claim that a source is missing, and not a claim that a value is stored.
   for (const code of ["F11", "F12", "F13"]) {
     const row = feed.factors.find((entry) => entry.code === code);
-    assert.equal(row.investigation.state, "none", `${code} claims a candidate for the ICE DXY label`);
-    assert.equal(row.investigation.candidate, null);
+    assert.equal(row.investigation.state, "evidenced_candidate", `${code} no longer names its approved instrument`);
+    assert.match(row.investigation.candidate, /PROXY_BROKER_DXY|FTMO DXY\.cash/);
+    assert.match(row.next_action, /Coordinator:/, `${code}'s blocker is not a coordinator decision`);
   }
+  // F6's instrument is approved too, and its blocker is packaging and rights rather than an instrument choice.
+  const gold = feed.factors.find((entry) => entry.code === "F6");
+  assert.equal(gold.investigation.state, "evidenced_candidate");
+  assert.match(gold.investigation.candidate, /H1-A03/);
+  assert.match(gold.next_action, /packaging and rights/);
+  // F17 is the one factor with no candidate because there is no external source to have one: CH-F17 is FIXED and
+  // reads the gatherer's own identity, clock, completeness and age states.
+  const quality = feed.factors.find((entry) => entry.code === "F17");
+  assert.equal(quality.investigation.state, "none", "F17 claims a source candidate for an internal rule");
+  assert.equal(quality.investigation.candidate, null);
+  assert.equal(quality.access.state, "internal_rule_no_external_source");
+  assert.match(quality.next_action, /no external source/);
   // The credit factor is the case the word exists for: a named identity with held prints, no storage right and
   // no working route. It is progress, not an identification.
   const credit = feed.factors.find((entry) => entry.code === "F22");
@@ -122,16 +135,26 @@ test("the page's own source-word list paints an evidenced candidate amber and ne
     assert.ok(byStage || byCandidate, `${row.code} would read as unidentified although a candidate is in hand`);
   }
   // A rejected or unestablished route is not an amber stage by itself: on its own it is the negative word, and
-  // only the candidate block may lift such a row. That is how the DXY factors keep the negative word.
+  // only the candidate block may lift such a row. That is how the DXY factors kept the negative word until the
+  // owner approved a proxy for them on 2026-12-10, and how the one factor with no candidate still reads grey.
   assert.equal(words.in_progress_states.includes("route_rejected"), false);
   assert.equal(words.in_progress_states.includes("access_not_established"), false);
+  // The two stages the refresh added are amber and declared, so a row that carries one without a candidate
+  // sentence still reads as progress rather than as a negative finding.
+  assert.ok(words.in_progress_states.includes("access_verified_approved_proxy"));
+  assert.ok(words.in_progress_states.includes("access_verified_storage_withheld"));
+  assert.equal(words.in_progress_states.includes("internal_rule_no_external_source"), false);
   const negative = feed.factors.filter(
     (row) => !words.in_progress_states.includes(row.access.state) && row.investigation.state === "none"
   );
   assert.ok(negative.length > 0, "no factor reaches the negative word, so it is never exercised");
-  for (const code of ["F11", "F12", "F13"]) {
-    assert.ok(negative.some((row) => row.code === code), `${code} no longer reads as unidentified`);
-  }
+  // Exactly one factor reaches the negative word after the 2026-12-10 refresh, and it reaches it for the opposite
+  // reason to a missing source: F17 needs no external input at all, so no candidate identity can exist for it.
+  // Every other factor either carries a candidate in hand or a stage that is progress on its own.
+  assert.deepEqual(negative.map((row) => row.code), ["F17"]);
+  assert.equal(negative[0].access.state, "internal_rule_no_external_source");
+  // The words under that row say why, so the grey is not read as a negative measurement of a source.
+  assert.match(negative[0].access.words, /no external provider to identify/);
   assert.equal(words.in_progress, "In progress");
   assert.notEqual(words.in_progress, words.identified);
 });
@@ -299,11 +322,13 @@ test("each route's verdict is the audit's own, and a rejected route keeps its ex
 
 test("the four states the brief named are the four the feed paints", () => {
   const f = (code) => feed.factors.find((row) => row.code === code);
-  // Gold: access verified, instrument not accepted, collection not started.
-  assert.equal(f("F6").access.state, "access_verified_identity_pending");
+  // Gold: the instrument is approved by the owner and the licence is not held, so the state is amber and says
+  // both things rather than collapsing them.
+  assert.equal(f("F6").access.state, "access_verified_approved_proxy");
   assert.equal(f("F6").access.rag, "amber");
-  assert.match(f("F6").access.words, /Historical access is verified/);
-  assert.match(f("F6").access.words, /instrument acceptance is pending/);
+  assert.match(f("F6").access.words, /approved the OANDA XAU\/USD proxy/);
+  assert.match(f("F6").access.words, /does not grant/);
+  assert.equal(f("F6").storage_state, "stored_approved_proxy_only");
   // Calendar: the product works, the schedule knowledge and the pre-release consensus are unverified.
   assert.equal(f("F23").access.state, "access_verified_calendar_unverified");
   assert.match(f("F23").access.words, /no schedule-vintage or reschedule record/);
@@ -311,16 +336,25 @@ test("the four states the brief named are the four the feed paints", () => {
   assert.equal(f("F7").access.state, "access_verified_calendar_unverified");
   assert.match(f("F7").access.words, /Pre-release consensus and first-print history/);
   assert.deepEqual(f("F7").declared_source.routes, ["S10", "S11"]);
-  // QQQ: the tested route is rejected, and the factor is not painted "unavailable".
-  assert.equal(f("F10").access.state, "route_rejected");
-  assert.equal(f("F10").access.rag, "red");
-  assert.match(f("F10").access.words, /alternative route is needed/);
-  assert.equal(f("F10").access.words.includes("QQQ is unavailable"), false);
-  // ICE: access not established, red, with the blocker named.
-  assert.equal(f("F12").access.state, "access_not_established");
-  assert.equal(f("F12").access.rag, "red");
-  // A factor with no route at all is grey, not amber.
+  // QQQ: a second route answered, and the instrument is still not the one the package names.
+  assert.equal(f("F10").access.state, "access_verified_identity_pending");
+  assert.equal(f("F10").access.rag, "amber");
+  assert.match(f("F10").access.words, /second route answered/);
+  assert.match(f("F10").access.words, /Nasdaq-100 index level while the package names the Invesco QQQ/);
+  assert.equal(f("F10").storage_state, "retrieved_not_stored");
+  // ICE: the owner approved a labelled proxy, so the missing-source word no longer applies.
+  assert.equal(f("F12").access.state, "access_verified_approved_proxy");
+  assert.equal(f("F12").access.rag, "amber");
+  assert.equal(f("F12").storage_state, "stored_approved_proxy_only");
+  // Credit: retrieved and refused storage, which is two facts and not one.
+  assert.equal(f("F22").access.state, "access_verified_storage_withheld");
+  assert.equal(f("F22").access.rag, "amber");
+  assert.match(f("F22").access.words, /A 200 is not a right/);
+  assert.equal(f("F22").storage_state, "retrieved_not_stored");
+  // A factor with no external source is grey and says why, not red and not amber.
   assert.equal(f("F17").access.rag, "grey");
+  assert.equal(f("F17").access.state, "internal_rule_no_external_source");
+  assert.match(f("F17").access.words, /no external provider to identify/);
 });
 
 test("a green access route never makes a factor ready, and the feed says so", () => {
@@ -592,3 +626,74 @@ test("the manifest carries the sealed storage position beside the binding it lea
   assert.equal(spec.identity.h15_dgs2.basis.includes("Six packages are stored"), false);
   assert.match(spec.identity.h15_dgs2.basis, /521 of 521 requested sessions are stored in dataset version 6/);
 });
+
+test("the 2026-12-10 refresh is published with its evidence, and an approved instrument is not called ready", () => {
+  const byCode = (code) => feed.factors.find((row) => row.code === code);
+  // Every refreshed row names the record that decided it, the sentences it withdraws, and what is still open.
+  const refreshed = feed.factors.filter((row) => row.refresh);
+  assert.deepEqual(refreshed.map((row) => row.code), ["F6", "F8", "F10", "F11", "F12", "F13", "F16", "F17", "F22"]);
+  for (const row of refreshed) {
+    assert.equal(row.refresh.as_of, "2026-12-10");
+    assert.ok(["owner", "coordinator", "data-gatherer"].includes(row.refresh.decided_by), `${row.code} names no decider`);
+    assert.ok(row.refresh.evidence.length, `${row.code} cites no evidence field`);
+    assert.ok(row.refresh.supersedes.length, `${row.code} withdraws nothing, so it is not a refresh`);
+    assert.ok(row.refresh.remaining.length, `${row.code} names nothing left to do`);
+  }
+  // The two owner decisions, by id, on the rows they decided.
+  assert.equal(byCode("F6").refresh.decision.id, "H1-A03");
+  for (const code of ["F11", "F12", "F13"]) {
+    assert.equal(byCode(code).refresh.decision.id, "OD-6");
+  }
+  // The two retrieval outcomes: answered and withheld, which is not the same as stored.
+  for (const code of ["F10", "F16", "F22"]) {
+    assert.equal(byCode(code).storage_state, "retrieved_not_stored");
+    assert.match(
+      byCode(code).access.words,
+      /retrieved and withheld|none was stored|Storage did not follow retrieval|nothing was stored/,
+      `${code} does not say that the series was retrieved and not stored`
+    );
+  }
+  // The archive that was staged all along, and the rule that never needed a source.
+  assert.equal(byCode("F8").storage_state, "staged_archive_present");
+  assert.match(byCode("F8").access.words, /counts_in_score false/);
+  assert.equal(byCode("F17").storage_state, "metadata_ledger_present");
+  // The summary counts four separate questions and no readiness.
+  const summary = feed.summary.refresh;
+  assert.deepEqual(summary.instrument_approved_by_owner, ["F6", "F11", "F12", "F13"]);
+  assert.deepEqual(summary.stored_approved_proxy_only, ["F6", "F11", "F12", "F13"]);
+  assert.deepEqual(summary.retrieved_not_stored, ["F10", "F16", "F22"]);
+  assert.deepEqual(summary.staged_archive, ["F8"]);
+  assert.deepEqual(summary.internal_rule, ["F17"]);
+  assert.deepEqual(summary.awaiting_a_coordinator_definition, ["F8", "F11", "F12", "F13", "F16", "F17"]);
+  assert.equal(summary.ready, 0);
+  // And no approval moved a register requirement off UNRESOLVED or turned an engine input on.
+  const status = (id) => register.requirements.find((entry) => entry.id === id).status;
+  for (const id of ["CH-F6", "CH-F10", "CH-F11", "CH-F12", "CH-F13", "CH-F22"]) {
+    assert.equal(status(id), "UNRESOLVED", `${id} moved off UNRESOLVED on an instrument approval`);
+  }
+  for (const row of feed.factors) {
+    assert.equal(row.engine_input.state, "not_loaded", `${row.code} claims an engine input after the refresh`);
+  }
+});
+
+test("a refresh claim that stops being true fails the build instead of publishing the older sentence", () => {
+  // The guard is exercised on a copy of the real builder: one claim is rewritten to a number the files do not
+  // carry, and the build must refuse rather than fall back to the inventory's earlier wording.
+  const source = fs.readFileSync(path.join(ROOT, "scripts/build_usd_25f_collection_feed.js"), "utf8");
+  const broken = source.replace('field: "report.records", equals: 514', 'field: "report.records", equals: 999');
+  assert.notEqual(broken, source, "the claim the test edits is no longer in the builder");
+  const target = path.join(ROOT, "tmp", `build_usd_25f_collection_feed.broken-${process.pid}.js`);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, broken);
+  try {
+    const fresh = require(target);
+    assert.throws(
+      () => fresh.build(),
+      /F6: .*gold\.json#report\.records reads 514, not 999/,
+      "a claim that no longer holds was published anyway"
+    );
+  } finally {
+    fs.rmSync(target, { force: true });
+  }
+});
+

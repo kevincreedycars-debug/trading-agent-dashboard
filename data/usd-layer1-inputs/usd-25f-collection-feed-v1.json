@@ -735,16 +735,16 @@
         "source_accepted": false,
         "source_words": "Not a source-accepted route: suitability and permissions are not both established - no access check was run and the release clock is not recorded.",
         "stage": {
-          "state": "source_candidate_found",
+          "state": "access_verified_clock_unverified",
           "rag": "amber",
-          "word": "Source candidate found",
-          "words": "A named weekly release exists; no access check was run and the release clock (Friday publication for Tuesday positions) is not recorded."
+          "word": "Access tested, publication clock unverified",
+          "words": "The public reporting API answered on 2026-12-10 with no key, account or purchase: 104 weekly reports for \"USD INDEX - ICE FUTURES U.S.\" inside the requested window, open interest and dealer positions included. The release clock is declared rather than measured - positions of a Tuesday, published the following Friday at 15:30 ET - and the register names no contract for this factor, so the instrument is open while the route is not."
         }
       },
       "research_stage": "source_candidate_found",
       "collection": {
         "state": "not_started",
-        "words": "No session of this route is stored."
+        "words": "No session of this route is stored: the reports were retrieved, no lane is recorded, so nothing was imported."
       },
       "engine_input": {
         "state": "not_loaded",
@@ -754,7 +754,7 @@
         "data-gatherer",
         "owner"
       ],
-      "next_action": "Check the download route and record the publication clock against the session clock."
+      "next_action": "Coordinator: name the contract F16 reads; then record a storage lane for CFTC public data before any import."
     }
   ],
   "factors": [
@@ -1382,12 +1382,12 @@
       "identity_established": null,
       "investigation": {
         "state": "evidenced_candidate",
-        "candidate": "OANDA XAU_USD as a broker METAL quote, against the LBMA/IBA benchmark and the CME contract as competing instruments",
-        "evidence": "XAU_USD answered as a METAL instrument with history to the window start, and ten LBMA sessions were attempted and filed as attempts with zero priced values",
+        "candidate": "OANDA XAU/USD one-hour candle, approved by the owner on 2026-12-10 (amendment H1-A03)",
+        "evidence": "514 factor records over the 521 requested sessions in data/usd-layer1-backtester/h1-v1/gold.json, every record carrying six operands and observed == published; the 7 excluded mornings are venue closures, listed by date in the bundle's own report",
         "routes": [
           "S6"
         ],
-        "blocker": "Decide D7: whether F6 consumes the LBMA/IBA benchmark or an exchange contract, and which redistribution licence applies. XAU_USD is access-verified but a broker METAL quote is not the benchmark, the LBMA and CME instruments are different things, and ten LBMA sessions were filed as attempts with zero priced values because the publisher's terms condition retention on written permission."
+        "blocker": "No collection is outstanding for the window. What remains is packaging and rights: seal the 514-session bundle into a dataset version, and record the broker lane's storage and derived-reuse terms. CH-F6 stays UNRESOLVED in the register, because the owner approved an instrument for this variant and not a change to the requirement."
       },
       "declared_source": {
         "label": "OANDA v20 REST",
@@ -1397,10 +1397,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "access_verified_identity_pending",
+        "state": "access_verified_approved_proxy",
         "rag": "amber",
-        "word": "Access tested, instrument not accepted",
-        "words": "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending. The competing instrument was also named and tested on 2026-12-08: the LBMA gold benchmark is an administered two-auction price under IBA oversight while the CME gold contract is an exchange contract with its own expiry, tick, margin and settlement, so the contract specification is not evidence about the benchmark's publication, and the specification fields were left unread after the publisher's anti-scraping response. The licence is the wall: ICE's public terms condition retention and redistribution on written permission, so ten sampled sessions were filed as attempts with zero priced values rather than as values, and no licence request, account, trial or enquiry was opened."
+        "word": "Access tested, proxy approved by owner",
+        "words": "The owner approved the OANDA XAU/USD proxy for this backtest variant on 2026-12-10 and amendment H1-A03 (contract v0.1.3) binds it as the gold input: XAU/USD one-hour candle, five completed intervals, simple return in percent, 96 hours. It is a broker quote - not the LBMA Gold Price PM auction and not a COMEX settlement - and it is never reported as one. Coverage is measured, not assumed: 514 of the 521 requested sessions carry a factor value, and the 7 that do not are venue closures with no 05:00 bar (2024-12-25, 2025-01-01, 2025-04-18, 2025-06-23, 2025-12-25, 2026-01-01, 2026-04-03). No bar is borrowed and nothing is interpolated. What the approval does not grant: a storage, derived-reuse or redistribution right for the broker lane (none is recorded in the rights matrix), and no dataset version packages the bundle."
       },
       "access_routes": [
         "S6"
@@ -1413,9 +1413,9 @@
         "dataset_version": null,
         "state": "partial",
         "component_packaged": false,
-        "words": "456 stored substitute observations inside the window on xauusd_spot - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it."
+        "words": "514 of 521 requested sessions carry a value in the committed factor bundle data/usd-layer1-backtester/h1-v1/gold.json; 7 are venue closures with no 05:00 bar. The bundle is in no dataset version, so a stored value is not yet a packaged morning."
       },
-      "storage_state": "stored_substitute_only",
+      "storage_state": "stored_approved_proxy_only",
       "legs": [
         {
           "series_key": "gold_spot_usd",
@@ -1457,10 +1457,10 @@
         "words": "No dataset version packages this factor, so there is nothing for a run to load."
       },
       "owner": [
-        "owner",
-        "data-gatherer"
+        "data-gatherer",
+        "owner"
       ],
-      "next_action": "Decide D7: whether F6 consumes the LBMA/IBA benchmark or an exchange contract, and which redistribution licence applies. XAU_USD is access-verified but a broker METAL quote is not the benchmark, the LBMA and CME instruments are different things, and ten LBMA sessions were filed as attempts with zero priced values because the publisher's terms condition retention on written permission.",
+      "next_action": "No collection is outstanding for the window. What remains is packaging and rights: seal the 514-session bundle into a dataset version, and record the broker lane's storage and derived-reuse terms. CH-F6 stays UNRESOLVED in the register, because the owner approved an instrument for this variant and not a change to the requirement.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "stored_substitute_only",
@@ -1477,6 +1477,35 @@
         "source_routes": [
           "S6"
         ]
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "owner",
+        "decision": {
+          "id": "H1-A03",
+          "dated_on": "2026-12-10",
+          "status": "accepted_by_owner"
+        },
+        "remaining": [
+          "package the 514-session bundle in a dataset version (data-gatherer, needs the sealer and storage access)",
+          "record the broker lane's storage and derived-reuse terms (owner)",
+          "CH-F6 remains UNRESOLVED in the register for the official variant (owner)"
+        ],
+        "supersedes": [
+          "Access tested, instrument not accepted - the owner approved the OANDA proxy on 2026-12-10",
+          "Decide D7: whether F6 consumes the LBMA/IBA benchmark or an exchange contract - decided for this variant by H1-A03",
+          "Full collection has not started: no session of any dataset version carries a gold price"
+        ],
+        "evidence": [
+          "data/usd-layer1-backtester/h1-v1/gold.json#amendment.id",
+          "data/usd-layer1-backtester/h1-v1/gold.json#amendment.status",
+          "data/usd-layer1-backtester/h1-v1/gold.json#report.sessions",
+          "data/usd-layer1-backtester/h1-v1/gold.json#report.records",
+          "data/usd-layer1-backtester/h1-v1/gold.json#report.excluded",
+          "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json#coverage.missing_by_input.gold"
+        ],
+        "page_word_note": null,
+        "awaiting_coordinator": false
       }
     },
     {
@@ -1579,12 +1608,12 @@
       "identity_established": null,
       "investigation": {
         "state": "evidenced_candidate",
-        "candidate": "the Federal Reserve Board's own document pages, statements first and minutes second",
-        "evidence": "300 catalogue rows across eight document types are committed with two release instants read from the pages themselves; the document bodies are what the factor would consume and are not yet read",
+        "candidate": "the staged FOMC statement archive with its frozen labeller (f8-fed-bias-labeller-v1)",
+        "evidence": "23 statements over the window, validated for uniqueness, chronology and clock completeness, resolved on 521 of 521 mornings in the 521-session run with counts_in_score false",
         "routes": [
           "S12"
         ],
-        "blocker": "Freeze D9 and use the bodies now indexed: 12 of the 17 in-window FOMC statement pages were read and each states its own release time, one minutes page was read and states no release clock (so the 14:00 Eastern minutes stamp stays an assumption), and the remaining statements were not fetched because the 12-GET bound was spent. No tone or bias label is scored until the reading rule is written down."
+        "blocker": "Coordinator: ratify the labelling assumption or replace it. The wiring question is closed - the factor may be reported and must not be scored until it is ratified - and nothing more is collectable from this source."
       },
       "declared_source": {
         "label": "Federal Reserve Board",
@@ -1597,7 +1626,7 @@
         "state": "partial",
         "rag": "amber",
         "word": "Partially collected",
-        "words": "A text archive is reachable, and on 2026-12-08 it was catalogued rather than read: 300 catalogue rows across eight document types inside the window, each dated twice (the date the document is about, the publisher's publication date, and a release instant where one was read), with no machine-readable index on any fetched page - no RSS, Atom, JSON-LD, time datetime attribute or API path - so the human listing pages are the index. Two document pages only were fetched inside a 12-request budget, so exactly two rows carry a release instant quoted from their own page, and none of the 300 is a downloaded document body. The scoring rule that would turn any of it into a factor is still not frozen."
+        "words": "The archive is staged and the factor is read read-only. 23 FOMC statements (2024-01-31 to 2026-10-28) carry their full text, release instant in UTC, bias, shift, score and vote, and an as-of rule keeps a 14:00 New York statement out of the same date's 05:00 London morning. The 521-session run resolved it on all 521 mornings - neutral 78, hawkish 348, dovish 95 by label, 105 hawkish and 65 dovish votes with 351 no-change - and reported it with counts_in_score false, because the selected package excludes the event channel from the score and every gate. The labelling rule behind those numbers is recorded as a development assumption, not a validated one."
       },
       "access_routes": [
         "S12"
@@ -1610,9 +1639,9 @@
         "dataset_version": null,
         "state": "not_started",
         "component_packaged": false,
-        "words": "No value of this factor is stored inside the window."
+        "words": "The archive is committed at data/usd-layer1-backtester/f8-fomc-statements-v1.json and is read on 521 of 521 sessions. It is not packaged in a dataset version and it is not scored."
       },
-      "storage_state": "absent",
+      "storage_state": "staged_archive_present",
       "legs": [],
       "decision": null,
       "research_stage": "partial",
@@ -1624,9 +1653,9 @@
       },
       "owner": [
         "model",
-        "data-gatherer"
+        "owner"
       ],
-      "next_action": "Freeze D9 and use the bodies now indexed: 12 of the 17 in-window FOMC statement pages were read and each states its own release time, one minutes page was read and states no release clock (so the 14:00 Eastern minutes stamp stays an assumption), and the remaining statements were not fetched because the 12-GET bound was spent. No tone or bias label is scored until the reading rule is written down.",
+      "next_action": "Coordinator: ratify the labelling assumption or replace it. The wiring question is closed - the factor may be reported and must not be scored until it is ratified - and nothing more is collectable from this source.",
       "open_model_decision": true,
       "evidence": {
         "storage_state": "absent",
@@ -1643,6 +1672,27 @@
         "source_routes": [
           "S12"
         ]
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "coordinator",
+        "decision": null,
+        "remaining": [
+          "ratify the labelling rule (policy action, phrase weights, bias and shift thresholds) or replace it (coordinator)",
+          "no collection action: 23 statements over the window is the source's own population"
+        ],
+        "supersedes": [
+          "No staged input for F8 - the archive is staged, validates and resolves on 521 of 521 mornings",
+          "Read the bodies the factor would consume - the statements were read and the archive was built on 2026-12-05"
+        ],
+        "evidence": [
+          "data/usd-layer1-backtester/f8-fomc-statements-v1.json#statements",
+          "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json#fed_bias_factor.coverage.sessions",
+          "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json#fed_bias_factor.coverage.sessions_without",
+          "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json#fed_bias_factor.counts_in_score"
+        ],
+        "page_word_note": null,
+        "awaiting_coordinator": true
       }
     },
     {
@@ -1735,12 +1785,12 @@
       "identity_established": null,
       "investigation": {
         "state": "evidenced_candidate",
-        "candidate": "QQQ official close (Invesco NAV/close) as against the Nasdaq-100 index - two identities on record",
-        "evidence": "the tested Alpha Vantage endpoints were exercised and rejected on evidence (100 raw rows, adjusted endpoints premium), so the route is answered while the instrument question is not",
+        "candidate": "FRED NASDAQ100, retrieved 2026-12-10 - the Nasdaq-100 index, not the Invesco QQQ close the package names",
+        "evidence": "507 observations inside the requested window with 9,809 warm-up rows, recorded with status, bytes and sha256 in fred-route-test-20261210.json; storage withheld on the index lane",
         "routes": [
           "S6b"
         ],
-        "blocker": "Name a licensed official-close route for the exact equity leg and decide whether that leg is the Nasdaq-100 index or QQQ; the tested Alpha Vantage route is rejected on evidence (100 raw rows only, adjusted endpoints premium) and two instrument identities are on record, so the route question and the instrument question are separate."
+        "blocker": "Owner: approve NAS100 as the labelled equity input for this variant, or name an approved QQQ official-close source; Astra: confirm the QQQ-versus-Nasdaq-100 instrument. Until then the series is retrieved and withheld, and the run's equity input stays the unapproved substitution it is already declared to be."
       },
       "declared_source": {
         "label": "Alpha Vantage",
@@ -1750,10 +1800,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "route_rejected",
-        "rag": "red",
-        "word": "Route rejected on evidence",
-        "words": "This route cannot supply the required history: the tested endpoints return 100 raw rows only, outputsize=full is a premium feature on this key, and the adjusted endpoint is premium, so corporate-action treatment cannot be established. QQQ itself is not unavailable - this route is - and an alternative route is needed."
+        "state": "access_verified_identity_pending",
+        "rag": "amber",
+        "word": "Access tested, instrument not accepted",
+        "words": "A second route answered on 2026-12-10: FRED served NASDAQ100 on both its CSV and its series page (HTTP 200, 209,280 CSV bytes, 10,678 rows, 507 of them inside the requested window and 9,809 warm-up rows), so the earlier rejection was one route - Alpha Vantage's adjusted endpoint - and not the instrument. The instrument is still open: NASDAQ100 is the Nasdaq-100 index level while the package names the Invesco QQQ official close, and no owner decision makes one a proxy for the other. Storage was refused as well: the index lane leaves storage UNRESOLVED, so the series was retrieved and withheld."
       },
       "access_routes": [
         "S6b"
@@ -1766,9 +1816,9 @@
         "dataset_version": null,
         "state": "partial",
         "component_packaged": false,
-        "words": "458 stored observations inside the window on qqq_nq_proxy, and no dataset version packages this factor: a stored value is not a packaged morning."
+        "words": "507 observations inside the window were retrieved and none was stored: the index lane carries no storage right, and no dataset version packages an equity series."
       },
-      "storage_state": "stored_partial",
+      "storage_state": "retrieved_not_stored",
       "legs": [
         {
           "series_key": "qqq_nq_proxy",
@@ -1795,10 +1845,10 @@
         "words": "No dataset version packages this factor, so there is nothing for a run to load."
       },
       "owner": [
-        "data-gatherer",
-        "owner"
+        "owner",
+        "astra"
       ],
-      "next_action": "Name a licensed official-close route for the exact equity leg and decide whether that leg is the Nasdaq-100 index or QQQ; the tested Alpha Vantage route is rejected on evidence (100 raw rows only, adjusted endpoints premium) and two instrument identities are on record, so the route question and the instrument question are separate.",
+      "next_action": "Owner: approve NAS100 as the labelled equity input for this variant, or name an approved QQQ official-close source; Astra: confirm the QQQ-versus-Nasdaq-100 instrument. Until then the series is retrieved and withheld, and the run's equity input stays the unapproved substitution it is already declared to be.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "stored_partial",
@@ -1815,6 +1865,30 @@
         "source_routes": [
           "S6b"
         ]
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "data-gatherer",
+        "decision": null,
+        "remaining": [
+          "decide the equity instrument: an approved QQQ close, or NAS100 declared as a labelled proxy (owner)",
+          "record the index lane's storage and derived-reuse terms (owner)",
+          "the 35 tail sessions after 2026-10-12 still need the frame rebuild (data-gatherer)"
+        ],
+        "supersedes": [
+          "Route rejected on evidence - a second route answered on 2026-12-10; the instrument, not the route, is what is open",
+          "Identify and check an alternative QQQ route - an alternative route answered; the instrument question is what remains"
+        ],
+        "evidence": [
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.0.factor",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.0.retrieval_status",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.0.observations.rows",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.0.cutoff_profile.rows_inside_requested_window",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.0.storage_rights.nearest_index_lane.storage_in_supabase",
+          "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json#coverage.missing_by_input.qqq"
+        ],
+        "page_word_note": null,
+        "awaiting_coordinator": false
       }
     },
     {
@@ -1827,11 +1901,11 @@
       "identity_gap": null,
       "identity_established": null,
       "investigation": {
-        "state": "none",
-        "candidate": null,
-        "evidence": null,
+        "state": "evidenced_candidate",
+        "candidate": "FTMO DXY.cash one-hour tape, approved as PROXY_BROKER_DXY on 2026-12-10 (OD-6)",
+        "evidence": "455 of 521 sessions carry an `ice` evidence value and 479 carry a cutoff price; the binding publishes the read rule, the DST resolution and the priced-unpriced split with causes",
         "routes": [],
-        "blocker": null
+        "blocker": "Coordinator: ratify K. The frozen row fixes no lookback; the unratified v2 draft states one session and five sessions on the EUR/USD H1 boundary close and names a USD/JPY mirror no file defines. Until K is ratified the `usd` family carries only `broad_dollar`."
       },
       "declared_source": {
         "label": "ICE",
@@ -1841,10 +1915,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "access_not_established",
-        "rag": "red",
-        "word": "Access not established",
-        "words": "Access is not established: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and the stored dollar measures are substitutes the register excludes."
+        "state": "access_verified_approved_proxy",
+        "rag": "amber",
+        "word": "Access tested, proxy approved by owner",
+        "words": "The owner approved the FTMO DXY.cash tape as the labelled PROXY_BROKER_DXY input for this backtest variant on 2026-12-10 (OD-6, binding USD-L1-25F-PROXY-DXY-v1.0.0), and the read rule is fixed: the observation is the close of the one-hour bar that ends at the 05:00 London cutoff. Coverage against the 521 requested sessions: 455 carry an `ice` value and 66 do not, and 479 carry a cutoff price under F11's one-boundary rule. The 66 are attributed from the bytes rather than described as structural - 96 Fridays in the wider population end on a Saturday the venue is shut, plus the June 2025 export hole, six half-days and five venue closures. The approval is an instrument decision, not a rights grant: no broker lane is recorded in the rights matrix."
       },
       "access_routes": [
         "S7"
@@ -1857,9 +1931,9 @@
         "dataset_version": null,
         "state": "partial",
         "component_packaged": false,
-        "words": "456 stored substitute observations inside the window on dxy_level - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it."
+        "words": "455 of 521 requested sessions carry an `ice` value in the H1 evidence bundle, and the tape is in no dataset version. The 66 missing mornings are attributed by cause rather than left as a gap count."
       },
-      "storage_state": "stored_substitute_only",
+      "storage_state": "stored_approved_proxy_only",
       "legs": [
         {
           "series_key": "dxy_level",
@@ -1886,9 +1960,10 @@
         "words": "No dataset version packages this factor, so there is nothing for a run to load."
       },
       "owner": [
+        "model",
         "owner"
       ],
-      "next_action": "Check existing entitlements for official cash before any request; a Friday session that ends after the 17:00 cessation keeps an unavailable label.",
+      "next_action": "Coordinator: ratify K. The frozen row fixes no lookback; the unratified v2 draft states one session and five sessions on the EUR/USD H1 boundary close and names a USD/JPY mirror no file defines. Until K is ratified the `usd` family carries only `broad_dollar`.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "stored_substitute_only",
@@ -1905,6 +1980,36 @@
         "source_routes": [
           "S7"
         ]
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "owner",
+        "decision": {
+          "id": "OD-6",
+          "dated_on": "2026-12-10",
+          "status": "approved_for_this_variant"
+        },
+        "remaining": [
+          "ratify K in {1 session, 5 sessions} on the EUR/USD H1 boundary close, or withdraw the signal (coordinator)",
+          "define the USD/JPY mirror and the averaging rule, or drop the mirror sentence (coordinator)",
+          "record the broker lane's storage and derived-reuse terms (owner)"
+        ],
+        "supersedes": [
+          "Access not established: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised",
+          "No candidate identity is on record for this factor",
+          "Owner decision: authorise an ICE enquiry or accept that the label is unavailable"
+        ],
+        "evidence": [
+          "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json#version",
+          "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json#owner_decision.id",
+          "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json#owner_decision.dated_on",
+          "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json#rights.lane_recorded",
+          "data/usd-layer1-backtester/h1-v1/ice.json#amendment.id",
+          "data/usd-layer1-backtester/h1-v1/ice.json#report.records",
+          "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json#coverage.missing_by_input.ice"
+        ],
+        "page_word_note": null,
+        "awaiting_coordinator": true
       }
     },
     {
@@ -1918,11 +2023,11 @@
       "identity_gap": null,
       "identity_established": null,
       "investigation": {
-        "state": "none",
-        "candidate": null,
-        "evidence": null,
+        "state": "evidenced_candidate",
+        "candidate": "FTMO DXY.cash cutoff observation (approved 2026-12-10), consumed by the v2 draft's range formula",
+        "evidence": "455 of 521 sessions carry a value under the fixed read rule; the formula, anchor and window are written in the v2 draft and the thresholds in RG-3",
         "routes": [],
-        "blocker": null
+        "blocker": "Coordinator: ratify the v2 draft's window (the session's own hours, starting at the previous boundary) and RG-3's 0.70/0.30 and 10-pip values, or replace them - and settle the contradiction between RG-3 and the row's own \"no band, no threshold\" sentence on the record before any morning uses this factor."
       },
       "declared_source": {
         "label": "ICE",
@@ -1932,10 +2037,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "access_not_established",
-        "rag": "red",
-        "word": "Access not established",
-        "words": "Access is not established: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and the stored dollar measures are substitutes the register excludes."
+        "state": "access_verified_approved_proxy",
+        "rag": "amber",
+        "word": "Access tested, proxy approved by owner",
+        "words": "The instrument and the read rule are F11's: the owner approved the FTMO DXY.cash tape as PROXY_BROKER_DXY for this variant on 2026-12-10 (OD-6) and the cutoff observation is the close of the bar ending at the boundary. 455 of 521 sessions carry a value, 66 do not, and each cause is attributed. The gate on this factor is a calculation, not a collection: the v2 draft writes the formula, the anchor and the 14-to-24-bar window, while RG-3 freezes 0.70/0.30 and a 10-pip floor by judgement - and the row's own frozen text says \"no band, no threshold and no size weighting\". Two records disagree and neither is authoritative until the coordinator says which."
       },
       "access_routes": [
         "S7"
@@ -1948,9 +2053,9 @@
         "dataset_version": null,
         "state": "partial",
         "component_packaged": false,
-        "words": "456 stored substitute observations inside the window on dxy_level - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it."
+        "words": "455 of 521 requested sessions carry an `ice` value in the H1 evidence bundle; no dataset version packages it."
       },
-      "storage_state": "stored_substitute_only",
+      "storage_state": "stored_approved_proxy_only",
       "legs": [
         {
           "series_key": "dxy_level",
@@ -1977,10 +2082,10 @@
         "words": "No dataset version packages this factor, so there is nothing for a run to load."
       },
       "owner": [
-        "owner",
-        "model"
+        "model",
+        "owner"
       ],
-      "next_action": "Complete the entitlement check and record the session boundary definition before any range is measured.",
+      "next_action": "Coordinator: ratify the v2 draft's window (the session's own hours, starting at the previous boundary) and RG-3's 0.70/0.30 and 10-pip values, or replace them - and settle the contradiction between RG-3 and the row's own \"no band, no threshold\" sentence on the record before any morning uses this factor.",
       "open_model_decision": true,
       "evidence": {
         "storage_state": "stored_substitute_only",
@@ -1997,6 +2102,33 @@
         "source_routes": [
           "S7"
         ]
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "owner",
+        "decision": {
+          "id": "OD-6",
+          "dated_on": "2026-12-10",
+          "status": "approved_for_this_variant"
+        },
+        "remaining": [
+          "ratify or replace RG-3's 0.70/0.30 and the 10-pip floor (coordinator)",
+          "ratify the v2 draft's window and anchor, and resolve its conflict with the frozen row's text (coordinator)",
+          "record the broker lane's storage and derived-reuse terms (owner)"
+        ],
+        "supersedes": [
+          "Access not established: no entitlement to the official ICE DXY cash index is held",
+          "No candidate identity is on record for this factor"
+        ],
+        "evidence": [
+          "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json#owner_decision.id",
+          "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json#requirements_binding.rows.2.requirement",
+          "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json#requirements_binding.rows.2.register_status",
+          "data/usd-layer1-backtester/h1-v1/ice.json#report.records",
+          "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json#coverage.missing_by_input.ice"
+        ],
+        "page_word_note": null,
+        "awaiting_coordinator": true
       }
     },
     {
@@ -2009,11 +2141,11 @@
       "identity_gap": null,
       "identity_established": null,
       "investigation": {
-        "state": "none",
-        "candidate": null,
-        "evidence": null,
+        "state": "evidenced_candidate",
+        "candidate": "FTMO DXY.cash cutoff observation (approved 2026-12-10), unused while the row stays inactive",
+        "evidence": "455 of 521 sessions carry a value; the row's own role is `inactive` with an empty signal list, so no morning can require it",
         "routes": [],
-        "blocker": null
+        "blocker": "Coordinator: confirm the row stays inactive and ratify or withdraw RG-4's 1.0 gate floor. Nothing else about this factor blocks a call today."
       },
       "declared_source": {
         "label": "ICE",
@@ -2023,10 +2155,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "access_not_established",
-        "rag": "red",
-        "word": "Access not established",
-        "words": "Access is not established: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and the stored dollar measures are substitutes the register excludes."
+        "state": "access_verified_approved_proxy",
+        "rag": "amber",
+        "word": "Access tested, proxy approved by owner",
+        "words": "The tape and the write-down are F11's and F12's - FTMO DXY.cash, approved as PROXY_BROKER_DXY on 2026-12-10 (OD-6), 455 of 521 sessions carrying a value - but this factor imposes no requirement on this model: its frozen row is `inactive` with an empty signal list, and IR-9 says an inactive row cannot be switched on by a good morning. The 120-bar volatility window and the nested ratio are specified in the v2 draft, and RG-4's 1.0 gate floor is the only part that reaches a decision - which is why the floor, not the data, is the open item."
       },
       "access_routes": [
         "S7"
@@ -2039,9 +2171,9 @@
         "dataset_version": null,
         "state": "partial",
         "component_packaged": false,
-        "words": "456 stored substitute observations inside the window on dxy_level - a stand-in the register excludes, not the instrument this route needs, and no dataset version packages it."
+        "words": "455 of 521 requested sessions carry an `ice` value in the H1 evidence bundle; nothing is packaged and the factor is not required by this model."
       },
-      "storage_state": "stored_substitute_only",
+      "storage_state": "stored_approved_proxy_only",
       "legs": [
         {
           "series_key": "dxy_level",
@@ -2068,10 +2200,9 @@
         "words": "No dataset version packages this factor, so there is nothing for a run to load."
       },
       "owner": [
-        "owner",
         "model"
       ],
-      "next_action": "Complete the entitlement check and define the volatility estimator before any measure is computed.",
+      "next_action": "Coordinator: confirm the row stays inactive and ratify or withdraw RG-4's 1.0 gate floor. Nothing else about this factor blocks a call today.",
       "open_model_decision": true,
       "evidence": {
         "storage_state": "stored_substitute_only",
@@ -2088,6 +2219,30 @@
         "source_routes": [
           "S7"
         ]
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "owner",
+        "decision": {
+          "id": "OD-6",
+          "dated_on": "2026-12-10",
+          "status": "approved_for_this_variant"
+        },
+        "remaining": [
+          "confirm the row stays inactive and ratify or withdraw the 1.0 gate floor (coordinator)",
+          "no collection action while the row is inactive"
+        ],
+        "supersedes": [
+          "Access not established: no entitlement to the official ICE DXY cash index is held",
+          "No candidate identity is on record for this factor"
+        ],
+        "evidence": [
+          "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json#owner_decision.id",
+          "data/usd-layer1-backtester/h1-v1/ice.json#report.records",
+          "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json#coverage.missing_by_input.ice"
+        ],
+        "page_word_note": null,
+        "awaiting_coordinator": true
       }
     },
     {
@@ -2327,13 +2482,13 @@
       "identity_gap": null,
       "identity_established": null,
       "investigation": {
-        "state": "named_candidate",
-        "candidate": "the CFTC Commitments of Traders weekly currency-futures download",
-        "evidence": "the dated calendar capture carried five positioning and flow notices that name the release, and none of them carries a holdings value, a tenor or a vintage",
+        "state": "evidenced_candidate",
+        "candidate": "CFTC Commitments of Traders, USD INDEX - ICE FUTURES U.S. (Legacy Futures Only)",
+        "evidence": "104 weekly report dates over the window with open interest and dealer positions, recorded with status, bytes and sha256 in cftc-cot-route-test-20261210.json; nothing stored, because no lane is recorded",
         "routes": [
           "S13"
         ],
-        "blocker": "Decide whether the positioning report is the intended variable, then sample two releases and record the lag and revision practice."
+        "blocker": "Coordinator: name the contract F16 reads - this ICE USDX futures report, another currency futures contract, or an options-skew series - and say whether a weekly Friday print is admissible at a 05:00 London cutoff. Then a storage lane has to be recorded before any import."
       },
       "declared_source": {
         "label": "Commodity Futures Trading Commission",
@@ -2343,10 +2498,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "source_candidate_found",
+        "state": "access_verified_clock_unverified",
         "rag": "amber",
-        "word": "Source candidate found",
-        "words": "A named weekly release exists; no access check was run and the release clock (Friday publication for Tuesday positions) is not recorded."
+        "word": "Access tested, publication clock unverified",
+        "words": "The CFTC public reporting API answered on 2026-12-10 with no key, account or purchase: for the contract \"USD INDEX - ICE FUTURES U.S.\" it returned 104 weekly reports inside the requested window, 2024-12-03 to 2026-11-24, with no month missing, carrying open interest and the dealer long/short positions. Two things stay open. The clock is declared, not measured: the report date is the Tuesday of the positions and the Commission publishes the following Friday at 15:30 ET, so a 05:00 London session reads positions two to nine days old and the age is computed per session rather than assumed. And the contract is not named by the register, which asks for positioning, open interest or options skew without saying which market. The reports were retrieved and nothing was stored: the rights matrix records no lane for CFTC public data, and no dataset version packages a positioning series."
       },
       "access_routes": [
         "S13"
@@ -2359,9 +2514,9 @@
         "dataset_version": null,
         "state": "not_started",
         "component_packaged": false,
-        "words": "No value of this factor is stored inside the window."
+        "words": "104 weekly reports over the window were retrieved and none was stored: the rights matrix records no lane for CFTC public data, and a public page read does not approve one. No dataset version packages a positioning series."
       },
-      "storage_state": "absent",
+      "storage_state": "retrieved_not_stored",
       "legs": [],
       "decision": null,
       "research_stage": "source_candidate_found",
@@ -2375,7 +2530,7 @@
         "model",
         "data-gatherer"
       ],
-      "next_action": "Decide whether the positioning report is the intended variable, then sample two releases and record the lag and revision practice.",
+      "next_action": "Coordinator: name the contract F16 reads - this ICE USDX futures report, another currency futures contract, or an options-skew series - and say whether a weekly Friday print is admissible at a 05:00 London cutoff. Then a storage lane has to be recorded before any import.",
       "open_model_decision": true,
       "evidence": {
         "storage_state": "absent",
@@ -2392,6 +2547,31 @@
         "source_routes": [
           "S13"
         ]
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "data-gatherer",
+        "decision": null,
+        "remaining": [
+          "name the contract F16 reads, or withdraw the factor (coordinator)",
+          "record a storage lane for CFTC public data before any import (owner)",
+          "measure the Friday publication clock, or keep it declared (data-gatherer)"
+        ],
+        "supersedes": [
+          "A named weekly release exists; no access check was run and the release clock is not recorded",
+          "Check the download route and record the publication clock against the session clock - the route answered on 2026-12-10"
+        ],
+        "evidence": [
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/cftc-cot-route-test-20261210.json#routes.0.factor",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/cftc-cot-route-test-20261210.json#routes.0.retrieval_status",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/cftc-cot-route-test-20261210.json#routes.0.request.status",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/cftc-cot-route-test-20261210.json#routes.0.observations.rows",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/cftc-cot-route-test-20261210.json#routes.0.observations.first_report_date",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/cftc-cot-route-test-20261210.json#routes.0.observations.last_report_date",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/cftc-cot-route-test-20261210.json#routes.0.storage_rights.lane_recorded_in_matrix"
+        ],
+        "page_word_note": null,
+        "awaiting_coordinator": true
       }
     },
     {
@@ -2420,10 +2600,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "not_started",
+        "state": "internal_rule_no_external_source",
         "rag": "grey",
-        "word": "Not started",
-        "words": "No source route is named for this factor."
+        "word": "No external source required",
+        "words": "There is no external provider to identify. CH-F17 is FIXED and its inputs are the gatherer's own source identity, clock, completeness and age states plus a criticality label - the four independent session-status fields this assignment already publishes - so no licence, route or collection is involved. The only open item is the gate's own definition: which state abstains, and at what criticality. That is a model-owner decision, not a source question."
       },
       "access_routes": [],
       "collection": {
@@ -2434,7 +2614,7 @@
         "dataset_version": null,
         "state": "not_started",
         "component_packaged": false,
-        "words": "No value of this factor is stored inside the window."
+        "words": "The ledger the factor reads exists as data (source observations and availability evidence). No market series is stored for this factor and none is needed."
       },
       "storage_state": "metadata_ledger_present",
       "legs": [],
@@ -2449,7 +2629,7 @@
       "owner": [
         "model"
       ],
-      "next_action": "The model must declare which critical fields, when absent, force an abstention; until then the gate is a ledger without a threshold.",
+      "next_action": "No collection action: there is no external source to collect. The gate definition - which state abstains and at what criticality - is the model owner's decision and is published beside the factor rather than collected.",
       "open_model_decision": true,
       "evidence": {
         "storage_state": "metadata_ledger_present",
@@ -2462,6 +2642,25 @@
         ],
         "research_stage": "partial",
         "source_routes": []
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "data-gatherer",
+        "decision": null,
+        "remaining": [
+          "define the abstention gate from the existing ledger fields (coordinator)",
+          "no collection, licence or provider question"
+        ],
+        "supersedes": [
+          "Not started / access not established - CH-F17 needs no external source; it reads the gatherer's own states",
+          "Check the download route and record the publication clock - there is no download route for an internal rule"
+        ],
+        "evidence": [
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-central-inventory.json#requirement_status",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-central-inventory.json#storage_state"
+        ],
+        "page_word_note": "the panel's Source column has three words and none means \"needs no external source\", so this row paints grey. A fourth word is a page change and is handed to the coordinator rather than made here.",
+        "awaiting_coordinator": true
       }
     },
     {
@@ -3004,13 +3203,13 @@
       "identity_established": null,
       "investigation": {
         "state": "evidenced_candidate",
-        "candidate": "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread",
-        "evidence": "the identity is established to the level the factor needs and five prints are held; the four zero-byte GETs are a route failure at this host, not an absent series",
+        "candidate": "FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index option-adjusted spread, retrieved 2026-12-10",
+        "evidence": "793 rows with 528 inside the window, recorded with status, bytes and sha256 in fred-route-test-20261210.json; withheld from storage by name in macro-storage-import.json",
         "routes": [
           "S1",
           "S9"
         ],
-        "blocker": "Astra answers F22-ROUTE for an alternative route to the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route with its storage clause quoted, and the owner records under D5 whether this book proceeds under those terms: the four zero-byte GETs are a route failure at this host rather than an absent series, and an owner's approval cannot create a storage right."
+        "blocker": "Owner and Astra: obtain ICE Data Indices' written permission for storage and derived reuse of BAMLH0A0HYM2, or name a licensed ICE end-of-day route with its storage clause quoted. Retrieval is no longer the blocker; the right is."
       },
       "declared_source": {
         "label": "ICE BofA indices (via FRED where published)",
@@ -3021,10 +3220,10 @@
         "confirmed": false
       },
       "access": {
-        "state": "access_not_established",
-        "rag": "red",
-        "word": "Access not established",
-        "words": "The identity is now checked and the route is not. The register's F22 candidate is FRED BAMLH0A0HYM2, the ICE BofA US High Yield Index Option-Adjusted Spread, named to the level the factor needs (rating universe, maturity band, weighting, percent unit, basis and exact title) on 2026-12-08. Four permitted GETs to fred.stlouisfed.org returned zero bytes to four different clients from this host while indices.ice.com answered 200 to the same host in the same minutes, so the failure is a route at this host, not an absence of the series: nothing establishes that the history cannot be obtained, only that this route did not deliver it. ICE's public terms describe the data as internal-use-only and condition database storage on prior written permission, so no storage right is held either."
+        "state": "access_verified_storage_withheld",
+        "rag": "amber",
+        "word": "Retrieved, storage not permitted",
+        "words": "Retrieval succeeded on 2026-12-10 and the series is not stored. FRED served BAMLH0A0HYM2 on both its CSV and its series page (HTTP 200, 12,686 CSV bytes, sha256 d8847dad..., 793 rows, 785 valued, 2023-12-11 to 2026-12-08, 528 rows inside the requested window and 257 warm-up rows), so the earlier four zero-byte GETs were a route failure at one host, not an absent series. Storage did not follow retrieval: the importer withheld the key because ICE's terms condition database storage on written permission (ICE_WRITTEN_PERMISSION_REQUIRED) and no derived-reuse or redistribution term is recorded. A 200 is not a right."
       },
       "access_routes": [
         "S1",
@@ -3038,9 +3237,9 @@
         "dataset_version": null,
         "state": "not_started",
         "component_packaged": false,
-        "words": "No value of this factor is stored inside the window."
+        "words": "528 observations inside the window were retrieved and none was stored: the ICE lane conditions database storage on written permission, and the importer withheld the key rather than extend it."
       },
-      "storage_state": "absent",
+      "storage_state": "retrieved_not_stored",
       "legs": [],
       "decision": null,
       "research_stage": "checking_access",
@@ -3051,9 +3250,10 @@
         "words": "No dataset version packages this factor, so there is nothing for a run to load."
       },
       "owner": [
-        "owner"
+        "owner",
+        "astra"
       ],
-      "next_action": "Astra answers F22-ROUTE for an alternative route to the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route with its storage clause quoted, and the owner records under D5 whether this book proceeds under those terms: the four zero-byte GETs are a route failure at this host rather than an absent series, and an owner's approval cannot create a storage right.",
+      "next_action": "Owner and Astra: obtain ICE Data Indices' written permission for storage and derived reuse of BAMLH0A0HYM2, or name a licensed ICE end-of-day route with its storage clause quoted. Retrieval is no longer the blocker; the right is.",
       "open_model_decision": false,
       "evidence": {
         "storage_state": "absent",
@@ -3071,6 +3271,30 @@
           "S1",
           "S9"
         ]
+      },
+      "refresh": {
+        "as_of": "2026-12-10",
+        "decided_by": "data-gatherer",
+        "decision": null,
+        "remaining": [
+          "obtain ICE's written storage and derived-reuse permission, or a licensed route (owner, with Astra)",
+          "no retrieval work outstanding: the series answers and 528 in-window rows were returned"
+        ],
+        "supersedes": [
+          "Access not established: four zero-byte GETs were a route failure at one host",
+          "Astra answers F22-ROUTE: an alternative route for the same FRED identifier - a second route answered on 2026-12-10"
+        ],
+        "evidence": [
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.1.factor",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.1.retrieval_status",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.1.observations.rows",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.1.cutoff_profile.rows_inside_requested_window",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/fred-route-test-20261210.json#routes.1.storage_rights.ice_lane.storage_in_supabase",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/macro-storage-import.json#withheld.1.key",
+          "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/acquisition/samples/macro-storage-import.json#withheld.1.storage_in_supabase"
+        ],
+        "page_word_note": null,
+        "awaiting_coordinator": false
       }
     },
     {
@@ -3369,6 +3593,53 @@
       "ready": 0,
       "note": "requirements are counted from the register, a different denominator from factors and routes"
     },
+    "refresh": {
+      "as_of": "2026-12-10",
+      "refreshed": [
+        "F6",
+        "F8",
+        "F10",
+        "F11",
+        "F12",
+        "F13",
+        "F16",
+        "F17",
+        "F22"
+      ],
+      "instrument_approved_by_owner": [
+        "F6",
+        "F11",
+        "F12",
+        "F13"
+      ],
+      "stored_approved_proxy_only": [
+        "F6",
+        "F11",
+        "F12",
+        "F13"
+      ],
+      "retrieved_not_stored": [
+        "F10",
+        "F16",
+        "F22"
+      ],
+      "staged_archive": [
+        "F8"
+      ],
+      "internal_rule": [
+        "F17"
+      ],
+      "awaiting_a_coordinator_definition": [
+        "F8",
+        "F11",
+        "F12",
+        "F13",
+        "F16",
+        "F17"
+      ],
+      "ready": 0,
+      "note": "an approved instrument is not a satisfied requirement, a storage right or a packaged morning: no factor in these lists is ready, and no dataset version packages any of them. Each list answers one question - what an owner approved, what was approved and is stored only as a proxy, what was retrieved and refused storage, what is staged as an archive, what needs no external source, and what is waiting on a coordinator definition - and they are never added together"
+    },
     "sessions": {
       "requested": 521,
       "stored": 521,
@@ -3382,6 +3653,9 @@
     "collection approval for any factor, and no new purchase, subscription or provider enquiry",
     "that a stored value was knowable at 05:00 London, or that a stored value is a ready morning",
     "that the engine has loaded the export, or that any model call can be generated",
-    "that one collected component satisfies a factor or a requirement"
+    "that one collected component satisfies a factor or a requirement",
+    "that an owner-approved instrument is a satisfied requirement, a storage right or a packaged morning",
+    "that a retrieved series is a stored one: two of the series retrieved on 2026-12-10 were refused storage by name",
+    "that a factor which needs no external source is a factor whose rule is defined"
   ]
 }
