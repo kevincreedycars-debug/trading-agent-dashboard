@@ -4,6 +4,15 @@ Status: canonical working instructions for every data-gathering assignment in th
 This document is intentionally asset-agnostic. It applies to USD today and to any other asset,
 model or source document later. Nothing here authorises trading, publishing a call or spending money.
 
+The reader-facing account of the pipeline — what it is for, the four stages, one run in order, the
+counting rules and what is still open — is the
+[Data Gathering manual](data-gathering-manual-v1.pdf) (twenty-two landscape pages; source
+[`data-gathering-manual-v1.html`](data-gathering-manual-v1.html)). Its thirty-eight numbers are
+re-read from the committed artefacts by `npm run check:data-gathering-manual`, and
+`npm run build:data-gathering-manual` rebuilds the PDF, refusing to write it if a page overflows or a
+figure loses its caption. Where the manual and this document disagree about a number, the manual is
+wrong and the claims check fails; where they disagree about a duty, this document wins.
+
 ## 1. Role and boundary
 
 The data gatherer turns a **supplied source document** into a **versioned, provenance-preserving
