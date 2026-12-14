@@ -25,6 +25,7 @@ const DOCUMENT = "docs/backtester-architecture/backtest-engine-architecture-v2.0
 
 const FILES = {
   run: "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+  fair: "data/usd-layer1-backtester/fair-comparison-v1.json",
   inputStatus: "data/usd-layer1-backtester/input-status-v1.json",
   readiness: "data/usd-layer1-backtester/market-readiness-v1.json",
   register: "backtester/assets/component-requirements.register.json",
@@ -46,6 +47,7 @@ function argValue(flag) {
 }
 
 const run = readJson(FILES.run);
+const fair = readJson(FILES.fair);
 const inputStatus = readJson(FILES.inputStatus);
 const readiness = readJson(FILES.readiness);
 const register = readJson(FILES.register);
@@ -55,6 +57,9 @@ const index = readJson(FILES.index);
 const perMarket = run.performance.per_market;
 const calledMarketMornings = Object.values(perMarket)
   .reduce((total, market) => total + market.scored + market.flat + market.no_outcome, 0);
+const fairCoverage = fair.coverage.models;
+const pairedMarket = market => fair.paired.by_market[market];
+const pairedHits = (market, side) => pairedMarket(market).both_correct + pairedMarket(market)[`${side}_only_correct`];
 
 // Every number the manual prints, with the page that prints it.
 const CLAIMS = [
@@ -73,6 +78,41 @@ const CLAIMS = [
   { id: "lower-bound", page: "17", what: "lower edge of the plausible range", expect: 0.471, actual: run.performance.pooled.wilson_lower_95 },
   { id: "gold-accuracy", page: "17", what: "gold accuracy", expect: 0.5839, actual: perMarket.XAUUSD.accuracy },
   { id: "index-accuracy", page: "17", what: "dollar-index accuracy", expect: 0.4422, actual: perMarket.DXY.accuracy },
+  { id: "shared-sessions", page: "17, appendix 4", what: "shared sessions in the date-range overlap", expect: 486, actual: fair.overlap.sessions },
+  { id: "overlap-basis", page: "17, appendix 4", what: "how the shared sessions were formed", expect: "date_range_overlap", actual: fair.overlap.basis },
+  { id: "bt002-status", page: "17, appendix 3", what: "BT002 status", expect: "pending", actual: fair.bt002_status },
+  { id: "paired-denominator", page: "17, appendix 4", what: "paired market-mornings", expect: 455, actual: fair.paired.denominator },
+  { id: "bt001-paired-hits", page: "17, appendix 4", what: "BT001 paired hits", expect: 243, actual: fair.paired.bt001_hits },
+  { id: "replay-paired-hits", page: "17, appendix 4", what: "research replay paired hits", expect: 241, actual: fair.paired.bt002_hits },
+  { id: "bt001-accuracy", page: "17", what: "BT001 paired accuracy", expect: 0.5341, actual: fair.paired.bt001_accuracy },
+  { id: "replay-accuracy", page: "17", what: "research replay paired accuracy", expect: 0.5297, actual: fair.paired.bt002_accuracy },
+  { id: "difference-pp", page: "17, appendix 4", what: "paired difference in percentage points", expect: -0.44, actual: fair.paired.difference_pp },
+  { id: "interval-low-pp", page: "17, appendix 4", what: "lower edge of the paired interval, points", expect: -4.15, actual: fair.paired.difference_ci95_pp[0] },
+  { id: "interval-high-pp", page: "17, appendix 4", what: "upper edge of the paired interval, points", expect: 3.27, actual: fair.paired.difference_ci95_pp[1] },
+  { id: "mcnemar-p", page: "17, appendix 4", what: "McNemar exact p", expect: 0.9076, actual: fair.paired.mcnemar_exact_p },
+  { id: "eurusd-paired", page: "17", what: "EUR/USD paired market-mornings", expect: 147, actual: pairedMarket("EURUSD").paired },
+  { id: "eurusd-bt001", page: "17", what: "BT001 paired hits on EUR/USD", expect: 73, actual: pairedHits("EURUSD", "bt001") },
+  { id: "eurusd-replay", page: "17", what: "research replay paired hits on EUR/USD", expect: 68, actual: pairedHits("EURUSD", "bt002") },
+  { id: "gold-paired", page: "17", what: "gold paired market-mornings", expect: 159, actual: pairedMarket("XAUUSD").paired },
+  { id: "gold-bt001", page: "17", what: "BT001 paired hits on gold", expect: 95, actual: pairedHits("XAUUSD", "bt001") },
+  { id: "gold-replay", page: "17", what: "research replay paired hits on gold", expect: 92, actual: pairedHits("XAUUSD", "bt002") },
+  { id: "nasdaq-paired", page: "17", what: "US technology index paired market-mornings", expect: 149, actual: pairedMarket("NAS100").paired },
+  { id: "nasdaq-bt001", page: "17", what: "BT001 paired hits on US technology index", expect: 75, actual: pairedHits("NAS100", "bt001") },
+  { id: "nasdaq-replay", page: "17", what: "research replay paired hits on US technology index", expect: 81, actual: pairedHits("NAS100", "bt002") },
+  { id: "bt001-called-mornings", page: "17, appendix 4", what: "BT001 mornings with a call on shared sessions", expect: 479, actual: fairCoverage.bt001.called_mornings },
+  { id: "bt001-call-rate", page: "17, appendix 4", what: "BT001 call rate on shared sessions", expect: 0.9856, actual: fairCoverage.bt001.call_rate },
+  { id: "bt001-incomplete", page: "17, appendix 4", what: "BT001 shared mornings with an input missing", expect: 44, actual: fairCoverage.bt001.incomplete_mornings },
+  { id: "bt001-no-call-mornings", page: "17", what: "BT001 shared mornings with no call", expect: 7, actual: fairCoverage.bt001.no_call_mornings },
+  { id: "bt001-no-call-cells", page: "17, appendix 4", what: "BT001 no-call market-mornings", expect: 21, actual: fairCoverage.bt001.no_call_market_mornings },
+  { id: "bt001-own-scored-outside", page: "17, appendix 4", what: "BT001 scored cells outside the paired denominator", expect: 460, actual: fairCoverage.bt001.scored_outside_paired },
+  { id: "replay-called-mornings", page: "17, appendix 4", what: "replay mornings with a call on shared sessions", expect: 229, actual: fairCoverage.bt002.called_mornings },
+  { id: "replay-call-rate", page: "17, appendix 4", what: "replay call rate on shared sessions", expect: 0.4712, actual: fairCoverage.bt002.call_rate },
+  { id: "replay-incomplete", page: "17, appendix 4", what: "replay shared mornings with an input missing", expect: 31, actual: fairCoverage.bt002.incomplete_mornings },
+  { id: "replay-no-call-mornings", page: "17", what: "replay shared mornings with no call", expect: 257, actual: fairCoverage.bt002.no_call_mornings },
+  { id: "replay-no-call-cells", page: "17, appendix 4", what: "replay no-call market-mornings", expect: 771, actual: fairCoverage.bt002.no_call_market_mornings },
+  { id: "replay-own-scored-outside", page: "17, appendix 4", what: "replay scored cells outside the paired denominator", expect: 5, actual: fairCoverage.bt002.scored_outside_paired },
+  { id: "scoring-market-mornings", page: "17, appendix 4", what: "scoring market-mornings on shared sessions", expect: 1458, actual: fair.coverage.scoring_market_mornings },
+  { id: "excluded-market-mornings", page: "17, appendix 4", what: "scoring market-mornings outside the paired denominator", expect: 1003, actual: fair.coverage.excluded_market_mornings },
   { id: "mornings-ready", page: "8, 24", what: "mornings ready", expect: 0, actual: inputStatus.totals.ready },
   { id: "mornings-blocked", page: "8", what: "mornings blocked", expect: 521, actual: inputStatus.totals.blocked },
   { id: "input-cells", page: "8", what: "input-mornings in the window", expect: 4689, actual: inputStatus.totals.cells },

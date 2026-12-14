@@ -65,9 +65,13 @@ async function fetchLocalJson(url) {
 }
 
 const usdLayer1BacktesterUrl = "./data/usd-layer1-backtester/run-v1.json?v=20261111-usd-l1-dxy-cash";
+const usdLayer1ComparisonUrl = "./data/usd-layer1-backtester/fair-comparison-v1.json?v=20261214-usd-l1-fair-comparison";
 let usdLayer1Data = null;
 let usdLayer1LoadError = null;
 let usdLayer1Request = null;
+let usdLayer1Comparison = null;
+let usdLayer1ComparisonError = null;
+let usdLayer1ComparisonRequest = null;
 let usdL1ReplayController = null;
 const usdLayer1State = {
   tab: "dxy_direction",
@@ -1339,6 +1343,249 @@ function renderUsdL1Evidence(payload, spec) {
 }
 
 /**
+ * The contract-matched comparison, read from `fair-comparison-v1.json`.
+ *
+ * BT001 is the original USD baseline. The second arm is the USD 25-factor research replay (`USD-L1-25F-H1-v0.1.0`,
+ * directional arm); BT002 stays pending until an approved executable run exists, so no figure here is labelled
+ * BT002. It is deliberately separate from the run's own test tabs: those score one run on its own markets, while
+ * this section scores only the market-mornings both runs called and both outcome tapes cover, and reports each
+ * model's own call rate, incomplete mornings and no-calls beside the paired denominator. H1 sits outside it as an
+ * input audit and is never added to the denominator.
+ */
+function renderUsdL1FairComparison(comparison = null) {
+  const title = comparison?.labels?.comparison_title || "BT001 vs USD 25-factor research replay · fair comparison";
+  if (!comparison || comparison.schema !== "usd-layer1-fair-comparison-v1") {
+    const message = usdLayer1ComparisonError
+      ? `Comparison artefact unavailable: ${usdLayer1ComparisonError}. Rebuild it with node backtester/scripts/build_usd_l1_fair_comparison.js --write.`
+      : "Loading the contract-matched comparison...";
+    return `
+      <section class="usd-l1-results usd-l1-fair-comparison" data-usd-l1-fair-comparison="true" data-usd-l1-fair-status="unavailable">
+        <div class="usd-l1-results-head">
+          <div>
+            <p class="eyebrow">Research comparison</p>
+            <h3>${escapeHtml(title)}</h3>
+          </div>
+        </div>
+        <div class="empty-state">${escapeHtml(message)}</div>
+      </section>
+    `;
+  }
+
+  const labels = comparison.labels || {};
+  const experiment = comparison.experiment || null;
+  const bt002Status = comparison.bt002_status || (experiment && experiment.bt002_status) || "";
+  const paired = comparison.paired || null;
+  const comparable = comparison.comparable === true && Boolean(paired);
+  // A partial paired block can exist even when a contract check failed. It is diagnostic, not a score, so only
+  // the comparable case is allowed to reach the metric cards.
+  const scored = comparable ? paired : null;
+  const checks = asArray(comparison.checks);
+  const h1 = comparison.h1;
+  const byMarket = asArray(Object.values(comparison.by_market || {}));
+  const excludedMarkets = asArray(comparison.markets && comparison.markets.excluded);
+  const coverage = comparison.coverage || null;
+  const coverageModels = coverage && coverage.models ? coverage.models : null;
+  const coverageTable = coverage && coverageModels
+    ? `<table class="usd-l1-table usd-l1-fair-coverage" data-usd-l1-fair-coverage="true">
+        <caption>${escapeHtml(coverage.rule || "Each model's own coverage on the shared sessions, reported beside the paired denominator.")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Coverage on the ${usdL1Number(coverage.shared_sessions, 0)} shared sessions</th>
+            <th scope="col">${escapeHtml(labels.bt001_label || "BT001 · Original USD baseline")}</th>
+            <th scope="col">${escapeHtml(coverageModels.bt002?.label || labels.bt002_label || "BT002 pending · USD 25-factor research replay")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-usd-l1-fair-coverage-row="calls">
+            <th scope="row">Mornings with a directional call</th>
+            <td>${usdL1Number(coverageModels.bt001.called_mornings, 0)} (${usdL1Percent((coverageModels.bt001.call_rate || 0) * 100, 1)})</td>
+            <td>${usdL1Number(coverageModels.bt002.called_mornings, 0)} (${usdL1Percent((coverageModels.bt002.call_rate || 0) * 100, 1)})</td>
+          </tr>
+          <tr data-usd-l1-fair-coverage-row="incomplete">
+            <th scope="row">Mornings with an input missing</th>
+            <td>${usdL1Number(coverageModels.bt001.incomplete_mornings, 0)}</td>
+            <td>${usdL1Number(coverageModels.bt002.incomplete_mornings, 0)}</td>
+          </tr>
+          <tr data-usd-l1-fair-coverage-row="no-call-mornings">
+            <th scope="row">Mornings with no call</th>
+            <td>${usdL1Number(coverageModels.bt001.no_call_mornings, 0)}</td>
+            <td>${usdL1Number(coverageModels.bt002.no_call_mornings, 0)}</td>
+          </tr>
+          <tr data-usd-l1-fair-coverage-row="no-call-cells">
+            <th scope="row">No-call market-mornings (of ${usdL1Number(coverage.scoring_market_mornings, 0)})</th>
+            <td>${usdL1Number(coverageModels.bt001.no_call_market_mornings, 0)}</td>
+            <td>${usdL1Number(coverageModels.bt002.no_call_market_mornings, 0)}</td>
+          </tr>
+          <tr data-usd-l1-fair-coverage-row="scored-outside-paired">
+            <th scope="row">Own scored market-mornings outside the paired ${usdL1Number(coverage.paired_market_mornings, 0)}</th>
+            <td>${usdL1Number(coverageModels.bt001.scored_outside_paired, 0)}</td>
+            <td>${usdL1Number(coverageModels.bt002.scored_outside_paired, 0)}</td>
+          </tr>
+          <tr data-usd-l1-fair-coverage-row="excluded">
+            <th scope="row">Excluded from the paired denominator</th>
+            <td colspan="2">${usdL1Number(coverage.excluded_market_mornings, 0)} of ${usdL1Number(coverage.scoring_market_mornings, 0)} scoring market-mornings are flat, no-call or missing an outcome in at least one run${excludedMarkets.length ? `; ${excludedMarkets.length} markets have no outcome tape in the second run` : ""}.</td>
+          </tr>
+        </tbody>
+      </table>`
+    : "";
+  const metric = (label, value, detail) => `
+    <article class="backtest-metric-card backtest-kpi-card">
+      <p class="eyebrow">${escapeHtml(label)}</p>
+      <h3>${escapeHtml(value)}</h3>
+      <span>${escapeHtml(detail)}</span>
+    </article>
+  `;
+  const statusChip = comparable
+    ? '<span class="usd-l1-chip hit">Comparable</span>'
+    : `<span class="usd-l1-chip miss">Not comparable</span>`;
+  return `
+    <section class="usd-l1-results usd-l1-fair-comparison" data-usd-l1-fair-comparison="true" data-usd-l1-fair-status="${escapeHtml(
+      comparison.status || "unknown"
+    )}" data-usd-l1-fair-experiment="${escapeHtml((experiment && experiment.id) || "")}" data-usd-l1-fair-bt002-status="${escapeHtml(
+      bt002Status
+    )}">
+      <div class="usd-l1-results-head">
+        <div>
+          <p class="eyebrow">Research comparison · shared ground only</p>
+          <h3>${escapeHtml(title)}</h3>
+          <p class="usd-l1-test-copy muted">${statusChip} ${escapeHtml(comparison.headline || "")}</p>
+          ${
+            experiment
+              ? `<p class="usd-l1-test-copy muted" data-usd-l1-fair-experiment-note="true"><b>Second arm:</b> ${escapeHtml(
+                  experiment.label || labels.bt002_label || ""
+                )} (${escapeHtml(experiment.model || "")}, ${escapeHtml(experiment.arm || "directional")} arm). ${escapeHtml(
+                  experiment.note || ""
+                )}</p>`
+              : ""
+          }
+        </div>
+      </div>
+      <div class="backtest-kpi-grid usd-l1-fair-metrics">
+        ${metric(
+          labels.bt001_label || "BT001 · Original USD baseline",
+          scored ? usdL1Percent(scored.bt001_accuracy * 100) : "—",
+          scored ? `${usdL1Number(scored.bt001_hits, 0)} hits in the paired cells` : "No paired score"
+        )}
+        ${metric(
+          labels.bt002_label || "BT002 pending · USD 25-factor research replay",
+          scored ? usdL1Percent(scored.bt002_accuracy * 100) : "—",
+          scored ? `${usdL1Number(scored.bt002_hits, 0)} hits in the paired cells` : "No paired score"
+        )}
+        ${metric(
+          "Paired difference",
+          scored ? usdL1Signed(scored.difference_pp, 2, " pp") : "—",
+          scored
+            ? `95% interval ${usdL1Signed(scored.difference_ci95_pp[0], 2, " to ")}${usdL1Signed(
+                scored.difference_ci95_pp[1],
+                2,
+                " pp"
+              )}`
+            : "No interval"
+        )}
+        ${metric(
+          "Paired market-mornings",
+          scored ? usdL1Number(scored.denominator, 0) : "0",
+          scored
+            ? `McNemar exact p ${usdL1Number(scored.mcnemar_exact_p, 2)} · ${usdL1Number(
+                scored.bt001_only_correct,
+                0
+              )} BT001-only vs ${usdL1Number(scored.bt002_only_correct, 0)} BT002-only`
+            : "No shared calls to pair"
+        )}
+      </div>
+      <table class="usd-l1-table usd-l1-fair-markets">
+        <caption>${
+          comparable
+            ? "Every compared market-morning, with the paired cells scored separately from each run's wider tape"
+            : "Diagnostic only: the contract checks did not pass, so these market cells are not a paired score"
+        }</caption>
+        <thead>
+          <tr>
+            <th scope="col">Market</th>
+            <th scope="col">BT001 hit / miss / flat / no call / no outcome</th>
+            <th scope="col">Research replay hit / miss / flat / no call / no outcome (BT002 pending)</th>
+            <th scope="col">Paired</th>
+            <th scope="col">BT001-only correct</th>
+            <th scope="col">Research replay-only correct</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            byMarket.length
+              ? byMarket
+                  .map(
+                    (market) => `
+            <tr data-usd-l1-fair-market="${escapeHtml(market.market)}">
+              <th scope="row">${escapeHtml(market.market)}</th>
+              <td>${usdL1Number(market.bt001_hits, 0)} / ${usdL1Number(market.bt001_misses, 0)} / ${usdL1Number(
+                market.bt001_flats,
+                0
+              )} / ${usdL1Number(market.bt001_no_calls, 0)} / ${usdL1Number(market.bt001_no_outcomes, 0)}</td>
+              <td>${usdL1Number(market.bt002_hits, 0)} / ${usdL1Number(market.bt002_misses, 0)} / ${usdL1Number(
+                market.bt002_flats,
+                0
+              )} / ${usdL1Number(market.bt002_no_calls, 0)} / ${usdL1Number(market.bt002_no_outcomes, 0)}</td>
+              <td>${usdL1Number(market.paired, 0)}</td>
+              <td>${usdL1Number(market.bt001_only_correct, 0)}</td>
+              <td>${usdL1Number(market.bt002_only_correct, 0)}</td>
+            </tr>
+          `
+                  )
+                  .join("")
+              : `<tr><td colspan="6">No market has a call and an outcome in both runs.</td></tr>`
+          }
+        </tbody>
+      </table>
+      ${coverageTable}
+
+      <div class="usd-l1-worked-grid">
+        <section class="usd-l1-worked-section">
+          <h4>Why the comparison can be made</h4>
+          <ul class="usd-l1-method-list usd-l1-fair-checks">
+            ${checks
+              .map(
+                (check) => `<li data-usd-l1-fair-check="${escapeHtml(check.id)}"><b>${
+                  check.ok ? "OK" : "Not met"
+                } · ${escapeHtml(check.id)}</b><span>${escapeHtml(check.detail || "")}</span></li>`
+              )
+              .join("")}
+          </ul>
+          ${
+            comparison.overlap && comparison.overlap.basis_note
+              ? `<p class="usd-l1-test-copy muted" data-usd-l1-fair-overlap="true">${escapeHtml(comparison.overlap.basis_note)}</p>`
+              : ""
+          }
+          <p class="usd-l1-test-copy muted">${escapeHtml(comparison.comparison_rule || "")}</p>
+          <p class="usd-l1-test-copy muted">${escapeHtml(comparison.caveat || "")}</p>
+          ${
+            excludedMarkets.length
+              ? `<p class="usd-l1-test-copy muted"><b>Excluded from scoring:</b> ${excludedMarkets
+                  .map((entry) => `${escapeHtml(entry.market)} (${escapeHtml(entry.reason || "not comparable")})`)
+                  .join("; ")}.</p>`
+              : ""
+          }
+        </section>
+        <section class="usd-l1-worked-section" data-usd-l1-fair-audit="H1">
+          <h4>${escapeHtml(labels.h1_label || "H1 · Historical input audit")}</h4>
+          ${
+            h1
+              ? `<p class="usd-l1-test-copy">Audit only, outside the comparative denominator: ${usdL1Number(
+                  h1.totals?.sessions,
+                  0
+                )} sessions, ${usdL1Number(h1.totals?.ready, 0)} ready and ${usdL1Number(
+                  h1.totals?.blocked,
+                  0
+                )} blocked across ${usdL1Number(h1.totals?.inputs, 0)} inputs.</p>
+                <p class="usd-l1-test-copy muted">${escapeHtml(h1.boundary || "")}</p>`
+              : `<p class="usd-l1-test-copy muted">The input audit is not present beside this comparison.</p>`
+          }
+        </section>
+      </div>
+    </section>
+  `;
+}
+
+/**
  * The results at the top of the panel.
  *
  * "dates processed" is stated on its own, and each test carries its own scored count beside it, so a
@@ -2444,6 +2691,7 @@ function renderUsdL1Backtester(payload = null) {
 
   panel.innerHTML = `
     ${renderUsdL1Results(payload)}
+    ${renderUsdL1FairComparison(usdLayer1Comparison)}
     ${renderUsdL1Progress(payload)}
     ${renderUsdL1CallMethod(payload)}
     ${renderUsdL1WorkedCall(payload)}
@@ -2478,6 +2726,27 @@ function ensureUsdLayer1Loaded() {
     });
   return usdLayer1Request;
 }
+
+function ensureUsdL1ComparisonLoaded() {
+  if (usdLayer1ComparisonRequest) return usdLayer1ComparisonRequest;
+  usdLayer1ComparisonRequest = fetchLocalJson(usdLayer1ComparisonUrl)
+    .then((payload) => {
+      usdLayer1Comparison = payload;
+      usdLayer1ComparisonError = null;
+      return payload;
+    })
+    .catch((error) => {
+      usdLayer1ComparisonError = error?.message || String(error);
+      usdLayer1Comparison = null;
+      console.error("USD Layer 1 fair comparison artefact unavailable", error);
+      return null;
+    })
+    .finally(() => {
+      renderUsdL1Backtester(usdLayer1Data);
+    });
+  return usdLayer1ComparisonRequest;
+}
+
 
 function setupUsdL1Controls() {
   const panel = document.getElementById("usdLayer1Panel");
@@ -2590,6 +2859,7 @@ function bootUsdL1Panel() {
   setupUsdL1Controls();
   renderUsdL1Backtester(usdLayer1Data);
   ensureUsdLayer1Loaded();
+  ensureUsdL1ComparisonLoaded();
 }
 
 if (document.readyState === "loading") {

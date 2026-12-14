@@ -1,4 +1,25 @@
 # Changelog
+## 2026-12-14 (the 52.97% comparison now says which two runs it compares, over what 486 dates, and how much of each run it covers)
+
+- **The fair-comparison table names its arms honestly.** The second arm is labelled `USD 25-factor research replay`
+  with `BT002 · pending` rather than reading as a finished BT002 backtest: `scripts/build_usd_l1_fair_comparison.js`
+  now reads the experiment from the replay run (`usd-25-factor-research`, arm `USD-L1-25F-H1-v0.1.0`, directional)
+  and writes `experiment`, `bt002_status: "pending"` and the overlap block into
+  `data/usd-layer1-backtester/fair-comparison-v1.json`, with `model-comparison-v1.json` gaining a `fair_comparison`
+  block that names the comparison and its paired denominator. The dashboard and its panel use the same words, and
+  `tests/usd_l1_fair_comparison.test.js` plus its browser suite assert them.
+- **What the 52.97% rests on is now on the table rather than behind it.** The paired basis is 486 weekday dates -
+  the overlap of BT001's window (2 January 2024 to 12 October 2026) and the replay window (2 December 2024 to
+  30 November 2026) - and not a pinned swap-date list; the per-model coverage block counts 455 paired mornings,
+  1,003 excluded, 4 markets without a second-run outcome tape, and the called, incomplete and no-call mornings of
+  each arm (BT001 479 calls, 98.56%; replay 229, 47.12%). Every one of those figures is a claim the manual prints
+  and `scripts/check-backtest-engine-manual-claims.js` re-reads from the committed JSON: the check is now
+  79 of 79 claims and 19 of 19 cited cards, and `evidence/claims-v2.0.json` is regenerated to match.
+- **Manual pages 17 and 29 were reflowed, not trimmed of meaning.** Page 17 carries the warn box, the coverage
+  paragraph and an `H1 is not a third arm` sentence in one column beside the contract-matched comparison; the
+  rebuild block moved to page 29 beside the figures table, and the claim table's labels were shortened so no row
+  wraps into the footer. The PDF and page images were rebuilt and `evidence/pdf-report-v2.0.json` reports
+  `problems: []` at thirty pages.
 ## 2026-12-11 (the architecture document is now a manual a reader can follow, and a promise an agent can test)
 
 - **The Backtest Engine architecture SSOT was rewritten, not re-worded.** `docs/backtester-architecture/backtest-engine-architecture-v2.0.html`

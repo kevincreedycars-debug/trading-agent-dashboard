@@ -52,6 +52,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 8.4pt; line-heigh
 .tbl thead th { background: #f2f5f9; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em; color: #41505f; border-bottom: 1.2px solid #c9d3de; }
 .tbl td.k, .tbl tbody th { font-weight: 650; background: #fafbfd; }
 .tbl.compact th, .tbl.compact td { padding: .9mm 1.4mm; font-size: 7.9pt; }
+.tbl.tight th, .tbl.tight td { padding: .55mm 1.2mm; font-size: 7.3pt; line-height: 1.18; }
 .tbl.nb td, .tbl.nb th { border-bottom: 0; }
 figure.shot { margin: 0 0 1.4mm; }
 .figwrap { position: relative; display: block; }
@@ -1128,7 +1129,7 @@ figure.map svg { display: block; width: 100%; height: auto; }
 <section class="page">
   <p class="kick">Section H &middot; continued</p>
   <h2>What the numbers say, and what they do not</h2>
-  <p class="lead">One table of direction accuracy, read carefully. Then the two disclosures that decide how much weight it can carry. Nothing here is promoted to a headline, and the reason is on the page rather than in a footnote.</p>
+  <p class="lead">One table of direction accuracy, read carefully. Then the disclosures that condition it, and a contract-matched comparison of the two committed runs on shared ground.</p>
   <div class="split-l">
     <div>
       <table class="tbl compact">
@@ -1142,34 +1143,34 @@ figure.map svg { display: block; width: 100%; height: auto; }
         </tbody>
       </table>
       <div class="warn small"><strong>The one sentence that matters.</strong> The plausible range for that 51.1% has a lower edge of <strong>47.1%</strong>. Below one half. A result whose plausible range includes &ldquo;no better than chance&rdquo; is not evidence of skill, however high the single number looks.</div>
+      <h4 style="margin-top:2.4mm">What travels with the table</h4>
+      <p class="small"><b>Which model, and which name.</b> These figures come from an earlier research model of the same 25-factor design, over 521 mornings, not the registered model, which has not answered a morning yet. Its proper name is the USD 25-factor research replay. It is not BT002: BT002 stays pending until an approved executable run exists.</p>
+      <p class="small"><b>What the denominator hides.</b> 51.1% is 607 market-mornings: 66% of the 916 touched, from 229 calls out of 455 mornings where the model could answer.</p>
+      <p class="small"><b>H1 is not a third arm.</b> The historical input audit reports 521 mornings, 0 ready and 521 blocked; it is never added to the 455 paired denominator.</p>
     </div>
     <div>
-      <h4>Two disclosures that travel with the table</h4>
-      <div class="card">
-        <h4 style="margin-bottom:1mm">1 &middot; Which model produced it</h4>
-        <p class="small" style="margin:0">The registered backtest names the USD 25-factor model. These figures were produced by an earlier research model of the same design. So they describe <em>that</em> model's directional layer, over 521 mornings &mdash; not the registered model, which has not answered a single morning yet because it refuses to run without a complete release calendar.</p>
-      </div>
-      <div class="card" style="margin-top:2mm">
-        <h4 style="margin-bottom:1mm">2 &middot; What the denominator hides</h4>
-        <p class="small" style="margin:0">51.1% is a share of 607 market-mornings, which is 66% of the 916 market-mornings the calls touched, which come from 229 calls out of 455 mornings where the model could answer. Each step is a choice or a gap. Reading only the last number hides all of them.</p>
-      </div>
-      <h4 style="margin-top:2.4mm">What would justify a stronger sentence</h4>
-      <ul class="small">
-        <li>A declared-model run: the release calendar staged, so the model as specified can answer.</li>
-        <li>More mornings, and a lower edge of the plausible range above one half.</li>
-        <li>The trade tests unblocked, so &ldquo;would it have paid?&rdquo; can be asked at all.</li>
-      </ul>
+      <h4>The contract-matched comparison</h4>
+      <p class="small">BT001 is the original USD baseline; the other arm is the USD 25-factor research replay, with BT002 pending. The 486 shared sessions are a date-range overlap (2 December 2024 to 12 October 2026), not a pinned list of swapped dates, and both runs store every one of them. Only those sessions, the three shared markets, and mornings on which both runs called outside the flat band are scored; one-sided hits never count.</p>
+      <table class="tbl compact">
+        <thead><tr><th>Market</th><th>BT001</th><th>Replay<br>(BT002 pending)</th></tr></thead>
+        <tbody>
+          <tr><td class="k">EUR/USD</td><td>73 / 147</td><td>68 / 147</td></tr>
+          <tr><td class="k">Gold</td><td>95 / 159</td><td>92 / 159</td></tr>
+          <tr><td class="k">US technology index</td><td>75 / 149</td><td>81 / 149</td></tr>
+          <tr style="background:#f5f8fb"><td class="k"><b>All three</b></td><td><b>243 / 455</b></td><td><b>241 / 455</b></td></tr>
+        </tbody>
+      </table>
+      <p class="small">BT001 53.41%, replay 52.97%; difference &minus;0.44 pp, 95% interval &minus;4.15 to +3.27 pp, McNemar exact p = 0.91. The interval includes zero: neither model is shown better.</p>
+      <p class="small"><b>What each covered on the shared ground.</b> BT001 called on 479 of the 486 mornings (98.6%), missed an input on 44 and made no call on 7, leaving 21 no-call market-mornings. The replay called on 229 (47.1%), missed an input on 31 and made no call on 257, leaving 771 no-call market-mornings. Of the 1,458 scoring market-mornings, 1,003 fall outside the paired 455, including 460 of BT001's own scored cells and 5 of the replay's.</p>
     </div>
-  </div>
-  <div class="cols-2">
-    <div class="note small"><strong>Why the four markets are not four independent tests.</strong> Every call is scored in four markets at once, so the per-market rows overlap the pooled row. Nine hundred and sixteen market-mornings are 229 decisions seen four ways, not four separate experiments. Adding the four accuracies together, or treating the best one as a discovery, would multiply one sample into four.</div>
-    <div class="note small"><strong>What nobody can tell you yet.</strong> Whether the pooled 51.1% is the model's long-run behaviour or the luck of this window. Answering that needs more history than one period, and a model that can run its declared arm. Both are work, not wording: page 23 lists them.</div>
   </div>
   <div class="confirm">
     <h4>Behaviour to confirm</h4>
     <ul>
       <li><span class="ref">R-H4</span>An accuracy figure is always published with the count it was measured on, the plausible range around it, and the model that produced it. No accuracy figure is ever printed without all three.</li>
       <li><span class="ref">R-H5</span>Overlapping counts are never presented as independent evidence. Four markets scored from one call are one decision, seen four ways.</li>
+      <li><span class="ref">R-H6</span>A comparison of two runs states its paired denominator, the rule that formed it, the markets it excluded, and how much each model covered on the shared ground. A one-sided hit is never counted in either arm.</li>
+      <li><span class="ref">R-H7</span>The original baseline is labelled BT001, the second arm by its experiment name with BT002 shown as pending, and the historical input audit H1. H1 is never described as a third model or added to the comparison.</li>
     </ul>
   </div>
   <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; what the numbers say</span><span class="pg"></span></div>
@@ -1605,7 +1606,7 @@ figure.map svg { display: block; width: 100%; height: auto; }
 <section class="page">
   <p class="kick">Appendix 3 &middot; page 2 of 2</p>
   <h2>Behaviour, code and the suite that exercises it</h2>
-  <table class="tbl compact">
+  <table class="tbl compact tight">
     <thead><tr><th style="width:11mm">Ref</th><th style="width:70mm">What it requires, in one line</th><th style="width:66mm">Where it is kept</th><th>Exercised by</th></tr></thead>
     <tbody>
       <tr><td class="k">R-G1</td><td>Requested period and achieved coverage are separate.</td><td><code>input-status-v1.json</code> &mdash; <code>scope</code></td><td><code>tests/usd_l1_input_contract.test.js</code></td></tr>
@@ -1618,9 +1619,11 @@ figure.map svg { display: block; width: 100%; height: auto; }
       <tr><td class="k">R-H3</td><td>Readiness is measurement status, not accuracy.</td><td><code>market-readiness-v1.json</code> &mdash; <code>advantage.status</code></td><td><code>tests/usd_l1_market_readiness.test.js</code></td></tr>
       <tr><td class="k">R-H4</td><td>Accuracy always shows its count, its range and its model.</td><td>the run's <code>performance</code> and <code>model</code> blocks</td><td><code>tests/usd_25f_h1_521_run.test.js</code></td></tr>
       <tr><td class="k">R-H5</td><td>Overlapping counts are never independent evidence.</td><td>the run's <code>performance.note</code></td><td><code>tests/usd_25f_h1_521_run.test.js</code></td></tr>
+      <tr><td class="k">R-H6</td><td>A two-run comparison states its paired denominator, its rule, its exclusions and each model's coverage.</td><td><code>fair-comparison-v1.json</code> &mdash; <code>paired</code>, <code>markets.excluded</code>, <code>coverage</code></td><td><code>tests/usd_l1_fair_comparison.test.js</code></td></tr>
+      <tr><td class="k">R-H7</td><td>BT001, the research replay, pending BT002 and H1 are labelled distinctly; H1 is never a third arm.</td><td><code>fair-comparison-v1.json</code> &mdash; <code>labels</code>, <code>experiment</code>, <code>h1.boundary</code></td><td><code>tests/usd_l1_fair_comparison.test.js</code></td></tr>
     </tbody>
   </table>
-  <table class="tbl compact">
+  <table class="tbl compact tight">
     <thead><tr><th style="width:11mm">Ref</th><th style="width:70mm">What it requires, in one line</th><th style="width:66mm">Where it is kept</th><th>Exercised by</th></tr></thead>
     <tbody>
       <tr><td class="k">R-I1</td><td>The published page is read-only, with no credential.</td><td><code>serve_engine_control_room.js</code>; the page ships no execution path</td><td><code>backtester/tests/backtest_engine_v2.browser.test.js</code></td></tr>
@@ -1648,24 +1651,28 @@ figure.map svg { display: block; width: 100%; height: auto; }
         <tbody>
           <tr><td class="k">Mornings in the period</td><td><b>521</b></td><td><code>usd-25f-h1-521-run-v1.json</code> &mdash; <code>window</code></td></tr>
           <tr><td class="k">Mornings with every scoring input</td><td><b>455</b></td><td>same &mdash; <code>coverage</code></td></tr>
-          <tr><td class="k">Calls, abstentions, insufficient-data mornings</td><td><b>229 / 226 / 66</b></td><td>same &mdash; <code>coverage</code>, <code>arms</code></td></tr>
+          <tr><td class="k">Shared sessions (date-range overlap)</td><td><b>725 &middot; 521 &rarr; 486</b></td><td><code>fair-comparison-v1.json</code> &mdash; <code>runs</code>, <code>overlap</code></td></tr>
+          <tr><td class="k">Fair-comparison paired cells and hits</td><td><b>455 &middot; 243 / 241</b></td><td>same &mdash; <code>paired</code></td></tr>
+          <tr><td class="k">Paired difference, interval, p</td><td><b>&minus;0.44 pp &middot; &minus;4.15 to +3.27 &middot; 0.91</b></td><td>same &mdash; <code>paired</code></td></tr>
+          <tr><td class="k">Shared-session calls: BT001 / replay</td><td><b>479 / 229</b></td><td>same &mdash; <code>coverage.models</code></td></tr>
+          <tr><td class="k">Shared-session call rate: BT001 / replay</td><td><b>0.9856 / 0.4712</b></td><td>same &mdash; <code>coverage.models</code></td></tr>
+          <tr><td class="k">Incomplete mornings: BT001 / replay</td><td><b>44 / 31</b></td><td>same &mdash; <code>coverage.models</code></td></tr>
+          <tr><td class="k">No-call market-mornings: BT001 / replay</td><td><b>21 / 771</b></td><td>same &mdash; <code>coverage.models</code></td></tr>
+          <tr><td class="k">Outside paired 455: all &middot; own</td><td><b>1,003 &middot; 460 / 5</b></td><td>same &mdash; <code>coverage</code></td></tr>
+          <tr><td class="k">Calls, abstentions, insufficient</td><td><b>229 / 226 / 66</b></td><td>same &mdash; <code>coverage</code>, <code>arms</code></td></tr>
           <tr><td class="k">Called, then scored market-mornings</td><td><b>916 &rarr; 607</b></td><td>same &mdash; <code>performance.denominators</code></td></tr>
-          <tr><td class="k">Hits, misses, pooled accuracy, lower bound</td><td><b>310 / 297 / 0.5107 / 0.4710</b></td><td>same &mdash; <code>performance.pooled</code></td></tr>
+          <tr><td class="k">Hits, misses, accuracy, bound</td><td><b>310 / 297 / 0.5107 / 0.4710</b></td><td>same &mdash; <code>performance.pooled</code></td></tr>
           <tr><td class="k">Mornings ready, blocked</td><td><b>0 / 521</b></td><td><code>input-status-v1.json</code> &mdash; <code>totals</code></td></tr>
           <tr><td class="k">Input-mornings with original evidence</td><td><b>3,759 of 4,689</b></td><td>same &mdash; <code>totals</code></td></tr>
-          <tr><td class="k">Mornings with, and without, an outcome</td><td><b>486 / 35</b></td><td>same &mdash; <code>outcome_coverage</code></td></tr>
-          <tr><td class="k">Readiness: 24 combinations split</td><td><b>0 / 4 / 1 / 8 / 11</b></td><td><code>market-readiness-v1.json</code> &mdash; <code>published.counts</code></td></tr>
+          <tr><td class="k">Outcome: with / without</td><td><b>486 / 35</b></td><td>same &mdash; <code>outcome_coverage</code> (replay window)</td></tr>
+          <tr><td class="k">Readiness: 24 split</td><td><b>0&middot;4&middot;1&middot;8&middot;11</b></td><td><code>market-readiness-v1.json</code> &mdash; <code>published</code></td></tr>
           <tr><td class="k">Chains, requirements, dataset versions</td><td><b>25 / 62 / 3 &amp; 6</b></td><td>the register's <code>identity</code>; the delivery note</td></tr>
           <tr><td class="k">Published runs</td><td><b>6</b></td><td><code>engine-runs/index.json</code></td></tr>
         </tbody>
       </table>
       <h4>One command re-reads all of them</h4>
       <div class="tree" style="margin-bottom:1.4mm">node scripts/check-backtest-engine-manual-claims.js</div>
-      <p class="small">It reads each file above, compares the value with the one printed here, prints a line per claim, and exits non-zero if any has moved. It also writes <code>evidence/claims-v2.0.json</code> beside this document. If that report and this page ever disagree, the report is right and this page is out of date.</p>
-      <h4>Rebuilding this document</h4>
-      <div class="tree">node scripts/build-backtest-engine-architecture-pdf.js \
-     --png &lt;dir&gt; --report &lt;file&gt;</div>
-      <p class="tiny muted">The build measures every page against a 297&times;210&nbsp;mm box and refuses to write the PDF if a page overflows, if a footer is missing, if content runs behind the footer, or if an image failed to load.</p>
+      <p class="small">It reads each file above, compares the value with the one printed here, prints a line per claim, and exits non-zero if any has moved. It also writes <code>evidence/claims-v2.0.json</code>. If report and page ever disagree, the report is right and this page is out of date.</p>
     </div>
     <div>
       <h4>The thirteen figures</h4>
@@ -1689,6 +1696,10 @@ figure.map svg { display: block; width: 100%; height: auto; }
       </table>
       <div class="note small"><strong>Six of the seven captures are of the live published page at one moment:</strong> 11 December 2026, 11:37:59 UTC. The seventh is the same page served locally. Each capture's file, selector, crop and timestamp are in <code>evidence/shots.json</code>, and the words the page printed at that moment are in <code>evidence/states.json</code> &mdash; so a caption cannot quietly describe a screen nobody saw.</div>
       <p class="tiny muted">Three surfaces have no figure because they were never captured: the workflow editor, the database, and the hosted job pages. Nothing here was drawn that could have been photographed, and nothing was photographed that does not exist.</p>
+      <h4 style="margin-top:2.4mm">Rebuilding this document</h4>
+      <div class="tree">node scripts/build-backtest-engine-architecture-pdf.js \
+     --png &lt;dir&gt; --report &lt;file&gt;</div>
+      <p class="tiny muted" style="margin-bottom:0">The build measures every page against a 297&times;210&nbsp;mm box and refuses to write the PDF if a page overflows, if a footer is missing, if content runs behind the footer, or if an image failed to load.</p>
     </div>
   </div>
   <div class="foot"><span>The Backtest Engine &middot; v2.0 &middot; appendix 4 &middot; verification and figures</span><span class="pg"></span></div>

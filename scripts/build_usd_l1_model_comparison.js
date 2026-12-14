@@ -21,13 +21,20 @@ const registry = require("../backtester/lib/usd_layer1_backtester/model_registry
 const ROOT = path.resolve(__dirname, "..");
 const OUT = "data/usd-layer1-backtester/model-comparison-v1.json";
 const DATASET = "data/usd-layer1-backtester/run-v1.json";
+const FAIR_COMPARISON = "data/usd-layer1-backtester/fair-comparison-v1.json";
 
 function readJson(relative) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8").replace(/^\uFEFF/, ""));
 }
 
+function readOptionalJson(relative) {
+  const file = path.join(ROOT, relative);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) : null;
+}
+
 function build() {
   const dataset = readJson(DATASET);
+  const fair = readOptionalJson(FAIR_COMPARISON);
   const models = registry.ENTRIES.slice();
   const reports = {};
   const decisions = {};
@@ -103,6 +110,16 @@ function build() {
       registry_version: registry.REGISTRY_VERSION
     },
     validation_mode: "structural",
+    fair_comparison: {
+      source: FAIR_COMPARISON,
+      available: Boolean(fair),
+      schema: fair?.schema || null,
+      status: fair?.status || null,
+      comparable: fair?.comparable === true,
+      labels: fair?.labels || null,
+      paired_denominator: fair?.paired?.denominator ?? null,
+      note: "The BT001 vs USD 25-factor research replay contract-matched comparison (BT002 pending) is reported separately and is not merged into these research deltas. H1 is a historical input audit, not a third model."
+    },
     models: rows,
     research_models: research.map((entry) => entry.key),
     fixtures: fixtures.map((entry) => entry.key),

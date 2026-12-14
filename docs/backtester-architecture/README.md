@@ -10,7 +10,7 @@ The user manual and source of truth for the Backtest Engine, its evidence, and t
 | `evidence/shots.json` | Every figure: file, URL, selector, clip, crop note and timestamp. Re-take a capture from this alone. |
 | `evidence/states.json` | The live page's own words at capture time — the sentences the manual quotes. |
 | `evidence/baseline.json` | The source baseline: commit, live responses, published run count, manifest pin, deployed bundle. |
-| `evidence/claims-v2.0.json` | The last claims check: all 44 numbers the manual prints, the file each was read from, and every cited board card. |
+| `evidence/claims-v2.0.json` | The last claims check: all 79 numbers the manual prints, the file each was read from, and every cited board card. |
 | `evidence/pdf-report-v2.0.json` | The last build report: page count, figure sizes, `problems` (must be empty) and the PDF digest. |
 | `evidence/pages-v2.0/page-NN.png` | One image per page of the current PDF, written by the build, for review. |
 | `evidence/01…07-*.png` | The seven captures the manual is allowed to call photographs. Everything else is drawn and labelled as drawn. |
