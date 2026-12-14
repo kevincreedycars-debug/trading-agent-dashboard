@@ -1,0 +1,1386 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>The Data Gatherer | user manual and source of truth | v1.0</title>
+<meta name="description" content="Plain-English user manual for the data-gathering pipeline of the USD 25-factor backtest: what a requirement is, how a session package is collected and sealed, what is handed to the engine, and what the engine has and has not accepted.">
+<style>
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #1b2330; font-size: 10pt; line-height: 1.42;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  counter-reset: pg;
+}
+.page { position: relative; width: 297mm; height: 210mm; padding: 9mm 12mm 13mm; page-break-after: always; break-after: page; overflow: hidden; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.kick { font-size: 7.8pt; letter-spacing: .15em; text-transform: uppercase; color: #6b7a8a; margin: 0 0 1.6mm; font-weight: 700; }
+h1 { font-size: 21pt; line-height: 1.12; margin: 0 0 2mm; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 15pt; line-height: 1.15; margin: 0 0 2.4mm; padding-bottom: 1.6mm; border-bottom: 2px solid #1f5fa9; }
+h3 { font-size: 10.8pt; margin: 2.6mm 0 1.1mm; color: #12202f; }
+h4 { font-size: 8.3pt; margin: 2.2mm 0 .9mm; color: #25313f; text-transform: uppercase; letter-spacing: .07em; }
+p { margin: 0 0 2mm; }
+ul, ol { margin: 0 0 2mm; padding-left: 4.6mm; }
+li { margin: 0 0 .8mm; }
+.lead { font-size: 11pt; color: #25313f; line-height: 1.38; }
+.muted { color: #5d6b7a; }
+.small { font-size: 8.6pt; line-height: 1.36; }
+.tiny { font-size: 7.4pt; line-height: 1.32; }
+strong { font-weight: 650; }
+em { font-style: normal; background: #eef3f9; padding: 0 .5mm; border-radius: .7mm; }
+code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; background: #f3f5f8; padding: 0 .5mm; border-radius: .7mm; }
+.small code, .tiny code { font-size: 7.4pt; }
+hr.rule { border: 0; border-top: 1px solid #e3e8ee; margin: 2.4mm 0; }
+.cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
+.cols-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4.5mm; align-items: start; }
+.split-l { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6mm; align-items: start; }
+.split-r { display: grid; grid-template-columns: 1fr 1.5fr; gap: 6mm; align-items: start; }
+.split-e { display: grid; grid-template-columns: 1fr 1.85fr; gap: 6mm; align-items: start; }
+.card { border: 1px solid #dbe2ea; border-radius: 1.6mm; padding: 2.2mm 2.6mm; background: #fbfcfe; }
+.card h4 { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
+.note { border-left: 2.6px solid #1f5fa9; background: #f4f8fd; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.warn { border-left: 2.6px solid #b3261e; background: #fdf4f3; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.ok { border-left: 2.6px solid #1f7a44; background: #f2f9f4; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.quote { border-left: 2.6px solid #25313f; background: #f6f8fa; padding: 2mm 2.6mm; margin: 0 0 2.2mm; }
+.quote p { margin: 0; font-size: 8.6pt; line-height: 1.4; }
+.quote p.src { margin-top: 1.2mm; font-size: 7pt; color: #5d6b7a; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 8.4pt; line-height: 1.32; margin: 0 0 2.2mm; }
+.tbl th, .tbl td { border-bottom: 1px solid #dfe4ea; padding: 1.3mm 1.8mm; text-align: left; vertical-align: top; }
+.tbl thead th { background: #f2f5f9; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em; color: #41505f; border-bottom: 1.2px solid #c9d3de; }
+.tbl td.k, .tbl tbody th { font-weight: 650; background: #fafbfd; }
+.tbl.compact th, .tbl.compact td { padding: .9mm 1.4mm; font-size: 7.9pt; }
+.tbl.nb td, .tbl.nb th { border-bottom: 0; }
+.tbl.dense th, .tbl.dense td { padding: .72mm 1.25mm; font-size: 7.2pt; line-height: 1.24; }
+.tbl.dense thead th { font-size: 6.9pt; }
+.tbl.dense code { font-size: 6.8pt; }
+figure.map { margin: 0 0 1.6mm; }
+figure.map svg { display: block; width: 100%; height: auto; }
+figcaption { font-size: 8pt; line-height: 1.34; color: #5d6b7a; margin-top: 1.2mm; }
+figcaption b { color: #25313f; }
+.av { display: inline-block; font-weight: 700; font-size: 7pt; letter-spacing: .04em; text-transform: uppercase;
+  padding: .7mm 1.7mm; border-radius: 1mm; border: 1.1px solid; white-space: nowrap; }
+.av-now { background: #e8f4ec; color: #125c33; border-color: #1f7a44; }
+.av-build { background: #eaf1fb; color: #14477e; border-color: #1f5fa9; }
+.av-data { background: #fdf3e3; color: #7a4d00; border-color: #a5720a; }
+.av-decide { background: #f4eefb; color: #4a2c86; border-color: #5b3fd1; }
+.comp { border: 1px solid #dbe2ea; border-radius: 1.6mm; background: #fbfcfe; padding: 2mm 2.6mm 1.4mm; margin: 0 0 2mm; }
+.comp h4 { margin: 0 0 1.2mm; color: #1f5fa9; }
+.comp dl { display: grid; grid-template-columns: 25mm 1fr; gap: .9mm 2.6mm; margin: 0; font-size: 8.7pt; line-height: 1.35; }
+.comp dt { font-weight: 700; color: #41505f; }
+.comp dd { margin: 0; }
+.confirm { border: 1.2px solid #1f7a44; border-left-width: 3.2px; background: #f4faf6; border-radius: 1.2mm;
+  padding: 1.8mm 2.4mm 1.2mm; margin: 0 0 2mm; }
+.confirm h4 { margin: 0 0 1.1mm; color: #125c33; }
+.confirm ul { margin: 0; padding: 0; list-style: none; }
+.confirm li { margin: 0 0 1.1mm; font-size: 8.8pt; line-height: 1.36; padding-left: 13.5mm; position: relative; }
+.confirm li:last-child { margin-bottom: 0; }
+.confirm .ref { position: absolute; left: 0; top: .15mm; font: 700 7pt/1.5 Consolas, monospace; color: #125c33;
+  background: #e2f0e7; border: 1px solid #b9d8c5; border-radius: .8mm; padding: .25mm 1mm; }
+.steps { counter-reset: st; margin: 0 0 2mm; padding: 0; list-style: none; }
+.steps li { counter-increment: st; position: relative; padding-left: 8mm; margin: 0 0 1.6mm; font-size: 9.2pt; line-height: 1.38; }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: -.1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%;
+  background: #1f5fa9; color: #fff; font: 700 7.6pt/5.4mm "Segoe UI", Arial; text-align: center; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 0 9mm; font-size: 9.2pt; }
+.toc div { display: flex; justify-content: space-between; gap: 4mm; border-bottom: 1px dotted #cfd7e0; padding: 1mm 0; }
+.toc div span:last-child { color: #5d6b7a; font-variant-numeric: tabular-nums; }
+.toc .grp { font-weight: 700; color: #1f5fa9; border-bottom: 1.6px solid #1f5fa9; text-transform: uppercase;
+  font-size: 7.6pt; letter-spacing: .09em; padding-top: 2mm; display: block; grid-column: 1 / -1; }
+.legend { display: flex; gap: 4mm; flex-wrap: wrap; font-size: 8.4pt; align-items: center; }
+.cover { display: flex; flex-direction: column; height: 100%; }
+.cover .top { flex: 1; }
+.cover h1 { font-size: 30pt; line-height: 1.05; margin: 0 0 3mm; }
+.cover .sub { font-size: 12pt; color: #2b3a4a; line-height: 1.34; margin: 0 0 3.4mm; max-width: 215mm; }
+.cover .badges { display: flex; gap: 2.4mm; flex-wrap: wrap; margin-bottom: 3.4mm; }
+.meta { display: grid; grid-template-columns: 32mm 1fr 32mm 1fr; gap: 1.1mm 3mm; font-size: 8.2pt; margin: 0; }
+.meta dt { font-weight: 700; color: #41505f; }
+.meta dd { margin: 0; }
+a { color: #14477e; text-decoration: none; border-bottom: 1px solid #b9cde4; }
+.foot { position: absolute; left: 12mm; right: 12mm; bottom: 5mm; display: flex; justify-content: space-between;
+  align-items: baseline; font-size: 7.2pt; color: #7c8896; border-top: 1px solid #e3e8ee; padding-top: 1mm; }
+.pg::before { content: "Page " counter(pg) " of 22"; }
+.pg { counter-increment: pg; }
+.tree { font-family: Consolas, "Courier New", monospace; font-size: 7.4pt; line-height: 1.38; background: #f7f9fb;
+  border: 1px solid #e0e6ec; border-radius: 1.4mm; padding: 2mm 2.4mm; margin: 0 0 2mm; white-space: pre; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6mm; margin: 0 0 2.2mm; }
+.kpi { border: 1px solid #dbe2ea; border-radius: 1.4mm; padding: 1.8mm 2mm; background: #fbfcfe; }
+.kpi .n { font-size: 16pt; font-weight: 650; line-height: 1.05; display: block; }
+.kpi .l { font-size: 7.2pt; color: #5d6b7a; text-transform: uppercase; letter-spacing: .05em; }
+.kpi.good .n { color: #125c33; }
+.kpi.bad .n { color: #8c1d18; }
+.kpi.wait .n { color: #7a4d00; }
+.kpi.blue .n { color: #14477e; }
+</style>
+</head>
+<body>
+<!-- ============================== 1 COVER ============================== -->
+<section class="page">
+  <div class="cover">
+    <div class="top">
+      <p class="kick">The Data Gatherer &middot; what it collects, what it seals, what it hands on</p>
+      <h1>How the data gatherer works,<br>explained so you can check it</h1>
+      <p class="sub"><strong>This is the user manual for data gathering, and the one document that says what the gatherer is required to do.</strong> The backtest engine can only answer its question if somebody hands it the past, morning by morning, exactly as it stood at the time. That is this pipeline&rsquo;s whole job: take a requirement from the model, collect the raw series, package one morning at a time, seal the set, and tell the engine what it has. This manual follows one real collection &mdash; every London morning of one Treasury series &mdash; from the requirement that asked for it to the engine that has not yet accepted it.</p>
+      <div class="badges">
+        <span class="av av-now">Version 1.0 &middot; 13 December 2026</span>
+        <span class="av av-build">First manual for this pipeline</span>
+        <span class="av av-decide">Research only &mdash; no verdict</span>
+        <span class="av av-data">521 requested &middot; 521 stored &middot; 0 ready mornings</span>
+      </div>
+      <dl class="meta">
+        <dt>What it covers</dt><dd>The four stages from requirement to acknowledgement, the one series collected end to end, and the reports that say so</dd>
+        <dt>Who it is for</dt><dd>You, to confirm the behaviour; and any engineer or agent collecting, packaging or handing on data for this platform</dd>
+        <dt>How it was checked</dt><dd>Every number was read from a committed record, a published report or a dated read of the live deployment &mdash; the claims report beside the build names the source for each one, and Appendix 3 names the check that would notice if it moved</dd>
+        <dt>What it will not do</dt><dd>It makes no claim that any morning is ready, that any source may be redistributed, or that the engine has accepted the data</dd>
+        <dt>Figures</dt><dd>Five diagrams, all drawn from the record and labelled as drawn; this version carries no photograph, and Appendix 4 says why</dd>
+        <dt>Status labels</dt><dd>Every behaviour is marked <em>working now</em>, <em>still to build</em>, <em>waiting for data</em> or <em>decision needed</em></dd>
+        <dt>Companion</dt><dd>The <a href="https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/backtester-architecture/backtest-engine-architecture-v2.0.pdf">Backtest Engine manual</a>, page 7 of which draws this same pipeline from the engine&rsquo;s side of the handoff</dd>
+        <dt>History</dt><dd>This is the first version. The technical records it is built from are named in Appendix 1 and left unedited</dd>
+      </dl>
+    </div>
+    <div class="foot"><span>The Data Gatherer &middot; user manual and source of truth &middot; version 1.0 &middot; 13 December 2026</span><span class="pg"></span></div>
+  </div>
+</section>
+<!-- ============================== 2 HOW TO USE ============================== -->
+<section class="page">
+  <p class="kick">How to use this manual</p>
+  <h2>Read the promise, then the diagram, then what is still open</h2>
+  <div class="split-e">
+    <div>
+      <p class="lead">Every section follows the same three steps, so you can read in the order you trust most.</p>
+      <ol class="steps">
+        <li><strong>A short answer in plain words.</strong> What this part of the pipeline is for, and what it is not allowed to do. No internal names in the main guide &mdash; the guide says <em>the store</em> and <em>the workflow runner</em>, and Appendix 1 gives their real names once.</li>
+        <li><strong>A numbered promise you can check.</strong> Each section ends with two or three green boxes carrying a reference such as <em>R-B1</em>. A promise is a statement about behaviour, not a number that will drift; the number belongs in the evidence beside it.</li>
+        <li><strong>What is honestly open.</strong> Where the pipeline is waiting on data, a decision or a credential, the section says so in the same voice as everything else, and page 16 collects every open item in one list.</li>
+      </ol>
+      <h3>Four labels, used all the way through</h3>
+      <div class="legend" style="margin-bottom:2.4mm">
+        <span class="av av-now">Working now</span><span class="av av-build">Still to build</span><span class="av av-data">Waiting for data</span><span class="av av-decide">Decision needed</span>
+      </div>
+      <p class="small"><strong>Working now</strong> means the behaviour exists and has been exercised on real rows. <strong>Still to build</strong> means the design is settled and the code is not written, or is written and not deployed. <strong>Waiting for data</strong> means the machinery works and the answer is not yet in the rows. <strong>Decision needed</strong> means a person must choose; no code change will make that choice.</p>
+      <h3>How to hold a number in your head</h3>
+      <p>Every count in this manual carries its denominator. <em>521 stored</em> means 521 of the 521 requested mornings; <em>six packaged</em> means six of a different 521, the ones a component example asked for. Page 13 sets the counting rules out in one table.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h4>What this manual is not</h4>
+        <ul class="small">
+          <li>Not a verdict on any trading idea, and not a reason to act on one.</li>
+          <li>Not a data-source approval. The redistribution question in Appendix 2 is unanswered, so every stored file is engine-input evidence and not a publishable dataset.</li>
+          <li>Not a promise that the engine has read the data. It has not: pages 12 and 13 measure the gap.</li>
+          <li>Not a substitute for the engine manual. This one ends where the engine begins; the engine manual carries the other half of the same handoff.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>If you only read one page</h4>
+        <p class="small">Read page 5. It shows the four stages in one drawing and the honest score at the end of each: asked for, collected, sealed, and what the engine actually loaded. Every other page expands one box of that drawing.</p>
+      </div>
+      <div class="card">
+        <h4>If you are checking a claim</h4>
+        <p class="small">Turn to Appendix 3, pages 19 and 20. If a number is wrong, it will be wrong against a named file, a named report or a dated read of the live deployment; the claims report beside the build names which for every number in the guide, and the map names the check that would notice. The checking is scripted, so a stale number fails a build rather than surviving a review.</p>
+      </div>
+      <div class="note small"><strong>A note on tense.</strong> The collection this manual follows happened in the first week of December 2026. The manual uses the present tense for behaviour that is still true, and the past tense for the one run that produced the numbers.</div>
+    </div>
+  </div>
+  <div class="foot"><span>How to use this manual</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 3 CONTENTS ============================== -->
+<section class="page">
+  <p class="kick">Contents</p>
+  <h2>The main guide, then the reference</h2>
+  <div class="toc">
+    <div class="grp">Part one &middot; the pipeline, stage by stage</div>
+    <div><span>A &middot; What the data gatherer is for</span><span>4</span></div>
+    <div><span>B &middot; The pipeline in four stages</span><span>5</span></div>
+    <div><span>C &middot; Where a requirement comes from</span><span>6</span></div>
+    <div><span>D &middot; What one session package is</span><span>7</span></div>
+    <div><span>E &middot; The four handoffs</span><span>8</span></div>
+    <div><span>F &middot; The wiring inside the workflow</span><span>9</span></div>
+    <div><span>G &middot; What one run does, in order</span><span>10</span></div>
+    <div><span>H &middot; The observation trace</span><span>11</span></div>
+    <div><span>I &middot; What the gatherer reports back</span><span>12</span></div>
+    <div><span>J &middot; How to read the numbers</span><span>13</span></div>
+    <div><span>K &middot; What is refused, and why</span><span>14</span></div>
+    <div><span>L &middot; How to operate it</span><span>15</span></div>
+    <div><span>M &middot; What still needs a decision</span><span>16</span></div>
+    <div class="grp">Part two &middot; the reference</div>
+    <div><span>1 &middot; Names and identifiers</span><span>17</span></div>
+    <div><span>2 &middot; Where things live, and the data contract</span><span>18</span></div>
+    <div><span>3 &middot; Promise to code to test</span><span>19&ndash;20</span></div>
+    <div><span>4 &middot; Verification, rebuild, figures</span><span>21</span></div>
+    <div><span>5 &middot; Glossary and version history</span><span>22</span></div>
+  </div>
+  <hr class="rule">
+  <div class="cols-3">
+    <div>
+      <h4>The one sentence per stage</h4>
+      <p class="small"><strong>Requirement.</strong> The model says which series it needs, for which mornings, and at which version &mdash; and a person records that the collection may go ahead.</p>
+      <p class="small"><strong>Collection.</strong> One run per requested window, reading each value as it stood on the morning it is used, not as it stands now.</p>
+      <p class="small"><strong>Delivery.</strong> Packages are written once, counted, hashed into a seal, and exported as one immutable file the engine can read without asking the store.</p>
+      <p class="small"><strong>Acknowledgement.</strong> The engine loads that file, checks it against the seal, and records that it consumed it &mdash; or says why it did not.</p>
+    </div>
+    <div>
+      <h4>How the pages fit</h4>
+      <p class="small">Pages 4 to 11 build the machine up in the order it runs: purpose, stages, requirement, package, handoffs, wiring, one run, one observation.</p>
+      <p class="small">Pages 12 to 16 stand back and ask what the machine has actually achieved, what it refuses, how it is driven, and what is left to decide.</p>
+      <p class="small">Pages 17 to 22 are for whoever has to change it, check it or explain it to somebody else.</p>
+    </div>
+    <div class="card">
+      <h4>The collection this manual follows</h4>
+      <p class="small">One requirement, one series, one window:</p>
+      <ul class="small">
+        <li>the model&rsquo;s own requirement register asked for 521 London mornings of one Treasury yield series;</li>
+        <li>a recorded authorisation released the collection on 5 December 2026;</li>
+        <li>the run on 6 December stored all 521 packages and sealed them;</li>
+        <li>the export is prepared and the engine has not loaded it.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Contents</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 4 SECTION A ============================== -->
+<section class="page">
+  <p class="kick">Section A</p>
+  <h2>What the data gatherer is for</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">The backtest asks one question: did the model&rsquo;s rules make money on the mornings it was allowed to see? To answer it, the engine needs the past as it stood at 05:00 London on each morning &mdash; not the past as a database holds it today. Nearly every data pipeline fails on that distinction, because sources quietly restate old values. The gatherer exists to make the distinction real: every value is read through a release clock, stamped with the instant it was retrieved, and stored in a package that is never edited afterwards.</p>
+      <p>It is deliberately narrow. It does not fetch whatever looks interesting, and it does not decide anything about trading. It takes a written requirement from the model&rsquo;s own register, collects precisely that, packages it one morning at a time, seals the set so its identity can be checked later, and reports what it has &mdash; including what it could not get.</p>
+      <h3>What it produces, in four things</h3>
+      <table class="tbl compact">
+        <thead><tr><th style="width:26%">Output</th><th>What it is</th><th style="width:17%">Its status</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Session packages</td><td>One record per London morning per series: the value, the instant it was retrieved, the release it belongs to, the digest of its content, and the status of that morning&rsquo;s inputs</td><td><span class="av av-now">Working now</span></td></tr>
+          <tr><td class="k">A sealed set</td><td>A single digest over every package the run stored, plus the digest of the manifest that lists them, so a later reader can prove nothing was added or lost</td><td><span class="av av-now">Working now</span></td></tr>
+          <tr><td class="k">A delivery note</td><td>The counts, the seal, the window, the version, and an explicit statement of what the delivery may and may not be used for</td><td><span class="av av-now">Working now</span></td></tr>
+          <tr><td class="k">A status report</td><td>Coverage against what the model declared it needs, and a readiness count that stays at zero until the whole contract is met</td><td><span class="av av-data">Waiting for data</span></td></tr>
+        </tbody>
+      </table>
+      <h3>What it can never do</h3>
+      <p>Four things are outside its remit, and the pipeline enforces each of them rather than trusting habit. It cannot make a model call &mdash; every package it stores records <em>no call</em> as the decision status. It cannot invent or interpolate a value: if the release for a morning is missing, the morning is absent, not filled. It cannot approve a source for redistribution; that is a legal judgement, and Appendix 2 records it as open. And it cannot claim a morning is ready: readiness is computed by the validator against all nine declared inputs, and today it answers <strong>zero of 521</strong>.</p>
+    </div>
+    <div>
+      <div class="comp">
+        <h4>The component this manual follows</h4>
+        <dl>
+          <dt>Series</dt><dd>One constant-maturity US Treasury yield, the 2-year point; the publisher&rsquo;s series name is in Appendix 1</dd>
+          <dt>Role in the model</dt><dd>An input component of the 25-factor book &mdash; one declared input of nine</dd>
+          <dt>Window</dt><dd>1 December 2024 to 30 November 2026, London session dates: <strong>521 mornings</strong></dd>
+          <dt>Transform</dt><dd>None on the stored value. The package holds the published level; any differencing belongs downstream</dd>
+          <dt>What one package holds</dt><dd>The level, the retrieval instant, the publisher release it came from, the as-of bound used to pick that release, a content digest, and the morning&rsquo;s four status words</dd>
+          <dt>Why this one</dt><dd>It is the only series carried end to end through all four stages, so it is the only honest worked example</dd>
+        </dl>
+      </div>
+      <div class="warn small"><strong>Read the counts carefully from here on.</strong> 521 mornings were requested and 521 packages stored. The same run reports <strong>zero</strong> mornings that pass the full input contract, because the contract needs nine inputs and a six-observation lookback. Both statements are true; they are counting different things. Page 13 keeps them apart.</div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-A1</span>Exactly one requirement drives one collection, and one collection writes one package per requested morning and series. Nothing is collected that no requirement named.</li>
+          <li><span class="ref">R-A2</span>The gatherer never decides a trading call, never fills a missing value, and never states that a morning is ready. Any status it publishes is a report on what it has, not a judgement about whether to trade.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section A &middot; What the data gatherer is for</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 5 SECTION B ============================== -->
+<section class="page">
+  <p class="kick">Section B</p>
+  <h2>The pipeline in four stages</h2>
+  <p class="lead" style="margin-bottom:2.6mm">Four stages, in a fixed order. Each can refuse; none may be skipped. The drawing is the manual in one line; the numbers under it are the score.</p>
+  <figure class="map">
+    <svg viewBox="0 0 1100 366" role="img" aria-label="Four-stage pipeline: requirement asked for 521 mornings, collection stored 521 packages, delivery sealed 521 and exported one private file, acknowledgement loaded zero.">
+      <defs>
+        <marker id="arA" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9" refX="10" refY="4.5" orient="auto"><path d="M0 0 L10 4.5 L0 9 z" fill="#5d6b7a"/></marker>
+      </defs>
+      <text x="8" y="18" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#1f5fa9">PART ONE &middot; THE FOUR STAGES, IN ORDER</text>
+      <text x="8" y="38" font-family="Segoe UI, Arial" font-size="12.5" fill="#5d6b7a">A stage may refuse the work. A stage may not be skipped, and no stage may borrow the next stage&rsquo;s word.</text>
+
+      <g font-family="Segoe UI, Arial">
+        <!-- panel 1 -->
+        <rect x="8" y="52" width="246" height="196" rx="8" fill="#f7f9fc" stroke="#cfd7e0"/>
+        <path d="M8 60 a8 8 0 0 1 8 -8 h230 a8 8 0 0 1 8 8 v22 h-246 z" fill="#eaf1fb"/>
+        <text x="20" y="77" font-size="13.5" font-weight="700" fill="#14477e">1 &middot; Requirement</text>
+        <text x="20" y="108" font-size="12.5" fill="#25313f">The model&rsquo;s own register</text>
+        <text x="20" y="126" font-size="12.5" fill="#25313f">names the series, the window,</text>
+        <text x="20" y="144" font-size="12.5" fill="#25313f">the version and the use.</text>
+        <text x="20" y="162" font-size="12.5" fill="#25313f">A person records that the</text>
+        <text x="20" y="180" font-size="12.5" fill="#25313f">collection may go ahead.</text>
+        <rect x="20" y="200" width="222" height="34" rx="5" fill="#eef3f9"/>
+        <text x="28" y="215" font-size="10.5" font-weight="700" fill="#41505f">LEAVES BEHIND</text>
+        <text x="28" y="228" font-size="10.5" fill="#41505f">a written request and a grant</text>
+
+        <!-- panel 2 -->
+        <rect x="290" y="52" width="246" height="196" rx="8" fill="#f7f9fc" stroke="#cfd7e0"/>
+        <path d="M290 60 a8 8 0 0 1 8 -8 h230 a8 8 0 0 1 8 8 v22 h-246 z" fill="#e8f4ec"/>
+        <text x="302" y="77" font-size="13.5" font-weight="700" fill="#125c33">2 &middot; Collection</text>
+        <text x="302" y="108" font-size="12.5" fill="#25313f">One run per window reads</text>
+        <text x="302" y="126" font-size="12.5" fill="#25313f">each value through a release</text>
+        <text x="302" y="144" font-size="12.5" fill="#25313f">clock and writes a package</text>
+        <text x="302" y="162" font-size="12.5" fill="#25313f">for every morning it can</text>
+        <text x="302" y="180" font-size="12.5" fill="#25313f">defend. Missing stays missing.</text>
+        <rect x="302" y="200" width="222" height="34" rx="5" fill="#eef3f9"/>
+        <text x="310" y="215" font-size="10.5" font-weight="700" fill="#41505f">LEAVES BEHIND</text>
+        <text x="310" y="228" font-size="10.5" fill="#41505f">stored packages, never edited</text>
+        <!-- panel 3 -->
+        <rect x="572" y="52" width="246" height="196" rx="8" fill="#f7f9fc" stroke="#cfd7e0"/>
+        <path d="M572 60 a8 8 0 0 1 8 -8 h230 a8 8 0 0 1 8 8 v22 h-246 z" fill="#eaf1fb"/>
+        <text x="584" y="77" font-size="13.5" font-weight="700" fill="#14477e">3 &middot; Delivery</text>
+        <text x="584" y="108" font-size="12.5" fill="#25313f">The set is counted, digested</text>
+        <text x="584" y="126" font-size="12.5" fill="#25313f">into a seal, exported as one</text>
+        <text x="584" y="144" font-size="12.5" fill="#25313f">immutable file, and described</text>
+        <text x="584" y="162" font-size="12.5" fill="#25313f">by a note that says what it</text>
+        <text x="584" y="180" font-size="12.5" fill="#25313f">may not be used for.</text>
+        <rect x="584" y="200" width="222" height="34" rx="5" fill="#eef3f9"/>
+        <text x="592" y="215" font-size="10.5" font-weight="700" fill="#41505f">LEAVES BEHIND</text>
+        <text x="592" y="228" font-size="10.5" fill="#41505f">a seal, an export, a delivery note</text>
+
+        <!-- panel 4 -->
+        <rect x="854" y="52" width="246" height="196" rx="8" fill="#fdfaf6" stroke="#d8c6ae"/>
+        <path d="M854 60 a8 8 0 0 1 8 -8 h230 a8 8 0 0 1 8 8 v22 h-246 z" fill="#fdf3e3"/>
+        <text x="866" y="77" font-size="13.5" font-weight="700" fill="#7a4d00">4 &middot; Acknowledgement</text>
+        <text x="866" y="108" font-size="12.5" fill="#25313f">The engine loads the file,</text>
+        <text x="866" y="126" font-size="12.5" fill="#25313f">checks it against the seal,</text>
+        <text x="866" y="144" font-size="12.5" fill="#25313f">and records that it consumed</text>
+        <text x="866" y="162" font-size="12.5" fill="#25313f">it &mdash; or says exactly which</text>
+        <text x="866" y="180" font-size="12.5" fill="#25313f">check stopped it.</text>
+        <rect x="866" y="200" width="222" height="34" rx="5" fill="#f6efe4"/>
+        <text x="874" y="215" font-size="10.5" font-weight="700" fill="#7a4d00">LEAVES BEHIND</text>
+        <text x="874" y="228" font-size="10.5" fill="#7a4d00">a consumption record, or a refusal</text>
+
+        <!-- arrows -->
+        <line x1="254" y1="150" x2="284" y2="150" stroke="#5d6b7a" stroke-width="2.4" marker-end="url(#arA)"/>
+        <line x1="536" y1="150" x2="566" y2="150" stroke="#5d6b7a" stroke-width="2.4" marker-end="url(#arA)"/>
+        <line x1="818" y1="150" x2="848" y2="150" stroke="#5d6b7a" stroke-width="2.4" marker-end="url(#arA)"/>
+
+        <!-- score band -->
+        <text x="8" y="276" font-size="10.5" font-weight="700" fill="#5d6b7a">THE ONE COLLECTION THIS MANUAL FOLLOWS</text>
+        <text x="131" y="308" font-size="24" font-weight="700" fill="#14477e" text-anchor="middle">521</text>
+        <text x="131" y="326" font-size="11" fill="#5d6b7a" text-anchor="middle">mornings asked for</text>
+        <text x="413" y="308" font-size="24" font-weight="700" fill="#125c33" text-anchor="middle">521</text>
+        <text x="413" y="326" font-size="11" fill="#5d6b7a" text-anchor="middle">packages stored</text>
+        <text x="695" y="308" font-size="24" font-weight="700" fill="#14477e" text-anchor="middle">521</text>
+        <text x="695" y="326" font-size="11" fill="#5d6b7a" text-anchor="middle">packages sealed, in one file</text>
+        <text x="977" y="308" font-size="24" font-weight="700" fill="#8c1d18" text-anchor="middle">0</text>
+        <text x="977" y="326" font-size="11" fill="#5d6b7a" text-anchor="middle">mornings loaded by the engine</text>
+        <text x="8" y="356" font-size="11.5" fill="#25313f">Storage is solved for this series. Consumption is not. The two facts are the manual.</text>
+      </g>
+    </svg>
+    <figcaption><b>Figure 1. The four stages and their honest score.</b> Drawn from the committed request, the delivery note and the published status report: 521 mornings requested, 521 packages stored and sealed, one private export prepared, no mornings loaded by the engine. Figure 2 puts people on the same path, Figure 3 opens box two, and Figure 5 shows where the path stops.</figcaption>
+  </figure>
+  <div class="cols-2">
+    <div>
+      <h3>Why the order cannot move</h3>
+      <p class="small">A collection with no requirement becomes unbounded: nobody can say what would have been enough, so nobody can say when it is finished. A delivery with no seal cannot be checked later, so a reader has to trust whoever handed it over. An acknowledgement with no delivery note has nothing to compare against, so &ldquo;the engine used it&rdquo; becomes a memory rather than a record. Each stage consumes the previous stage&rsquo;s written record, and that is the only reason the chain can be audited at all.</p>
+      <h3>Who acts at each stage</h3>
+      <p class="small">The model owns the requirement; a person authorises it; the workflow runner performs the collection; the store holds the rows; a script builds the seal and the export; and the engine consumes. No single actor holds two adjacent decisions, which is deliberate &mdash; the gatherer cannot authorise itself, and the engine cannot certify the gatherer&rsquo;s arithmetic.</p>
+    </div>
+    <div>
+      <div class="note small"><strong>Nothing here is on a timer.</strong> There is no cron, no schedule and no nightly job. Every run is started by a person, or by a caller who sends a request with a shared secret in a header. That is a property of the current design, not an oversight: a collection that runs while nobody is watching is a collection nobody has agreed to.</div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-B1</span>The four stages run in this order, and no stage is skipped. A delivery that was never required is not a delivery; a package that was never sealed is not handed on; an acknowledgement with no sealed delivery is not an acknowledgement.</li>
+          <li><span class="ref">R-B2</span>No stage runs on a timer. A collection starts only when a person starts it or a caller presents the shared secret, and a start that arrives without that secret is refused before any source is read.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section B &middot; The pipeline in four stages</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 6 SECTION C ============================== -->
+<section class="page">
+  <p class="kick">Section C</p>
+  <h2>Where a requirement comes from</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">Nobody at the gatherer decides what to collect. The requirement exists upstream, in the candidate model&rsquo;s own specification, and the gatherer is handed one line of it: a single unresolved series requirement about a US 2-year Treasury yield. The register holds 62 such requirements across 25 chains; four read this same series and none is resolved, which is why one collected series is never called a dataset.</p>
+      <div class="quote">
+        <p>&ldquo;US 2Y nominal constant-maturity yield is required as level and delta(K) in basis points, with actual publication, receipt and vintage evidence.&rdquo;</p>
+        <p class="src">The model&rsquo;s requirement, quoted from the requirement register built into the assignment &mdash; unresolved, and named by four separate requirements</p>
+      </div>
+      <h3>The request is a question, not an order</h3>
+      <p>The gatherer&rsquo;s request document asks what collecting the remainder would need and what would be checked when the set lands. It names the shortfall precisely: version 3 held <strong>6 of 521</strong> requested mornings, so <strong>515</strong> were outstanding, spanning 22 mornings in 2024, 261 in 2025 and 232 in 2026. It also fixes the thing a hurried collection usually gets wrong: the six stored mornings must <em>not</em> be copied into the new version beside newly collected ones. Two release bounds inside one dataset is not one dataset, so all 521 are derived in one run, under one bound, and version 3 stays unmodified.</p>
+      <h3>Authorisation is a separate record, and it is specific</h3>
+      <p>Permission is not implied by a request existing. A dated owner instruction of <strong>5 December 2026</strong> is recorded in its own file and grants four things, each with the technical requirement it does <em>not</em> satisfy spelled out beside it. It is bound to one model: a different model would need its own request and its own recorded authorisation.</p>
+      <table class="tbl compact dense">
+        <thead><tr><th style="width:31%">Granted on 5 December</th><th>What it permits, and what it still needs</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Deployment</td><td>The workflow may be created and enabled within the existing installation. It still needs a reachable trigger credential.</td></tr>
+          <tr><td class="k">Network collection</td><td>The whole window may be read over the network on the same account as before. It still needs a live key at run time.</td></tr>
+          <tr><td class="k">Bulk scope</td><td>The full 521-morning window may be covered, not only a small preparation slice. It still needs an ingest path that accepts the whole payload.</td></tr>
+          <tr><td class="k">Writing the rows</td><td>The sessions may be written as a new dataset version. It still needs a write key, and stored versions are never overwritten.</td></tr>
+        </tbody>
+      </table>
+      <p class="small" style="margin-bottom:0"><strong>Seven conditions ride with those four grants</strong>: raw values stay private; nothing is bought, trialled or subscribed; versions 1 to 3 stay readable and the six sealed identities keep their meaning; one component is not a dataset; packaging is not readiness; and the source plan stays pending sample verification.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h4>What the authorisation does not authorise</h4>
+        <ul class="small">
+          <li>Any purchase, trial, subscription or credit spend.</li>
+          <li>Public redistribution of raw values &mdash; that lane stays unresolved, per source.</li>
+          <li>A schema change, a migration, a new table, or a change to the engine&rsquo;s consumer contract.</li>
+          <li>Collecting any series other than the one named, or any accuracy, readiness or &ldquo;sources approved&rdquo; claim.</li>
+        </ul>
+      </div>
+      <div class="note small"><strong>Why the record sits beside the configuration.</strong> The reviewed configuration of 1 December withholds all four permissions, and that is the reviewed state; rewriting it would erase the earlier review. So the later instruction is a separate, dated record, and the request computes from both: a permission is effective when the configuration sets it <em>or</em> the later record grants it, and the request stays unauthorised if either is missing.</div>
+      <div class="warn small"><strong>One wording to read carefully.</strong> The repository&rsquo;s request still says &ldquo;authorised, not started from this repository&rdquo;. That is true of the repository, which performs no retrieval and writes nothing; the collection that filled the window ran in the gatherer&rsquo;s own lane and is evidenced by the delivery note of 7 December. Page 16 records the stale wording as an open item.</div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-C1</span>A requirement reaches the gatherer only from the model&rsquo;s own register, with its series, window, version and use named. The gatherer adds no requirement of its own, and it does not widen a window because more data looks useful.</li>
+          <li><span class="ref">R-C2</span>No collection begins without a dated authorisation recorded separately from the reviewed configuration, and that authorisation is bound to one model and one requirement. A permission that is absent, or an authorisation that is missing altogether, leaves the request unauthorised.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section C &middot; Where a requirement comes from</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 7 SECTION D ============================== -->
+<section class="page">
+  <p class="kick">Section D</p>
+  <h2>What one session package is</h2>
+  <p class="lead" style="margin-bottom:2.4mm">The unit of the whole pipeline is a morning, not a series. Every morning gets its own package, and a package is never edited: a correction is a new version, and the old one stays readable. That is what makes &ldquo;the data the model saw&rdquo; a thing you can point at a year later.</p>
+  <div class="split-l">
+    <div>
+      <h3>Anatomy of one package</h3>
+      <table class="tbl compact">
+        <thead><tr><th style="width:27%">Part</th><th>What it records, and why it is there</th></tr></thead>
+        <tbody>
+          <tr><td class="k">The morning</td><td>The London session date the value will be used on. One date, one package per series.</td></tr>
+          <tr><td class="k">The identity</td><td>A name built from the series and a digest of the content, so the same content always has the same name and a changed value never reuses the old one.</td></tr>
+          <tr><td class="k">The stored value</td><td>The published level, as a number, with a separate flag saying a value is present. This is the figure a reader should trust.</td></tr>
+          <tr><td class="k">The transform</td><td>The five-interval change in basis points the model actually consumes. It is computed when the observations exist, and null with a stated reason when they do not &mdash; never zero-filled and never carried forward.</td></tr>
+          <tr><td class="k">The release</td><td>Which publication the value came from, and whether that release was still the current one (<strong>473</strong> mornings) or had been superseded (<strong>48</strong>).</td></tr>
+          <tr><td class="k">The timing</td><td>The instant the value was retrieved, and the as-of bound used to choose the release. These two fields are what page 11 is about.</td></tr>
+          <tr><td class="k">Four status words</td><td>One each for the decision, input completeness, input verification and label availability, with a sentence of reason behind every word.</td></tr>
+          <tr><td class="k">Two honest flags</td><td>&ldquo;Clock verified&rdquo; stays false everywhere today, and &ldquo;complete dataset&rdquo; stays false on every package because one series is not the model.</td></tr>
+        </tbody>
+      </table>
+      <h3>The four status words in full</h3>
+      <p class="small"><strong>Decision:</strong> no call. The package is a data component; it makes no trading decision and its status must never be read as one. <strong>Input completeness:</strong> complete &mdash; the value for that morning exists. <strong>Input verification:</strong> partially verified &mdash; value and as-of bound pass, but the historical release clock is not yet proved. <strong>Label availability:</strong> pending &mdash; the target label is outside this component. Read together, they say something precise and unflattering: the data is there, the timing proof is not.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h4>Why immutability matters more than tidiness</h4>
+        <p class="small">A session package is evidence. If a package could be edited, a later reader could not tell an original value from a corrected one, and the seal over the set would certify nothing. So a new collection writes a <em>new version</em>, the old versions stay readable, and the new set is derived in one run under one bound rather than pasting old rows beside new ones.</p>
+        <p class="small">This is also why the six earliest mornings were not copied forward. Their values were already sealed under an earlier bound; mixing them into a set derived under a different bound would put two release clocks inside one dataset and quietly break the very property the pipeline exists to protect.</p>
+      </div>
+      <table class="tbl compact">
+        <thead><tr><th style="width:24%">Version</th><th>What it holds</th></tr></thead>
+        <tbody>
+          <tr><td class="k">1 to 3</td><td>Early sets, kept readable and unmodified. Version 3 holds six mornings, last read on 3 December 2026.</td></tr>
+          <tr><td class="k">4</td><td>The first full-window delivery &mdash; <strong>517</strong> mornings, compared against the final set as a like-for-like earlier delivery.</td></tr>
+          <tr><td class="k">6</td><td>The delivered set: <strong>521 of 521</strong> mornings, sealed and exported on 7 December 2026.</td></tr>
+        </tbody>
+      </table>
+      <div class="note small"><strong>A package is not a ready morning.</strong> 521 packages exist and not one morning passes the model&rsquo;s input contract, because the contract needs nine declared inputs and a six-observation lookback. The package records what arrived; the validator decides what is usable; the two are deliberately different layers.</div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-D1</span>A stored version is never overwritten, and a package&rsquo;s identity is derived from its content. A correction lands as a new version with new identities, while every earlier version stays readable.</li>
+          <li><span class="ref">R-D2</span>A package records what arrived, not what is ready. It carries no trading decision, no filled value, and no completeness claim beyond the single series it covers.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section D &middot; What one session package is</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 8 SECTION E ============================== -->
+<section class="page">
+  <p class="kick">Section E</p>
+  <h2>The four handoffs</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead" style="margin-bottom:2.2mm">Each stage hands work to the next, and each handoff leaves exactly one written record. That is the whole design: the receiving side never has to take the sending side&rsquo;s word, because it can read what was left behind.</p>
+      <figure class="map">
+        <svg viewBox="0 0 1100 372" role="img" aria-label="Relay diagram: the model's register hands a requirement to the owner, who records an authorisation; the gatherer's run leaves a receipt; the store and seal leave a seal and delivery note; the engine leaves a consumption record or a refusal.">
+          <defs><marker id="arB" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9" refX="10" refY="4.5" orient="auto"><path d="M0 0 L10 4.5 L0 9 z" fill="#1f5fa9"/></marker></defs>
+          <text x="8" y="18" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#1f5fa9">WHO HANDS WHAT TO WHOM</text>
+          <text x="8" y="37" font-family="Segoe UI, Arial" font-size="12" fill="#5d6b7a">One hop, one record. The column on the right is what the next actor can check without asking anybody.</text>
+
+          <g font-family="Segoe UI, Arial">
+            <text x="8" y="58" font-size="10" font-weight="700" fill="#5d6b7a" letter-spacing="1">WHO ACTS</text>
+            <text x="196" y="58" font-size="10" font-weight="700" fill="#5d6b7a" letter-spacing="1">WHAT THEY DO</text>
+            <text x="680" y="58" font-size="10" font-weight="700" fill="#5d6b7a" letter-spacing="1">THE RECORD THEY LEAVE</text>
+
+            <rect x="8" y="66" width="176" height="48" rx="6" fill="#eaf1fb" stroke="#bcd0e8"/>
+            <text x="18" y="87" font-size="11.5" font-weight="700" fill="#14477e">The model&rsquo;s register</text>
+            <text x="18" y="103" font-size="10.5" fill="#41505f">owns the requirement</text>
+            <rect x="196" y="66" width="470" height="48" rx="6" fill="#fbfcfe" stroke="#dbe2ea"/>
+            <text x="206" y="85" font-size="11" fill="#25313f">Names the series, the window, the version and the use</text>
+            <text x="206" y="103" font-size="11" fill="#25313f">it will be put to. Resolves nothing by collecting.</text>
+            <rect x="680" y="66" width="412" height="48" rx="6" fill="#f4faf6" stroke="#b9d8c5"/>
+            <text x="690" y="85" font-size="11" font-weight="700" fill="#125c33">A requirement, with its own identifier</text>
+            <text x="690" y="103" font-size="10.5" fill="#41505f">quoted from the register, never retyped by hand</text>
+
+            <line x1="96" y1="114" x2="96" y2="128" stroke="#1f5fa9" stroke-width="2.2" marker-end="url(#arB)"/>
+
+            <rect x="8" y="130" width="176" height="48" rx="6" fill="#eaf1fb" stroke="#bcd0e8"/>
+            <text x="18" y="151" font-size="11.5" font-weight="700" fill="#14477e">The owner</text>
+            <text x="18" y="167" font-size="10.5" fill="#41505f">permits the work</text>
+            <rect x="196" y="130" width="470" height="48" rx="6" fill="#fbfcfe" stroke="#dbe2ea"/>
+            <text x="206" y="149" font-size="11" fill="#25313f">Records a dated instruction granting four permissions,</text>
+            <text x="206" y="167" font-size="11" fill="#25313f">each with its own technical condition left standing.</text>
+            <rect x="680" y="130" width="412" height="48" rx="6" fill="#f4faf6" stroke="#b9d8c5"/>
+            <text x="690" y="149" font-size="11" font-weight="700" fill="#125c33">An authorisation, dated 5 December 2026</text>
+            <text x="690" y="167" font-size="10.5" fill="#41505f">separate from the reviewed configuration</text>
+
+            <line x1="96" y1="178" x2="96" y2="192" stroke="#1f5fa9" stroke-width="2.2" marker-end="url(#arB)"/>
+
+            <rect x="8" y="194" width="176" height="48" rx="6" fill="#e8f4ec" stroke="#b9d8c5"/>
+            <text x="18" y="215" font-size="11.5" font-weight="700" fill="#125c33">The gatherer&rsquo;s run</text>
+            <text x="18" y="231" font-size="10.5" fill="#41505f">collects and packages</text>
+            <rect x="196" y="194" width="470" height="48" rx="6" fill="#fbfcfe" stroke="#dbe2ea"/>
+            <text x="206" y="213" font-size="11" fill="#25313f">Reads each release, builds one package per morning,</text>
+            <text x="206" y="231" font-size="11" fill="#25313f">and hands the whole set to the write path in one payload.</text>
+            <rect x="680" y="194" width="412" height="48" rx="6" fill="#f4faf6" stroke="#b9d8c5"/>
+            <text x="690" y="213" font-size="11" font-weight="700" fill="#125c33">A run receipt naming what was stored</text>
+            <text x="690" y="231" font-size="10.5" fill="#41505f">with the counts the write path itself returned</text>
+            <line x1="96" y1="242" x2="96" y2="256" stroke="#1f5fa9" stroke-width="2.2" marker-end="url(#arB)"/>
+
+            <rect x="8" y="258" width="176" height="48" rx="6" fill="#eaf1fb" stroke="#bcd0e8"/>
+            <text x="18" y="279" font-size="11.5" font-weight="700" fill="#14477e">The store and the seal</text>
+            <text x="18" y="295" font-size="10.5" fill="#41505f">hold and attest</text>
+            <rect x="196" y="258" width="470" height="48" rx="6" fill="#fbfcfe" stroke="#dbe2ea"/>
+            <text x="206" y="277" font-size="11" fill="#25313f">Holds the rows unchanged, digests the set into a seal,</text>
+            <text x="206" y="295" font-size="11" fill="#25313f">writes one immutable export, and describes its limits.</text>
+            <rect x="680" y="258" width="412" height="48" rx="6" fill="#f4faf6" stroke="#b9d8c5"/>
+            <text x="690" y="277" font-size="11" font-weight="700" fill="#125c33">The seal and the delivery note</text>
+            <text x="690" y="295" font-size="10.5" fill="#41505f">521 identities, one digest, one file, one set of limits</text>
+
+            <line x1="96" y1="306" x2="96" y2="320" stroke="#1f5fa9" stroke-width="2.2" marker-end="url(#arB)"/>
+
+            <rect x="8" y="322" width="176" height="42" rx="6" fill="#fdf3e3" stroke="#e0c9a4"/>
+            <text x="18" y="341" font-size="11.5" font-weight="700" fill="#7a4d00">The engine</text>
+            <text x="18" y="356" font-size="10.5" fill="#7a4d00">consumes, or refuses</text>
+            <rect x="196" y="322" width="470" height="42" rx="6" fill="#fbfcfe" stroke="#dbe2ea"/>
+            <text x="206" y="341" font-size="11" fill="#25313f">Loads the export, re-checks it against the seal in the note,</text>
+            <text x="206" y="356" font-size="11" fill="#25313f">and records a consumption &mdash; or says which check stopped it.</text>
+            <rect x="680" y="322" width="412" height="42" rx="6" fill="#fdf3e3" stroke="#e0c9a4"/>
+            <text x="690" y="341" font-size="11" font-weight="700" fill="#7a4d00">A consumption record &mdash; or a refusal</text>
+            <text x="690" y="356" font-size="10.5" fill="#7a4d00">today: no consumption record exists</text>
+          </g>
+        </svg>
+        <figcaption><b>Figure 2. The relay, and the record at each hop.</b> The right-hand column is the only thing the next actor may rely on. Replacing any record with a verbal assurance breaks the chain at that hop, which is why the engine is given a file and a seal rather than a promise that the gatherer ran successfully.</figcaption>
+      </figure>
+    </div>
+    <div>
+      <h3>The hop that carries the most weight</h3>
+      <p class="small">The third hop is where this pipeline has been most careful, and it is worth knowing why. A run can report success and still not have written what it thinks it wrote. So the gatherer does not trust its own memory: after the write, it reads the rows back out of the store and counts them there. The receipt quotes the counts the write path returned and the identities the read-back found, and the seal is computed from that read, not from the run&rsquo;s recollection.</p>
+      <p class="small">The six earliest packages show why the distinction is not pedantic. Comparing the stored rows against the controller&rsquo;s record matched <strong>six of six</strong>; comparing them against identities named in the run&rsquo;s own record matched <strong>none of six</strong>. Had the seal been built from the run record, it would have certified names that the store does not hold.</p>
+      <div class="card">
+        <h4>The rule this section defends</h4>
+        <p class="small">A hop&rsquo;s word is not the next hop&rsquo;s claim. The gatherer may say it stored 521 mornings; the seal is computed from a fresh read of the store; the delivery note carries the seal; and the engine checks the export against that seal before it records anything. Four separate acts, four separate records, and no act may stand in for the one after it.</p>
+      </div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-E1</span>Every hop leaves a named record, and the next hop reads it rather than relying on a message. A hop that leaves no record is not a handoff and does not advance the pipeline.</li>
+          <li><span class="ref">R-E2</span>No hop&rsquo;s statement counts as the next hop&rsquo;s evidence. Stored identities come from reading the store back, the seal is computed from that read, and the engine re-checks the export against the seal before recording consumption.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section E &middot; The four handoffs</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 9 SECTION F ============================== -->
+<section class="page">
+  <p class="kick">Section F</p>
+  <h2>Inside the workflow: eleven steps, one chain</h2>
+  <p class="lead" style="margin-bottom:2.2mm">The collection is not a program somebody runs behind a curtain: it is a workflow of eleven steps, wired in a single line, and the committed file that defines it can be read node by node. Two steps start it, four only read, four only compute, and exactly one writes.</p>
+  <figure class="map">
+    <svg viewBox="0 0 1100 360" role="img" aria-label="Wiring diagram of the committed workflow: two triggers feed a single chain of nine steps; the archive is read three times, the manifest once, four steps compute, one step writes to the store, and the last step reads the store back.">
+      <defs><marker id="arF" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="9" refX="11" refY="4.5" orient="auto"><path d="M0 0 L11 4.5 L0 9 z" fill="#5d6b7a"/></marker></defs>
+      <text x="8" y="18" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#1f5fa9">HOW THE WORKFLOW IS WIRED</text>
+      <text x="8" y="37" font-family="Segoe UI, Arial" font-size="12" fill="#5d6b7a">Eleven working steps in one line, two notes for the reader, and exactly one step that writes.</text>
+
+      <g font-family="Segoe UI, Arial">
+        <rect x="96" y="52" width="300" height="30" rx="5" fill="#eef3f9" stroke="#cfd7e0"/>
+        <text x="108" y="71" font-size="11" font-weight="600" fill="#25313f">When clicking Execute workflow</text>
+        <text x="386" y="71" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">MANUAL</text>
+        <rect x="410" y="52" width="300" height="30" rx="5" fill="#eef3f9" stroke="#cfd7e0"/>
+        <text x="422" y="71" font-size="11" font-weight="600" fill="#25313f">On-demand webhook (header auth)</text>
+        <text x="700" y="71" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">WEBHOOK</text>
+        <path d="M246 82 V92 M560 82 V92 M246 92 H560" stroke="#5d6b7a" stroke-width="1.8" fill="none"/>
+        <line x1="311" y1="92" x2="311" y2="102" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+
+        <rect x="96" y="104" width="430" height="30" rx="5" fill="#eaf1fb" stroke="#bcd0e8"/>
+        <text x="108" y="116" font-size="11" font-weight="600" fill="#14477e">Plan the bounded window</text>
+        <text x="108" y="128" font-size="9.5" fill="#41505f">six session dates, one input cutoff, one realtime bound</text>
+        <text x="514" y="116" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">COMPUTE</text>
+        <line x1="311" y1="134" x2="311" y2="143" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+
+        <rect x="96" y="146" width="430" height="30" rx="5" fill="#fbfcfe" stroke="#dbe2ea"/>
+        <text x="108" y="158" font-size="11" font-weight="600" fill="#25313f">ALFRED vintage dates</text>
+        <text x="108" y="170" font-size="9.5" fill="#41505f">one bounded read of the archive to find the latest vintage</text>
+        <text x="514" y="158" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">READ</text>
+        <line x1="311" y1="176" x2="311" y2="185" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+
+        <rect x="96" y="188" width="430" height="30" rx="5" fill="#eaf1fb" stroke="#bcd0e8"/>
+        <text x="108" y="200" font-size="11" font-weight="600" fill="#14477e">Bind the vintage window</text>
+        <text x="108" y="212" font-size="9.5" fill="#41505f">closes both observation requests on that vintage, or stops</text>
+        <text x="514" y="200" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">COMPUTE</text>
+        <line x1="311" y1="218" x2="311" y2="227" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+
+        <rect x="96" y="230" width="430" height="30" rx="5" fill="#fbfcfe" stroke="#dbe2ea"/>
+        <text x="108" y="242" font-size="11" font-weight="600" fill="#25313f">ALFRED initial releases</text>
+        <text x="108" y="254" font-size="9.5" fill="#41505f">the first release of every observation in the window</text>
+        <text x="514" y="242" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">READ</text>
+        <line x1="311" y1="260" x2="311" y2="269" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+        <rect x="96" y="272" width="430" height="30" rx="5" fill="#fbfcfe" stroke="#dbe2ea"/>
+        <text x="108" y="284" font-size="11" font-weight="600" fill="#25313f">ALFRED vintage matrix</text>
+        <text x="108" y="296" font-size="9.5" fill="#41505f">the matrix, read at the same vintage as the releases</text>
+        <text x="514" y="284" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">READ</text>
+        <line x1="311" y1="302" x2="311" y2="311" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+
+        <rect x="96" y="314" width="430" height="30" rx="5" fill="#fbfcfe" stroke="#dbe2ea"/>
+        <text x="108" y="326" font-size="11" font-weight="600" fill="#25313f">Resolve source manifest</text>
+        <text x="108" y="338" font-size="9.5" fill="#41505f">reuses the existing provenance row; invents no second one</text>
+        <text x="514" y="326" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">READ</text>
+
+        <path d="M311 344 V354 H815" stroke="#5d6b7a" stroke-width="1.8" fill="none"/>
+        <line x1="815" y1="354" x2="815" y2="341" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+
+        <rect x="600" y="308" width="430" height="30" rx="5" fill="#eaf1fb" stroke="#bcd0e8"/>
+        <text x="612" y="320" font-size="11" font-weight="600" fill="#14477e">Build and validate</text>
+        <text x="612" y="332" font-size="9.5" fill="#41505f">the same builder and validators the command line uses</text>
+        <text x="1018" y="320" font-size="8.5" letter-spacing=".8" fill="#6b7a8a" text-anchor="end">COMPUTE</text>
+        <line x1="815" y1="308" x2="815" y2="299" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+
+        <rect x="600" y="266" width="430" height="30" rx="5" fill="#fdf3e3" stroke="#e0c9a4"/>
+        <text x="612" y="278" font-size="11" font-weight="600" fill="#7a4d00">Persist slice</text>
+        <text x="612" y="290" font-size="9.5" fill="#7a4d00">the only write: one call to the ingest routine</text>
+        <text x="1018" y="278" font-size="8.5" letter-spacing=".8" fill="#7a4d00" text-anchor="end">WRITE</text>
+        <line x1="815" y1="266" x2="815" y2="257" stroke="#5d6b7a" stroke-width="1.8" marker-end="url(#arF)"/>
+
+        <rect x="600" y="224" width="430" height="30" rx="5" fill="#f4faf6" stroke="#b9d8c5"/>
+        <text x="612" y="236" font-size="11" font-weight="600" fill="#125c33">Slice receipt</text>
+        <text x="612" y="248" font-size="9.5" fill="#41505f">reads the store back, then refuses a receipt that does not match</text>
+        <text x="1018" y="236" font-size="8.5" letter-spacing=".8" fill="#125c33" text-anchor="end">ATTEST</text>
+
+        <rect x="600" y="104" width="430" height="106" rx="5" fill="#fdf4f3" stroke="#e8bdb9"/>
+        <text x="612" y="124" font-size="10.5" font-weight="700" fill="#8c1d18">A failure ends the run, and names the step</text>
+        <text x="612" y="143" font-size="9.5" fill="#41505f">No step retries and no second branch carries on. An exception</text>
+        <text x="612" y="157" font-size="9.5" fill="#41505f">stops the execution where it happened, so nothing after the</text>
+        <text x="612" y="171" font-size="9.5" fill="#41505f">failing step runs and the receipt is never produced.</text>
+        <text x="612" y="191" font-size="9.5" fill="#8c1d18">On 3 December six attempts failed at six different steps &mdash;</text>
+        <text x="612" y="205" font-size="9.5" fill="#8c1d18">plan, archive read, bind, build, write, receipt. None failed twice.</text>
+      </g>
+    </svg>
+    <figcaption><b>Figure 3. Inside the workflow: eleven steps in one line.</b> Both triggers enter the same first step, the four reads are bounded and read-only, and between the build and the receipt stands exactly one write. The two sticky notes are pinned text that computes nothing; the deployed copy adds one step that chunks the payload, and Appendix 1 records the difference.</figcaption>
+  </figure>
+  <div class="cols-2">
+    <div>
+      <h3 style="margin-top:0">What each kind of step may touch</h3>
+      <table class="tbl compact dense">
+        <thead><tr><th style="width:17%">Kind</th><th style="width:30%">The steps</th><th>What they are allowed to do</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Starts &middot; 2</td><td>Manual click; webhook with header secret</td><td>Hand over the request and nothing else; neither reads a source until the window is planned.</td></tr>
+          <tr><td class="k">Reads &middot; 4</td><td>Three archive reads; manifest lookup</td><td>Read-only and bounded: one window, one vintage, one provenance row. Nothing pages past the bound.</td></tr>
+          <tr><td class="k">Computes &middot; 4</td><td>Plan; bind; build; receipt</td><td>Work in memory: no store write, no file written into the repository, no value altered.</td></tr>
+          <tr><td class="k">Writes &middot; 1</td><td>Persist slice</td><td>One call to the ingest routine, additive and idempotent. No other step holds a write key.</td></tr>
+        </tbody>
+      </table>
+      <p class="small">Eleven working steps &mdash; two start, four read, four compute, one writes. The two sticky notes are not steps at all.</p>
+    </div>
+    <div>
+      <p class="small"><strong>One line buys one property:</strong> a failure has one location, a receipt has one origin, and a reader can replay the order.</p>
+      <div class="note small"><strong>The file and the running copy differ, and it is recorded.</strong> The committed file holds thirteen items, saved switched off; the running copy is switched on and carries a fourteenth that chunks large payloads.</div>
+      <div class="confirm" style="margin-bottom:0">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-F1</span>The workflow is a single chain: every step has one predecessor and one successor, with no branch, no loop and no retry; a failing step ends the run and names itself.</li>
+          <li><span class="ref">R-F2</span>Exactly one step writes to the store, through the same ingest routine the command line uses. Every other step reads a bounded source or computes in memory.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="foot"><span>Section F &middot; Inside the workflow</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 10 SECTION G ============================== -->
+<section class="page">
+  <p class="kick">Section G</p>
+  <h2>One run, in order</h2>
+  <p class="lead" style="margin-bottom:2mm">The first collection was not one clean execution. It was eight calls to the same webhook on the morning of 3 December, six of which were refused and two of which succeeded, and every one of them is still on record. Following that morning is the fastest way to understand what the pipeline actually checks, because each refusal is a check doing its job.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:5%">#</th><th style="width:12%">Started (UTC)</th><th style="width:9%">Answer</th><th style="width:19%">Where it stopped</th><th>The reason, in the run&rsquo;s own words</th></tr></thead>
+    <tbody>
+      <tr><td class="k">1</td><td>3 Dec 06:20:43</td><td>500</td><td>Plan the bounded window</td><td><code>DataGathererDgs2Runtime is not defined [line 2398]</code> &mdash; the step could not reach the code it was written against</td></tr>
+      <tr><td class="k">2</td><td>3 Dec 06:22:14</td><td>500</td><td>ALFRED vintage dates</td><td><code>Not Found</code> with a 404 body &mdash; the archive refused the request as it was written</td></tr>
+      <tr><td class="k">3</td><td>3 Dec 06:24:16</td><td>500</td><td>Build and validate</td><td><code>URL is not defined [line 2034]</code> &mdash; a second reference error, in different code</td></tr>
+      <tr><td class="k">4</td><td>3 Dec 06:26:04</td><td>500</td><td>Persist slice</td><td><code>PACKAGE_VERSION_CONFLICT</code> for one morning at version 3, ending &ldquo;rebuild with a higher version&rdquo;</td></tr>
+      <tr><td class="k">5</td><td>3 Dec 06:45:10</td><td>500</td><td>Bind the vintage window</td><td>&ldquo;ALFRED reports no DGS2 vintage archived by the 2026-11-30 input cutoff&rdquo; &mdash; the bound was honest, the window was empty</td></tr>
+      <tr><td class="k">6</td><td>3 Dec 06:48:02</td><td>500</td><td>Slice receipt</td><td>&ldquo;the stored slice does not match the built slice: stored packages 0 != sessions 6&rdquo;</td></tr>
+      <tr><td class="k">7</td><td>3 Dec 06:52:25</td><td>200</td><td>&mdash;</td><td>Success in 3.1 seconds: 6 packages inserted and stored, 12 evidence rows, 6 checkpoints</td></tr>
+      <tr><td class="k">8</td><td>3 Dec 06:52:35</td><td>200</td><td>&mdash;</td><td>Success in 1.4 seconds: 0 inserted, <strong>6 skipped</strong>, 6 still stored under the same run identity</td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div>
+      <h3 style="margin-top:0">Two successes ten seconds apart, and only one of them wrote anything</h3>
+      <p class="small">Attempts seven and eight sent the same request. The first wrote the six packages; the second wrote none and stored six. Both returned a receipt, both carry the same run identity, and both count six packages stored. That is the whole idempotency argument, and it is a measurement rather than a promise: the store recognises a morning it already holds by the morning&rsquo;s own natural key, refuses to duplicate it, reports the six as skipped, and the receipt still describes the set that is stored.</p>
+      <p class="small">Attempt six is the counterpart. It failed not because the write was rejected but because the read-back disagreed: the six sessions had been built, the store held nothing for them, and the receipt refused to describe a set that was not there. The collection was still incomplete on the sixth attempt, and the workflow said so instead of returning a success.</p>
+      <div class="note small"><strong>Why six failures on one morning are not a bad sign.</strong> Each attempt removed a different obstacle: unreachable code, a rejected request, a second reference error, a version conflict, an empty window, then a mismatched read-back. No attempt repeated the previous failure, and none of them was a blind retry &mdash; which is why the file recording them is evidence rather than noise.</div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">The runs that are not in this repository</h3>
+      <p class="small">The eight attempts above were started from this checkout&rsquo;s own trigger script, so the request, the HTTP answer, the execution identifier and the receipt sit in one committed file. The version-4 full-window run of <strong>6 December at 16:01:58</strong> came from the same workflow copy and finished in 17 seconds at execution 7636, and that is the last thing this repository saw directly.</p>
+      <p class="small">The collection that filled all 521 mornings in version 6 was run in the gatherer&rsquo;s own lane, and its run documents are held there, not here. What this repository keeps is a dated transcript: the delivery note of 7 December quotes five lines of the run&rsquo;s own output and names the two documents it transcribed them from. That is a weaker form of evidence than a receipt, and the manual labels it as such wherever it is used.</p>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-G1</span>Every run leaves a committed record naming when it started, what the trigger answered, which step stopped it and why, and the receipt if there was one. A run with no record is not evidence, whatever its operator remembers.</li>
+          <li><span class="ref">R-G2</span>A repeated run may not create a second copy of a morning: the store reports the existing packages as skipped, the stored count does not change, and the receipt still describes the set that is stored.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section G &middot; One run, in order</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 11 SECTION H ============================== -->
+<section class="page">
+  <p class="kick">Section H</p>
+  <h2>Three dates, one morning, and the clock that is not yet proved</h2>
+  <p class="lead" style="margin-bottom:2mm">A morning is not one date. It is the date the value was measured, the instant the archive published it, and the moment the morning itself begins. A package keeps all three apart, because a backtest that mixes them is testing the future. This page follows the six earliest mornings, whose every field is on record.</p>
+  <figure class="map">
+    <svg viewBox="0 0 1100 320" role="img" aria-label="Trace grid for six mornings: the date each value was measured, the instant the archive published it, the age of the value when used, the archive status, and the clock verification flag, which is unproved for all six.">
+      <text x="8" y="18" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#1f5fa9">THE TRACE INSIDE SIX MORNINGS</text>
+      <text x="8" y="37" font-family="Segoe UI, Arial" font-size="12" fill="#5d6b7a">23 to 30 November 2026, as recorded in the receipt of the run that stored them. Each morning may use only what was published by 05:00Z on its own date.</text>
+
+      <g font-family="Segoe UI, Arial">
+        <rect x="140" y="52" width="152" height="26" rx="4" fill="#eef3f9"/><text x="216" y="69" font-size="11" font-weight="700" fill="#25313f" text-anchor="middle">Mon 23 Nov</text>
+        <rect x="300" y="52" width="152" height="26" rx="4" fill="#eef3f9"/><text x="376" y="69" font-size="11" font-weight="700" fill="#25313f" text-anchor="middle">Tue 24 Nov</text>
+        <rect x="460" y="52" width="152" height="26" rx="4" fill="#eef3f9"/><text x="536" y="69" font-size="11" font-weight="700" fill="#25313f" text-anchor="middle">Wed 25 Nov</text>
+        <rect x="620" y="52" width="152" height="26" rx="4" fill="#fdf3e3"/><text x="696" y="69" font-size="11" font-weight="700" fill="#7a4d00" text-anchor="middle">Thu 26 Nov</text>
+        <rect x="780" y="52" width="152" height="26" rx="4" fill="#fdf3e3"/><text x="856" y="69" font-size="11" font-weight="700" fill="#7a4d00" text-anchor="middle">Fri 27 Nov</text>
+        <rect x="940" y="52" width="152" height="26" rx="4" fill="#eef3f9"/><text x="1016" y="69" font-size="11" font-weight="700" fill="#25313f" text-anchor="middle">Mon 30 Nov</text>
+
+        <text x="8" y="103" font-size="9.5" fill="#41505f" letter-spacing=".4">MEASURED ON</text>
+        <text x="8" y="133" font-size="9.5" fill="#41505f" letter-spacing=".4">PUBLISHED AT</text>
+        <text x="8" y="163" font-size="9.5" fill="#41505f" letter-spacing=".4">AGE WHEN USED</text>
+        <text x="8" y="193" font-size="9.5" fill="#41505f" letter-spacing=".4">ARCHIVE STATUS</text>
+        <text x="8" y="223" font-size="9.5" fill="#41505f" letter-spacing=".4">CLOCK VERIFIED</text>
+
+        <g font-size="10" fill="#25313f" text-anchor="middle">
+          <text x="216" y="103">Fri 20 Nov</text><text x="376" y="103">Mon 23 Nov</text><text x="536" y="103">Tue 24 Nov</text><text x="696" y="103">Tue 24 Nov</text><text x="856" y="103">Wed 25 Nov</text><text x="1016" y="103">Fri 27 Nov</text>
+          <text x="216" y="133">23 Nov &middot; 05:00Z</text><text x="376" y="133">24 Nov &middot; 05:00Z</text><text x="536" y="133">25 Nov &middot; 05:00Z</text><text x="696" y="133" font-weight="700" fill="#7a4d00">no new release</text><text x="856" y="133">27 Nov &middot; 05:00Z</text><text x="1016" y="133">30 Nov &middot; 05:00Z</text>
+        </g>
+        <g font-size="10" fill="#25313f" text-anchor="middle">
+          <text x="216" y="163">1 business day</text><text x="376" y="163">1 business day</text><text x="536" y="163">1 business day</text><text x="696" y="163" font-weight="700" fill="#7a4d00">2 business days</text><text x="856" y="163" font-weight="700" fill="#7a4d00">2 business days</text><text x="1016" y="163">1 business day</text>
+          <text x="216" y="193">current release</text><text x="376" y="193">current release</text><text x="536" y="193">current release</text><text x="696" y="193" fill="#7a4d00">previous, still current</text><text x="856" y="193" fill="#7a4d00">previous, still current</text><text x="1016" y="193">current release</text>
+          <text x="216" y="223" fill="#8c1d18">not yet</text><text x="376" y="223" fill="#8c1d18">not yet</text><text x="536" y="223" fill="#8c1d18">not yet</text><text x="696" y="223" fill="#8c1d18">not yet</text><text x="856" y="223" fill="#8c1d18">not yet</text><text x="1016" y="223" fill="#8c1d18">not yet</text>
+        </g>
+        <path d="M140 78 H1092 M140 88 H1092 M140 118 H1092 M140 148 H1092 M140 178 H1092 M140 208 H1092" stroke="#e6eaef" stroke-width="1"/>
+        <rect x="8" y="246" width="540" height="74" rx="5" fill="#f4f8fd" stroke="#bcd0e8"/>
+        <text x="20" y="266" font-size="10.5" font-weight="700" fill="#14477e">The instant that is deliberately off the grid</text>
+        <text x="20" y="284" font-size="9.5" fill="#41505f">The collection ran on 3 December, after every cutoff above. Retrieving late is allowed in a backtest;</text>
+        <text x="20" y="298" font-size="9.5" fill="#41505f">using a release published after the cutoff is not. So the run binds each morning to the vintage, never</text>
+        <text x="20" y="312" font-size="9.5" fill="#41505f">to the calendar, and a later retrieval cannot make a morning fresher than it was.</text>
+
+        <rect x="560" y="246" width="532" height="74" rx="5" fill="#fdf4f3" stroke="#e8bdb9"/>
+        <text x="572" y="266" font-size="10.5" font-weight="700" fill="#8c1d18">What would turn &ldquo;not yet&rdquo; into &ldquo;verified&rdquo;</text>
+        <text x="572" y="284" font-size="9.5" fill="#41505f">A record of the value as it stood at the cutoff, taken after the release and before the next one, and</text>
+        <text x="572" y="298" font-size="9.5" fill="#41505f">kept independently of the archive. No such record exists for these 521 mornings, so the flag stays</text>
+        <text x="572" y="312" font-size="9.5" fill="#41505f">false and every package stays partially verified.</text>
+      </g>
+    </svg>
+    <figcaption><b>Figure 4. The trace inside six mornings, and the fourth instant that is not on the grid.</b> From the receipt of the run that stored these packages: five releases for six mornings, because 26 November carried no new vintage. The age column is the cost of a previous-but-current release, and the last row is the honesty of the page.</figcaption>
+  </figure>
+  <div class="cols-2">
+    <div>
+      <h3 style="margin-top:0">Why the middle date is the one that matters</h3>
+      <p class="small">The measurement date is the archive&rsquo;s business. The release instant is the morning&rsquo;s business, because it is the first moment anybody outside the archive could have known the number. A backtest that used the measurement date would be trading on Friday morning with Friday&rsquo;s closing yield &mdash; the one error that makes a strategy look brilliant and be worthless. So each package stores the release instant, the cutoff it had to precede, and the gap between measurement and use, in business days rather than as a constant.</p>
+      <p class="small">The two amber columns are the interesting ones. On 26 November the archive published nothing new, so that morning carries the 25 November release and is two business days old. On 27 November it did publish, but what it published was Wednesday&rsquo;s value, so that morning is two days old as well. Forward-filling to hide this would give six tidy rows and one untruth.</p>
+      <p class="small" style="margin-bottom:0"><strong>This is why no morning is ready.</strong> Readiness is not a count of stored values; it is the point at which a morning&rsquo;s timing claim has been checked. 521 mornings hold a value, 521 carry a release instant, and none has a verified clock &mdash; so readiness is zero.</p>
+    </div>
+    <div>
+      <div class="ok small"><strong>What the trace does prove.</strong> Every one of these six mornings uses a value published by 05:00Z that morning, and the vintage is the one live at the cutoff, not today&rsquo;s series.</div>
+      <div class="warn small"><strong>What the trace does not prove, and does not claim.</strong> That the archive&rsquo;s timestamps say when each value became public. Closing that needs an independent observation at the cutoff, so the clock reads &ldquo;not yet&rdquo;.</div>
+      <div class="confirm" style="margin-bottom:0">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-H1</span>Every package records when its value became usable, the cutoff it had to precede, and the age in business days. A morning with no new release says so in its status word.</li>
+          <li><span class="ref">R-H2</span>No package carries a verified clock until an independent record shows the value as it stood at the cutoff; until then the flag stays false and the morning is not counted as ready.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section H &middot; The clock inside a morning</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 12 SECTION I ============================== -->
+<section class="page">
+  <p class="kick">Section I</p>
+  <h2>What the gatherer reports back &mdash; and what the engine said in reply</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">Three documents carry the report, at three distances. The <strong>receipt</strong> describes the run that just finished. The <strong>seal</strong> describes the set those runs produced. The <strong>delivery note</strong> describes what may and may not be done with it. Together they answer three different questions, and mixing them up is how &ldquo;we collected it&rdquo; turns into &ldquo;the engine used it&rdquo;.</p>
+      <table class="tbl compact">
+        <thead><tr><th style="width:17%">Document</th><th style="width:26%">The question it answers</th><th>What it says today, in its own numbers</th></tr></thead>
+        <tbody>
+          <tr><td class="k">The receipt</td><td>Did this run store what it built?</td><td>Six sessions built, six stored, twelve evidence rows and six checkpoints written, five archive vintages read, six initial rows, five released inside the window, none skipped.</td></tr>
+          <tr><td class="k">The seal</td><td>Is this set complete and unaltered?</td><td>521 stored of 521 declared, 0 duplicates, 0 missing, 0 outside, and 521 digests reproduced.</td></tr>
+          <tr><td class="k">The delivery note</td><td>What may the engine do with it?</td><td>Version 6 delivered, not consumed: 521 records carry a prepared value, 0 rows leak past the cutoff, 0 operands depart from the rule, and the set is explicitly not engine input.</td></tr>
+        </tbody>
+      </table>
+      <h3>What a receipt contains, and why each part is there</h3>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:31%">The run&rsquo;s identity</td><td>A run identifier and a run key built from the series, the version, the window and a digest. Two runs of the same collection are recognisable as the same collection without comparing timestamps.</td></tr>
+          <tr><td class="k">What was read</td><td>The archive vintages used, the initial row count and how many rows were released inside the window. Five vintages for six mornings is visible here before anything is written.</td></tr>
+          <tr><td class="k">What was written</td><td>Six counters, never one: observations upserted, evidence upserted, packages inserted, packages skipped, packages stored, checkpoints upserted. Inserted and skipped sum to stored, so a repeat run is visible rather than invisible.</td></tr>
+          <tr><td class="k">What each morning holds</td><td>One object per session, carrying its four status words, its release instant, its staleness and its package identity. The receipt is the only place where the six mornings can be checked one by one.</td></tr>
+          <tr><td class="k">The export it belongs to</td><td>The bundle version and the digest of the bundle, plus the execution identifier. Those three fields are what the seal and the delivery note later quote back.</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">The receipt of 3 December also records a word about the deployment: <em>disabled, manual</em>. That is the workflow describing itself, and it is the honest word for a job that runs only when a person starts it.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h4>What the engine said when it was offered the data</h4>
+        <p class="small">The engine has been offered a gatherer dataset twice, and both times it refused, at two different stages. Neither refusal is an accident, and neither is a missing dataset:</p>
+        <ul class="small">
+          <li><strong>Version 6, refused at the dataset stage:</strong> &ldquo;front.v6.json is absent, so nothing is selected&rdquo; &mdash; the export exists only where a store credential this checkout does not hold can reach it.</li>
+          <li><strong>Version 4, refused at the identity stage:</strong> &ldquo;expected &lsquo;3&rsquo;, received &lsquo;4&rsquo; &mdash; the status and the dataset document disagree&rdquo;. Two status documents exist and they disagree: the one the engine reads names version 3 with six manifest rows, while the gatherer&rsquo;s own status export of 6 December already names version 6 with the same identity. The join refuses before it reads a value, which is the correct answer to either document.</li>
+        </ul>
+        <p class="small">The second refusal is the more interesting one: the engine declining to read a newer dataset because the status it reads does not yet describe it. That is exactly the behaviour that stops a later collection quietly changing what a backtest appeared to use. That two status documents disagree is a fault in the record, not in the check &mdash; and Section M records it as open rather than picking a side.</p>
+      </div>
+      <div class="note small"><strong>Nothing in these documents calls a morning ready.</strong> The delivery note counts mornings that carry a value, not mornings that are usable; it says so in its own title, in a field named <code>counts_as_engine_input</code> set to false, and in three sentences beginning &ldquo;not&rdquo;. A reader who wants a readiness number will not find one here, because the pipeline has none to give.</div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-I1</span>A receipt describes the set that is stored, not the set that was intended. If the read-back and the build disagree, the receipt refuses and the run fails instead of reporting success.</li>
+          <li><span class="ref">R-I2</span>The delivery note states what the data is and what it is not, in its own fields: delivered, not consumed; counted, not ready; sealed, not redistributable. It never borrows the engine&rsquo;s authority to describe the gatherer&rsquo;s work.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section I &middot; What the gatherer reports back</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 13 SECTION J ============================== -->
+<section class="page">
+  <p class="kick">Section J</p>
+  <h2>Counting rules: what each number counts, and what it must not be read as</h2>
+  <p class="lead" style="margin-bottom:2mm">Almost every mistake this pipeline is built to prevent shows up as a number being read one column to the left. Stored becomes ready, requested becomes collected, current becomes correct. So every figure here has one meaning, one denominator and one place it came from, and the table below is the whole list.</p>
+  <table class="tbl compact dense">
+    <thead><tr><th style="width:9%">Figure</th><th style="width:31%">Exactly what it counts</th><th style="width:31%">What it must not be read as</th><th>Where it came from</th></tr></thead>
+    <tbody>
+      <tr><td class="k">521</td><td>Mornings requested for this one series, London sessions from December 2024 to November 2026</td><td>Mornings available, or mornings approved for use</td><td>The request&rsquo;s own shortfall statement</td></tr>
+      <tr><td class="k">521</td><td>Packages stored and sealed at version 6, with a digest reproduced for every one</td><td>Mornings the engine has loaded &mdash; that number is zero</td><td>The seal, and the delivery note quoting it</td></tr>
+      <tr><td class="k">0</td><td>Mornings the engine has loaded and recorded as consumed</td><td>A collection failure, or a pipeline that has not run</td><td>No consumption record exists anywhere in the record</td></tr>
+      <tr><td class="k">62 / 25</td><td>Requirements and chains in the model&rsquo;s own register</td><td>Series, or datasets. One chain can need many series</td><td>The register built into the assignment</td></tr>
+      <tr><td class="k">4</td><td>Requirements in that register that name this same Treasury series</td><td>Four datasets. It is one series, and one series is one component</td><td>The register, counted by name</td></tr>
+      <tr><td class="k">517</td><td>Records carrying a prepared value at version 4, the earlier full-window measurement</td><td>517 ready mornings, or a rejected version</td><td>The delivery note, keeping the earlier figure honest</td></tr>
+      <tr><td class="k">6</td><td>Mornings stored at version 3, the preparation slice</td><td>The first six of version 6. They are separate packages under a different bound</td><td>The receipt of 3 December</td></tr>
+      <tr><td class="k">473 / 48</td><td>Packages whose release was still current / had been superseded when used</td><td>Fresh data against worthless data. Both are usable at their own cutoff</td><td>Two fields on every package</td></tr>
+      <tr><td class="k">5 / 6</td><td>Archive vintages read, and mornings they served, in the first slice</td><td>A missing release. One vintage legitimately serves two mornings</td><td>The receipt: five vintage columns, six sessions</td></tr>
+      <tr><td class="k">8</td><td>Attempts made against the webhook on 3 December</td><td>Eight collections. Two of them stored anything</td><td>The committed execution evidence</td></tr>
+      <tr><td class="k">2</td><td>Refusals by the engine when offered a gatherer dataset</td><td>Two faults. Both are the consumer contract doing its job</td><td>The delivery note&rsquo;s refusal list</td></tr>
+      <tr><td class="k">11 / 13 / 14</td><td>Working steps; items in the committed workflow file; items in the deployed full-window copy</td><td>Three different pipelines. It is one pipeline, counted at three places</td><td>Workflow file against the dated read of the deployment</td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div>
+      <h3 style="margin-top:0">Four sums that look wrong, and are not</h3>
+      <table class="tbl compact nb">
+        <thead><tr><th style="width:19%">The sum</th><th>Why it looks odd, and what it actually shows</th></tr></thead>
+        <tbody>
+          <tr><td class="k">473 + 48 = 521</td><td>A split of the same 521, not two populations added together. Every package is on one side of it, and none is counted twice.</td></tr>
+          <tr><td class="k">6 = 1 + 5</td><td>Six initial rows for the slice, five of them released inside the window. The sixth was already published before the window opened and was still the valid release at the first cutoff.</td></tr>
+          <tr><td class="k">521 = 6 + 515</td><td>Version 3 held six; the remaining 515 were collected under one bound. The six were not copied forward, so the 521 is one derivation and not a stack of two.</td></tr>
+          <tr><td class="k">517 &rarr; 521</td><td>Version 6 added an eleven-day warm-up before the period opened, so the first four mornings could carry a five-interval change instead of a null. Four mornings, not four missing values.</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">Each of these is stated in the record as well as here: the split in two fields on every package, the 6 in the receipt, the 6-and-515 in the request, and the warm-up in the run output the delivery note quotes.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h4>Why this page exists at all</h4>
+        <p class="small">A manual can be wrong in a way that no test catches: by putting a true number beside a true sentence that does not belong with it. 521 is true, and &ldquo;521 mornings of data are ready&rdquo; is false, and the distance between them is one word. So the rule for every figure in this document is that it arrives with its denominator, its source and its forbidden reading, and a promise below binds that rule.</p>
+      </div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-J1</span>Every figure in this manual names what it counts and where it came from, and no two figures with different denominators are subtracted, added or compared. A number without its denominator is not used.</li>
+          <li><span class="ref">R-J2</span>A count of stored packages is never reported as a count of ready mornings. Readiness has its own count, it is stated separately, and today it is zero.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section J &middot; Counting rules</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 14 SECTION K ============================== -->
+<section class="page">
+  <p class="kick">Section K</p>
+  <h2>What is refused, and why stopping is the product</h2>
+  <p class="lead" style="margin-bottom:2.2mm">Everything in this pipeline that looks like a nuisance &mdash; a missing authorisation stopping a run, an empty window stopping a bind, a version conflict stopping a write &mdash; exists to stop one specific lie from entering the record. There are four points where the pipeline refuses, and a fifth where the consumer refuses on its own account. Each has a quoted reason, and each leaves the store exactly as it was.</p>
+  <figure class="map">
+    <svg viewBox="0 0 1100 244" role="img" aria-label="The pipeline path with four refusal points beneath it: before the run, at the bound, at the write and after the write; plus the consumer's own refusal at the engine.">
+      <g font-family="Segoe UI, Arial">
+        <rect x="8" y="44" width="160" height="36" rx="5" fill="#eef3f9" stroke="#cfd7e0"/><text x="88" y="67" font-size="10.5" font-weight="600" fill="#25313f" text-anchor="middle">A requirement</text>
+        <rect x="192" y="44" width="160" height="36" rx="5" fill="#eaf1fb" stroke="#bcd0e8"/><text x="272" y="67" font-size="10.5" font-weight="600" fill="#14477e" text-anchor="middle">An authorisation</text>
+        <rect x="376" y="44" width="160" height="36" rx="5" fill="#eaf1fb" stroke="#bcd0e8"/><text x="456" y="67" font-size="10.5" font-weight="600" fill="#14477e" text-anchor="middle">A bounded read</text>
+        <rect x="560" y="44" width="160" height="36" rx="5" fill="#fdf3e3" stroke="#e0c9a4"/><text x="640" y="67" font-size="10.5" font-weight="600" fill="#7a4d00" text-anchor="middle">The one write</text>
+        <rect x="744" y="44" width="160" height="36" rx="5" fill="#f4faf6" stroke="#b9d8c5"/><text x="824" y="67" font-size="10.5" font-weight="600" fill="#125c33" text-anchor="middle">The seal</text>
+        <rect x="928" y="44" width="160" height="36" rx="5" fill="#eef3f9" stroke="#cfd7e0"/><text x="1008" y="67" font-size="10.5" font-weight="600" fill="#25313f" text-anchor="middle">The engine</text>
+        <line x1="168" y1="62" x2="190" y2="62" stroke="#5d6b7a" stroke-width="1.6" marker-end="url(#arK)"/>
+        <line x1="352" y1="62" x2="374" y2="62" stroke="#5d6b7a" stroke-width="1.6" marker-end="url(#arK)"/>
+        <line x1="536" y1="62" x2="558" y2="62" stroke="#5d6b7a" stroke-width="1.6" marker-end="url(#arK)"/>
+        <line x1="720" y1="62" x2="742" y2="62" stroke="#5d6b7a" stroke-width="1.6" marker-end="url(#arK)"/>
+        <line x1="904" y1="62" x2="926" y2="62" stroke="#5d6b7a" stroke-width="1.6" marker-end="url(#arK)"/>
+
+        <line x1="272" y1="80" x2="272" y2="114" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arK2)"/>
+        <line x1="456" y1="80" x2="456" y2="114" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arK2)"/>
+        <line x1="640" y1="80" x2="640" y2="114" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arK2)"/>
+        <line x1="824" y1="80" x2="824" y2="114" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arK2)"/>
+        <line x1="1008" y1="80" x2="1008" y2="114" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arK2)"/>
+      </g>
+      <defs>
+        <marker id="arK" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#5d6b7a"/></marker>
+        <marker id="arK2" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" fill="#b3261e"/></marker>
+      </defs>
+      <g font-family="Segoe UI, Arial">
+        <rect x="184" y="118" width="176" height="118" rx="5" fill="#fdf4f3" stroke="#e8bdb9"/>
+        <text x="196" y="136" font-size="9.5" font-weight="700" fill="#8c1d18">1 &middot; Before anything runs</text>
+        <text x="196" y="152" font-size="8.3" fill="#41505f">No dated authorisation, or one grant</text>
+        <text x="196" y="165" font-size="8.3" fill="#41505f">missing, leaves the request</text>
+        <text x="196" y="178" font-size="8.3" fill="#41505f">unauthorised.</text>
+        <text x="196" y="200" font-size="8.3" fill="#8c1d18">No source is read and no run is</text>
+        <text x="196" y="213" font-size="8.3" fill="#8c1d18">created.</text>
+
+        <rect x="368" y="118" width="176" height="118" rx="5" fill="#fdf4f3" stroke="#e8bdb9"/>
+        <text x="380" y="136" font-size="9.5" font-weight="700" fill="#8c1d18">2 &middot; At the bound</text>
+        <text x="380" y="152" font-size="8.3" fill="#41505f">No release published by the cutoff.</text>
+        <text x="380" y="165" font-size="8.3" fill="#41505f">The run stops rather than reaching</text>
+        <text x="380" y="178" font-size="8.3" fill="#41505f">forward to a later vintage.</text>
+        <text x="380" y="200" font-size="8.3" fill="#8c1d18">&ldquo;no DGS2 vintage archived by the</text>
+        <text x="380" y="213" font-size="8.3" fill="#8c1d18">2026-11-30 input cutoff&rdquo;</text>
+
+        <rect x="552" y="118" width="176" height="118" rx="5" fill="#fdf4f3" stroke="#e8bdb9"/>
+        <text x="564" y="136" font-size="9.5" font-weight="700" fill="#8c1d18">3 &middot; At the write</text>
+        <text x="564" y="152" font-size="8.3" fill="#41505f">A morning already stored at that</text>
+        <text x="564" y="165" font-size="8.3" fill="#41505f">version cannot be written again.</text>
+        <text x="564" y="178" font-size="8.3" fill="#41505f">Nothing is ever overwritten.</text>
+        <text x="564" y="200" font-size="8.3" fill="#8c1d18">&ldquo;PACKAGE_VERSION_CONFLICT &hellip;</text>
+        <text x="564" y="213" font-size="8.3" fill="#8c1d18">rebuild with a higher version&rdquo;</text>
+
+        <rect x="736" y="118" width="176" height="118" rx="5" fill="#fdf4f3" stroke="#e8bdb9"/>
+        <text x="748" y="136" font-size="9.5" font-weight="700" fill="#8c1d18">4 &middot; After the write</text>
+        <text x="748" y="152" font-size="8.3" fill="#41505f">The read-back disagrees with the</text>
+        <text x="748" y="165" font-size="8.3" fill="#41505f">build, so the receipt refuses instead</text>
+        <text x="748" y="178" font-size="8.3" fill="#41505f">of describing what is not there.</text>
+        <text x="748" y="200" font-size="8.3" fill="#8c1d18">&ldquo;the stored slice does not match</text>
+        <text x="748" y="213" font-size="8.3" fill="#8c1d18">the built slice: 0 != sessions 6&rdquo;</text>
+
+        <rect x="920" y="118" width="172" height="118" rx="5" fill="#f6f8fa" stroke="#cfd7e0"/>
+        <text x="932" y="136" font-size="9.5" font-weight="700" fill="#25313f">5 &middot; At the consumer</text>
+        <text x="932" y="152" font-size="8.3" fill="#41505f">Refused twice: once because the</text>
+        <text x="932" y="165" font-size="8.3" fill="#41505f">published file is absent, once</text>
+        <text x="932" y="178" font-size="8.3" fill="#41505f">because two status documents</text>
+        <text x="932" y="191" font-size="8.3" fill="#41505f">disagree about the version.</text>
+        <text x="932" y="213" font-size="8.3" fill="#25313f">&ldquo;expected &lsquo;3&rsquo;, received &lsquo;4&rsquo;&rdquo;</text>
+      </g>
+
+    </svg>
+    <figcaption><b>Figure 5. The five places the path stops.</b> The four under the gatherer&rsquo;s own stages are refusals it makes against itself; the fifth, at the engine, is the consumer refusing a document its own status does not describe. Every one of them was observed on the record, not imagined from the design.</figcaption>
+  </figure>
+  <div class="cols-2">
+    <div>
+      <h3 style="margin-top:0">What a refusal is not allowed to do</h3>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:36%">It does not retry by itself</td><td>A refused step ends the run. Retrying is a decision made by a person, and on 3 December it was made six times before it worked.</td></tr>
+          <tr><td class="k">It does not write part of the set</td><td>A failure before the write leaves nothing behind; a failure after it leaves exactly what was written and says so. There is no half-stored morning.</td></tr>
+          <tr><td class="k">It does not warn and continue</td><td>No step logs a problem and carries on with a substituted value. A missing input produces a stop, never a zero.</td></tr>
+          <tr><td class="k">It does not mark anything ready</td><td>The stages that would open a morning to the engine are the ones that have never been run, and the document says so in its own fields.</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">The one place where the pipeline does continue is the repeat: a morning already stored at the same version is skipped and counted, which is why a second attempt of the same collection writes nothing and still succeeds.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h4>Fail closed, and say so</h4>
+        <p class="small">The opposite design is common and cheaper: read the latest release, fill what is missing, log a warning, let the run succeed. It produces a full-looking dataset whose gaps are invisible &mdash; and a backtest cannot tell the difference between a value that was published at the cutoff and one that arrived a week later.</p>
+        <p class="small">So the rule here is that an unproven fact produces a stop with a reason, and the reason is written in the record: which step, which morning, which check, and what it expected. A stop that leaves no trace is a bug; a stop that leaves a trace is a finding.</p>
+      </div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-K1</span>Every refusal is recorded with its step, its reason and its run, and a refused run leaves the store unchanged: no partial write, no silent skip, no continuation past a failed check.</li>
+          <li><span class="ref">R-K2</span>Where a check cannot be completed &mdash; no authorisation, no release by the cutoff, an unproven clock, a read-back that disagrees &mdash; the answer is &ldquo;not yet&rdquo;. The pipeline never resolves an unknown by assuming a value.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section K &middot; What is refused</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 15 SECTION L ============================== -->
+<section class="page">
+  <p class="kick">Section L</p>
+  <h2>How to operate it: one trigger, five checks, three documents</h2>
+  <div class="split-l">
+    <div>
+      <p class="lead">Operating this pipeline is mostly reading. There is one action &mdash; a single trigger with a window you mean &mdash; and around it a short sequence of checks, each of which either passes in a word or stops the run with a reason. Nothing in the sequence marks a morning ready, and nothing hands data to the engine.</p>
+      <table class="tbl compact">
+        <thead><tr><th style="width:6%">#</th><th style="width:32%">The step</th><th>What you are checking, and what a pass looks like</th></tr></thead>
+        <tbody>
+          <tr><td class="k">1</td><td>Read the authorisation</td><td>Four grants, all dated 5 December 2026 and all recorded in <code>gatherer-collection-authorisation-v1.json</code>: <code>grants.deployment_authorised</code>, <code>grants.network_collection_authorised</code>, <code>grants.bulk_collection_authorised</code> and <code>grants.supabase_write_authorised</code>, each citing the owner instruction of that date. One grant absent leaves the request unauthorised &mdash; the first refusal, and the cheapest to fix.</td></tr>
+          <tr><td class="k">2</td><td>Confirm what the deployment holds</td><td>The deployed copy carries the full-window variant, one item more than the committed file. If the extra chunking item is missing, the run is the preparation slice, not the collection.</td></tr>
+          <tr><td class="k">3</td><td>Trigger once, with the window</td><td>One request, one execution. The response returns the receipt, not a promise of one: six sessions, six stored, twelve evidence rows, six checkpoints.</td></tr>
+          <tr><td class="k">4</td><td>Compare the counters</td><td>Inserted plus skipped equals stored, and stored equals the session count. On a repeat run inserted is zero and skipped is six &mdash; a success, not a failure.</td></tr>
+          <tr><td class="k">5</td><td>Read the six mornings</td><td>Each session with its four status words, its release instant and its staleness. This is where a vintage serving two mornings, or a release two business days old, is visible.</td></tr>
+          <tr><td class="k">6</td><td>Run the seal and the export</td><td>Stored equals declared equals digests reproduced, with zero duplicates, missing and outside. Any disagreement here is a stop, and the set is not delivered.</td></tr>
+          <tr><td class="k">7</td><td>Read the delivery note</td><td>Version, identity, and the three negatives: not consumed, not engine input, not counted as ready. Then describe the data only in words the note already uses.</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">The whole sequence is repeatable: steps 1&ndash;6 leave the store untouched when nothing has changed, and step 7 is a document read rather than an action.</p>
+    </div>
+    <div>
+      <div class="card">
+        <h4>When it stops, the action follows from the stop</h4>
+        <table class="tbl compact nb">
+          <tbody>
+            <tr><td class="k" style="width:41%">Stopped before the run</td><td>Obtain or date the missing authorisation. Do not trigger again with the same request hoping for a different answer.</td></tr>
+            <tr><td class="k">Stopped at the bound</td><td>The window asked for a release the archive does not hold. Move the window to a morning with a published vintage; do not widen the bind.</td></tr>
+            <tr><td class="k">Stopped at the write</td><td>The morning exists at that version. Either accept the stored set or rebuild under a higher version; never overwrite.</td></tr>
+            <tr><td class="k">Stopped at the receipt</td><td>The store and the build disagree. Treat the run as failed, record the execution, and investigate before re-triggering.</td></tr>
+            <tr><td class="k">Refused by the engine</td><td>Not a gatherer fault. Either the published file is out of reach, or two status documents disagree about the version; both are settled on the engine&rsquo;s side.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-L1</span>One trigger produces one execution and at most one write. A run is repeated by a person deciding to repeat it, never by a loop, a schedule or a retry inside the pipeline.</li>
+          <li><span class="ref">R-L2</span>The operator&rsquo;s work ends at the delivery note. No step in this runbook marks a morning ready, and none moves data into the engine.</li>
+        </ul>
+      </div>
+      <div class="note small"><strong>Behaviour to confirm before this page is relied on in anger.</strong> Four things in the running system have not been proven from this checkout: that the workflow&rsquo;s stored credentials resolve to live archive and store access; what the temporary payload files hold between steps; what the dashboard&rsquo;s views currently select; and whether the dashboard is live at all. Each is a reading of one screen, and each should be recorded with a date before anyone quotes this section as tested.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Section L &middot; How to operate it</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 16 SECTION M ============================== -->
+<section class="page">
+  <p class="kick">Section M</p>
+  <h2>Open decisions, and the artefact that closes each one</h2>
+  <p class="lead" style="margin-bottom:2.2mm">Four questions are genuinely undecided, and this manual would be dishonest if it presented them as settled. None of them changes a single promise made in Sections B to L &mdash; the pipeline behaves the same whichever way they go &mdash; but each changes what a reader is allowed to say about the data, and each has a named artefact that ends the discussion.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:20%">The decision</th><th style="width:30%">Why it is still open</th><th style="width:27%">What staying open costs</th><th>What closes it</th></tr></thead>
+    <tbody>
+      <tr><td class="k">The status words for a delivered collection</td><td>The model&rsquo;s register still carries language written before the collection ran: authorised, not started. That sentence is now false in one direction and true in another &mdash; authorised, yes; not started, no.</td><td>Two documents describe the same series differently, and a reader who trusts the older one will ask for work that has already been done.</td><td>A dated entry in the register naming the version, the count and the three words: delivered, not consumed, not ready.</td></tr>
+      <tr><td class="k">Whether the set may be redistributed</td><td>The delivery note seals the set and declines to call it engine input. Moving it across that boundary is a licensing and provenance decision, not a technical one, and no such decision is recorded.</td><td>The data has a value it cannot be used for. The engine keeps refusing at the dataset stage, and the refusal looks like a fault when it is a policy.</td><td>A written redistribution decision naming the destination, the purpose and the person accountable for it.</td></tr>
+      <tr><td class="k">Who may trigger a run</td><td>The deployment is switched on and can be started by anyone holding the trigger credential. A trigger is an action that writes to a shared store, and its custody has not been decided.</td><td>A well-meaning repeat can create a version that nobody expects, and the store will accept it because versions only move upward.</td><td>An operator role, recorded with the credential&rsquo;s holder and the rule for when a repeat is legitimate.</td></tr>
+      <tr><td class="k">Which status document the engine reads</td><td>Two status exports exist: the one the engine&rsquo;s checkout reads names version 3 with six manifest rows, while the gatherer&rsquo;s export of 6 December names version 6 with the same identity. Neither document says which of them is authoritative.</td><td>The identity join can keep refusing a dataset that exists, and the refusal will read like a missing file rather than two documents disagreeing.</td><td>A dated statement of the status file the engine reads, followed by a regenerated export of the other.</td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div>
+      <h3 style="margin-top:1mm">How this manual handles an open question</h3>
+      <p class="small">It names it, says what is unknown, and then stops. There is no paragraph that begins &ldquo;presumably&rdquo; or &ldquo;it is expected that&rdquo;. Where the record is silent, the sentence is silent too, and the absence is stated rather than filled &mdash; which is why the phrases <em>not recorded</em>, <em>not proven from this checkout</em> and <em>behaviour to confirm</em> appear where a bolder document would have made something up.</p>
+      <p class="small">The alternative is worse than it sounds. A manual that guesses fills the gap once, in a plausible voice, and every later reader inherits the guess as fact. This is the same failure the pipeline itself refuses at the write: a value that was never published being stored as though it were.</p>
+    </div>
+    <div>
+      <div class="confirm">
+        <h4>What this section promises</h4>
+        <ul>
+          <li><span class="ref">R-M1</span>Every open decision names the artefact that would close it, and no decision is recorded here as settled by implication, silence or a plausible default.</li>
+          <li><span class="ref">R-M2</span>Nothing in Sections B to L depends on an open decision being resolved a particular way. The promises hold under either answer, and this page says which answer would change what a reader may claim.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>What would make this page shorter</h4>
+        <p class="small">Three of the four decisions close with one dated line each, written by whoever owns the register, the redistribution question and the credential. The fourth closes with one dated statement of which status file is authoritative. When all four have closed, Section M becomes a paragraph of history, and the manual gains nothing else &mdash; which is the point: an open-decision page is a measure of the record, not of the writing.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Section M &middot; Open decisions</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 17 APPENDIX 1 ============================== -->
+<section class="page">
+  <p class="kick">Appendix 1</p>
+  <h2>Names and identifiers, once</h2>
+  <p class="lead" style="margin-bottom:1mm">The guide says <em>the workflow</em>, <em>the store</em>, <em>the seal</em>. This page gives each its real name, so a reader who has to find one in the repository, a log or a ticket has somewhere to start. Nothing here is new; every line already appears in the record.</p>
+  <div class="cols-2">
+    <div>
+      <table class="tbl compact dense">
+        <thead><tr><th style="width:20%">The thing</th><th style="width:46%">Its name in the record</th><th>Where, and whether here</th></tr></thead>
+        <tbody>
+          <tr><td class="k">The series</td><td>FRED DGS2 &mdash; the H.15 release, series 18 &mdash; with ALFRED vintage evidence; series key <code>DGS2</code></td><td>The data-source id in the request, repeated on every package &middot; named, not stored</td></tr>
+          <tr><td class="k">The component</td><td><code>front</code> is the key; the delivery note calls the component <code>us_2y_yield</code>, the dataset block calls it <code>dgs2-session-package-v1</code></td><td>Delivery note, <code>component</code>; handoff, <code>current_state.dataset</code> &middot; both named</td></tr>
+          <tr><td class="k">The workflow</td><td>Committed: &ldquo;Data gatherer &ndash; DGS2 first slice (disabled, manual)&rdquo;, thirteen items, inactive. Deployed: &ldquo;Data gatherer &ndash; DGS2 full window (version 4, manual)&rdquo;, id <code>z86AFKZOhXoE3VxU</code>, webhook <code>/webhook/data-gatherer-dgs2-full-window</code> with header auth, fourteen items</td><td><code>automation/n8n/data-gatherer-dgs2-first-slice.workflow.json</code> for the first; the installation for the second &middot; one here, one described</td></tr>
+          <tr><td class="k">The executions</td><td><code>7636</code> collected; <code>7637</code> refused on the model; <code>7638</code> refused on a partial identity. Both refusals ran only the webhook and the plan step</td><td>The runner&rsquo;s execution list, quoted in the handoff &middot; no, quoted</td></tr>
+          <tr><td class="k">The run</td><td><code>74fe6daa-7371-4ef5-8a8b-1c148d3ae72d</code>; run key <code>dgs2|v0.1.2|ALFRED_VINTAGE_SWEEP|2024-12-01..2026-11-30|4f6cacd6&hellip;</code></td><td>The dataset block, the seal and the delivery note &middot; yes</td></tr>
+          <tr><td class="k">The identity</td><td><code>a0ec861869adcbe6&hellip;1ebc6658</code>; manifest <code>4b988fb80e725d2e&hellip;809d1a8f</code>; session set <code>96894af31910ebad&hellip;68cb08c</code></td><td>The seal and the handoff; the note quotes the first eight characters &middot; yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <table class="tbl compact dense">
+        <thead><tr><th style="width:20%">The thing</th><th style="width:46%">Its name in the record</th><th>Where, and whether here</th></tr></thead>
+        <tbody>
+          <tr><td class="k">The seal</td><td><code>front.v6.seal.json</code>, 521 packages, status <code>SEALED_IDENTITY_REPRODUCED</code></td><td><code>datasets/</code> &middot; version 6 only</td></tr>
+          <tr><td class="k">The export</td><td><code>.local/data-gatherer/engine-input/front.v6.engine-input.json</code>, 1,547,853 bytes, 521 records, deliberately not committed</td><td>The machine that produced it &middot; no, because the size is a property of the machine</td></tr>
+          <tr><td class="k">The request</td><td>Status <code>AUTHORISED_NOT_STARTED</code>; 521 sessions asked for, 6 held, 515 outstanding</td><td><code>data/usd-layer1-inputs/gatherer-collection-request-v1.json</code> &middot; yes</td></tr>
+          <tr><td class="k">The authorisation</td><td>Four grants from the owner instruction of 5 December 2026: <code>deployment_authorised</code>, <code>network_collection_authorised</code>, <code>bulk_collection_authorised</code>, <code>supabase_write_authorised</code>, all bound to CH-F2 on <code>live.f2-us-2y-delta</code></td><td><code>data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json</code>, beside the reviewed configuration rather than inside it &middot; yes</td></tr>
+          <tr><td class="k">The delivery note</td><td><code>DELIVERED_NOT_CONSUMED</code>, <code>counts_as_engine_input</code> false, dated 7 December 2026</td><td><code>data/usd-layer1-inputs/gatherer-delivery-note-v1.json</code> &middot; yes</td></tr>
+          <tr><td class="k">The status</td><td>The export of 6 December 21:26:57 names version 6 and the same identity; the status the engine reads names version 3, from six manifest rows</td><td><code>automation/n8n/data-gatherer-dgs2-status-export.v1.json</code>, and <code>data/usd-layer1-inputs/gatherer-status-v2.json</code> for the second &middot; both here</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="cols-2">
+    <div>
+      <h3 style="margin-top:0">The code that enforces the names</h3>
+      <table class="tbl compact nb dense">
+        <tbody>
+          <tr><td class="k" style="width:30%">The contract</td><td>The guard: <code>lib/data_gatherer_identity_core.js</code> gates a run; <code>lib/data_gatherer_identity.js</code> resolves the identity. Neither is in this checkout.</td></tr>
+          <tr><td class="k">The runner</td><td><code>scripts/run_data_gatherer_dgs2_first_slice.js --window-start 2024-12-02 --window-end 2026-11-30 --package-version 4 --persist</code>; <code>--window full</code> chunks it.</td></tr>
+          <tr><td class="k">The checks</td><td><code>verify_data_gatherer_dgs2_readback.js</code>, <code>verify_data_gatherer_dgs2_execution.js</code>, <code>verify_gatherer_input_path.js</code>, and <code>check_data_gatherer_package.js</code> (<code>npm run data-gatherer:check</code>).</td></tr>
+          <tr><td class="k">The seal and request</td><td><code>scripts/build_gatherer_seal.js</code> writes the seal and its finding; <code>scripts/build_gatherer_collection_request.js --check</code> re-renders the request and compares its digest.</td></tr>
+          <tr><td class="k">The export and acceptance</td><td><code>scripts/export_engine_input_dataset.js</code> with <code>--check</code> reproduces the dataset identity; <code>scripts/accept_gatherer_dataset.js</code> is the engine-side acceptance step.</td></tr>
+          <tr><td class="k">The consumer</td><td><code>scripts/consume_gatherer_dataset.js</code> &mdash; the command that refused version 6 at the dataset stage and version 4 at the identity stage.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4 style="margin-top:0">The eleven steps, in the order the workflow runs them</h4>
+      <p class="tiny"><strong>Two starts:</strong> &ldquo;When clicking Execute workflow&rdquo; (manual) and &ldquo;On-demand webhook (header auth)&rdquo;, both entering the same next step. <strong>Four reads:</strong> &ldquo;ALFRED vintage dates&rdquo;, &ldquo;ALFRED initial releases&rdquo; (<code>output_type=4</code>), &ldquo;ALFRED vintage matrix&rdquo; (<code>output_type=2</code>) and &ldquo;Resolve source manifest&rdquo;. <strong>Four steps that compute:</strong> &ldquo;Plan the bounded window&rdquo;, &ldquo;Bind the vintage window&rdquo;, &ldquo;Build and validate&rdquo; and &ldquo;Slice receipt&rdquo;. <strong>One write:</strong> &ldquo;Persist slice&rdquo;. The two sticky notes, &ldquo;Research only&rdquo; and &ldquo;What is refused here&rdquo;, are comments for a human and make up the other two of the thirteen items.</p>
+      <h4>The eight words the identity guard refuses with</h4>
+      <p class="tiny mono" style="line-height:1.5">MISSING_IDENTITY &middot; WRONG_ASSIGNMENT &middot; WRONG_VERSION &middot; WRONG_MODEL &middot; WRONG_ASSET &middot; WRONG_CANDIDATE &middot; WRONG_REQUIREMENTS &middot; OUT_OF_PERIOD</p>
+      <div class="confirm small">
+        <h4>What this appendix promises</h4>
+        <ul>
+          <li><span class="ref">R-P1</span>Every name a reader needs appears once with the place it lives. A name that is absent from this checkout &mdash; the deployed workflow and the live store are the two that matter most &mdash; is marked absent, never assumed present.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Appendix 1 &middot; Names and identifiers</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 18 APPENDIX 2 ============================== -->
+<section class="page">
+  <p class="kick">Appendix 2</p>
+  <h2>Where things live, and the contract the data keeps</h2>
+  <p class="lead" style="margin-bottom:2mm">Four kinds of row are written per collection, and they are kept apart on purpose: what the archive published, what the builder computed, what the run checked, and what the seal fixed. One table holding all four could be read as the whole record; four tables cannot. The engine, meanwhile, reads none of them &mdash; it reads the export.</p>
+  <table class="tbl compact dense">
+    <thead><tr><th style="width:16%">The row</th><th style="width:34%">What it holds</th><th style="width:16%">Count at version 6</th><th>What it makes impossible</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Observation</td><td>One published value of the series, with the instant it was released and the vintage it came from</td><td>527</td><td>Reading a value without knowing when it existed: every row carries its own release instant</td></tr>
+      <tr><td class="k">Availability evidence</td><td>Two rows per observation, recording that the value was absent before its first release and present afterwards</td><td>1,054</td><td>Claiming a morning had a value the archive had not yet published: the evidence is the proof of absence, not just of presence</td></tr>
+      <tr><td class="k">Session package</td><td>The computed change for one morning, its cutoff, its release staleness and its status word</td><td>521</td><td>Recomputing a stored morning under a later bound: the package is the fixed answer for that session and version</td></tr>
+      <tr><td class="k">Checkpoint</td><td>The run&rsquo;s own record that a given session was built, validated and stored</td><td>521</td><td>A receipt that describes a set nobody can point at: each stored package has a checkpoint beside it</td></tr>
+    </tbody>
+  </table>
+  <div class="split-l">
+    <div>
+      <h3>The dataset contract, field by field</h3>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:27%">Schema</td><td><code>data-gatherer-engine-input-dataset-v1</code>, input <code>front</code>, calculation <code>dgs2-change-5-interval-bp/v2</code>.</td></tr>
+          <tr><td class="k">The value</td><td>Five completed observation intervals in basis points: the last of six operands minus the first.</td></tr>
+          <tr><td class="k">The bound</td><td>An operand is admissible when its release instant is at or before the morning&rsquo;s 05:00 Europe/London cutoff, inclusive at the instant.</td></tr>
+          <tr><td class="k">The record</td><td>Session date, cutoff, the prepared value, the six operand identities, the release staleness, the status word and the package digest.</td></tr>
+          <tr><td class="k">The rule</td><td>A record carries a value when six operands were released by that cutoff. Otherwise the record is present and conspicuously without a value &mdash; absent, never zero.</td></tr>
+          <tr><td class="k">The identity</td><td>One digest over the session set and the calculation version, reproduced by re-exporting to the same path and comparing ids.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card">
+        <h4>What the engine is allowed to read</h4>
+        <p class="small">The engine does not query the store. It reads one immutable export file, checks its digest against the seal, and records what it did. The boundary is a file with a hash, nothing more &mdash; which is why 521 stored packages are zero loaded mornings.</p>
+        <p class="small">The export itself stays on the machine that produced it &mdash; 1,547,853 bytes at version 6 &mdash; because the raw redistribution right is unresolved. The last distinction is therefore the honest one: the data exists, is sealed, is readable, and is not published.</p>
+      </div>
+      <div class="note small"><strong>The one write.</strong> Every row above is written through a single additive, idempotent ingest call &mdash; the <code>data_gatherer_ingest_slice</code> routine, named by the request as its write path. Additive means no earlier row is overwritten; idempotent means the same morning at the same version is skipped and counted rather than written twice.</div>
+      <div class="confirm small">
+        <h4>What this appendix promises</h4>
+        <ul>
+          <li><span class="ref">R-P2</span>Values, checks and seals are stored as separate rows, and no page treats a stored row as a ready morning; every storage figure is a dated read.</li>
+        </ul>
+      </div>
+      <p class="tiny muted" style="margin-bottom:0">Where each thing is, physically: the stored rows through the current-session view (<code>data_gatherer_current_session_packages</code>, read read-only), the seal at <code>datasets/front.v6.seal.json</code>, the export under <code>.local</code> and deliberately uncommitted, the status at <code>automation/n8n/data-gatherer-dgs2-status-export.v1.json</code>. The live store is not readable here, so every count is quoted.</p>
+
+    </div>
+  </div>
+  <div class="foot"><span>Appendix 2 &middot; Storage and the data contract</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 19 APPENDIX 3 ============================== -->
+<section class="page">
+  <p class="kick">Appendix 3 &middot; part one</p>
+  <h2>Every promise, and the check that holds it</h2>
+  <p class="lead" style="margin-bottom:2mm">Twenty-six promises run through Sections A to M, and the reference section adds its own. Each is listed here with the code or artefact that keeps it and the test or command that would notice if it stopped being true. Where the check is a test file, the suite is named without a path prefix; where it is a command, the command is the one that runs in this checkout.</p>
+  <table class="tbl compact dense">
+    <thead><tr><th style="width:44%">The promise, in one line</th><th style="width:28%">Kept by</th><th>Checked by</th></tr></thead>
+    <tbody>
+      <tr><td><strong>R-A1</strong> One requirement drives one collection; nothing unrequested is collected</td><td>The request, built from the frozen window and the reviewed configuration</td><td><code>gatherer_collection_request.test.js</code></td></tr>
+      <tr><td><strong>R-A2</strong> No trading call, no filled value, no readiness claim</td><td>The four status words on every package; the engine-side gates</td><td><code>data_gatherer_package.test.js</code>, <code>gatherer_engine_consumption.test.js</code></td></tr>
+      <tr><td><strong>R-B1</strong> Four stages in order; no stage skipped</td><td>The receipt, the seal and the delivery note at the three boundaries</td><td><code>accept_gatherer_dataset.test.js</code> &mdash; a pass is a connection, never readiness</td></tr>
+      <tr><td><strong>R-B2</strong> Nothing on a timer; a start without the secret is refused first</td><td>No schedule node in the workflow; header-authenticated webhook</td><td><code>data_gatherer_n8n_workflow.test.js</code> &mdash; one manual trigger, one authenticated webhook</td></tr>
+      <tr><td><strong>R-C1</strong> A requirement reaches the gatherer only from the model&rsquo;s register</td><td>The request&rsquo;s requirement block: CH-F2 on <code>live.f2-us-2y-delta</code></td><td><code>gatherer_collection_request.test.js</code></td></tr>
+      <tr><td><strong>R-C2</strong> A dated authorisation, separate from the configuration and bound to one model</td><td><code>gatherer-collection-authorisation-v1.json</code> and its <code>scope_binding</code></td><td><code>gatherer_collection_request.test.js</code> &mdash; flags withheld, status stays <code>STAGED_NOT_AUTHORISED</code></td></tr>
+      <tr><td><strong>R-D1</strong> A stored version is never overwritten; a correction lands as a new version</td><td>The ingest routine and the migration that let a deliberate bump store</td><td><code>data_gatherer_execution_verifier.test.js</code>, <code>data_gatherer_dgs2_slice.test.js</code></td></tr>
+      <tr><td><strong>R-D2</strong> A package records what arrived, not what is ready</td><td><code>is_complete_dataset</code> false on every package of the six</td><td><code>data_gatherer_package.test.js</code></td></tr>
+      <tr><td><strong>R-E1</strong> Every hop leaves a named record, and the next hop reads it</td><td>The read-back proof, the seal, the finding, the delivery note</td><td><code>data_gatherer_readback.test.js</code></td></tr>
+      <tr><td><strong>R-E2</strong> No hop&rsquo;s statement is the next hop&rsquo;s evidence</td><td>The seal&rsquo;s <code>point_at: storage</code>; the finding status <code>SETTLED_AGAINST_STORAGE</code></td><td><code>gatherer_seal.test.js</code> &mdash; storage 6 of 6, run record 0 of 6, superseded</td></tr>
+      <tr><td><strong>R-F1</strong> One chain, one predecessor, one successor, no branch or retry</td><td>The committed workflow file</td><td><code>data_gatherer_n8n_workflow.test.js</code> &mdash; the chain asserted by name, in order</td></tr>
+      <tr><td><strong>R-F2</strong> Exactly one step writes, through the same routine the command line uses</td><td>The <code>Persist slice</code> node and the shared bundle</td><td><code>data_gatherer_n8n_workflow.test.js</code> &mdash; the embedded bundle reproduces the library&rsquo;s payload and run key</td></tr>
+      <tr><td><strong>R-G1</strong> Every run leaves a committed record of what happened</td><td>The trigger evidence file, read out of the execution record</td><td><code>data_gatherer_trigger_evidence.test.js</code> &mdash; attempts 7515 and 7533 are the reason it reads <code>messages</code></td></tr>
+      <tr><td><strong>R-G2</strong> A repeat run creates no second copy of a morning</td><td>The receipt of 3 December: 0 inserted, 6 skipped, 1.4 s</td><td><code>data_gatherer_execution_verifier.test.js</code>; the stored count unchanged</td></tr>
+    </tbody>
+  </table>
+  <div class="note small"><strong>How to read the third column.</strong> A test file is a regression guard: it fails if the artefact stops agreeing with the promise, which is what makes the promise checkable a year from now rather than only on the day it was written. A command re-derives the artefact and compares it byte for byte. Neither substitutes for the other, and neither is a statement that the live system behaves this way &mdash; that is what the dated runs in Section G are for.</div>
+  <div class="foot"><span>Appendix 3 &middot; The promise map, part one</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 20 APPENDIX 3 ============================== -->
+<section class="page">
+  <p class="kick">Appendix 3 &middot; part two</p>
+  <h2>The promise map, continued</h2>
+  <p class="lead" style="margin-bottom:2mm">The second half of the map, from the clock to the reference section&rsquo;s own two promises. The last four rows are the manual holding itself to the standard it sets for the code: a figure must name what it counts, and a name must say whether it is present.</p>
+  <table class="tbl compact dense">
+    <thead><tr><th style="width:44%">The promise, in one line</th><th style="width:28%">Kept by</th><th>Checked by</th></tr></thead>
+    <tbody>
+      <tr><td><strong>R-H1</strong> Every package records the release instant, the cutoff and the staleness in business days</td><td>The session package fields and its own status word</td><td><code>data_gatherer_first_slice.test.js</code></td></tr>
+      <tr><td><strong>R-H2</strong> No verified clock without an independent record of the value at the cutoff</td><td><code>clock_verified</code> false on all six; <code>PARTIALLY_VERIFIED</code></td><td><code>gatherer_status.test.js</code> &mdash; a proxy measurement or an unavailable outcome is refused as readiness</td></tr>
+      <tr><td><strong>R-I1</strong> A receipt describes the set that is stored, not the set that was intended</td><td>The read-back verifier and its comparison before the receipt is written</td><td><code>data_gatherer_readback.test.js</code></td></tr>
+      <tr><td><strong>R-I2</strong> The delivery note states what the data is and is not, in its own fields</td><td><code>gatherer-delivery-note-v1.json</code>: delivered, not consumed; counted, not ready</td><td><code>accept_gatherer_dataset.test.js</code>; <code>gatherer_engine_consumption.test.js</code></td></tr>
+      <tr><td><strong>R-J1</strong> Every figure names what it counts, and no two denominators are compared</td><td>The counting-rules table in Section J</td><td><code>scripts/check-data-gathering-manual-claims.js</code></td></tr>
+      <tr><td><strong>R-J2</strong> A count of stored packages is never reported as a count of ready mornings</td><td>Readiness kept as its own count: 0 of 521</td><td><code>gatherer_status.test.js</code>; the same checker</td></tr>
+      <tr><td><strong>R-K1</strong> Every refusal is recorded with its step, reason and run, and leaves the store unchanged</td><td>The execution record reader and the runbook&rsquo;s action table</td><td><code>data_gatherer_trigger_evidence.test.js</code></td></tr>
+      <tr><td><strong>R-K2</strong> Where a check cannot be completed, the answer is &ldquo;not yet&rdquo;</td><td>The eight refusal words of the identity guard; the consumer&rsquo;s refusals</td><td><code>gatherer_adapter.test.js</code>, <code>gatherer_input_path.test.js</code></td></tr>
+      <tr><td><strong>R-L1</strong> One trigger, one execution, at most one write</td><td>The runbook&rsquo;s seven steps and the workflow&rsquo;s two triggers</td><td><code>data_gatherer_n8n_workflow.test.js</code></td></tr>
+      <tr><td><strong>R-L2</strong> The operator&rsquo;s work ends at the delivery note</td><td>The delivery note as the last artefact anyone signs</td><td><code>accept_gatherer_dataset.test.js</code></td></tr>
+      <tr><td><strong>R-M1</strong> Every open decision names the artefact that would close it</td><td>The four-row table in Section M</td><td>The same checker: each decision must name a closing artefact</td></tr>
+      <tr><td><strong>R-M2</strong> No promise in Sections B to L depends on an open decision</td><td>Section M&rsquo;s statement of which answers would change a claim</td><td>Review of the map above; each row cites a check that holds under either answer</td></tr>
+      <tr><td><strong>R-P1</strong> Every name appears once with its place; an absent name is marked absent</td><td>Appendix 1</td><td>The checker: every path named in Appendix 1 exists, or is listed as absent</td></tr>
+      <tr><td><strong>R-P2</strong> Values, checks and seals are separate rows; every storage figure is a dated read</td><td>Appendix 2</td><td><code>gatherer_status.test.js</code>; the checker, for the dated-read phrase</td></tr>
+      <tr><td><strong>R-P3</strong> Every promise in this manual is mapped to a check, and the map is verified mechanically</td><td>This appendix, both halves</td><td><code>scripts/check-data-gathering-manual-claims.js</code> &mdash; source tokens against map rows, both directions</td></tr>
+      <tr><td><strong>R-P4</strong> Every rebuild command exists here, and says whether it writes</td><td>The rebuild table in Appendix 4</td><td>The same checker: each command names a file or npm script that exists</td></tr>
+      <tr><td><strong>R-P5</strong> A term is defined once, in the record&rsquo;s own sense, with what each version counts</td><td>The glossary and version tables in Appendix 5</td><td>The same checker: every term used in capitals-of-art appears in the glossary</td></tr>
+    </tbody>
+  </table>
+  <div class="split-l">
+    <div>
+      <h3 style="margin-top:0">Every check, in one go</h3>
+      <table class="tbl compact nb dense" style="margin-bottom:0">
+        <tbody>
+          <tr><td class="k" style="width:58%"><code>npm run test:data-gatherer-dgs2</code></td><td>The seven suites behind the pipeline</td></tr>
+          <tr><td class="k"><code>npm run verify:data-gatherer-dgs2</code></td><td>Store read-back, compared with the receipt</td></tr>
+          <tr><td class="k"><code>npm run verify:data-gatherer-dgs2-execution</code></td><td>Execution record read back, receipt checked</td></tr>
+          <tr><td class="k"><code>npm run check:data-gatherer-dgs2</code></td><td>Workflow re-rendered, fails on any difference</td></tr>
+          <tr><td class="k"><code>node scripts/build_gatherer_collection_request.js --check</code></td><td>Request re-rendered and digest compared</td></tr>
+          <tr><td class="k"><code>node scripts/build_gatherer_seal.js --check</code></td><td>Seal, finding and note rebuilt, writing nothing</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="confirm small">
+        <h4>What this appendix promises</h4>
+        <ul>
+          <li><span class="ref">R-P3</span>Every promise that appears in this manual is listed in this map with a check, and the map is verified mechanically: the checker fails if a promise token appears in the source and not in the map, or the reverse.</li>
+        </ul>
+      </div>
+      <p class="tiny muted" style="margin-bottom:0">One promise per row, not one per section. Where a check is documentary &mdash; R-J1, R-M1, R-P1 and R-P2 &mdash; the checker reads this manual as data, so the promise that every figure names its denominator is itself tested rather than intended.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Appendix 3 &middot; The promise map, part two</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 21 APPENDIX 4 ============================== -->
+<section class="page">
+  <p class="kick">Appendix 4</p>
+  <h2>Verification, rebuild, and the five figures</h2>
+  <p class="lead" style="margin-bottom:2mm">Everything in this manual can be re-derived from files in this checkout, in one order, with one command per artefact. The table is that order. The last two rows are the only ones that touch anything outside the repository, and neither is run by a rebuild.</p>
+  <table class="tbl compact">
+    <thead><tr><th style="width:4%">#</th><th style="width:16%">The artefact</th><th style="width:40%">The command</th><th style="width:12%">Writes</th><th>Refuses when</th></tr></thead>
+    <tbody>
+      <tr><td class="k">1</td><td>The request</td><td><code>node scripts/build_gatherer_collection_request.js</code> (<code>--check</code> compares)</td><td>The request file</td><td>The configuration and the authorisation disagree on any of the four grants</td></tr>
+      <tr><td class="k">2</td><td>The workflow</td><td><code>npm run build:data-gatherer-dgs2</code>; <code>npm run check:data-gatherer-dgs2</code> compares</td><td>The workflow and its manifest</td><td>The embedded bundle drifts from the library, or the chain is not one line</td></tr>
+      <tr><td class="k">3</td><td>The status export</td><td><code>npm run status:gatherer</code>; <code>npm run status:gatherer:check</code> compares</td><td>The status file the panel reads</td><td>Its progress block and the panel&rsquo;s disagree, or the identity does not match</td></tr>
+      <tr><td class="k">4</td><td>The read-back proof</td><td><code>npm run verify:data-gatherer-dgs2</code></td><td>Nothing</td><td>The stored rows differ from the receipt in any field it projects</td></tr>
+      <tr><td class="k">5</td><td>The seal and the finding</td><td><code>node scripts/build_gatherer_seal.js</code>; <code>--check</code> writes nothing</td><td>The seal, the finding, its note</td><td>No recorded storage read, a digest that is not a digest, a duplicated session, or an intersection that would mean the finding is stale</td></tr>
+      <tr><td class="k">6</td><td>The export</td><td><code>node scripts/export_engine_input_dataset.js</code>; <code>--check</code> reproduces</td><td>The engine-input file under <code>.local</code></td><td>The re-exported identity is not the sealed one</td></tr>
+      <tr><td class="k">7</td><td>A collection</td><td><code>node scripts/run_data_gatherer_dgs2_first_slice.js --window-start 2024-12-02 --window-end 2026-11-30 --package-version 4 --persist</code></td><td>The store, and only the store</td><td>Any identity check fails, or the window is not the one the request names</td></tr>
+      <tr><td class="k">8</td><td>The acceptance</td><td><code>npm run accept:gatherer-dataset</code>; <code>--check</code> compares</td><td>The engine-side consumption record</td><td>The evidence does not name the version, or identities and digests do not agree</td></tr>
+    </tbody>
+  </table>
+  <div class="cols-2">
+    <div>
+      <h3 style="margin-top:0">The five figures, and what each is for</h3>
+      <p class="small"><strong>Figure 1, page 5.</strong> The four stages with their honest score. For a reader who wants the shape of the whole thing before any detail: asked, collected, sealed, loaded, and the gap between them stated on the diagram rather than left to prose.</p>
+      <p class="small"><strong>Figure 2, page 8.</strong> The relay, and the record at each hop. The right-hand column is the only thing the next actor may rely on, which is why the diagram is drawn as a relay and not as a pipeline of boxes.</p>
+      <p class="small"><strong>Figure 3, page 9.</strong> Eleven steps in one line, read from the committed workflow file &mdash; both triggers entering the same step, the two sticky notes drawn as notes rather than as steps.</p>
+      <p class="small"><strong>Figure 4, page 11.</strong> The trace inside six mornings, including the fourth instant that is not on the grid: the clock that is not yet proved.</p>
+      <p class="small"><strong>Figure 5, page 14.</strong> The five places the path stops, four of them the gatherer&rsquo;s own refusals and the fifth the two disagreeing status documents.</p>
+    </div>
+    <div>
+      <div class="confirm small">
+        <h4>What this appendix promises</h4>
+        <ul>
+          <li><span class="ref">R-P4</span>Every command in this table exists in this checkout, and every row says whether it writes. A rebuild reproduces artefacts and proves they still agree with each other; it does not prove that a live run behaved as recorded &mdash; only the dated runs in Section G do that.</li>
+        </ul>
+      </div>
+      <div class="note small"><strong>What a rebuild cannot do.</strong> Rows 7 and 8 need live credentials and a real store. A reader who runs rows 1 to 6 has verified the record; a reader who wants to verify the behaviour has to watch an execution, which is why Section G quotes executions rather than describing them.</div>
+      <div class="note small"><strong>Why there is no photograph.</strong> The screens this manual would photograph &mdash; the workflow editor, the store&rsquo;s payload view, the dashboard&rsquo;s views, the dashboard itself &mdash; are a live system this checkout cannot reach. No figure is a capture or labelled as one: all five are drawings from committed records, and Section L names the four readings still to be dated.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Appendix 4 &middot; Verification and rebuild</span><span class="pg"></span></div>
+</section>
+<!-- ============================== 22 APPENDIX 5 ============================== -->
+<section class="page">
+  <p class="kick">Appendix 5</p>
+  <h2>Glossary, and the versions this record passed through</h2>
+  <p class="lead" style="margin-bottom:2mm">The words the record uses, defined once, and the short history of the things that carry version numbers. The glossary is deliberately about meanings rather than about systems: a reader who knows what <em>release instant</em> and <em>input cutoff</em> mean can follow every page of the guide without knowing which database is involved.</p>
+  <div class="split-l">
+    <div>
+      <h3 style="margin-top:0">The glossary</h3>
+      <table class="tbl compact nb dense">
+        <tbody>
+          <tr><td class="k" style="width:30%">ALFRED</td><td>The archive&rsquo;s vintage store. Asked what a series said on a given date, it answers with what had been published by then &mdash; not with today&rsquo;s revision.</td></tr>
+          <tr><td class="k">Vintage</td><td>One dated revision of a series as the archive holds it. The same morning can have several, and only the admissible one may be read.</td></tr>
+          <tr><td class="k">Realtime bound</td><td>The instant the vintage window closes: the last requested session&rsquo;s input cutoff, never the newest published vintage.</td></tr>
+          <tr><td class="k">Release instant</td><td>The moment a published value became available. It is a property of the value, not of the run that read it.</td></tr>
+          <tr><td class="k">Input cutoff</td><td>05:00 Europe/London on the morning a value is used. A value released at or before it is admissible; inclusive at the instant.</td></tr>
+          <tr><td class="k">Observation interval</td><td>The span between two consecutive published values of the series. Five completed intervals are what the transform reads.</td></tr>
+          <tr><td class="k">Operand</td><td>One value the transform reads. Six are needed: the first and the last of them, five intervals apart.</td></tr>
+          <tr><td class="k">Session package</td><td>The computed change for one morning, with its cutoff, its staleness in business days, its status word and its identity.</td></tr>
+          <tr><td class="k">Identity digest</td><td>A hash over package identities. The seal fixes one for a stored set, so a different set on re-read is visible, not silent.</td></tr>
+          <tr><td class="k">Seal</td><td>The committed statement of which identities a dataset version names, pointed at the storage read rather than at a run record.</td></tr>
+          <tr><td class="k">Finding</td><td>The record of which of two disagreeing documents the seal follows, and why. Status: settled against storage.</td></tr>
+          <tr><td class="k">Receipt</td><td>What a run reports: the set it stored, counted and compared &mdash; not the set it meant to store.</td></tr>
+          <tr><td class="k">Delivery note</td><td>What the gatherer hands on. Delivered, not consumed; counted, not ready; sealed, not redistributable.</td></tr>
+          <tr><td class="k">Readiness</td><td>Whether a morning can be used by the model. Counted separately from storage: today 0 of 521, and the number is not implied by any other.</td></tr>
+          <tr><td class="k">clock_verified</td><td>The flag that stays false until an independent record shows the value as it stood at the cutoff. False on all six stored mornings.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4 style="margin-top:0">The versions, briefly</h4>
+      <table class="tbl compact nb">
+        <tbody>
+          <tr><td class="k" style="width:26%">Dataset 1&ndash;2</td><td>Earlier stored sets. Never overwritten, not described here.</td></tr>
+          <tr><td class="k">Dataset 3</td><td>Six mornings, 23&ndash;30 November 2026, sealed over the storage read. The set the engine&rsquo;s status names.</td></tr>
+          <tr><td class="k">Dataset 4</td><td>The full window under one vintage bound. The engine&rsquo;s copy of the status names it; the gatherer&rsquo;s export of 6 December names version 6 instead &mdash; open decision 4.</td></tr>
+          <tr><td class="k">Dataset 6</td><td>521 packages, sealed against one identity, after the warm-up repair.</td></tr>
+          <tr><td class="k">Workflow</td><td>First slice, thirteen items, saved inactive; then full window, fourteen items, active on demand.</td></tr>
+          <tr><td class="k">This manual</td><td>Version 1.0, 13 December 2026, twenty-two pages, five figures, thirty-one promises with a check each.</td></tr>
+        </tbody>
+      </table>
+      <div class="confirm small">
+        <h4>What this appendix promises</h4>
+        <ul>
+          <li><span class="ref">R-P5</span>A term is defined once, in the sense the record uses it, and every version number named here carries what it counts. Where a definition could be read as a readiness claim, it says so in the definition rather than in a footnote.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p class="small muted" style="margin-top:1.5mm;margin-bottom:0">Thirty-one promises: A1 and A2; B1 and B2; C1 and C2; D1 and D2; E1 and E2; F1 and F2; G1 and G2; H1 and H2; I1 and I2; J1 and J2; K1 and K2; L1 and L2; M1 and M2; then P1 to P5 &mdash; each with its artefact and check in Appendix 3, and the map verified mechanically by <code>scripts/check-data-gathering-manual-claims.js</code>.</p>
+  <p class="small muted" style="margin-top:1.5mm;margin-bottom:0"><strong>Published at</strong> <a href="https://kevincreedycars-debug.github.io/trading-agent-dashboard/docs/data-gatherer/data-gathering-manual-v1.pdf">docs/data-gatherer/data-gathering-manual-v1.pdf</a> on GitHub Pages &mdash; rebuilt by the commands in Appendix 4 from <code>docs/data-gatherer/data-gathering-manual-v1.html</code>.</p>
+  <div class="foot"><span>Appendix 5 &middot; Glossary and versions</span><span class="pg"></span></div>
+</section>
+</body>
+</html>
+
