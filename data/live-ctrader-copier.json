@@ -1,6 +1,6 @@
 {
   "schema_version": "live-ctrader-copier-v1",
-  "generated_at_utc": "2026-12-15T18:20:24.312Z",
+  "generated_at_utc": "2026-12-15T18:30:24.395Z",
   "stale_after_seconds": 1800,
   "publisher": "scripts/publish-ctrader-copier.js",
   "note": "Read-only. One destination read plus the copier's own files; no order function is called to build this document, and nothing on the tab can trade.",
@@ -12,7 +12,7 @@
     "account_login_masked": "***614",
     "account_server": "FTMO-Server",
     "probe": "C:\\ctrader-relay\\live-trading-positions-probe.py",
-    "probed_at_utc": "2026-12-15T18:19:24.316869Z",
+    "probed_at_utc": "2026-12-15T18:29:23.844982Z",
     "positions_seen": 1
   },
   "destination": {
@@ -24,7 +24,7 @@
   },
   "connection": {
     "connected": true,
-    "read_at_utc": "2026-12-15T18:20:23.684Z",
+    "read_at_utc": "2026-12-15T18:30:23.600Z",
     "account_id": "42585819",
     "broker": "ftmo",
     "environment": "demo",
@@ -45,16 +45,16 @@
       "state": "ok",
       "label": "OK",
       "age_seconds": 60,
-      "last_poll_utc": "2026-12-15T18:19:24.615Z",
-      "last_success_utc": "2026-12-15T18:19:24.615Z",
+      "last_poll_utc": "2026-12-15T18:29:24.116Z",
+      "last_success_utc": "2026-12-15T18:29:24.116Z",
       "detail": "the last poll finished 60s ago and reported ok"
     },
-    "last_poll_utc": "2026-12-15T18:19:24.615Z",
-    "last_success_utc": "2026-12-15T18:19:24.615Z",
+    "last_poll_utc": "2026-12-15T18:29:24.116Z",
+    "last_success_utc": "2026-12-15T18:29:24.116Z",
     "health": {
       "status": "ok",
-      "started_utc": "2026-12-15T18:19:22.306Z",
-      "finished_utc": "2026-12-15T18:19:24.615Z",
+      "started_utc": "2026-12-15T18:29:22.492Z",
+      "finished_utc": "2026-12-15T18:29:24.116Z",
       "polls": 1,
       "dry_run": false,
       "source": {
@@ -71,14 +71,14 @@
             "side": "sell",
             "volume": 0.01,
             "entry": 26102.53,
-            "current": 25995.78,
-            "stop": 26157.63,
+            "current": 25959.53,
+            "stop": 26077.53,
             "target": 25827.85,
             "open_time_utc": "2026-12-15T20:07:40Z"
           }
         ],
         "cause": null,
-        "probed_at_utc": "2026-12-15T18:19:24.316869Z",
+        "probed_at_utc": "2026-12-15T18:29:23.844982Z",
         "orders": []
       },
       "destination": {
@@ -87,7 +87,7 @@
           "US100.cash"
         ],
         "references": {
-          "US100.cash": 25995.78
+          "US100.cash": 25959.53
         },
         "exposure": {
           "US100.cash": {
@@ -137,7 +137,7 @@
   },
   "account": {
     "balance": 23574.84,
-    "equity": 23576.08,
+    "equity": 23576.21,
     "equity_basis": "broker balance plus the open positions marked at the broker's own reference price",
     "equity_estimated": true,
     "currency": "USD",
@@ -146,12 +146,12 @@
     "open_positions": 1,
     "pending_orders": 0,
     "closed_trades": 100,
-    "read_at_utc": "2026-12-15T18:20:23.684Z"
+    "read_at_utc": "2026-12-15T18:30:23.600Z"
   },
   "horizon": {
     "window_days": 30,
-    "from_utc": "2026-11-15T18:20:23.684Z",
-    "to_utc": "2026-12-15T18:20:23.684Z"
+    "from_utc": "2026-11-15T18:30:23.600Z",
+    "to_utc": "2026-12-15T18:30:23.600Z"
   },
   "closed_trades": [
     {
@@ -5886,13 +5886,13 @@
       "protocol_units": 1,
       "base_units": 0.01,
       "entry_price": 26103.33,
-      "stop_price": 26157.63,
+      "stop_price": 26077.53,
       "target_price": 25827.85,
       "expiry_utc": null,
       "expiry_note": "market order: a filled source position is copied at the market, so there is no expiry to carry",
       "order_kind": "limit",
       "target_order_id": "181454322",
-      "sltp_utc": null,
+      "sltp_utc": "2026-12-15T18:22:24.470Z",
       "last_partial_utc": null,
       "request_id": "lim-316742130",
       "copied_utc": "2026-12-15T16:57:23.451Z",
@@ -5911,7 +5911,7 @@
     {
       "behaviour": "Copying a filled FTMO-1 position",
       "state": "broker_observed",
-      "detail": "broker read 2026-12-15T18:20:23.684Z: #63629317 US100.cash sell 0.01 lot from source 316742130"
+      "detail": "broker read 2026-12-15T18:30:23.600Z: #63629317 US100.cash sell 0.01 lot from source 316742130"
     },
     {
       "behaviour": "Size conversion through the destination contract",
@@ -5925,8 +5925,8 @@
     },
     {
       "behaviour": "Amending a stop or target after the copy",
-      "state": "tested",
-      "detail": "the copier compares the source's own stop and target with the destination's on every poll and amends only a difference, sending the protection as a stop-loss rather than as an entry; exercised on fixtures through the adapter, and no source trail has moved a copy on this account yet"
+      "state": "broker_observed",
+      "detail": "the mapping for #63629317 US100.cash records the amendment the broker accepted at 2026-12-15T18:22:24.470Z"
     },
     {
       "behaviour": "Copying a resting source order",
