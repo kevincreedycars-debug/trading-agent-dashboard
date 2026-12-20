@@ -52,3 +52,8 @@ three surfaces left undrawn and why. `tests/backtest_engine_manual.test.js` hold
 own promises: thirty closed pages, thirteen captioned figures, no identifiers in the main guide, one
 Appendix 3 row per green box, and the claims check passing.
 
+The other side of the boundary — how the gatherer builds and seals the dataset this engine reads, and
+why it refuses to hand over one it cannot vouch for — is the
+[Data Gathering manual](../data-gatherer/data-gathering-manual-v1.pdf), built and checked by
+`npm run build:data-gathering-manual` and `npm run check:data-gathering-manual`.
+

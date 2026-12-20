@@ -1,0 +1,452 @@
+{
+  "schema_version": "data-gathering-manual-claims-v1",
+  "checked_at": "2026-12-13T16:33:39.050Z",
+  "document": "docs/data-gatherer/data-gathering-manual-v1.html",
+  "status": "ok",
+  "numbers": {
+    "total": 38,
+    "failed": 0
+  },
+  "document_checks": {
+    "total": 13,
+    "failed": 0
+  },
+  "sources": [
+    "automation/n8n/data-gatherer-dgs2-first-slice.executions.json",
+    "automation/n8n/data-gatherer-dgs2-first-slice.workflow.json",
+    "automation/n8n/data-gatherer-dgs2-status-export.v1.json",
+    "backtester/assets/component-requirements.register.json",
+    "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+    "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+    "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+    "data/usd-layer1-inputs/gatherer-status-v2.json",
+    "datasets/front.v6.seal.json",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-handoff-20261206.json",
+    "docs/data-gatherer/data-gathering-manual-v1.html",
+    "package.json"
+  ],
+  "claims": [
+    {
+      "id": "request-window",
+      "page": 4,
+      "states": "521 mornings requested, 2 December 2024 to 30 November 2026",
+      "expect": "521",
+      "actual": "521",
+      "where": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "ok": true
+    },
+    {
+      "id": "request-held",
+      "page": 7,
+      "states": "six mornings already held at version 3",
+      "expect": "6 / 3",
+      "actual": "6 / 3",
+      "where": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "ok": true
+    },
+    {
+      "id": "request-gap",
+      "page": 6,
+      "states": "515 outstanding, and 521 = 6 + 515",
+      "expect": "515 / 521",
+      "actual": "515 / 521",
+      "where": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "ok": true
+    },
+    {
+      "id": "request-by-year",
+      "page": 6,
+      "states": "the 515 split 22, 261, 232 across three calendar years",
+      "expect": "22 / 261 / 232",
+      "actual": "22 / 261 / 232",
+      "where": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "ok": true
+    },
+    {
+      "id": "request-status",
+      "page": 17,
+      "states": "the request is authorised and not started",
+      "expect": "AUTHORISED_NOT_STARTED",
+      "actual": "AUTHORISED_NOT_STARTED",
+      "where": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "ok": true
+    },
+    {
+      "id": "request-series",
+      "page": 10,
+      "states": "one series, DGS2, is what every actor is talking about",
+      "expect": "DGS2",
+      "actual": "DGS2",
+      "where": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "ok": true
+    },
+    {
+      "id": "request-coverage-today",
+      "page": 1,
+      "states": "six sessions packaged, no series ready, before the full window",
+      "expect": "6 / 0",
+      "actual": "6 / 0",
+      "where": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "ok": true
+    },
+    {
+      "id": "authorisation-grants",
+      "page": 6,
+      "states": "four grants, every one authorised",
+      "expect": "4 / all authorised",
+      "actual": "4 / all authorised",
+      "where": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+      "ok": true
+    },
+    {
+      "id": "authorisation-scope",
+      "page": 17,
+      "states": "the grants are bound to CH-F2 over live.f2-us-2y-delta",
+      "expect": "CH-F2 / live.f2-us-2y-delta",
+      "actual": "CH-F2 / live.f2-us-2y-delta",
+      "where": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+      "ok": true
+    },
+    {
+      "id": "authorisation-recorded",
+      "page": 3,
+      "states": "the authorisation was recorded on 5 December",
+      "expect": "2026-12-05",
+      "actual": "2026-12-05",
+      "where": "data/usd-layer1-inputs/gatherer-collection-authorisation-v1.json",
+      "ok": true
+    },
+    {
+      "id": "delivery-status",
+      "page": 17,
+      "states": "delivered and not consumed, and it does not count as engine input",
+      "expect": "DELIVERED_NOT_CONSUMED / false",
+      "actual": "DELIVERED_NOT_CONSUMED / false",
+      "where": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+      "ok": true
+    },
+    {
+      "id": "delivery-packages",
+      "page": 3,
+      "states": "521 packages stored at version 6, each with a digest",
+      "expect": "521 / 521",
+      "actual": "521 / 521",
+      "where": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+      "ok": true
+    },
+    {
+      "id": "delivery-prepared-values",
+      "page": 12,
+      "states": "521 packages carry a prepared value, with no cutoff leak",
+      "expect": "521 / 0",
+      "actual": "521 / 0",
+      "where": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+      "ok": true
+    },
+    {
+      "id": "delivery-version-and-date",
+      "page": 6,
+      "states": "version 6, note written 7 December",
+      "expect": "6 / 2026-12-07",
+      "actual": "6 / 2026-12-07",
+      "where": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+      "ok": true
+    },
+    {
+      "id": "delivery-earlier-measurement",
+      "page": 7,
+      "states": "the earlier version 4 measurement was 517 records, kept for comparison",
+      "expect": "4 / 517",
+      "actual": "4 / 517",
+      "where": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+      "ok": true
+    },
+    {
+      "id": "delivery-refusals",
+      "page": 12,
+      "states": "the consumer refused the dataset twice, and both refusals are recorded",
+      "expect": "2",
+      "actual": "2",
+      "where": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
+      "ok": true
+    },
+    {
+      "id": "seal-version-and-count",
+      "page": 13,
+      "states": "the seal covers 521 packages at version 6",
+      "expect": "6 / 521",
+      "actual": "6 / 521",
+      "where": "datasets/front.v6.seal.json",
+      "ok": true
+    },
+    {
+      "id": "seal-scope",
+      "page": 12,
+      "states": "521 sessions stored, 521 expected, 521 digests, no duplicates",
+      "expect": "521 / 521 / 521 / 0",
+      "actual": "521 / 521 / 521 / 0",
+      "where": "datasets/front.v6.seal.json",
+      "ok": true
+    },
+    {
+      "id": "seal-identity-prefix",
+      "page": 17,
+      "states": "the seal's identity digest begins a0ec8618",
+      "expect": "a0ec8618",
+      "actual": "a0ec8618",
+      "where": "datasets/front.v6.seal.json",
+      "ok": true
+    },
+    {
+      "id": "seal-manifest-prefix",
+      "page": 17,
+      "states": "the source manifest digest begins 4b988fb8",
+      "expect": "4b988fb8",
+      "actual": "4b988fb8",
+      "where": "datasets/front.v6.seal.json",
+      "ok": true
+    },
+    {
+      "id": "seal-session-set-prefix",
+      "page": 17,
+      "states": "the session set digest begins 96894af3",
+      "expect": "96894af3",
+      "actual": "96894af3",
+      "where": "datasets/front.v6.seal.json",
+      "ok": true
+    },
+    {
+      "id": "status-export-version",
+      "page": 10,
+      "states": "the status export of 6 December names version 6 and the same identity",
+      "expect": "6 / a0ec8618",
+      "actual": "6 / a0ec8618",
+      "where": "automation/n8n/data-gatherer-dgs2-status-export.v1.json",
+      "ok": true
+    },
+    {
+      "id": "status-export-coverage",
+      "page": 7,
+      "states": "521 packaged of 521 requested, and the dataset is not complete",
+      "expect": "521 / 521 / false",
+      "actual": "521 / 521 / false",
+      "where": "automation/n8n/data-gatherer-dgs2-status-export.v1.json",
+      "ok": true
+    },
+    {
+      "id": "status-export-ready-wording",
+      "page": 20,
+      "states": "the export's own words are 0 of 521 sessions ready",
+      "expect": "0 of 521 sessions ready",
+      "actual": "0 of 521 sessions ready",
+      "where": "automation/n8n/data-gatherer-dgs2-status-export.v1.json",
+      "ok": true
+    },
+    {
+      "id": "status-export-rows",
+      "page": 12,
+      "states": "521 session rows, every one partially verified, clock_verified false",
+      "expect": "521 / 521 / 521",
+      "actual": "521 / 521 / 521",
+      "where": "automation/n8n/data-gatherer-dgs2-status-export.v1.json",
+      "ok": true
+    },
+    {
+      "id": "status-export-release-split",
+      "page": 7,
+      "states": "the export's own rows are 473 current and 48 superseded",
+      "expect": "473 / 48",
+      "actual": "473 / 48",
+      "where": "automation/n8n/data-gatherer-dgs2-status-export.v1.json",
+      "ok": true
+    },
+    {
+      "id": "status-v3-version",
+      "page": 12,
+      "states": "the engine's copy of the status names version 3, six packages",
+      "expect": "3 / 6",
+      "actual": "3 / 6",
+      "where": "data/usd-layer1-inputs/gatherer-status-v2.json",
+      "ok": true
+    },
+    {
+      "id": "release-split",
+      "page": 7,
+      "states": "473 current and 48 superseded, split inside the same 521",
+      "expect": "473 / 48",
+      "actual": "473 / 48",
+      "where": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-handoff-20261206.json",
+      "ok": true
+    },
+    {
+      "id": "release-split-sums",
+      "page": 13,
+      "states": "473 + 48 = 521, so the split is one population and not two",
+      "expect": "521",
+      "actual": "521",
+      "where": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-handoff-20261206.json",
+      "ok": true
+    },
+    {
+      "id": "workflow-items",
+      "page": 9,
+      "states": "thirteen items in the committed workflow, two of them notes",
+      "expect": "13 / 2",
+      "actual": "13 / 2",
+      "where": "automation/n8n/data-gatherer-dgs2-first-slice.workflow.json",
+      "ok": true
+    },
+    {
+      "id": "workflow-shape",
+      "page": 9,
+      "states": "two ways in, five reads, four computes, one write, no schedule",
+      "expect": "1 / 1 / 5 / 4 / 0",
+      "actual": "1 / 1 / 5 / 4 / 0",
+      "where": "automation/n8n/data-gatherer-dgs2-first-slice.workflow.json",
+      "ok": true
+    },
+    {
+      "id": "workflow-write-node",
+      "page": 9,
+      "states": "the one step that writes is Persist slice, and it is the only POST",
+      "expect": "Persist slice",
+      "actual": "Persist slice",
+      "where": "automation/n8n/data-gatherer-dgs2-first-slice.workflow.json",
+      "ok": true
+    },
+    {
+      "id": "execution-attempts",
+      "page": 10,
+      "states": "eight attempts against the webhook on 3 December, two stored something",
+      "expect": "8 / 2",
+      "actual": "8 / 2",
+      "where": "automation/n8n/data-gatherer-dgs2-first-slice.executions.json",
+      "ok": true
+    },
+    {
+      "id": "register-shape",
+      "page": 5,
+      "states": "62 requirements and 25 chains in the model's own register",
+      "expect": "62 / 25",
+      "actual": "62 / 25",
+      "where": "backtester/assets/component-requirements.register.json",
+      "ok": true
+    },
+    {
+      "id": "handoff-export",
+      "page": 17,
+      "states": "a 1,547,853-byte private export over 521 records",
+      "expect": "1547853 / 521",
+      "actual": "1547853 / 521",
+      "where": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-handoff-20261206.json",
+      "ok": true
+    },
+    {
+      "id": "handoff-identity-guard",
+      "page": 17,
+      "states": "eight refusals by the identity guard",
+      "expect": "8",
+      "actual": "8",
+      "where": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-handoff-20261206.json",
+      "ok": true
+    },
+    {
+      "id": "deployed-workflow",
+      "page": 17,
+      "states": "the deployment is z86AFKZOhXoE3VxU, active on demand, no schedule",
+      "expect": "z86AFKZOhXoE3VxU / ACTIVE_ON_DEMAND / none",
+      "actual": "z86AFKZOhXoE3VxU / ACTIVE_ON_DEMAND / none",
+      "where": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-handoff-20261206.json",
+      "ok": true
+    },
+    {
+      "id": "deployed-executions",
+      "page": 10,
+      "states": "7636 collected, 7637 refused on the model, 7638 refused on a partial identity",
+      "expect": "7636 / 7637 / 7638",
+      "actual": "7636 / 7637 / 7638",
+      "where": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/inventory/usd-25f-handoff-20261206.json",
+      "ok": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "R-A1 pages",
+      "states": "the manual is twenty-two pages",
+      "ok": true,
+      "detail": "22 page(s), expected 22"
+    },
+    {
+      "id": "R-A1 figures",
+      "states": "the manual carries five figures, numbered one to five in reading order",
+      "ok": true,
+      "detail": "5 caption(s): 1, 2, 3, 4, 5"
+    },
+    {
+      "id": "R-A1 captions",
+      "states": "every figure caption says what it counts before it draws anything",
+      "ok": true,
+      "detail": "1:357 2:300 3:359 4:327 5:292"
+    },
+    {
+      "id": "R-A1 figure pages",
+      "states": "Appendix 4 names the page of every figure, and the page is right",
+      "ok": true,
+      "detail": "F1=p5 F2=p8 F3=p9 F4=p11 F5=p14"
+    },
+    {
+      "id": "R-P3 map both ways",
+      "states": "every promise token has one Appendix 3 row, and every row has a token",
+      "ok": true,
+      "detail": "31 tokens, 31 rows"
+    },
+    {
+      "id": "R-P3 promise count",
+      "states": "the manual says thirty-one promises, and the map has thirty-one rows",
+      "ok": true,
+      "detail": "31 tokens, 31 rows"
+    },
+    {
+      "id": "R-P3 map rows carry evidence",
+      "states": "every map row names an appendix and a check, not just a promise number",
+      "ok": true,
+      "detail": "0 row(s) with an empty cell"
+    },
+    {
+      "id": "R-P1 appendix 1 paths",
+      "states": "every path named in Appendix 1 exists, and every missing path is named as missing",
+      "ok": true,
+      "detail": "21 path(s) named, 3 declared absent"
+    },
+    {
+      "id": "R-P4 appendix 4 commands",
+      "states": "every command names a script that exists, and every row says whether it writes",
+      "ok": true,
+      "detail": "6 npm, 4 node, 8 row(s); missing: -; rows without a write flag: -"
+    },
+    {
+      "id": "R-P5 glossary",
+      "states": "every term of art is defined once, and the glossary defines nothing twice",
+      "ok": true,
+      "detail": "15 entries, all unique"
+    },
+    {
+      "id": "R-J1 counting table",
+      "states": "every counting rule has a figure, a meaning, a false reading and a source",
+      "ok": true,
+      "detail": "12 row(s), 0 incomplete"
+    },
+    {
+      "id": "R-M1 open decisions",
+      "states": "four open decisions, and each names what would close it",
+      "ok": true,
+      "detail": "4 decision(s), 0 without an artefact"
+    },
+    {
+      "id": "R-P2 dated read",
+      "states": "Section J and the Appendix 3 map still say every storage figure is a dated read",
+      "ok": true,
+      "detail": "Section J: true; map row: true"
+    }
+  ]
+}

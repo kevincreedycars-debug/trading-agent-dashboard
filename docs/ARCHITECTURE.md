@@ -29,6 +29,16 @@ GitHub Pages Dashboard
   promises to the code and test that keep it. Every number is re-readable with
   `node scripts/check-backtest-engine-manual-claims.js`; evidence, figures and rebuild commands are in
   [`backtester-architecture/README.md`](backtester-architecture/README.md).
+- **Data Gathering — user manual and source of truth (v1, current):**
+  [`docs/data-gatherer/data-gathering-manual-v1.pdf`](data-gatherer/data-gathering-manual-v1.pdf)
+  (PDF, twenty-two landscape pages) and its editable source
+  [`data-gathering-manual-v1.html`](data-gatherer/data-gathering-manual-v1.html). What the gatherer is
+  for, the four stages it runs, what one session package holds, the four handoffs, one run in order, the
+  counting rules, what is refused and why, how to operate it, and what is still open — followed by
+  appendices that name every artefact once, map each of its thirty-one promises to the code and test that
+  keep it, and list the commands that rebuild it. Every number is re-readable with
+  `npm run check:data-gathering-manual`; the page images and the build report it cites are in
+  [`data-gatherer/evidence/`](data-gatherer/evidence/).
 - **Backtest Engine — architecture, versions 1.0 and 1.1 (history, unchanged):**
   [`backtest-engine-architecture-v1.0.html`](backtester-architecture/backtest-engine-architecture-v1.0.html)
   and its rendered PDF. The technical document the v2.0 manual was rewritten from; kept so the derivation of every
