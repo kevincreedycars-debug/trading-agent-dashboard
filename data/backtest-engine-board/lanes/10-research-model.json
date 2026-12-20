@@ -3,7 +3,7 @@
   "lane": "research-model",
   "owner": "Model definition",
   "owns": "The model, its contract and the decisions only the owner can take.",
-  "updated_at": "2026-12-15",
+  "updated_at": "2026-12-20",
   "cards": [
     {
       "id": "BT-101",
@@ -14,21 +14,23 @@
       "priority": "P1",
       "status": "waiting_on_you",
       "needed_for_first_run": true,
-      "why": "Readiness is counted in market-and-test combinations, but no contract is named as the headline. One readiness denominator cannot be judged, and seven of the twenty-five factor rows have no input bound to them.",
-      "next_action": "The model-definition lane puts one contract forward; you name it and the coordinator records your words.",
+      "why": "Readiness is counted in market-and-test combinations, but no contract is named as the headline, and seven of the twenty-five factor rows have no input bound to them. The owner's 2026-12-05 correction rules out both contracts this card offers as the target, so the run subject is now the same decision as PA-1.",
+      "next_action": "Name the headline contract for this backtest: the nine-input session contract or the twenty-three field book as it stands. The correction records that neither is the target.",
       "acceptance": [
         "One contract is named as the headline for the selected backtest.",
         "Readiness and the run record are reported on that contract only.",
         "Factor rows with no input are marked as such instead of counted as covered."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-20",
       "user_action": {
-        "what": "Say which contract is the headline: the nine-input session contract, which leaves twelve of the twenty-three book fields open, or the twenty-three field book as it stands.",
+        "what": "Say which contract is the headline: the nine-input session contract, which leaves twelve of the twenty-three book fields open, or the twenty-three field book as it stands. Recorded evidence rules out neither as this backtest's subject.",
         "unblocks": "The readiness denominator, the coverage figure, and the acceptance line for the first real run.",
         "route": "Answer on the open board pull request or in the next handoff note. The coordinator records it here and the model-definition lane versions the contract file."
       },
       "evidence": [
-        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "The unresolved list this card is about, including the seven rows with no input." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "The unresolved list this card is about, including U1 and the seven rows with no input." },
+        { "path": "data/usd-layer1-inputs/target-model-identity-v1.json", "note": "Records that neither contract is the target and that the run subject follows the intended model." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md", "note": "Section 1 lists the three branches a signed PA-1 record could take, one of them this choice." },
         { "path": "lib/layer1_backtesting/screen.js", "note": "The readiness page's own definition of the blocker this creates." },
         { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The published input status the readiness count is built from." }
       ]
@@ -49,7 +51,7 @@
         "The rule can be tested against a stored publication date.",
         "The engine refuses a schedule that fails the rule and says which part failed."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-20",
       "user_action": {
         "what": "Approve the proposed rule: a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release.",
         "unblocks": "The calendar input on card BT-201, the declared arm's first non-refusal, and every morning that needs a known release date.",
@@ -57,6 +59,8 @@
       },
       "evidence": [
         { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The gap register that names this rule as undecided." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "U6 records that the H1 freshness rule is measured on the wrong clock and a rule decision is not taken." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md", "note": "Records the rule as an owner decision still open; the capture may proceed but its rows cannot be accepted." },
         { "path": "data/usd-layer1-backtester/h1-v1", "note": "The staged hour inputs, where a calendar file would sit beside the nine series." },
         { "path": "data/usd-layer1-backtester/market-readiness-v1.json", "note": "The published matrix whose blocked combinations name a missing dataset such as the calendar." }
       ]
@@ -98,21 +102,23 @@
       "priority": "P2",
       "status": "waiting_on_you",
       "needed_for_first_run": true,
-      "why": "Four thousand eight hundred and five records carry no arrival receipt, so the declared arm cannot bind the real-yield input to a source it can prove. The proposal to name one is dated and still pending.",
-      "next_action": "You name the publisher of record for the ten-year real yield, or accept the reserve's published series without a receipt.",
+      "why": "Four thousand eight hundred and five records carry no arrival receipt, so the declared arm cannot bind the real-yield input to a source it can prove. Amendment H1-A02 names the U.S. Treasury the publisher of record for the ten-year real yield, and its status is still proposed pending owner.",
+      "next_action": "Approve amendment H1-A02: the U.S. Treasury is the publisher of record for the ten-year real yield (DFII10), with the arrival time taken from the collection run.",
       "acceptance": [
         "The series has a named publisher of record, with a date.",
         "Each record can show where its arrival time came from.",
         "The declared arm reads the series instead of refusing it."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-20",
       "user_action": {
-        "what": "Name the publisher of record for the ten-year real yield, or state that the reserve's published series is accepted with the arrival time taken from the collection run.",
+        "what": "Approve amendment H1-A02: record the U.S. Treasury as the publisher of record for the ten-year real yield (DFII10), with each record's arrival time taken from the collection run. H.15 publishes no real yield at all.",
         "unblocks": "A bound source for the declared arm, and the receipted-input count for the whole period.",
-        "route": "Same route. The service is the Federal Reserve's published rate series; no account or key is involved, so nothing new needs storing."
+        "route": "Same route. The publisher is the U.S. Treasury's daily real yield curve; no account or key is involved, so nothing new needs storing."
       },
       "evidence": [
         { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The amendment proposed on 2026-11-20 with status proposed pending owner." },
+        { "path": "data/usd-layer1-backtester/h1-v1/real.json", "note": "Carries amendment H1-A02 and its availability evidence: H.15 publishes no real yield at all." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Row F4: the real-yield input reads a source whose clock and permissions are unverified." },
         { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The open-decisions register that counts this as waiting on a named person." }
       ]
     },
@@ -179,22 +185,26 @@
       "priority": "P1",
       "status": "blocked",
       "needed_for_first_run": true,
-      "why": "The question was answered on 2026-12-15 by leaving BT002 pending: existing authority covers only the H1 research replay over dataset v8, and the Astra return leaves the BT002 executable null. The factor rulebook is experimental, the v2 rulebook is an unapproved draft, and the PA-1 action is unsigned.",
-      "next_action": "Coordinator signs PA-1 naming the BT002 executable and the exact frozen rule version it binds, with open factor bindings ratified or listed as blockers; until then BT002 stays pending.",
+      "why": "PA-1 was tested against the recorded approvals and none names a BT002 executable: the Astra return leaves it null, the intended candidate has no complete rules, and neither book is the target. Every recorded decision that binds a model binds the H1 package: the owner's proxy decision and the two accepted amendments sit on it, and dataset v8 was built for its nine inputs.",
+      "next_action": "Coordinator signs PA-1 naming usd_l1_25f_h1 and USD-L1-25F-H1-v0.1.0 as the BT002 executable and frozen rule version, run through the registered controller, with open factor bindings listed as blockers; ratifying the v2 book or closing the candidate's rules is the alternative.",
       "dependency": {
-        "text": "A signed PA-1 decision against the existing model approvals; no BT002 executable or rule version is approved yet.",
+        "text": "A signed PA-1 record naming one executable and the exact frozen rule version it binds; the coordinator signs it and any rule ratification stays with the owner.",
         "owner": "Coordinator"
       },
       "acceptance": [
-        "The PA-1 record names the BT002 executable and the exact rule version it may run.",
-        "The record states which arm is approved and what evidence it covers, with 50.46% kept on the research replay.",
-        "Any open factor bindings are ratified or listed as blockers before a BT002 run."
+        "The PA-1 record names one BT002 executable and the exact frozen rule version it may run.",
+        "It names the variant, the dataset version and the arm it covers, with both H1 figures kept as research.",
+        "Open factor bindings are ratified or listed as blockers before any BT002 run."
       ],
-      "updated_at": "2026-12-15",
+      "updated_at": "2026-12-20",
       "evidence": [
         { "path": "data/usd-layer1-backtester/fair-comparison-v1.json", "note": "Records BT002 pending and labels the second arm as the research replay." },
         { "path": "config/usd_l1_factor_rulebook_v2_draft.json", "note": "The v2 rulebook is an unapproved draft; v1 remains experimental." },
-        { "path": "data/usd-layer1-inputs/target-model-identity-v1.json", "note": "The intended candidate's executable rules remain incomplete." },
+        { "path": "data/usd-layer1-inputs/target-model-identity-v1.json", "note": "Records the target identity, its four unresolved rule requirements and its executable vehicle." },
+        { "path": "backtester/lib/usd_layer1_backtester/model_registry.js", "note": "Registers usd_l1_25f_h1 as a research challenger with cloud false and outside the default selection." },
+        { "path": "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json", "note": "Owner decision OD-6 binds the proxy to the USD 25-factor research backtest variant." },
+        { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "Shows amendment H1-A02 still proposed pending owner, the one open factor rule." },
+        { "path": "backtester/packages/USD-L1-25F-H1-v0.1.0/RULEBOOK.md", "note": "Calls every modelling choice H1, an unvalidated pre-evaluation research hypothesis." },
         { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md", "note": "Records the PA-1 decision: BT002 remains pending and existing authority covers only the research replay." },
         { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Records BT002 as pending PA-1, closed false, with all 25 factors unaccepted." }
       ]

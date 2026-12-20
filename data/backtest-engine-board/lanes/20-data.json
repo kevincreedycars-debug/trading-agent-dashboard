@@ -3,7 +3,7 @@
   "lane": "data",
   "owner": "Data collection",
   "owns": "Source access, the gathering assignments and the dataset the engine reads.",
-  "updated_at": "2026-12-15",
+  "updated_at": "2026-12-20",
   "cards": [
     {
       "id": "BT-201",
@@ -14,8 +14,8 @@
       "priority": "P1",
       "status": "blocked",
       "needed_for_first_run": true,
-      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. A bounded CDX check found 200-status captures before 2024-12-02 for all four official schedule URLs; per-session and reschedule coverage is still unproved.",
-      "next_action": "Inventory Wayback captures for the BLS CPI, BLS Employment Situation, BEA and Fed FOMC schedules against every 05:00 cutoff; record each capture's instant and digest; stage only pre-cutoff rows, search official archives and schedule PDFs for every reschedule, and record NO_CAPTURE where coverage is missing.",
+      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. The archive index reaches all 521 cutoffs from all four authorised URLs, but no schedule page has been read and no row is staged.",
+      "next_action": "Read each session's nearest pre-cutoff capture from the four URLs, stage a row only where that page itself states the release date, record the capture instant, last-modified value and digest, and record NO_CAPTURE where the page is silent.",
       "dependency": {
         "text": "The freshness rule on card BT-102 (owner: You); the archive inventory proceeds under the existing D-3 authorisation.",
         "owner": "You"
@@ -27,9 +27,10 @@
         "The engine reads the file and the cutoff rule accepts it.",
         "The declared arm's refusal count falls for every morning the staged rows cover."
       ],
-      "updated_at": "2026-12-15",
+      "updated_at": "2026-12-20",
       "evidence": [
         { "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json", "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone." },
+        { "path": "data/usd-layer1-backtester/release-calendar-archive-probe-v1.json", "note": "The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read." },
         { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search." },
         { "path": "data/usd-layer1-backtester/h1-v1", "note": "The staged hour inputs: nine series sit here and no calendar file does." },
         { "path": "data/usd-layer1-backtester/market-readiness-v1.json", "note": "The published matrix whose blocked combinations name the calendar as the missing dataset." },

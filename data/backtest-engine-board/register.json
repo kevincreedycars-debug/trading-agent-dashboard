@@ -2,7 +2,7 @@
   "schema_version": "backtest-engine-board-register-v1",
   "generated_by": "scripts/build_backtest_engine_board.js",
   "read_only_host": true,
-  "reconciled_at": "2026-12-15",
+  "reconciled_at": "2026-12-20",
   "subject": {
     "asset": "USD",
     "backtest": "usd-25-factor-research",
@@ -13,7 +13,7 @@
     "sessions": 521,
     "dataset_version_engine_reads": 3,
     "dataset_version_delivered": 8,
-    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10. BT002 stays pending: existing authority covers only the H1 research replay. Version 8 was delivered and sealed; the published status still names version 3."
+    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10. BT002 stays pending: existing authority covers only the H1 research replay. Version 8 was sealed on 2026-12-14; the published status still names version 3, which is what the engine reads."
   },
   "lanes": [
     {
@@ -21,28 +21,28 @@
       "lane": "coordinator",
       "owner": "Coordinator",
       "owns": "Reconciliation, overall status, the disclosed limits and this board.",
-      "updated_at": "2026-12-15"
+      "updated_at": "2026-12-20"
     },
     {
       "file": "data/backtest-engine-board/lanes/10-research-model.json",
       "lane": "research-model",
       "owner": "Model definition",
       "owns": "The model, its contract and the decisions only the owner can take.",
-      "updated_at": "2026-12-15"
+      "updated_at": "2026-12-20"
     },
     {
       "file": "data/backtest-engine-board/lanes/20-data.json",
       "lane": "data",
       "owner": "Data collection",
       "owns": "Source access, the gathering assignments and the dataset the engine reads.",
-      "updated_at": "2026-12-15"
+      "updated_at": "2026-12-20"
     },
     {
       "file": "data/backtest-engine-board/lanes/30-dataset.json",
       "lane": "dataset",
       "owner": "Data collection",
       "owns": "Getting delivered data into the engine, and the identity rules that let it be read.",
-      "updated_at": "2026-12-11"
+      "updated_at": "2026-12-20"
     },
     {
       "file": "data/backtest-engine-board/lanes/40-engine-controller.json",
@@ -498,23 +498,31 @@
       "priority": "P1",
       "status": "waiting_on_you",
       "needed_for_first_run": true,
-      "why": "Readiness is counted in market-and-test combinations, but no contract is named as the headline. One readiness denominator cannot be judged, and seven of the twenty-five factor rows have no input bound to them.",
-      "next_action": "The model-definition lane puts one contract forward; you name it and the coordinator records your words.",
+      "why": "Readiness is counted in market-and-test combinations, but no contract is named as the headline, and seven of the twenty-five factor rows have no input bound to them. The owner's 2026-12-05 correction rules out both contracts this card offers as the target, so the run subject is now the same decision as PA-1.",
+      "next_action": "Name the headline contract for this backtest: the nine-input session contract or the twenty-three field book as it stands. The correction records that neither is the target.",
       "acceptance": [
         "One contract is named as the headline for the selected backtest.",
         "Readiness and the run record are reported on that contract only.",
         "Factor rows with no input are marked as such instead of counted as covered."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-20",
       "user_action": {
-        "what": "Say which contract is the headline: the nine-input session contract, which leaves twelve of the twenty-three book fields open, or the twenty-three field book as it stands.",
+        "what": "Say which contract is the headline: the nine-input session contract, which leaves twelve of the twenty-three book fields open, or the twenty-three field book as it stands. Recorded evidence rules out neither as this backtest's subject.",
         "unblocks": "The readiness denominator, the coverage figure, and the acceptance line for the first real run.",
         "route": "Answer on the open board pull request or in the next handoff note. The coordinator records it here and the model-definition lane versions the contract file."
       },
       "evidence": [
         {
           "path": "data/usd-layer1-inputs/contract-v1.json",
-          "note": "The unresolved list this card is about, including the seven rows with no input."
+          "note": "The unresolved list this card is about, including U1 and the seven rows with no input."
+        },
+        {
+          "path": "data/usd-layer1-inputs/target-model-identity-v1.json",
+          "note": "Records that neither contract is the target and that the run subject follows the intended model."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md",
+          "note": "Section 1 lists the three branches a signed PA-1 record could take, one of them this choice."
         },
         {
           "path": "lib/layer1_backtesting/screen.js",
@@ -547,7 +555,7 @@
         "The rule can be tested against a stored publication date.",
         "The engine refuses a schedule that fails the rule and says which part failed."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-20",
       "user_action": {
         "what": "Approve the proposed rule: a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release.",
         "unblocks": "The calendar input on card BT-201, the declared arm's first non-refusal, and every morning that needs a known release date.",
@@ -557,6 +565,14 @@
         {
           "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
           "note": "The gap register that names this rule as undecided."
+        },
+        {
+          "path": "data/usd-layer1-inputs/contract-v1.json",
+          "note": "U6 records that the H1 freshness rule is measured on the wrong clock and a rule decision is not taken."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md",
+          "note": "Records the rule as an owner decision still open; the capture may proceed but its rows cannot be accepted."
         },
         {
           "path": "data/usd-layer1-backtester/h1-v1",
@@ -624,23 +640,31 @@
       "priority": "P2",
       "status": "waiting_on_you",
       "needed_for_first_run": true,
-      "why": "Four thousand eight hundred and five records carry no arrival receipt, so the declared arm cannot bind the real-yield input to a source it can prove. The proposal to name one is dated and still pending.",
-      "next_action": "You name the publisher of record for the ten-year real yield, or accept the reserve's published series without a receipt.",
+      "why": "Four thousand eight hundred and five records carry no arrival receipt, so the declared arm cannot bind the real-yield input to a source it can prove. Amendment H1-A02 names the U.S. Treasury the publisher of record for the ten-year real yield, and its status is still proposed pending owner.",
+      "next_action": "Approve amendment H1-A02: the U.S. Treasury is the publisher of record for the ten-year real yield (DFII10), with the arrival time taken from the collection run.",
       "acceptance": [
         "The series has a named publisher of record, with a date.",
         "Each record can show where its arrival time came from.",
         "The declared arm reads the series instead of refusing it."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-20",
       "user_action": {
-        "what": "Name the publisher of record for the ten-year real yield, or state that the reserve's published series is accepted with the arrival time taken from the collection run.",
+        "what": "Approve amendment H1-A02: record the U.S. Treasury as the publisher of record for the ten-year real yield (DFII10), with each record's arrival time taken from the collection run. H.15 publishes no real yield at all.",
         "unblocks": "A bound source for the declared arm, and the receipted-input count for the whole period.",
-        "route": "Same route. The service is the Federal Reserve's published rate series; no account or key is involved, so nothing new needs storing."
+        "route": "Same route. The publisher is the U.S. Treasury's daily real yield curve; no account or key is involved, so nothing new needs storing."
       },
       "evidence": [
         {
           "path": "data/usd-layer1-backtester/input-status-v1.json",
           "note": "The amendment proposed on 2026-11-20 with status proposed pending owner."
+        },
+        {
+          "path": "data/usd-layer1-backtester/h1-v1/real.json",
+          "note": "Carries amendment H1-A02 and its availability evidence: H.15 publishes no real yield at all."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md",
+          "note": "Row F4: the real-yield input reads a source whose clock and permissions are unverified."
         },
         {
           "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
@@ -990,18 +1014,18 @@
       "priority": "P1",
       "status": "blocked",
       "needed_for_first_run": true,
-      "why": "The question was answered on 2026-12-15 by leaving BT002 pending: existing authority covers only the H1 research replay over dataset v8, and the Astra return leaves the BT002 executable null. The factor rulebook is experimental, the v2 rulebook is an unapproved draft, and the PA-1 action is unsigned.",
-      "next_action": "Coordinator signs PA-1 naming the BT002 executable and the exact frozen rule version it binds, with open factor bindings ratified or listed as blockers; until then BT002 stays pending.",
+      "why": "PA-1 was tested against the recorded approvals and none names a BT002 executable: the Astra return leaves it null, the intended candidate has no complete rules, and neither book is the target. Every recorded decision that binds a model binds the H1 package: the owner's proxy decision and the two accepted amendments sit on it, and dataset v8 was built for its nine inputs.",
+      "next_action": "Coordinator signs PA-1 naming usd_l1_25f_h1 and USD-L1-25F-H1-v0.1.0 as the BT002 executable and frozen rule version, run through the registered controller, with open factor bindings listed as blockers; ratifying the v2 book or closing the candidate's rules is the alternative.",
       "dependency": {
-        "text": "A signed PA-1 decision against the existing model approvals; no BT002 executable or rule version is approved yet.",
+        "text": "A signed PA-1 record naming one executable and the exact frozen rule version it binds; the coordinator signs it and any rule ratification stays with the owner.",
         "owner": "Coordinator"
       },
       "acceptance": [
-        "The PA-1 record names the BT002 executable and the exact rule version it may run.",
-        "The record states which arm is approved and what evidence it covers, with 50.46% kept on the research replay.",
-        "Any open factor bindings are ratified or listed as blockers before a BT002 run."
+        "The PA-1 record names one BT002 executable and the exact frozen rule version it may run.",
+        "It names the variant, the dataset version and the arm it covers, with both H1 figures kept as research.",
+        "Open factor bindings are ratified or listed as blockers before any BT002 run."
       ],
-      "updated_at": "2026-12-15",
+      "updated_at": "2026-12-20",
       "evidence": [
         {
           "path": "data/usd-layer1-backtester/fair-comparison-v1.json",
@@ -1013,7 +1037,23 @@
         },
         {
           "path": "data/usd-layer1-inputs/target-model-identity-v1.json",
-          "note": "The intended candidate's executable rules remain incomplete."
+          "note": "Records the target identity, its four unresolved rule requirements and its executable vehicle."
+        },
+        {
+          "path": "backtester/lib/usd_layer1_backtester/model_registry.js",
+          "note": "Registers usd_l1_25f_h1 as a research challenger with cloud false and outside the default selection."
+        },
+        {
+          "path": "data/usd-layer1-backtester/proxy-dxy-v1/proxy-dxy-binding-v1.json",
+          "note": "Owner decision OD-6 binds the proxy to the USD 25-factor research backtest variant."
+        },
+        {
+          "path": "data/usd-layer1-backtester/input-status-v1.json",
+          "note": "Shows amendment H1-A02 still proposed pending owner, the one open factor rule."
+        },
+        {
+          "path": "backtester/packages/USD-L1-25F-H1-v0.1.0/RULEBOOK.md",
+          "note": "Calls every modelling choice H1, an unvalidated pre-evaluation research hypothesis."
         },
         {
           "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md",
@@ -1039,8 +1079,8 @@
       "priority": "P1",
       "status": "blocked",
       "needed_for_first_run": true,
-      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. A bounded CDX check found 200-status captures before 2024-12-02 for all four official schedule URLs; per-session and reschedule coverage is still unproved.",
-      "next_action": "Inventory Wayback captures for the BLS CPI, BLS Employment Situation, BEA and Fed FOMC schedules against every 05:00 cutoff; record each capture's instant and digest; stage only pre-cutoff rows, search official archives and schedule PDFs for every reschedule, and record NO_CAPTURE where coverage is missing.",
+      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. The archive index reaches all 521 cutoffs from all four authorised URLs, but no schedule page has been read and no row is staged.",
+      "next_action": "Read each session's nearest pre-cutoff capture from the four URLs, stage a row only where that page itself states the release date, record the capture instant, last-modified value and digest, and record NO_CAPTURE where the page is silent.",
       "dependency": {
         "text": "The freshness rule on card BT-102 (owner: You); the archive inventory proceeds under the existing D-3 authorisation.",
         "owner": "You"
@@ -1052,11 +1092,15 @@
         "The engine reads the file and the cutoff rule accepts it.",
         "The declared arm's refusal count falls for every morning the staged rows cover."
       ],
-      "updated_at": "2026-12-15",
+      "updated_at": "2026-12-20",
       "evidence": [
         {
           "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json",
           "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone."
+        },
+        {
+          "path": "data/usd-layer1-backtester/release-calendar-archive-probe-v1.json",
+          "note": "The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read."
         },
         {
           "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md",
@@ -1090,31 +1134,39 @@
       "priority": "P1",
       "status": "blocked",
       "needed_for_first_run": true,
-      "why": "The gatherer seals 521 packages at version 6, but no export of that version exists in this checkout, because the store needs a credential held outside it. So the engine reads version 3: six packages, six sessions of 521.",
-      "next_action": "Export dataset version 6 into the engine's gatherer directory, republish the status so it names that version, then read the record back.",
+      "why": "The gatherer delivered dataset version 8 on 2026-12-15, sealed in the other repository's private directory: eight of nine bundles, calendar absent, 521 sessions. The published status still names version 3, so the engine reads six DGS2 packages over six of 521 mornings.",
+      "next_action": "Wait for the coordinator's PA-5 decision on publishing and sealing version 8; then export the v8 bundles into the engine's gatherer directory, republish the status so it names version 8, and read it back.",
       "dependency": {
-        "text": "The store credential, held by the gatherer lane's own runtime and not by this checkout.",
-        "owner": "Data collection"
+        "text": "The coordinator's decision on how version 8 is published and sealed (card BT-902); this checkout holds no storage-side seal.",
+        "owner": "Coordinator"
       },
       "acceptance": [
-        "A version 6 dataset document exists in the engine's gatherer directory.",
-        "Its package digests reproduce against the seal.",
-        "The published status names version 6 and the package set it holds.",
-        "The engine's identity check accepts it instead of refusing it."
+        "A version 8 dataset document exists in the engine's gatherer directory.",
+        "Its bundle digests reproduce against the delivered seal.",
+        "The published status names version 8 and the bundle set it holds.",
+        "The engine's own loader accepts it instead of refusing it."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-20",
       "evidence": [
         {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md",
+          "note": "Records dataset version 8, its private seal, eight of nine bundles present and the absent calendar."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
+          "note": "The published status the engine reads: version 3, six DGS2 packages, six of 521 sessions."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
+          "note": "The engine's own loader read version 3: six packages, 2026-11-23 to 2026-11-30, all blocked."
+        },
+        {
           "path": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
-          "note": "The 521 packages, the two recorded refusals and why the note is not engine input."
+          "note": "The earlier version 6 delivery note; the version 8 close-out supersedes it."
         },
         {
           "path": "data/usd-layer1-inputs/gatherer-dataset-identity-finding-v1.json",
           "note": "The reading that settled which identities version 3 names."
-        },
-        {
-          "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
-          "note": "The status the engine reads, which still names version 3 with six rows."
         }
       ],
       "lane": "dataset"
@@ -1132,22 +1184,30 @@
       "priority": "P1",
       "status": "blocked",
       "needed_for_first_run": true,
-      "why": "The delivery note reports 521 packages carrying a value, but it is a dated transcript of the gatherer's own run, not a consumption record. Until the engine reads the data itself, no one can say the dataset was consumed.",
-      "next_action": "Once version 6 is readable, run the engine's own consumption step, regenerate the published input record and compare it with the note.",
+      "why": "The v8 close-out reports 521 rows and 3,886 supplied values checked against their bundles, but that is the gatherer's own run, not the engine's reading. The engine's loader has read version 3 only: six packages of one component, six mornings, and the validator refuses the bundle.",
+      "next_action": "Once version 8 is readable, run the engine's own consumption step over the eight present bundles, regenerate the published input record from that reading, and compare it with the v8 close-out figures.",
       "dependency": {
-        "text": "A readable version 6 export (card BT-301).",
+        "text": "A readable version 8 export (card BT-301).",
         "owner": "Data collection"
       },
       "acceptance": [
-        "The engine's own run reads every package and records what it read.",
+        "The engine's own run reads every version 8 bundle and records what it read.",
         "The published input record is regenerated from that reading rather than typed.",
-        "The delivery note's figure is confirmed or replaced by the engine's reading."
+        "The close-out's figures are confirmed or replaced by the engine's reading."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-20",
       "evidence": [
         {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md",
+          "note": "The gatherer's close-out: 521 rows, 3,886 supplied values matched to their bundles, calendar absent."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
+          "note": "What the engine's loader reads today: version 3, six packages, six sessions, all blocked."
+        },
+        {
           "path": "data/usd-layer1-inputs/gatherer-delivery-note-v1.json",
-          "note": "The note whose numbers this card replaces with a reading."
+          "note": "The earlier note whose figures a reading supersedes."
         },
         {
           "path": "data/usd-layer1-backtester/input-status-v1.json",
@@ -1289,7 +1349,7 @@
       "priority": "P2",
       "status": "blocked",
       "needed_for_first_run": false,
-      "why": "Dataset version 8 sits sealed inside a private directory in the other repository, while the published status still names version 3. Until one record says which version the engine may cite, a run cannot name its dataset without the reader having to guess which version is meant.",
+      "why": "Dataset version 8 sits sealed inside a private directory in the other repository, while the published status still names version 3 and the engine's own loader reads that version only. Until one record says which version the engine may cite, a run cannot name its dataset without the reader having to guess.",
       "next_action": "Coordinator decides whether version 8 becomes a committed gatherer-schema dataset with a storage-side seal that leaves earlier versions intact, and records which version the engine may cite.",
       "dependency": {
         "text": "A coordinator decision on the publication and sealing of the delivered dataset; this checkout holds no storage-side seal.",
@@ -1300,15 +1360,19 @@
         "Any committed dataset carries a storage-side seal that leaves earlier versions intact.",
         "The published status names the same version as the record, or states why it cannot."
       ],
-      "updated_at": "2026-12-15",
+      "updated_at": "2026-12-20",
       "evidence": [
         {
           "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md",
-          "note": "Records dataset version 8, its private seal and the absent calendar bundle."
+          "note": "Records dataset version 8, its private seal, eight of nine bundles and the absent calendar."
         },
         {
           "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
           "note": "The published status the engine reads, which still names version 3 with six rows."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
+          "note": "The engine's own loader read version 3: six packages, six of 521 sessions, all blocked."
         },
         {
           "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",

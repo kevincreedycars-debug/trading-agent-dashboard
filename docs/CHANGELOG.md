@@ -1,4 +1,35 @@
 # Changelog
+## 2026-12-20 (PA-1 stays unsigned with one named option, the engine stays on dataset version 3, and the archive index reaches every session cutoff)
+
+- **PA-1 was tested against the recorded approvals and none of them names a BT002 executable.** The Astra return leaves
+  `selected_executable` null and tells the coordinator to confirm it; `data/usd-layer1-inputs/target-model-identity-v1.json`
+  records that the intended candidate has no complete executable rules (`X-06`, `X-07`, `X-11`, `TGT-03` unresolved) and
+  that neither the 23-field book nor the nine-series H1 package is the target. Every recorded decision that binds a model
+  binds the H1 package: owner decision OD-6 approves the broker proxy for the `usd_25f_research_backtest__proxy_broker_dxy`
+  variant, H1-A01 and H1-A03 are `accepted_by_owner`, H1-A02 is still `proposed_pending_owner`, and dataset v8 was built for
+  the package's nine inputs. BT-107 now records that reading and the exact choice: sign PA-1 naming `usd_l1_25f_h1` /
+  `USD-L1-25F-H1-v0.1.0` through the registered controller, with the open factor bindings listed as blockers; ratifying the
+  v2 book or closing the candidate's rules is the alternative. BT002 stays pending and both H1 figures keep their research
+  labels.
+- **The version 8 handoff is traced without moving the published status.** BT-301 and BT-303 are rewritten for dataset version
+  8, sealed on 2026-12-14 in the gatherer repository's private directory with eight of nine bundles present and `calendar`
+  absent. `data/usd-layer1-inputs/gatherer-status-v2.json` still names version 3 with six DGS2 packages, and
+  `npm run verify:gatherer-input-path` reproduces `gatherer-input-path-v1.json` byte for byte: the loader selects version 3,
+  six stored packages are read with their identities, the panel validator refuses the bundle, and the published status names
+  none of those six. The status is not moved to version 8 until the engine reads it back; that publication and seal decision
+  is BT-902 (PA-5).
+- **The archive index now settles per-session coverage, with no row staged.** `scripts/build_release_calendar_archive_probe.js`
+  queries the Internet Archive CDX index for the four D-3 schedule URLs and writes
+  `data/usd-layer1-backtester/release-calendar-archive-probe-v1.json`: 162, 114, 671 and 1,146 captures respectively, and all
+  521 session cutoffs reached by a capture strictly before the cutoff from all four sources, 521 of 521. No page body was
+  read and `rows_staged` is 0; `--check` recomputes every count from the committed captures offline and its suite is 5/5.
+  BT-201 now names the inventory that follows from it.
+- **The four first-run owner cards were reviewed and none is closed.** BT-101 records that the 2026-12-05 correction rules
+  out both contracts on the card and ties the headline choice to PA-1; BT-104 names amendment H1-A02 and the U.S. Treasury,
+  so the action is one approval rather than a search. BT-102 (schedule freshness rule) and BT-103 (QQQ source and retention)
+  stay open, as the 2026-12-15 notes record. The board is reconciled 2026-12-20 with the same counts: 42 cards, 8 needed for
+  the first run, 12 waiting on the owner, 11 done.
+
 ## 2026-12-15 (the backtest board now carries the PA-1 outcome, the calendar next action and the seven evidence tasks)
 
 - **The board records PA-1 as answered and BT002 as still pending.** `data/backtest-engine-board/lanes/10-research-model.json`

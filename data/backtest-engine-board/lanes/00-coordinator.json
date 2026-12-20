@@ -3,8 +3,8 @@
   "lane": "coordinator",
   "owner": "Coordinator",
   "owns": "Reconciliation, overall status, the disclosed limits and this board.",
-  "updated_at": "2026-12-15",
-  "reconciled_at": "2026-12-15",
+  "updated_at": "2026-12-20",
+  "reconciled_at": "2026-12-20",
   "subject": {
     "asset": "USD",
     "backtest": "usd-25-factor-research",
@@ -15,7 +15,7 @@
     "sessions": 521,
     "dataset_version_engine_reads": 3,
     "dataset_version_delivered": 8,
-    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10. BT002 stays pending: existing authority covers only the H1 research replay. Version 8 was delivered and sealed; the published status still names version 3."
+    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10. BT002 stays pending: existing authority covers only the H1 research replay. Version 8 was sealed on 2026-12-14; the published status still names version 3, which is what the engine reads."
   },
   "limits": [
     {
@@ -84,7 +84,7 @@
       "priority": "P2",
       "status": "blocked",
       "needed_for_first_run": false,
-      "why": "Dataset version 8 sits sealed inside a private directory in the other repository, while the published status still names version 3. Until one record says which version the engine may cite, a run cannot name its dataset without the reader having to guess which version is meant.",
+      "why": "Dataset version 8 sits sealed inside a private directory in the other repository, while the published status still names version 3 and the engine's own loader reads that version only. Until one record says which version the engine may cite, a run cannot name its dataset without the reader having to guess.",
       "next_action": "Coordinator decides whether version 8 becomes a committed gatherer-schema dataset with a storage-side seal that leaves earlier versions intact, and records which version the engine may cite.",
       "dependency": {
         "text": "A coordinator decision on the publication and sealing of the delivered dataset; this checkout holds no storage-side seal.",
@@ -95,10 +95,11 @@
         "Any committed dataset carries a storage-side seal that leaves earlier versions intact.",
         "The published status names the same version as the record, or states why it cannot."
       ],
-      "updated_at": "2026-12-15",
+      "updated_at": "2026-12-20",
       "evidence": [
-        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Records dataset version 8, its private seal and the absent calendar bundle." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Records dataset version 8, its private seal, eight of nine bundles and the absent calendar." },
         { "path": "data/usd-layer1-inputs/gatherer-status-v2.json", "note": "The published status the engine reads, which still names version 3 with six rows." },
+        { "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json", "note": "The engine's own loader read version 3: six packages, six of 521 sessions, all blocked." },
         { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The committed run whose dataset version the published pages quote." }
       ]
     }
