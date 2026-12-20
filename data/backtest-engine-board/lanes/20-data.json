@@ -3,7 +3,7 @@
   "lane": "data",
   "owner": "Data collection",
   "owns": "Source access, the gathering assignments and the dataset the engine reads.",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-15",
   "cards": [
     {
       "id": "BT-201",
@@ -14,20 +14,23 @@
       "priority": "P1",
       "status": "blocked",
       "needed_for_first_run": true,
-      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. This is the one blocker that turns the declared model from refusing into calling.",
-      "next_action": "Agree the rule, then capture the dated BLS, BEA and Federal Reserve schedules for the period and stage them as the calendar input.",
+      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. A bounded CDX check found 200-status captures before 2024-12-02 for all four official schedule URLs; per-session and reschedule coverage is still unproved.",
+      "next_action": "Inventory Wayback captures for the BLS CPI, BLS Employment Situation, BEA and Fed FOMC schedules against every 05:00 cutoff; record each capture's instant and digest; stage only pre-cutoff rows, search official archives and schedule PDFs for every reschedule, and record NO_CAPTURE where coverage is missing.",
       "dependency": {
-        "text": "The freshness rule on card BT-102, and your authority to buy or capture the schedules.",
+        "text": "The freshness rule on card BT-102 (owner: You); the archive inventory proceeds under the existing D-3 authorisation.",
         "owner": "You"
       },
       "acceptance": [
-        "A calendar input exists for every session from 2024-12-02 to 2026-11-30.",
-        "Every entry carries the date its schedule was first published.",
+        "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
+        "Every staged row names the capture it came from, with its instant and digest.",
+        "A rescheduled date is recorded under both the original and the replacing schedule.",
         "The engine reads the file and the cutoff rule accepts it.",
-        "The declared arm stops refusing every morning."
+        "The declared arm's refusal count falls for every morning the staged rows cover."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-15",
       "evidence": [
+        { "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json", "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search." },
         { "path": "data/usd-layer1-backtester/h1-v1", "note": "The staged hour inputs: nine series sit here and no calendar file does." },
         { "path": "data/usd-layer1-backtester/market-readiness-v1.json", "note": "The published matrix whose blocked combinations name the calendar as the missing dataset." },
         { "path": "lib/layer1_backtesting/screen.js", "note": "The readiness page's blocker for this gap, which is the reason a morning cannot be judged." }
@@ -128,6 +131,90 @@
       "evidence": [
         { "href": "https://github.com/kevincreedycars-debug/trading-agent-dashboard/pull/107", "note": "The pack this card relays." },
         { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2", "note": "Where the answers are recorded when they arrive." }
+      ]
+    },
+    {
+      "id": "BT-207",
+      "title": "Run the calendar archive inventory and the six evidence tasks",
+      "workstream": "sources",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Data collection",
+      "priority": "P1",
+      "status": "in_progress",
+      "needed_for_first_run": false,
+      "why": "The PA-1 package leaves the data gatherer seven open evidence tasks: the calendar inventory first, then six checks. The validator-cell export is already produced and is not asked for again. None of the seven needs purchase, an account, an owner decision or a model change.",
+      "next_action": "Run the calendar inventory first, then the H.10 corrections, the German leg, the ACM read, the first-print archive, the Cboe close record and the forward capture. Report the inventory first.",
+      "dependency": {
+        "text": "The optional intraday tail extension waits on your confirmation of the existing export entitlement; the inventory and six tasks run now.",
+        "owner": "You"
+      },
+      "acceptance": [
+        "The calendar inventory and each of the six tasks returns evidence or a recorded refusal under the existing authority.",
+        "The calendar inventory states whether pre-cutoff captures cover every session.",
+        "The intraday tail extension starts only after you confirm the existing export entitlement.",
+        "No task buys data, opens an account or changes a factor."
+      ],
+      "updated_at": "2026-12-15",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json", "note": "The D-3 calendar route this batch checks first." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "Data gatherer section: items D1 to D8, with the validator-cell export already produced." },
+        { "path": "data/usd-layer1-backtester/event-calendar-v1.json", "note": "The partial staged calendar the historical capture must extend." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2", "note": "The PA-1 status package that lists the evidence tasks." }
+      ]
+    },
+    {
+      "id": "BT-208",
+      "title": "Decide the fallback if the archive inventory proves incomplete",
+      "workstream": "sources",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "blocked",
+      "needed_for_first_run": false,
+      "why": "The forward capture cannot rebuild 2024 to 2026, so the historical calendar depends on the archive inventory on card BT-201. If that inventory shows gaps, the only routes left are a licensed historical schedule or accepting that the missing categories have no coverage.",
+      "next_action": "Only if the archive inventory proves incomplete: you buy a licensed historical release schedule, or accept no coverage for the missing categories.",
+      "dependency": {
+        "text": "The archive inventory on card BT-201, which establishes whether pre-cutoff coverage is complete.",
+        "owner": "Data collection"
+      },
+      "acceptance": [
+        "A dated record states whether coverage is complete or where it falls short.",
+        "If it falls short, one route is chosen: a licensed schedule or a recorded absence.",
+        "No purchase is made and no coverage is assumed before that record."
+      ],
+      "updated_at": "2026-12-15",
+      "evidence": [
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "Owner item: a licensed historical schedule only if the inventory proves incomplete; no purchase authorised now." },
+        { "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json", "note": "Forward pages offer 2026 and 2027 schedule years only; no historical rows are staged." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Row F23: if the inventory is incomplete, obtain a licensed historical schedule or accept no coverage." }
+      ]
+    },
+    {
+      "id": "BT-209",
+      "title": "Import the USD-L1 workflows into n8n Cloud",
+      "workstream": "sources",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P3",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "The note of 2026-12-15 leaves the import of the USD-L1 workflows into n8n Cloud as an owner action, beside the hand relay of the Astra export and return. This checkout holds no credential or transport for either; its last read-back of the cloud instance on 2026-12-10 lists four backtest-controller workflows.",
+      "next_action": "You import the USD-L1 collection workflows into the cloud instance from the repository that holds the workflow files, then record which instance and which workflows went up.",
+      "acceptance": [
+        "Each imported workflow is recorded with its name, its instance and the date.",
+        "The cloud copy runs the same nodes as the file it came from.",
+        "No credential or key is stored in this repository."
+      ],
+      "updated_at": "2026-12-15",
+      "user_action": {
+        "what": "Import the USD-L1 collection workflows into the n8n Cloud instance from the repository that holds the workflow files, and record the instance, the workflow names and the date beside the existing cloud upload record.",
+        "unblocks": "Collection that runs on a schedule instead of by hand, and the hand relay the export and its return still depend on.",
+        "route": "The import is done in the n8n interface or through its API with your own credential; nothing here stores a key. The record goes beside the dashboard's 2026-12-10 cloud upload record."
+      },
+      "evidence": [
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "Owner item: import the USD-L1 workflows into n8n Cloud; no credential or transport exists in this checkout." },
+        { "path": "data/usd-layer1-backtester/n8n/cloud-deployed-source-20261210.json", "note": "The four workflows read back from the cloud instance on 2026-12-10." },
+        { "path": "docs/ARCHITECTURE.md", "note": "The platform rule that credentials are never committed." }
       ]
     }
   ]

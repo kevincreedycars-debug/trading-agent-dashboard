@@ -3,7 +3,7 @@
   "lane": "reporting",
   "owner": "Reporting",
   "owns": "Run storage and the numbers the pages publish.",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-15",
   "cards": [
     {
       "id": "BT-701",
@@ -56,6 +56,31 @@
         { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "The row count and the seven rows the contract records without input." },
         { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The run whose scored mornings this table would qualify." },
         { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "The per-input presence the table is generated from." }
+      ]
+    },
+    {
+      "id": "BT-703",
+      "title": "State the paired denominator before comparing BT001 with BT002",
+      "workstream": "reporting",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Reporting",
+      "priority": "P2",
+      "status": "todo",
+      "needed_for_first_run": false,
+      "why": "Any BT001 versus BT002 comparison must use the same session dates, markets, outcomes and scoring rules, and keep partial-input, calendar-blocked and abstention days visible. Two research figures sit on different denominators today: the v8 directional replay's 50.46% over 436 scored market-mornings, and the committed fair comparison's 52.97% over 455 paired market-mornings in 486 shared sessions and three markets.",
+      "next_action": "Publish the paired denominator and the rule that formed it before any comparison, and keep the 50.46% figure attached to the v8 directional research replay rather than BT002.",
+      "acceptance": [
+        "Both arms are scored on the same session dates, markets, outcomes and scoring rules.",
+        "Partial-input days, calendar-blocked days and abstentions stay visible in the coverage block.",
+        "The exact paired denominator and the rule that formed it are printed before any improvement claim.",
+        "The 50.46% figure is never shown as a BT002 result."
+      ],
+      "updated_at": "2026-12-15",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/fair-comparison-v1.json", "note": "The 455 paired market-mornings within 486 shared sessions, with its coverage block." },
+        { "path": "data/usd-layer1-backtester/model-comparison-v1.json", "note": "Records the fair-comparison block separately from research deltas." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md", "note": "Section 5 sets the comparison rule and keeps the replay figure apart from the paired table." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Records the v8 pooled figure as a research replay receipt, not a BT002 result." }
       ]
     }
   ]

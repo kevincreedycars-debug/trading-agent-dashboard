@@ -3,7 +3,7 @@
   "lane": "research-model",
   "owner": "Model definition",
   "owns": "The model, its contract and the decisions only the owner can take.",
-  "updated_at": "2026-12-11",
+  "updated_at": "2026-12-15",
   "cards": [
     {
       "id": "BT-101",
@@ -63,30 +63,30 @@
     },
     {
       "id": "BT-103",
-      "title": "Approve or refuse the index substitute for the QQQ row",
+      "title": "Name the equity source the QQQ row may read",
       "workstream": "research",
       "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
       "owner": "You",
       "priority": "P1",
       "status": "waiting_on_you",
       "needed_for_first_run": true,
-      "why": "Every QQQ input in the period carries approved false. A morning whose inputs are not approved is refused, so this row alone keeps every combination that reads it blocked, and no substitute has been approved in its place.",
-      "next_action": "You approve NAS100 closes as the QQQ row's source, or refuse it and name what should stand in its place.",
+      "why": "Every QQQ input in the period carries approved false, so every combination that reads the row stays blocked. The existing Nasdaq-100 quote is not an approved substitute, so the row needs either a separately labelled index amendment or a QQQ official close with split history as known at the cutoff.",
+      "next_action": "You approve a separately labelled Nasdaq-100 amendment, or a QQQ official-close source with split history as known at the cutoff and its retention right.",
       "acceptance": [
-        "The QQQ row carries an approved or a refused substitute, with a date.",
-        "The declared arm's refusal count changes for the stated reason.",
-        "The readiness matrix is rebuilt and names the new status of every affected combination."
+        "The QQQ row names one approved instrument and source, with a date.",
+        "A substitute index is labelled as the index and never counted as the fund.",
+        "The declared arm reads the row and the readiness matrix names every affected combination."
       ],
-      "updated_at": "2026-12-11",
+      "updated_at": "2026-12-15",
       "user_action": {
-        "what": "Approve or refuse NAS100 closes as the substitute for the QQQ row. If you refuse it, name the index or series that should be used instead.",
-        "unblocks": "The declared arm's ability to call at all, and the readiness count for every combination that depends on that row.",
-        "route": "Same route. The decision is added to the contract's amendment list with its date, beside the two substitutions already approved."
+        "what": "Choose one: approve a separately labelled Nasdaq-100 amendment for the QQQ row, or approve a QQQ official-close source whose split history is known at the cutoff and whose retention right is recorded. The existing Nasdaq-100 quote is not approved as a substitute.",
+        "unblocks": "The declared arm's ability to call at all, and the readiness count for every combination that reads the equity row.",
+        "route": "Same route as BT-101. The decision is added to the contract's amendment list with its date, beside the substitutions already approved."
       },
       "evidence": [
         { "path": "data/usd-layer1-backtester/input-status-v1.json", "note": "Carries the period-wide check that every QQQ input is approved, which fails." },
-        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "The row, its declared source and the approval field this card asks you to set." },
-        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The declared arm's 521 refusals, which this decision is the first step out of." }
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "The 25-row table records the equity row as read-only and its substitute as unapproved." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "Unresolved item U4: the book reads the index and H1 the fund, never one as evidence for the other." }
       ]
     },
     {
@@ -168,6 +168,174 @@
       "evidence": [
         { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2", "note": "The source decision sheet and collection decisions this answer would qualify." },
         { "path": "docs/ARCHITECTURE.md", "note": "The platform rule that credentials are never committed, which any licence answer inherits." }
+      ]
+    },
+    {
+      "id": "BT-107",
+      "title": "Keep BT002 pending until PA-1 names an executable and rule version",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "Coordinator",
+      "priority": "P1",
+      "status": "blocked",
+      "needed_for_first_run": true,
+      "why": "The question was answered on 2026-12-15 by leaving BT002 pending: existing authority covers only the H1 research replay over dataset v8, and the Astra return leaves the BT002 executable null. The factor rulebook is experimental, the v2 rulebook is an unapproved draft, and the PA-1 action is unsigned.",
+      "next_action": "Coordinator signs PA-1 naming the BT002 executable and the exact frozen rule version it binds, with open factor bindings ratified or listed as blockers; until then BT002 stays pending.",
+      "dependency": {
+        "text": "A signed PA-1 decision against the existing model approvals; no BT002 executable or rule version is approved yet.",
+        "owner": "Coordinator"
+      },
+      "acceptance": [
+        "The PA-1 record names the BT002 executable and the exact rule version it may run.",
+        "The record states which arm is approved and what evidence it covers, with 50.46% kept on the research replay.",
+        "Any open factor bindings are ratified or listed as blockers before a BT002 run."
+      ],
+      "updated_at": "2026-12-15",
+      "evidence": [
+        { "path": "data/usd-layer1-backtester/fair-comparison-v1.json", "note": "Records BT002 pending and labels the second arm as the research replay." },
+        { "path": "config/usd_l1_factor_rulebook_v2_draft.json", "note": "The v2 rulebook is an unapproved draft; v1 remains experimental." },
+        { "path": "data/usd-layer1-inputs/target-model-identity-v1.json", "note": "The intended candidate's executable rules remain incomplete." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md", "note": "Records the PA-1 decision: BT002 remains pending and existing authority covers only the research replay." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Records BT002 as pending PA-1, closed false, with all 25 factors unaccepted." }
+      ]
+    },
+    {
+      "id": "BT-108",
+      "title": "Decide how consensus is sourced for the release factors",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "Consensus is null on all 46 stored releases because pre-release consensus is a paid source and no purchase is authorised. The release factors therefore read scheduled actuals only, and the choice between licensing a pre-release archive and accepting that restatement as a model change is yours.",
+      "next_action": "You authorise a licensed pre-release consensus archive carrying an as-of timestamp, or accept scheduled actuals only as a model change.",
+      "acceptance": [
+        "The choice is recorded once, with a date.",
+        "Every one of the 46 releases shows either a consensus value with its as-of time or a recorded actuals-only restatement.",
+        "No purchase, subscription or account is started from this board."
+      ],
+      "updated_at": "2026-12-15",
+      "user_action": {
+        "what": "Authorise a licensed pre-release consensus archive that carries an as-of timestamp for each release, or accept that the release factors read scheduled actuals only and record that as a model change. No purchase is authorised until you say so.",
+        "unblocks": "The two release factors, which cannot read a value while consensus is null on every stored release.",
+        "route": "Same route as BT-106: the answer is recorded in the assignment folder, never on this board; any licence is held outside this repository."
+      },
+      "evidence": [
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "Owner item: consensus is a paid source, null on all 46 stored releases; no purchase is authorised." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Rows F7 and F25: no mapped input, consensus as-of missing." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "U7 records that the release-surprise rows declare no inputs and must stay absent." }
+      ]
+    },
+    {
+      "id": "BT-109",
+      "title": "Obtain written permission for the credit-spread series",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "The credit-spread factor needs the ICE BofA high-yield spread, and its values are withheld: no written permission for storage and derived reuse of the series is held. The contract's own row is excluded outright, so the factor stays unready until a permission or a licensed route is recorded.",
+      "next_action": "You obtain written permission for storage and derived reuse of the series, or name a licensed route whose storage clause is quoted.",
+      "acceptance": [
+        "A dated record quotes the permission or the licensed route's storage clause.",
+        "The withheld values are released only under that record.",
+        "The excluded row is either restored with the record cited or stays excluded with a reason."
+      ],
+      "updated_at": "2026-12-15",
+      "user_action": {
+        "what": "Obtain written permission to store and reuse the ICE BofA high-yield spread (BAMLH0A0HYM2), or name a licensed route with its storage clause quoted. Until one exists the values stay withheld and the credit-spread factor stays unready.",
+        "unblocks": "The credit-spread factor, whose values stay withheld until a permission or a licensed route is recorded.",
+        "route": "Same route as BT-106. The permission is a document held outside this repository; the record on this board states only that it exists and its date."
+      },
+      "evidence": [
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "Owner item: written permission for storage and derived reuse of the credit-spread series, or a licensed route." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Row F22: no mapped input, values withheld for rights." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "Row rates.credit-spread-delta is excluded outright and declares no series." }
+      ]
+    },
+    {
+      "id": "BT-110",
+      "title": "Record reuse terms and clock evidence for the market inputs",
+      "workstream": "research",
+      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "Every rebuilt bundle carries zero receipts, and stored rows keep no publication or retrieval clock of their own. Cboe VIX, OANDA gold and the Board's H.10 and H.15 series have no recorded storage or derived-reuse terms, so six factors cannot prove when a value was first available.",
+      "next_action": "You record storage and derived-reuse terms for those four sources, and decide whether to buy a receipted clock feed or approve an assumption for historical deltas.",
+      "acceptance": [
+        "Each of the four sources carries a dated terms record.",
+        "A receipted clock feed is bought, or one assumption is approved and named for the sources it covers.",
+        "Every factor that computes a change cites the record it relies on."
+      ],
+      "updated_at": "2026-12-15",
+      "user_action": {
+        "what": "Record the storage and derived-reuse terms for Cboe VIX, OANDA gold, the Board H.10 series and the Board H.15 series, and decide whether to buy a receipted clock feed or approve a stated assumption for when each value became available.",
+        "unblocks": "Six factors that cannot certify a historical change without a clock, and the terms record the source plan lacks for those four sources.",
+        "route": "Same route as BT-106. Terms are recorded in the assignment folder; any feed purchase is made by you outside this repository."
+      },
+      "evidence": [
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "Owner item: terms and clocks for Cboe VIX, OANDA gold and the Board H.10 and H.15 series." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Rows F1, F2, F4, F6 and F14: permission or publication clock unverified." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "U12 records that stored rows carry no publication or retrieval clock of their own." }
+      ]
+    },
+    {
+      "id": "BT-111",
+      "title": "Decide the source and label for the dollar-index factor",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "The dollar-index factor reads the Board's broad trade-weighted index, which is not the ICE DXY cash index and must not be relabelled as it. The factor needs either that series accepted as its declared source, labelled honestly, or a licensed ICE DXY source named instead.",
+      "next_action": "You accept the Board's broad index as the declared source, labelled as the Board index and never as DXY, or name a licensed ICE DXY source.",
+      "acceptance": [
+        "The factor names one source, with a date.",
+        "The Board index is called the Board index wherever it appears.",
+        "No page or card labels a non-ICE series as DXY."
+      ],
+      "updated_at": "2026-12-15",
+      "user_action": {
+        "what": "Accept the Board's broad trade-weighted index as the declared source for the dollar-index factor, under its own name, or name a licensed ICE DXY source to obtain. The Board index is not the ICE DXY cash index.",
+        "unblocks": "The dollar-index factor's declared source, and the label the published pages may use for it.",
+        "route": "Same route as BT-106. The answer is recorded in the assignment folder; any licence is held outside this repository."
+      },
+      "evidence": [
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "Owner item: accept H.10 broad as the declared series and stop calling it DXY, or name a licensed source." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Row F5: 379 of 521 sessions read, 142 missing, H.10 correction episodes open." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "live.f5-dxy-delta is bound to the H.10 broad series; U3 records the licensed ICE fixing as absent." }
+      ]
+    },
+    {
+      "id": "BT-112",
+      "title": "Record access terms for a positioning source if one is chosen",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P3",
+      "status": "blocked",
+      "needed_for_first_run": false,
+      "why": "The safe-haven factor has no mapped input. If the model names a positioning contract or an options-skew series, the access terms and the question whether a weekly Friday print may be read at the 05:00 cutoff must be settled before any collection starts.",
+      "next_action": "Once the model names the positioning source, you record its access terms and decide whether a weekly Friday print is admissible at the 05:00 cutoff.",
+      "dependency": {
+        "text": "The model's choice of positioning contract, currency futures contract or options-skew series for the safe-haven factor.",
+        "owner": "Model definition"
+      },
+      "acceptance": [
+        "A dated record names the access terms of whichever source is chosen.",
+        "The weekly-print question is answered before collection, not after.",
+        "Collection starts only once both are recorded."
+      ],
+      "updated_at": "2026-12-15",
+      "evidence": [
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "Owner item: if a contract or options-skew source is chosen, record access terms and weekly-print admissibility." },
+        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Row F16: no mapped input; the source is a model question and the access terms an owner one." },
+        { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "U8 records the safe-haven row still missing its two cross parsers; no positioning series is bound." }
       ]
     }
   ]

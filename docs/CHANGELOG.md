@@ -1,4 +1,31 @@
 # Changelog
+## 2026-12-15 (the backtest board now carries the PA-1 outcome, the calendar next action and the seven evidence tasks)
+
+- **The board records PA-1 as answered and BT002 as still pending.** `data/backtest-engine-board/lanes/10-research-model.json`
+  rewrites BT-107 around the PA-1 decision of 2026-12-15: existing authority covers only the USD 25-factor H1 directional
+  research replay over dataset v8, no BT002 executable or frozen rule version is approved, the v2 rulebook stays an
+  unapproved draft, and the coordinator's signature is the next step. BT-108 to BT-112 carry the owner items the PA-1
+  package leaves open - consensus sourcing, credit-spread permission, reuse terms and clock evidence for four sources, the
+  dollar-index label and positioning access terms. The coordinator lane adds BT-902 for the version 8 publication and
+  sealing decision (PA-5), and its subject block carries `dataset_version_delivered: 8` beside
+  `dataset_version_engine_reads: 3`.
+- **The calendar and the data-gatherer batch have cards of their own.** BT-201 is rewritten to the 2026-12-15 next action -
+  the per-session archive inventory of the four authorised schedule URLs against every 05:00 cutoff, with `NO_CAPTURE`
+  recorded where coverage fails - and proceeds under the existing D-3 authorisation while the freshness rule on BT-102
+  stays with the owner. BT-207 collects the seven authorised evidence-only tasks, BT-208 holds the fallback that only an
+  incomplete inventory can trigger, and BT-209 records the owner-only n8n Cloud import. BT-103 is retitled to the equity
+  source the QQQ row may read.
+- **One figure, one denominator.** BT-703 now names both research figures on their own bases - the v8 directional replay's
+  50.46% over 436 scored market-mornings and the fair comparison's 52.97% over 455 paired market-mornings in 486 shared
+  sessions and three markets - and adds the acceptance line that the 50.46% figure is never shown as a BT002 result.
+- **Three gatherer notes were copied in after a publication review.** `32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md`,
+  `33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md` and
+  `34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md` are added to the v0.1.2 assignment folder,
+  byte-identical to the gatherer repository. They carry counts, coverage statements, decisions and digests of private
+  artefacts, and no source value, credential, account identifier or private address. `npm run board:build` reports 42
+  cards, 8 needed for the first run and 11 done; `npm run board:check` finds the register and the page agree; the board
+  suites pass 5/5 and 4/4.
+
 ## 2026-12-14 (the 52.97% comparison now says which two runs it compares, over what 486 dates, and how much of each run it covers)
 
 - **The fair-comparison table names its arms honestly.** The second arm is labelled `USD 25-factor research replay`
