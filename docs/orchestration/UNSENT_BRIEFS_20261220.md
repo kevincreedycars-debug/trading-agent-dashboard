@@ -1,6 +1,6 @@
 # USD 25-factor follow-up briefs - UNSENT
 
-Prepared 2026-12-20 from the current request. **All three briefs are UNSENT.**
+Prepared 2026-12-20 from the current request. **All four briefs are UNSENT.**
 
 No authorised dispatch channel exists for these tasks: `docs/orchestration/projects.json` registers 10 workers, all accepted/integrated, with no row or active assignment for this work; the file mailbox is a submission and reply mechanism and does not start a worker. 7 worker branches exist without a register row. No worker was created, no assignment file was overwritten and no permission was granted to edit a model, dashboard, workflow or store.
 
@@ -159,6 +159,58 @@ Owner proposed: Dashboard owner with Data Gatherer (G3 republish). Gaps: G3, G4,
 
 Copying this brief is not completing the work. File a private response carrying:
 - task_id `usd-25f-status-consistency-001` and task_version `1`
+- request_sha256 `4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f`
+- evidence entries with a private path and a sha256 digest
+- any negative results, retained rather than discarded
+- stored under your gitignored tmp/ or .local/staging directory, never a committed file
+
+---
+
+# USD 25-factor research owner: trace the ten unmapped factors to adjudication (usd-25f-research-adjudication-001 v1)
+
+Status: **UNSENT** - no authorised dispatch channel exists for this task: no worker register row or active assignment matches it, and the file mailbox is a submission and reply mechanism that does not start a worker.
+
+Owner proposed: Research owner / Astra with coordinator. Gaps: G8, G9.
+
+## Exact request
+
+- Request: `usd-25f-collection-request` v1, fingerprint `4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f`
+- Sessions: 2024-12-02 to 2026-11-30 (521 sessions)
+- Decision cutoff: 05:00 Europe/London; endpoint: 05:00 Europe/London on the next local calendar date
+
+## Work items
+
+- work:g8-unmapped (unverified): 10 unmapped factors and 69 outstanding required-input observations must be traced to the final adjudication; none has an approved model binding - blocks F7, F8, F9, F12, F13, F16, F17, F21, F22, F25
+- work:g8-internal-rules (unverified): internal or model-bound rules rather than missing feeds: F9, F17, F8, F12, F13, F21 - blocks F9, F17, F8, F12, F13, F21
+- work:g8-missing-sources (missing): missing source data: F7, F16, F22, F25; consensus, first print, positioning and licensed credit terms remain absent or unpermitted - blocks F7, F16, F22, F25
+- work:g9-f21 (unverified): F21 role and historical vintage: the 2026-11-04 adjudication excludes the curve while CH-F21 accepts slope plus an optional term-premium model with the vintage unresolved; D4 proved a ten-observation identity read only - blocks F21
+
+## Previous attempts
+
+- the 2026-11-04 final adjudication registered 25 factor adjudications; the review module now joins each verdict, candidate, treatment and gap to the manifest hash
+- rulebook v1 is FROZEN_EXPERIMENTAL and the v2 book is DRAFT_UNAPPROVED_NOT_FROZEN with engine_consumable false; neither is an approved rule
+- D4 ACM ten-observation receipt (2026-12-20) proved identity only for ten dates and stored no premium as a factor input
+- the earlier eight-series gap counts are historical and are not the starting point for the ten unmapped factors
+
+## Expected evidence
+
+- for each of the ten unmapped factors, the exact final adjudication passage, requirement resolution and rulebook row, with file and line or section
+- an exact approved mapping where the decisions support one, and an explicit none-approved state where they do not
+- a separation of internal rules from missing source data, including the F12 instrument conflict and the F22 presence-versus-permission conflict
+- the remaining ambiguity and the smallest decision required for each factor, including F21's role and historical version
+- no PA-1 signature, no rulebook promotion and no change to model approval or to the inventory comparison
+
+## Boundaries
+
+- no download, purchase, account or subscription
+- no model, dashboard, workflow, store, dataset or seal edit
+- no relabelling, substitution or proxy approval
+- no H1 rerun, score, directional call or trading action
+
+## Reporting
+
+Copying this brief is not completing the work. File a private response carrying:
+- task_id `usd-25f-research-adjudication-001` and task_version `1`
 - request_sha256 `4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f`
 - evidence entries with a private path and a sha256 digest
 - any negative results, retained rather than discarded

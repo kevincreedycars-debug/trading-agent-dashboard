@@ -17,7 +17,9 @@ const path = require("node:path");
 const {
   BRIEF_SCHEMA,
   buildSourceBrief,
+  renderSourceBrief,
   validateBrief,
+  isPrivatePath,
   importPrivateResponse,
 } = require("../lib/layer1_backtesting/usd_25f_briefs");
 const { buildRequest } = require("../lib/layer1_backtesting/usd_25f_request");
@@ -82,16 +84,21 @@ test("a source-specific brief carries exact dates, previous attempts, expected e
   assert.match(validateBrief(empty).problems.join("; "), /previous attempt/);
 });
 
-test("the generated document holds all three UNSENT briefs and no sent state", () => {
+test("the generated document holds all four UNSENT briefs, including the research brief, and no sent state", () => {
   const document = buildDocument();
-  assert.match(document, /All three briefs are UNSENT/);
+  assert.match(document, /All four briefs are UNSENT/);
   assert.match(document, /usd-25f-gatherer-dryrun-001 v1/);
   assert.match(document, /usd-25f-v2-gate-001 v1/);
   assert.match(document, /usd-25f-status-consistency-001 v1/);
-  assert.equal((document.match(/Status: \*\*UNSENT\*\*/g) || []).length, 3);
+  assert.match(document, /usd-25f-research-adjudication-001 v1/);
+  assert.match(document, /work:g8-unmapped/);
+  assert.match(document, /work:g9-f21/);
+  assert.match(document, /F21 role and historical vintage/);
+  assert.equal((document.match(/Status: \*\*UNSENT\*\*/g) || []).length, 4);
   assert.doesNotMatch(document, /Status: \*\*SENT\*\*/);
   const committed = fs.readFileSync(path.join(ROOT, "docs/orchestration/UNSENT_BRIEFS_20261220.md"), "utf8");
   assert.equal(committed.replace(/\r\n/g, "\n"), document);
+});
 
 test("the private response import validates task id and version, private path, evidence and request link", () => {
   const response = {
@@ -148,4 +155,36 @@ test("the private response import validates task id and version, private path, e
   assert.equal(unhashed.status, "REFUSED");
   assert.ok(unhashed.codes.includes("EVIDENCE_UNHASHED"));
 });
+
+
+test("the rendered prompt text and the private import path are checked separately from the builders", () => {
+  // The prompt renderer is a pure function of the brief: no builder or filesystem involved.
+  const rendered = renderSourceBrief(TASK);
+  assert.equal(rendered, TASK.rendered);
+  assert.match(rendered, /usd-25f-source-check-001 v1/);
+  assert.match(rendered, /2024-12-02 to 2026-11-30/);
+  assert.match(rendered, /\(521 sessions\)/);
+  assert.match(rendered, /05:00 Europe\/London/);
+  assert.match(rendered, /input-status-v1 records 486 of 521 sessions eligible for vix/);
+  assert.match(rendered, /per-date list of the 35 blocked sessions/);
+  assert.match(rendered, /Status: \*\*UNSENT\*\*/);
+  assert.match(rendered, /Copying this brief is not completing the work/);
+
+  // The private-path predicate is checked on its own, including the two authorised private roots.
+  assert.equal(isPrivatePath(".local/staging/usd-25f/response.json"), true);
+  assert.equal(isPrivatePath("tmp/usd-25f/response.json"), true);
+  assert.equal(isPrivatePath("D:/trading-agent-data-gatherer/.local/staging/x.json"), true);
+  assert.equal(isPrivatePath("D:/trading-agent-data-gatherer/tmp/x.json"), true);
+  assert.equal(isPrivatePath("docs/answers/response.json"), false);
+  assert.equal(isPrivatePath("data/usd-layer1-inputs/response.json"), false);
+  assert.equal(isPrivatePath("config/response.json"), false);
+  assert.equal(isPrivatePath(""), false);
+
+  // The research brief carries the exact task identity, previous attempts and expected evidence.
+  const document = buildDocument();
+  assert.match(document, /usd-25f-research-adjudication-001 v1/);
+  assert.match(document, /Research owner \/ Astra with coordinator/);
+  assert.match(document, /2026-11-04 final adjudication registered 25 factor adjudications/);
+  assert.match(document, /for each of the ten unmapped factors, the exact final adjudication passage/);
+  assert.match(document, new RegExp(REQUEST.request_sha256));
 });

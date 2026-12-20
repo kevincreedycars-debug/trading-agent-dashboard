@@ -169,11 +169,72 @@ function dashboardBrief(request) {
   });
 }
 
+function researchBrief(request) {
+  const unmapped = request.factors.filter((factor) => factor.unmapped);
+  const internal = unmapped.filter((factor) => ["F9", "F17"].includes(factor.factor_id));
+  const sourceMissing = unmapped.filter((factor) => ["F7", "F16", "F22", "F25"].includes(factor.factor_id));
+  const mixed = unmapped.filter((factor) => ["F8", "F12", "F13", "F21"].includes(factor.factor_id));
+  return buildSourceBrief({
+    task_id: "usd-25f-research-adjudication-001",
+    task_version: 1,
+    title: "USD 25-factor research owner: trace the ten unmapped factors to adjudication",
+    owner: "Research owner / Astra with coordinator",
+    gap_ids: ["G8", "G9"],
+    request,
+    work_items: [
+      {
+        work_item_id: "work:g8-unmapped",
+        observation_id: "req:unmapped",
+        state: "unverified",
+        reason: `${unmapped.length} unmapped factors and ${request.observations.filter((o) => o.kind === "data_feed_requirement").length} outstanding required-input observations must be traced to the final adjudication; none has an approved model binding`,
+        blocks_factors: unmapped.map((factor) => factor.factor_id),
+      },
+      {
+        work_item_id: "work:g8-internal-rules",
+        observation_id: "adjudication:internal_rules",
+        state: "unverified",
+        reason: `internal or model-bound rules rather than missing feeds: ${internal.concat(mixed).map((factor) => factor.factor_id).join(", ")}`,
+        blocks_factors: internal.concat(mixed).map((factor) => factor.factor_id),
+      },
+      {
+        work_item_id: "work:g8-missing-sources",
+        observation_id: "adjudication:missing_sources",
+        state: "missing",
+        reason: `missing source data: ${sourceMissing.map((factor) => factor.factor_id).join(", ")}; consensus, first print, positioning and licensed credit terms remain absent or unpermitted`,
+        blocks_factors: sourceMissing.map((factor) => factor.factor_id),
+      },
+      {
+        work_item_id: "work:g9-f21",
+        observation_id: "decision:f21-role-vintage",
+        state: "unverified",
+        reason:
+          "F21 role and historical vintage: the 2026-11-04 adjudication excludes the curve while CH-F21 accepts slope plus an optional term-premium model with the vintage unresolved; D4 proved a ten-observation identity read only",
+        blocks_factors: ["F21"],
+      },
+    ],
+    source:
+      "backtester/lib/usd_layer1_backtester/adjudication_review.js (joined to the 2026-11-04 final adjudication), 04_RESOLUTION_LOG.md, 09_COLLECTION_EXPANSION_DECISIONS.md, 28_SELECTED_MODEL_RUN_AND_RULE_GAPS_20261210.md, 34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md, config/usd_l1_factor_rulebook_v1.json and the v2 draft",
+    previous_attempts: [
+      "the 2026-11-04 final adjudication registered 25 factor adjudications; the review module now joins each verdict, candidate, treatment and gap to the manifest hash",
+      "rulebook v1 is FROZEN_EXPERIMENTAL and the v2 book is DRAFT_UNAPPROVED_NOT_FROZEN with engine_consumable false; neither is an approved rule",
+      "D4 ACM ten-observation receipt (2026-12-20) proved identity only for ten dates and stored no premium as a factor input",
+      "the earlier eight-series gap counts are historical and are not the starting point for the ten unmapped factors",
+    ],
+    expected_evidence: [
+      "for each of the ten unmapped factors, the exact final adjudication passage, requirement resolution and rulebook row, with file and line or section",
+      "an exact approved mapping where the decisions support one, and an explicit none-approved state where they do not",
+      "a separation of internal rules from missing source data, including the F12 instrument conflict and the F22 presence-versus-permission conflict",
+      "the remaining ambiguity and the smallest decision required for each factor, including F21's role and historical version",
+      "no PA-1 signature, no rulebook promotion and no change to model approval or to the inventory comparison",
+    ],
+  });
+}
+
 function buildDocument() {
   const request = readJson(REQUEST_PATH);
   const v8 = readJson(V8_SUMMARY_PATH);
   const ownership = readJson(OWNERSHIP_PATH);
-  const briefs = [gathererBrief(request, v8), v2Brief(request), dashboardBrief(request)];
+  const briefs = [gathererBrief(request, v8), v2Brief(request), dashboardBrief(request), researchBrief(request)];
   for (const brief of briefs) {
     const validation = validateBrief(brief);
     if (!validation.ok) throw new Error(`brief ${brief.task_id} is invalid: ${validation.problems.join("; ")}`);
@@ -181,7 +242,7 @@ function buildDocument() {
   const lines = [
     "# USD 25-factor follow-up briefs - UNSENT",
     "",
-    "Prepared 2026-12-20 from the current request. **All three briefs are UNSENT.**",
+    "Prepared 2026-12-20 from the current request. **All four briefs are UNSENT.**",
     "",
     `No authorised dispatch channel exists for these tasks: \`docs/orchestration/projects.json\` registers ` +
       `${ownership.registered_workers.length} workers, all accepted/integrated, with no row or active assignment for ` +
@@ -218,7 +279,7 @@ function main(argv) {
   }
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, document, "utf8");
-  process.stdout.write(`wrote ${OUT_PATH} (3 briefs, all UNSENT)\n`);
+  process.stdout.write(`wrote ${OUT_PATH} (4 briefs, all UNSENT)\n`);
   return 0;
 }
 

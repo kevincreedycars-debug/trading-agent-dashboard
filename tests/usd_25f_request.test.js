@@ -268,3 +268,91 @@ test("one underlying gap shared by several factors creates one work item", () =>
   const emitted = plan.work_items.map((item) => item.observation_id);
   assert.equal(new Set(emitted).size, emitted.length);
 });
+
+test("two different request IDs sharing an observation with partially overlapping dates do not reuse each other's evidence", () => {
+  const https = require("node:https");
+  const requestA = clone(COMMITTED);
+  requestA.request_id = "usd-25f-collection-request-a";
+  requestA.dates.sessions = { ...requestA.dates.sessions, first: "2024-12-02", last: "2025-06-30", count: 150 };
+  requestA.request_sha256 = fingerprintOf(requestA);
+  const requestB = clone(COMMITTED);
+  requestB.request_id = "usd-25f-collection-request-b";
+  requestB.dates.sessions = { ...requestB.dates.sessions, first: "2025-01-02", last: "2026-11-30", count: 371 };
+  requestB.request_sha256 = fingerprintOf(requestB);
+  assert.notEqual(requestA.request_sha256, requestB.request_sha256);
+
+  // Evidence for A covers only A's 150 sessions; both requests need input:vix, which F1, F14 and F15 share.
+  const evidenceForA = {
+    state: "eligible",
+    request_sha256: requestA.request_sha256,
+    evidence_ref: ".local/staging/usd-25f/vix-a.json",
+    evidence_sha256: "e".repeat(64),
+    covered_sessions: 150,
+    dates: { start: "2024-12-02", end: "2025-06-30" },
+  };
+  const planA = planWorkItems({
+    request: requestA,
+    inventory: { applied_request_sha256: requestA.request_sha256, observations: { "input:vix": evidenceForA } },
+  });
+  assert.equal(planA.reused.length, 1);
+  assert.equal(planA.reused[0].observation_id, "input:vix");
+  assert.deepEqual(planA.reused[0].factors, ["F1", "F14", "F15"]);
+
+  // Binding the same partial entry to B does not make it reusable for B's longer, overlapping window.
+  const planBPartial = planWorkItems({
+    request: requestB,
+    inventory: {
+      applied_request_sha256: requestB.request_sha256,
+      observations: { "input:vix": { ...evidenceForA, request_sha256: requestB.request_sha256 } },
+    },
+  });
+  assert.equal(planBPartial.reused.length, 0);
+  const partial = planBPartial.work_items.find((item) => item.observation_id === "input:vix");
+  assert.ok(partial, "the partial observation becomes one work item");
+  assert.equal(partial.state, "unverified");
+  assert.match(partial.reason, /partial date coverage/);
+  assert.equal(partial.coverage.full, false);
+  assert.deepEqual(partial.blocks_factors, ["F1", "F14", "F15"]);
+  assert.equal(planBPartial.work_items.filter((item) => item.observation_id === "input:vix").length, 1);
+
+  // A's inventory applied to A's fingerprint is never reused by request B even when dates would line up.
+  const planBCross = planWorkItems({
+    request: requestB,
+    inventory: { applied_request_sha256: requestA.request_sha256, observations: { "input:vix": evidenceForA } },
+  });
+  assert.equal(planBCross.identical_request, false);
+  assert.equal(planBCross.reused.length, 0);
+
+  // Full coverage bound to B does reuse, still with zero provider calls.
+  let providerCalls = 0;
+  const originalFetch = globalThis.fetch;
+  const originalGet = https.get;
+  const originalRequest = https.request;
+  globalThis.fetch = () => { providerCalls += 1; throw new Error("network is not permitted"); };
+  https.get = () => { providerCalls += 1; throw new Error("network is not permitted"); };
+  https.request = () => { providerCalls += 1; throw new Error("network is not permitted"); };
+  try {
+    const full = planWorkItems({
+      request: requestB,
+      inventory: {
+        applied_request_sha256: requestB.request_sha256,
+        observations: {
+          "input:vix": {
+            ...evidenceForA,
+            request_sha256: requestB.request_sha256,
+            covered_sessions: 371,
+            dates: { start: "2025-01-02", end: "2026-11-30" },
+          },
+        },
+      },
+    });
+    assert.equal(full.downloads, 0);
+    assert.equal(full.reused.length, 1);
+    assert.equal(full.reused[0].coverage.full, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    https.get = originalGet;
+    https.request = originalRequest;
+  }
+  assert.equal(providerCalls, 0, "planning performs no provider call");
+});
