@@ -1,0 +1,5762 @@
+{
+  "schema_version": "usd-l1-25f-collection-request-v1",
+  "request_id": "usd-25f-collection-request",
+  "version": 1,
+  "fingerprint_algorithm": "sha256(JSON.stringify(request without request_sha256))",
+  "research_only": true,
+  "status": "PENDING_MODEL_APPROVAL",
+  "status_note": "the current assignment is the final 25-factor research over 521 sessions; model selection and factor rules are pending, nothing is collected, and inventory comparison is permitted while approval is pending",
+  "collected": false,
+  "collection_authorised": false,
+  "inventory_comparison_permitted": true,
+  "subject": {
+    "assignment": {
+      "id": "usd-l1-london-pit-conditional",
+      "version": "v0.1.2",
+      "review_outcome": "ACCEPT_WITH_CORRECTIONS",
+      "source_document_sha256": null
+    },
+    "backtest": {
+      "id": "usd-25-factor-research",
+      "label": "USD 25-factor backtest"
+    },
+    "research": {
+      "key": "usd_l1_25f_h1",
+      "version": "USD-L1-25F-H1-v0.1.0",
+      "model_id": "usd_l1_25f_h1",
+      "package_version": "USD-L1-25F-H1-v0.1.0",
+      "role": "research subject named by this assignment; the historical nine-input exercise is not the current subject"
+    },
+    "model_selection": {
+      "state": "PENDING",
+      "pa1_signed": false,
+      "selected_executable": null,
+      "frozen_rule_version": null,
+      "historical_defaults_not_selected": [
+        "usd-layer1-challenger-v1",
+        "usd_candidate_25f_v1"
+      ],
+      "note": "PA-1 has not named an executable or a frozen rule version; no historical default is selected and BT002 is not advanced by this request"
+    },
+    "approval": {
+      "approved_factor_rules": 0,
+      "rulebook_v1": {
+        "path": "config/usd_l1_factor_rulebook_v1.json",
+        "version": "usd-l1-factor-rulebook-v1.0.0",
+        "status": "FROZEN_EXPERIMENTAL",
+        "approved": false
+      },
+      "rulebook_v2_draft": {
+        "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+        "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+        "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+        "engine_consumable": false,
+        "approved": false
+      },
+      "source_accepted": 0,
+      "note": "zero factor rules are approved and zero sources are accepted; pending is recorded, not resolved"
+    },
+    "bt002": {
+      "state": "PENDING_PA1",
+      "advanced": false
+    }
+  },
+  "dates": {
+    "requested": {
+      "start": "2024-12-01",
+      "end": "2026-11-30",
+      "calendar_days": 730
+    },
+    "sessions": {
+      "first": "2024-12-02",
+      "last": "2026-11-30",
+      "count": 521,
+      "eligibility_rule": "Monday to Friday, the rule in docs/research/usd-session/v1/session_contract_v1.json and in run-v1's session_contract (start_weekdays [1,2,3,4,5]); no holiday exclusion is applied because the declared contract applies none, and adding one would move the denominator",
+      "holiday_exclusions": 0
+    },
+    "decision": {
+      "local": "05:00",
+      "zone": "Europe/London",
+      "cutoff_offsets": {
+        "GMT": 221,
+        "BST": 300
+      },
+      "endpoint_rule": "05:00 Europe/London on the next local calendar date"
+    },
+    "lookback": {
+      "collection_lead_days": 30,
+      "collection_lead_start": "2024-11-04",
+      "basis": "30 calendar days before the first session. That covers six daily observations for every five-interval transform, 120 hourly bars for the EURUSD volatility feature, two Monday H.10 releases (each carrying five daily values) and the Bundesbank T+1 publication bound, with slack for a long weekend.",
+      "lookback_rule": "per-source lookback plus declared warm-up; no global constant",
+      "unresolved": [
+        "U11"
+      ]
+    },
+    "outcome_coverage": {
+      "basis": "run-v1's committed outcomes end at its last session; a requested session after that date keeps its place in the period and is recorded as awaiting an outcome, never removed",
+      "last_committed_session": "2026-10-12",
+      "sessions_with_outcome": 486,
+      "sessions_without_outcome": 35,
+      "first_session_without_outcome": "2026-10-13",
+      "last_session_without_outcome": "2026-11-30",
+      "source": "data/usd-layer1-inputs/window-v1.json#outcome_coverage"
+    }
+  },
+  "research_references": [
+    {
+      "path": "data/usd-layer1-inputs/window-v1.json",
+      "sha256": "1e103ac6e9ee7dac02199618b733f450b502a5caadc062c4fc7d8926ca54b90f",
+      "role": "requested period, sessions, cutoff and outcome coverage"
+    },
+    {
+      "path": "data/usd-layer1-inputs/contract-v1.json",
+      "sha256": "764fdc397e4083f54f42c6c5d2dd95639dbd80a9e54674380d1965fe5a173953",
+      "role": "25 factor rows, 9 H1 inputs, series and unresolved items"
+    },
+    {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+      "sha256": "461d942d9662d2136b6f56214f941c93b5c1046c73629e72839bbd124e79a22c",
+      "role": "62 prior requirements and 25 factor chains"
+    },
+    {
+      "path": "config/usd_l1_factor_rulebook_v1.json",
+      "sha256": "31d78a6898c1e30aba4158f04deb29bfe2f50502d784b8a511210cbdbfe7e8e7",
+      "role": "factor rulebook v1 (experimental)"
+    },
+    {
+      "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+      "sha256": "7ecb64af8925032ef0de91d5cd11f56f81eeda2be7479d7775a7f3da3470ff87",
+      "role": "factor rulebook v2 draft (unapproved, engine_consumable false)"
+    },
+    {
+      "path": "data/usd-layer1-inputs/usd-25f-v8-evidence-summary-v1.json",
+      "sha256": "1383d503af1c4ed18f387d4351976deeab24b025c35859e36ca23ad6a21d4f6e",
+      "role": "v8 private evidence summary (metadata only, no raw values)"
+    },
+    {
+      "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
+      "sha256": "011c3b8fe95d312e66e8e34a5bf957f4ffa7557fdc4ec6a24a623c1fa81f3f1e",
+      "role": "last dataset version the engine actually read"
+    },
+    {
+      "path": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "sha256": "9374f07ce6f60742193da9f7a3e03ff7412794224e66a5075fdb5deb705dded2",
+      "role": "prior DGS2 request preserved by reference"
+    }
+  ],
+  "requirements_reconciliation": {
+    "assignment": {
+      "id": "usd-l1-london-pit-conditional",
+      "version": "v0.1.2"
+    },
+    "register_status": "ASTRA_CONFIRMED",
+    "total": 62,
+    "by_status": {
+      "UNRESOLVED": 36,
+      "FIXED": 25,
+      "CONDITIONAL": 1
+    },
+    "chains": 25,
+    "requirements_with_chain": 25,
+    "requirements_without_chain": 37,
+    "with_chain": [
+      {
+        "id": "CH-F1",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f1-vix-level",
+            "factor_id": "F1"
+          }
+        ],
+        "factor_ids": [
+          "F1"
+        ]
+      },
+      {
+        "id": "CH-F14",
+        "status": "FIXED",
+        "chains": [
+          {
+            "chain_id": "risk.vix-level-and-change-at-cutoff",
+            "factor_id": "F14"
+          }
+        ],
+        "factor_ids": [
+          "F14"
+        ]
+      },
+      {
+        "id": "CH-F2",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f2-us-2y-delta",
+            "factor_id": "F2"
+          }
+        ],
+        "factor_ids": [
+          "F2"
+        ]
+      },
+      {
+        "id": "CH-F3",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f3-us-de-2y-spread-delta",
+            "factor_id": "F3"
+          }
+        ],
+        "factor_ids": [
+          "F3"
+        ]
+      },
+      {
+        "id": "CH-F4",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f4-real-yield-delta",
+            "factor_id": "F4"
+          }
+        ],
+        "factor_ids": [
+          "F4"
+        ]
+      },
+      {
+        "id": "CH-F20",
+        "status": "CONDITIONAL",
+        "chains": [
+          {
+            "chain_id": "rates.real-yield-delta",
+            "factor_id": "F20"
+          }
+        ],
+        "factor_ids": [
+          "F20"
+        ]
+      },
+      {
+        "id": "CH-F18",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "rates.us-front-end-delta",
+            "factor_id": "F18"
+          }
+        ],
+        "factor_ids": [
+          "F18"
+        ]
+      },
+      {
+        "id": "CH-F19",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "rates.relative-front-end-delta",
+            "factor_id": "F19"
+          }
+        ],
+        "factor_ids": [
+          "F19"
+        ]
+      },
+      {
+        "id": "CH-F21",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "rates.term-premium-and-curve",
+            "factor_id": "F21"
+          }
+        ],
+        "factor_ids": [
+          "F21"
+        ]
+      },
+      {
+        "id": "CH-F22",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "rates.credit-spread-delta",
+            "factor_id": "F22"
+          }
+        ],
+        "factor_ids": [
+          "F22"
+        ]
+      },
+      {
+        "id": "CH-F5",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f5-dxy-delta",
+            "factor_id": "F5"
+          }
+        ],
+        "factor_ids": [
+          "F5"
+        ]
+      },
+      {
+        "id": "CH-F6",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f6-gold-delta",
+            "factor_id": "F6"
+          }
+        ],
+        "factor_ids": [
+          "F6"
+        ]
+      },
+      {
+        "id": "CH-F9",
+        "status": "FIXED",
+        "chains": [
+          {
+            "chain_id": "live.f9-dollar-smile",
+            "factor_id": "F9"
+          }
+        ],
+        "factor_ids": [
+          "F9"
+        ]
+      },
+      {
+        "id": "CH-F10",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f10-equity-versus-usd",
+            "factor_id": "F10"
+          }
+        ],
+        "factor_ids": [
+          "F10"
+        ]
+      },
+      {
+        "id": "CH-F7",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f7-economic-surprise",
+            "factor_id": "F7"
+          }
+        ],
+        "factor_ids": [
+          "F7"
+        ]
+      },
+      {
+        "id": "CH-F8",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "live.f8-fed-bias",
+            "factor_id": "F8"
+          }
+        ],
+        "factor_ids": [
+          "F8"
+        ]
+      },
+      {
+        "id": "CH-F25",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "macro.release-surprise-at-first-print",
+            "factor_id": "F25"
+          }
+        ],
+        "factor_ids": [
+          "F25"
+        ]
+      },
+      {
+        "id": "CH-F11",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "fx.usd-session-momentum",
+            "factor_id": "F11"
+          }
+        ],
+        "factor_ids": [
+          "F11"
+        ]
+      },
+      {
+        "id": "CH-F12",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "fx.usd-overnight-range-position",
+            "factor_id": "F12"
+          }
+        ],
+        "factor_ids": [
+          "F12"
+        ]
+      },
+      {
+        "id": "CH-F13",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "fx.usd-session-volatility-regime",
+            "factor_id": "F13"
+          }
+        ],
+        "factor_ids": [
+          "F13"
+        ]
+      },
+      {
+        "id": "CH-F16",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "risk.usd-safe-haven-demand",
+            "factor_id": "F16"
+          }
+        ],
+        "factor_ids": [
+          "F16"
+        ]
+      },
+      {
+        "id": "CH-F15",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "risk.risk-on-off-cross-asset-state",
+            "factor_id": "F15"
+          }
+        ],
+        "factor_ids": [
+          "F15"
+        ]
+      },
+      {
+        "id": "CH-F23",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "calendar.known-releases-between-cutoff-and-endpoint",
+            "factor_id": "F23"
+          }
+        ],
+        "factor_ids": [
+          "F23"
+        ]
+      },
+      {
+        "id": "CH-F24",
+        "status": "UNRESOLVED",
+        "chains": [
+          {
+            "chain_id": "calendar.days-since-and-until-high-impact-events",
+            "factor_id": "F24"
+          }
+        ],
+        "factor_ids": [
+          "F24"
+        ]
+      },
+      {
+        "id": "CH-F17",
+        "status": "FIXED",
+        "chains": [
+          {
+            "chain_id": "data.quality-gate-for-abstention",
+            "factor_id": "F17"
+          }
+        ],
+        "factor_ids": [
+          "F17"
+        ]
+      }
+    ],
+    "without_chain": [
+      {
+        "id": "TGT-01",
+        "status": "UNRESOLVED",
+        "category": "target"
+      },
+      {
+        "id": "TGT-02",
+        "status": "UNRESOLVED",
+        "category": "target"
+      },
+      {
+        "id": "TGT-03",
+        "status": "UNRESOLVED",
+        "category": "label"
+      },
+      {
+        "id": "TGT-04",
+        "status": "UNRESOLVED",
+        "category": "universe"
+      },
+      {
+        "id": "TGT-05",
+        "status": "UNRESOLVED",
+        "category": "revision"
+      },
+      {
+        "id": "TGT-06",
+        "status": "FIXED",
+        "category": "missing_policy"
+      },
+      {
+        "id": "TGT-07",
+        "status": "FIXED",
+        "category": "session"
+      },
+      {
+        "id": "TGT-08",
+        "status": "FIXED",
+        "category": "leakage"
+      },
+      {
+        "id": "LED-01",
+        "status": "FIXED",
+        "category": "clock"
+      },
+      {
+        "id": "LED-02",
+        "status": "FIXED",
+        "category": "clock"
+      },
+      {
+        "id": "LED-03",
+        "status": "FIXED",
+        "category": "provenance"
+      },
+      {
+        "id": "LED-04",
+        "status": "FIXED",
+        "category": "clock"
+      },
+      {
+        "id": "LED-05",
+        "status": "FIXED",
+        "category": "provenance"
+      },
+      {
+        "id": "LED-06",
+        "status": "FIXED",
+        "category": "missing_policy"
+      },
+      {
+        "id": "LED-07",
+        "status": "FIXED",
+        "category": "revision"
+      },
+      {
+        "id": "LED-08",
+        "status": "FIXED",
+        "category": "missing_policy"
+      },
+      {
+        "id": "LED-09",
+        "status": "FIXED",
+        "category": "provenance"
+      },
+      {
+        "id": "LED-10",
+        "status": "UNRESOLVED",
+        "category": "text"
+      },
+      {
+        "id": "EV-01",
+        "status": "UNRESOLVED",
+        "category": "event"
+      },
+      {
+        "id": "EV-02",
+        "status": "FIXED",
+        "category": "event"
+      },
+      {
+        "id": "EV-03",
+        "status": "UNRESOLVED",
+        "category": "calendar"
+      },
+      {
+        "id": "EV-04",
+        "status": "FIXED",
+        "category": "calendar"
+      },
+      {
+        "id": "EV-05",
+        "status": "FIXED",
+        "category": "event"
+      },
+      {
+        "id": "EV-06",
+        "status": "FIXED",
+        "category": "revision"
+      },
+      {
+        "id": "EV-07",
+        "status": "UNRESOLVED",
+        "category": "positioning"
+      },
+      {
+        "id": "X-01",
+        "status": "FIXED",
+        "category": "duplicates"
+      },
+      {
+        "id": "X-02",
+        "status": "FIXED",
+        "category": "missing_policy"
+      },
+      {
+        "id": "X-03",
+        "status": "FIXED",
+        "category": "access"
+      },
+      {
+        "id": "X-04",
+        "status": "FIXED",
+        "category": "storage"
+      },
+      {
+        "id": "X-05",
+        "status": "FIXED",
+        "category": "storage"
+      },
+      {
+        "id": "X-06",
+        "status": "UNRESOLVED",
+        "category": "model_artefact"
+      },
+      {
+        "id": "X-07",
+        "status": "UNRESOLVED",
+        "category": "evaluation"
+      },
+      {
+        "id": "X-08",
+        "status": "FIXED",
+        "category": "evaluation"
+      },
+      {
+        "id": "X-09",
+        "status": "UNRESOLVED",
+        "category": "evaluation"
+      },
+      {
+        "id": "X-10",
+        "status": "UNRESOLVED",
+        "category": "evaluation"
+      },
+      {
+        "id": "X-11",
+        "status": "UNRESOLVED",
+        "category": "evaluation"
+      },
+      {
+        "id": "X-12",
+        "status": "UNRESOLVED",
+        "category": "storage"
+      }
+    ],
+    "rule": "every one of the prior requirements is retained: the 25 that name a factor chain map to the 25 factors, and the remaining 37 are assignment-level target, ledger, evidence and cross-cutting requirements. None is dropped and none is treated as optional",
+    "note": "the reconciliation is by chain identity declared in the register, not by a new list written here"
+  },
+  "factors": [
+    {
+      "factor_id": "F1",
+      "name": "VIX level and risk regime",
+      "chain_id": "live.f1-vix-level",
+      "chain_label": "F1",
+      "requirement_ids": [
+        "CH-F1"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f1-vix-level",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": "vix",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:vix"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:vix",
+          "kind": "data_feed",
+          "label": "vix",
+          "series": [
+            "cboe_vix_close"
+          ],
+          "source": "Cboe",
+          "instrument": "VIX spot close",
+          "transform": "index points, latest completed close",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 1
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the VIXCLS observation dated strictly before the session date, received before the cutoff",
+        "expires": "no print at or before the cutoff, or a carried print older than four business days",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 1,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 521,
+        "missing_sessions": 0,
+        "source_ids": [
+          "vix_cboe"
+        ],
+        "source_access_state": "identified_public_history_permission_open",
+        "reason_codes": [
+          "PERMISSION_UNVERIFIED",
+          "VINTAGE_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "PERMISSION_UNVERIFIED",
+          "VINTAGE_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F2",
+      "name": "US 2Y yield delta",
+      "chain_id": "live.f2-us-2y-delta",
+      "chain_label": "F2",
+      "requirement_ids": [
+        "CH-F2"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f2-us-2y-delta",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": "front",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:front"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:front",
+          "kind": "data_feed",
+          "label": "front",
+          "series": [
+            "h15_dgs2"
+          ],
+          "source": "Federal Reserve H.15",
+          "instrument": "DGS2",
+          "transform": "5 completed observation intervals, bp",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the DGS2 print at or before the cutoff, plus the five earlier sessions the change needs",
+        "expires": "no print, a newest print older than four business days, or fewer than six observations behind the change",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 521,
+        "missing_sessions": 0,
+        "source_ids": [
+          "fed_h15"
+        ],
+        "source_access_state": "identified_stored_clock_open",
+        "reason_codes": [
+          "VINTAGE_UNVERIFIED",
+          "PUBLICATION_CLOCK_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "VINTAGE_UNVERIFIED",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F3",
+      "name": "US-DE 2Y spread delta",
+      "chain_id": "live.f3-us-de-2y-spread-delta",
+      "chain_label": "F3",
+      "requirement_ids": [
+        "CH-F3"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f3-us-de-2y-spread-delta",
+      "role": "counted_elsewhere",
+      "category": "data_feed",
+      "mapped_model_input": "spread",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:spread"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:spread",
+          "kind": "data_feed",
+          "label": "spread",
+          "series": [
+            "derived_us_de_2y_spread"
+          ],
+          "source": "H.15 + Bundesbank BBSIS",
+          "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+          "transform": "5 common observation intervals, change of spread in bp",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "when both legs are usable; the differential has no print of its own",
+        "expires": "when either leg expires",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 467,
+        "missing_sessions": 54,
+        "source_ids": [
+          "fed_h15",
+          "bundesbank_zar"
+        ],
+        "source_access_state": "identified_stored_clock_open",
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "INSTRUMENT_MISMATCH",
+          "MODEL_BINDING_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "INSTRUMENT_MISMATCH",
+          "MODEL_BINDING_MISSING",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F4",
+      "name": "US 10Y real yield delta",
+      "chain_id": "live.f4-real-yield-delta",
+      "chain_label": "F4",
+      "requirement_ids": [
+        "CH-F4"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f4-real-yield-delta",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": "real",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:real"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:real",
+          "kind": "data_feed",
+          "label": "real",
+          "series": [
+            "treasury_real_yield_10y"
+          ],
+          "source": "Federal Reserve H.15",
+          "instrument": "DFII10",
+          "transform": "5 completed observation intervals, bp",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the DFII10 print at or before the cutoff, plus the five earlier sessions the change needs",
+        "expires": "no print, a print older than four business days, or a change that cannot be formed",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 521,
+        "missing_sessions": 0,
+        "source_ids": [
+          "fed_h15"
+        ],
+        "source_access_state": "identified_stored_clock_open",
+        "reason_codes": [
+          "VINTAGE_UNVERIFIED",
+          "PUBLICATION_CLOCK_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "VINTAGE_UNVERIFIED",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F5",
+      "name": "DXY / broad dollar delta",
+      "chain_id": "live.f5-dxy-delta",
+      "chain_label": "F5",
+      "requirement_ids": [
+        "CH-F5"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f5-dxy-delta",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": "broad",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:broad"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:broad",
+          "kind": "data_feed",
+          "label": "broad",
+          "series": [
+            "h10_broad_dollar"
+          ],
+          "source": "Federal Reserve H.10",
+          "instrument": "DTWEXBGS",
+          "transform": "5 observation intervals, simple return in percent",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 192,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the newest broad-dollar print at or before the cutoff",
+        "expires": "no print, or a carried print older than four business days",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 192,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 379,
+        "missing_sessions": 142,
+        "source_ids": [
+          "h10_broad",
+          "ftmo_dxy"
+        ],
+        "source_access_state": "identified_public_history_clock_open",
+        "reason_codes": [
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "WINDOW_COVERAGE_MISSING",
+          "VINTAGE_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "WINDOW_COVERAGE_MISSING",
+          "VINTAGE_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F6",
+      "name": "Gold delta",
+      "chain_id": "live.f6-gold-delta",
+      "chain_label": "F6",
+      "requirement_ids": [
+        "CH-F6"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f6-gold-delta",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": "gold",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:gold"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:gold",
+          "kind": "data_feed",
+          "label": "gold",
+          "series": [
+            "lbma_gold_pm_usd"
+          ],
+          "source": "LBMA",
+          "instrument": "LBMA Gold Price PM USD",
+          "transform": "5 completed fixing intervals, simple return in percent",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the hourly bar opening at or before the cutoff",
+        "expires": "a tape end earlier than the previous session, or a change that cannot be formed",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 514,
+        "missing_sessions": 7,
+        "source_ids": [
+          "oanda_gold"
+        ],
+        "source_access_state": "identified_authenticated_audit_permission_open",
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PERMISSION_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PERMISSION_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F7",
+      "name": "US economic surprise",
+      "chain_id": "live.f7-economic-surprise",
+      "chain_label": "F7",
+      "requirement_ids": [
+        "CH-F7"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f7-economic-surprise",
+      "role": "event_missing",
+      "category": "data_feed",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "req:first-actual",
+        "req:pre-release-consensus-and-as-of-time",
+        "req:prior-value-known",
+        "req:event-component-unit-period",
+        "req:standardisation-scale"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "req:first-actual",
+          "kind": "data_feed_requirement",
+          "label": "first actual",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:pre-release-consensus-and-as-of-time",
+          "kind": "data_feed_requirement",
+          "label": "pre-release consensus and as-of time",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:prior-value-known",
+          "kind": "data_feed_requirement",
+          "label": "prior value known",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:event-component-unit-period",
+          "kind": "data_feed_requirement",
+          "label": "event/component/unit/period",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:standardisation-scale",
+          "kind": "data_feed_requirement",
+          "label": "standardisation scale",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "when a release calendar with consensus and first print is staged before the cutoff",
+        "expires": "not applicable",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "official_releases",
+          "existing_calendar",
+          "te_release_vintage",
+          "financecalendar_limited",
+          "econoday_history"
+        ],
+        "source_access_state": "identified_primary_access_vintage_open",
+        "reason_codes": [
+          "CONSENSUS_AS_OF_MISSING",
+          "FIRST_PRINT_UNVERIFIED",
+          "WINDOW_COVERAGE_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "CONSENSUS_AS_OF_MISSING",
+          "FIRST_PRINT_UNVERIFIED",
+          "WINDOW_COVERAGE_MISSING",
+          "RULE_NOT_APPROVED",
+          "MODEL_BINDING_MISSING"
+        ]
+      }
+    },
+    {
+      "factor_id": "F8",
+      "name": "Fed bias text",
+      "chain_id": "live.f8-fed-bias",
+      "chain_label": "F8",
+      "requirement_ids": [
+        "CH-F8"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f8-fed-bias",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "req:official-statements-projections-minutes-speeches",
+        "req:release-timestamps",
+        "req:prior-comparator",
+        "req:extractor-id-version",
+        "req:expectation-reference"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "req:official-statements-projections-minutes-speeches",
+          "kind": "data_feed_requirement",
+          "label": "official statements/projections/minutes/speeches",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:release-timestamps",
+          "kind": "data_feed_requirement",
+          "label": "release timestamps",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:prior-comparator",
+          "kind": "data_feed_requirement",
+          "label": "prior comparator",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:extractor-id-version",
+          "kind": "data_feed_requirement",
+          "label": "extractor id/version",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:expectation-reference",
+          "kind": "data_feed_requirement",
+          "label": "expectation reference",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "a policy statement whose release instant is at or before the cutoff",
+        "expires": "never by age: the label describes the last stance, and a newer statement replaces it",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "fed_text"
+        ],
+        "source_access_state": "statement_archive_reconciled_extractor_open",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F9",
+      "name": "Dollar smile regime",
+      "chain_id": "live.f9-dollar-smile",
+      "chain_label": "F9",
+      "requirement_ids": [
+        "CH-F9"
+      ],
+      "requirement_status": "FIXED",
+      "contract_factor_id": "live.f9-dollar-smile",
+      "role": "counted_elsewhere",
+      "category": "model_only_rule",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "model_rule:live.f9-dollar-smile"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "model_rule:live.f9-dollar-smile",
+          "kind": "model_rule",
+          "label": "internal rule",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "evaluated at the 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "with F1's VIX print",
+        "expires": "with F1",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "vix_cboe",
+          "fed_h15",
+          "h10_broad",
+          "ice_hy_oas"
+        ],
+        "source_access_state": "derived_model_binding_open",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "FIXED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F10",
+      "name": "Equity versus USD",
+      "chain_id": "live.f10-equity-versus-usd",
+      "chain_label": "F10",
+      "requirement_ids": [
+        "CH-F10"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "live.f10-equity-versus-usd",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": "qqq",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:qqq"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:qqq",
+          "kind": "data_feed",
+          "label": "qqq",
+          "series": [
+            "nasdaq_qqq_official_close"
+          ],
+          "source": "Nasdaq",
+          "instrument": "QQQ official close",
+          "transform": "5 completed close intervals, split-adjusted as known at cutoff, simple return in percent",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the hourly bar opening at or before the cutoff",
+        "expires": "a tape end earlier than the previous session, or a change that cannot be formed",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 486,
+        "missing_sessions": 35,
+        "source_ids": [
+          "ndx_fred",
+          "h10_broad",
+          "ftmo_dxy"
+        ],
+        "source_access_state": "identified_public_history_permission_open",
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "INSTRUMENT_MISMATCH",
+          "PERMISSION_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "INSTRUMENT_MISMATCH",
+          "PERMISSION_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F11",
+      "name": "USD session momentum",
+      "chain_id": "fx.usd-session-momentum",
+      "chain_label": "F11",
+      "requirement_ids": [
+        "CH-F11"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "fx.usd-session-momentum",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": "ice",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:ice"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:ice",
+          "kind": "data_feed",
+          "label": "ice",
+          "series": [
+            "ice_dxy_0500_fixing"
+          ],
+          "source": "ICE",
+          "instrument": "US Dollar Index spot",
+          "transform": "previous eligible London 05:00 fixing to current 05:00, simple return in percent",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 0,
+            "min_operands": 2
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the EURUSD and USDJPY H1 bars behind the one-session mirrors, both opening at or before the cutoff",
+        "expires": "a tape end earlier than the previous session on either leg, because the vote averages both",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 0,
+        "min_operands": 2,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 477,
+        "missing_sessions": 44,
+        "source_ids": [
+          "ftmo_dxy"
+        ],
+        "source_access_state": "raw_source_variant_conflict",
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "MODEL_BINDING_MISSING",
+          "INSTRUMENT_MISMATCH",
+          "SOURCE_ACCESS_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "MODEL_BINDING_MISSING",
+          "INSTRUMENT_MISMATCH",
+          "SOURCE_ACCESS_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F12",
+      "name": "USD overnight range position",
+      "chain_id": "fx.usd-overnight-range-position",
+      "chain_label": "F12",
+      "requirement_ids": [
+        "CH-F12"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "fx.usd-overnight-range-position",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "req:dxy-observations-in-the-frozen-window",
+        "req:cutoff-quote-c"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "req:dxy-observations-in-the-frozen-window",
+          "kind": "data_feed_requirement",
+          "label": "DXY observations in the frozen window",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:cutoff-quote-c",
+          "kind": "data_feed_requirement",
+          "label": "cutoff quote C",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the overnight window's high, low and last price, all from bars opening at or before the cutoff",
+        "expires": "a tape end earlier than the previous session, an empty or flat range",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "ftmo_dxy"
+        ],
+        "source_access_state": "raw_source_variant_conflict",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "CUTOFF_OBSERVATION_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "CUTOFF_OBSERVATION_MISSING",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F13",
+      "name": "USD session volatility regime",
+      "chain_id": "fx.usd-session-volatility-regime",
+      "chain_label": "F13",
+      "requirement_ids": [
+        "CH-F13"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "fx.usd-session-volatility-regime",
+      "role": "inactive",
+      "category": "data_feed",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "req:dxy-observations-on-the-frozen-sampling-grid"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "req:dxy-observations-on-the-frozen-sampling-grid",
+          "kind": "data_feed_requirement",
+          "label": "DXY observations on the frozen sampling grid",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "not applicable until a signal is attached to it in a later version",
+        "expires": "not applicable",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "ftmo_dxy"
+        ],
+        "source_access_state": "raw_source_variant_conflict",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F14",
+      "name": "VIX level and change at the cutoff",
+      "chain_id": "risk.vix-level-and-change-at-cutoff",
+      "chain_label": "F14",
+      "requirement_ids": [
+        "CH-F14"
+      ],
+      "requirement_status": "FIXED",
+      "contract_factor_id": "risk.vix-level-and-change-at-cutoff",
+      "role": "counted_elsewhere",
+      "category": "data_feed",
+      "mapped_model_input": "vix",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:vix"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:vix",
+          "kind": "data_feed",
+          "label": "vix",
+          "series": [
+            "cboe_vix_close"
+          ],
+          "source": "Cboe",
+          "instrument": "VIX spot close",
+          "transform": "index points, latest completed close",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 1
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "with F1, from the same VIXCLS print",
+        "expires": "with F1",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 1,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 521,
+        "missing_sessions": 0,
+        "source_ids": [
+          "vix_cboe"
+        ],
+        "source_access_state": "identified_public_history_permission_open",
+        "reason_codes": [
+          "CUTOFF_OBSERVATION_MISSING",
+          "MODEL_BINDING_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "FIXED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "CUTOFF_OBSERVATION_MISSING",
+          "MODEL_BINDING_MISSING",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F15",
+      "name": "Risk-on/off cross-asset state",
+      "chain_id": "risk.risk-on-off-cross-asset-state",
+      "chain_label": "F15",
+      "requirement_ids": [
+        "CH-F15"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "risk.risk-on-off-cross-asset-state",
+      "role": "counted_elsewhere",
+      "category": "data_feed",
+      "mapped_model_input": "vix",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:vix"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:vix",
+          "kind": "data_feed",
+          "label": "vix",
+          "series": [
+            "cboe_vix_close"
+          ],
+          "source": "Cboe",
+          "instrument": "VIX spot close",
+          "transform": "index points, latest completed close",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 1
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "when all three component rows are usable",
+        "expires": "when any component expires",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 1,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 521,
+        "missing_sessions": 0,
+        "source_ids": [
+          "vix_cboe",
+          "ndx_fred",
+          "oanda_gold",
+          "ice_hy_oas"
+        ],
+        "source_access_state": "derived_model_binding_open",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "PERMISSION_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "PERMISSION_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F16",
+      "name": "USD safe-haven demand",
+      "chain_id": "risk.usd-safe-haven-demand",
+      "chain_label": "F16",
+      "requirement_ids": [
+        "CH-F16"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "risk.usd-safe-haven-demand",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "req:basis-source-and-tenor-convention",
+        "req:skew-source-pair-tenor-delta-orientation",
+        "req:or-timestamped-flow-positioning"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "req:basis-source-and-tenor-convention",
+          "kind": "data_feed_requirement",
+          "label": "BASIS_SOURCE and tenor/convention",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:skew-source-pair-tenor-delta-orientation",
+          "kind": "data_feed_requirement",
+          "label": "SKEW_SOURCE pair/tenor/delta/orientation",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:or-timestamped-flow-positioning",
+          "kind": "data_feed_requirement",
+          "label": "or timestamped flow/positioning",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "the gold, USDJPY and USDCHF one-session changes, each from its own series",
+        "expires": "when any leg expires, because the composite needs all three",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "cftc_conditional"
+        ],
+        "source_access_state": "specific_positioning_candidate_verified_variable_open",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "SOURCE_ACCESS_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "SOURCE_ACCESS_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F17",
+      "name": "Data quality gate for abstention",
+      "chain_id": "data.quality-gate-for-abstention",
+      "chain_label": "F17",
+      "requirement_ids": [
+        "CH-F17"
+      ],
+      "requirement_status": "FIXED",
+      "contract_factor_id": "data.quality-gate-for-abstention",
+      "role": "gate",
+      "category": "model_only_rule",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "model_rule:data.quality-gate-for-abstention"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "model_rule:data.quality-gate-for-abstention",
+          "kind": "model_rule",
+          "label": "internal rule",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "evaluated at the 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "when the quality diagnostics for the morning can be computed at all",
+        "expires": "not applicable",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [],
+        "source_access_state": "internal_ledger_model_binding_open",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "FIXED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F18",
+      "name": "US front-end delta (2Y and 3M)",
+      "chain_id": "rates.us-front-end-delta",
+      "chain_label": "F18",
+      "requirement_ids": [
+        "CH-F18"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "rates.us-front-end-delta",
+      "role": "counted_elsewhere",
+      "category": "data_feed",
+      "mapped_model_input": "front",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:front"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:front",
+          "kind": "data_feed",
+          "label": "front",
+          "series": [
+            "h15_dgs2"
+          ],
+          "source": "Federal Reserve H.15",
+          "instrument": "DGS2",
+          "transform": "5 completed observation intervals, bp",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "with F2, from the same DGS2 print",
+        "expires": "with F2",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 521,
+        "missing_sessions": 0,
+        "source_ids": [
+          "fed_h15"
+        ],
+        "source_access_state": "exact_recommended_series_verified_binding_open",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F19",
+      "name": "Relative front-end delta",
+      "chain_id": "rates.relative-front-end-delta",
+      "chain_label": "F19",
+      "requirement_ids": [
+        "CH-F19"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "rates.relative-front-end-delta",
+      "role": "direction",
+      "category": "data_feed",
+      "mapped_model_input": "spread",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:spread"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:spread",
+          "kind": "data_feed",
+          "label": "spread",
+          "series": [
+            "derived_us_de_2y_spread"
+          ],
+          "source": "H.15 + Bundesbank BBSIS",
+          "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+          "transform": "5 common observation intervals, change of spread in bp",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "when the US leg and the German leg are both usable at their own as-of instants",
+        "expires": "when either leg expires, or when the five-session change cannot be formed",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 467,
+        "missing_sessions": 54,
+        "source_ids": [
+          "fed_h15",
+          "bundesbank_zar"
+        ],
+        "source_access_state": "foreign_scope_open",
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "MODEL_BINDING_MISSING",
+          "INSTRUMENT_MISMATCH"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "MODEL_BINDING_MISSING",
+          "INSTRUMENT_MISMATCH",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F20",
+      "name": "Real yield delta (10Y and 5Y)",
+      "chain_id": "rates.real-yield-delta",
+      "chain_label": "F20",
+      "requirement_ids": [
+        "CH-F20"
+      ],
+      "requirement_status": "CONDITIONAL",
+      "contract_factor_id": "rates.real-yield-delta",
+      "role": "counted_elsewhere",
+      "category": "data_feed",
+      "mapped_model_input": "real",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:real"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:real",
+          "kind": "data_feed",
+          "label": "real",
+          "series": [
+            "treasury_real_yield_10y"
+          ],
+          "source": "Federal Reserve H.15",
+          "instrument": "DFII10",
+          "transform": "5 completed observation intervals, bp",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 96,
+            "min_operands": 6
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "with F4, from the same DFII10 print",
+        "expires": "with F4",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 521,
+        "missing_sessions": 0,
+        "source_ids": [
+          "fed_h15"
+        ],
+        "source_access_state": "identified_stored_optional_binding_open",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "factor_ready": false
+      },
+      "status": "CONDITIONAL",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F21",
+      "name": "Term premium and curve",
+      "chain_id": "rates.term-premium-and-curve",
+      "chain_label": "F21",
+      "requirement_ids": [
+        "CH-F21"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "rates.term-premium-and-curve",
+      "role": "excluded",
+      "category": "data_feed",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "req:dgs10",
+        "req:dgs2",
+        "req:optional-term-premium-model-output-and-parameters"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "req:dgs10",
+          "kind": "data_feed_requirement",
+          "label": "DGS10",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:dgs2",
+          "kind": "data_feed_requirement",
+          "label": "DGS2",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:optional-term-premium-model-output-and-parameters",
+          "kind": "data_feed_requirement",
+          "label": "optional term-premium model output and parameters",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "not applicable: no proposed definition survived adjudication",
+        "expires": "not applicable",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "fed_h15",
+          "acm"
+        ],
+        "source_access_state": "identified_stored_original_vintage_open",
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "MODEL_BINDING_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F22",
+      "name": "Credit spread delta",
+      "chain_id": "rates.credit-spread-delta",
+      "chain_label": "F22",
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "rates.credit-spread-delta",
+      "role": "excluded",
+      "category": "data_feed",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "req:named-hy-oas-series",
+        "req:index-composition-version",
+        "req:release-age"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "req:named-hy-oas-series",
+          "kind": "data_feed_requirement",
+          "label": "named HY OAS series",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:index-composition-version",
+          "kind": "data_feed_requirement",
+          "label": "index composition/version",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:release-age",
+          "kind": "data_feed_requirement",
+          "label": "release age",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "not applicable: the credit channel was not accepted at this horizon",
+        "expires": "not applicable",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "ice_hy_oas"
+        ],
+        "source_access_state": "identified_public_history_permission_open",
+        "reason_codes": [
+          "PERMISSION_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "PERMISSION_UNVERIFIED",
+          "RULE_NOT_APPROVED",
+          "MODEL_BINDING_MISSING"
+        ]
+      }
+    },
+    {
+      "factor_id": "F23",
+      "name": "Known releases inside the window",
+      "chain_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "chain_label": "F23",
+      "requirement_ids": [
+        "CH-F23"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "role": "calendar_window",
+      "category": "data_feed",
+      "mapped_model_input": "calendar",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:calendar"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:calendar",
+          "kind": "data_feed",
+          "label": "calendar",
+          "series": [
+            "us_release_schedule"
+          ],
+          "source": "BLS + BEA + Federal Reserve",
+          "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+          "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 24,
+            "min_operands": 5
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "when the staged release clock covers the window from the cutoff to the endpoint",
+        "expires": "not applicable",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 24,
+        "min_operands": 5,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "official_releases",
+          "existing_calendar"
+        ],
+        "source_access_state": "identified_primary_access_schedule_vintages_open",
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "SCHEDULE_VINTAGE_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "SCHEDULE_VINTAGE_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F24",
+      "name": "Distance from high-impact events",
+      "chain_id": "calendar.days-since-and-until-high-impact-events",
+      "chain_label": "F24",
+      "requirement_ids": [
+        "CH-F24"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "calendar.days-since-and-until-high-impact-events",
+      "role": "calendar_window",
+      "category": "data_feed",
+      "mapped_model_input": "calendar",
+      "unmapped": false,
+      "optional": false,
+      "observation_ids": [
+        "input:calendar"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "input:calendar",
+          "kind": "data_feed",
+          "label": "calendar",
+          "series": [
+            "us_release_schedule"
+          ],
+          "source": "BLS + BEA + Federal Reserve",
+          "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+          "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+          "timing": "received before 05:00 Europe/London on the session date; no later value may enter",
+          "lookback": {
+            "max_age_hours": 24,
+            "min_operands": 5
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "when the staged clock's nearest past and nearest future release can both be identified",
+        "expires": "not applicable",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 24,
+        "min_operands": 5,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "official_releases",
+          "existing_calendar"
+        ],
+        "source_access_state": "identified_primary_access_schedule_vintages_open",
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "SCHEDULE_VINTAGE_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": true,
+        "codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "SCHEDULE_VINTAGE_UNVERIFIED",
+          "RULE_NOT_APPROVED"
+        ]
+      }
+    },
+    {
+      "factor_id": "F25",
+      "name": "Release surprise at first print",
+      "chain_id": "macro.release-surprise-at-first-print",
+      "chain_label": "F25",
+      "requirement_ids": [
+        "CH-F25"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "contract_factor_id": "macro.release-surprise-at-first-print",
+      "role": "event_missing",
+      "category": "data_feed",
+      "mapped_model_input": null,
+      "unmapped": true,
+      "optional": false,
+      "observation_ids": [
+        "req:first-actual",
+        "req:pre-release-consensus",
+        "req:component-unit-period",
+        "req:release-timestamps"
+      ],
+      "required_observations": [
+        {
+          "observation_id": "req:first-actual",
+          "kind": "data_feed_requirement",
+          "label": "first actual",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:pre-release-consensus",
+          "kind": "data_feed_requirement",
+          "label": "pre-release consensus",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:component-unit-period",
+          "kind": "data_feed_requirement",
+          "label": "component/unit/period",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        },
+        {
+          "observation_id": "req:release-timestamps",
+          "kind": "data_feed_requirement",
+          "label": "release timestamps",
+          "source": null,
+          "instrument": null,
+          "transform": null,
+          "timing": "must be known at the session's 05:00 Europe/London decision instant",
+          "lookback": {
+            "state": "UNRESOLVED"
+          }
+        }
+      ],
+      "timing": {
+        "decision_cutoff_local": "05:00",
+        "decision_cutoff_zone": "Europe/London",
+        "becomes_usable": "when a release calendar with consensus and first print is staged before the cutoff",
+        "expires": "not applicable",
+        "rule": "no value after the session's 05:00 Europe/London cutoff may enter the session"
+      },
+      "lookback": {
+        "max_age_hours": null,
+        "min_operands": null,
+        "collection_lead_days": 30,
+        "collection_lead_start": "2024-11-04",
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+      "rule_trace": {
+        "approved": false,
+        "approved_rule_source": null,
+        "rulebook_v1": {
+          "path": "config/usd_l1_factor_rulebook_v1.json",
+          "version": "usd-l1-factor-rulebook-v1.0.0",
+          "status": "FROZEN_EXPERIMENTAL",
+          "row_present": true,
+          "approved": false
+        },
+        "rulebook_v2_draft": {
+          "path": "config/usd_l1_factor_rulebook_v2_draft.json",
+          "version": "usd-l1-factor-rulebook-v2.0.0-draft",
+          "status": "DRAFT_UNAPPROVED_NOT_FROZEN",
+          "engine_consumable": false,
+          "row_present": true,
+          "ratification_status": "PENDING",
+          "approved": false
+        },
+        "state": "UNRESOLVED_NO_APPROVED_RULE",
+        "note": "the register, the experimental rulebook and the unapproved draft are traced here; none of them is an approved rule for this request"
+      },
+      "evidence": {
+        "dataset_version": 8,
+        "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "sessions_requested": 521,
+        "eligible_sessions": 0,
+        "missing_sessions": 521,
+        "source_ids": [
+          "official_releases",
+          "existing_calendar",
+          "te_release_vintage",
+          "financecalendar_limited",
+          "econoday_history"
+        ],
+        "source_access_state": "identified_primary_access_vintage_open",
+        "reason_codes": [
+          "CONSENSUS_AS_OF_MISSING",
+          "FIRST_PRINT_UNVERIFIED"
+        ],
+        "factor_ready": false
+      },
+      "status": "UNRESOLVED",
+      "unresolved": {
+        "rule_approved": false,
+        "observation_mapped": false,
+        "codes": [
+          "CONSENSUS_AS_OF_MISSING",
+          "FIRST_PRINT_UNVERIFIED",
+          "RULE_NOT_APPROVED",
+          "MODEL_BINDING_MISSING"
+        ]
+      }
+    }
+  ],
+  "observations": [
+    {
+      "id": "input:broad",
+      "kind": "data_feed",
+      "label": "broad",
+      "series": [
+        "h10_broad_dollar"
+      ],
+      "source": "Federal Reserve H.10",
+      "instrument": "DTWEXBGS",
+      "transform": "5 observation intervals, simple return in percent",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 192,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 192,
+        "min_operands": 6,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 379,
+        "blocked": 142,
+        "code": "partial_evidence",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 142,
+      "required_by_factors": [
+        "F5"
+      ]
+    },
+    {
+      "id": "input:calendar",
+      "kind": "data_feed",
+      "label": "calendar",
+      "series": [
+        "us_release_schedule"
+      ],
+      "source": "BLS + BEA + Federal Reserve",
+      "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+      "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 24,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 24,
+        "min_operands": 5,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 0,
+        "blocked": 521,
+        "code": "missing_value",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 0,
+      "required_by_factors": [
+        "F23",
+        "F24"
+      ]
+    },
+    {
+      "id": "input:front",
+      "kind": "data_feed",
+      "label": "front",
+      "series": [
+        "h15_dgs2"
+      ],
+      "source": "Federal Reserve H.15",
+      "instrument": "DGS2",
+      "transform": "5 completed observation intervals, bp",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 96,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 486,
+        "blocked": 35,
+        "code": "partial_evidence",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 0,
+      "required_by_factors": [
+        "F2",
+        "F18"
+      ]
+    },
+    {
+      "id": "input:gold",
+      "kind": "data_feed",
+      "label": "gold",
+      "series": [
+        "lbma_gold_pm_usd"
+      ],
+      "source": "LBMA",
+      "instrument": "LBMA Gold Price PM USD",
+      "transform": "5 completed fixing intervals, simple return in percent",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 96,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 514,
+        "blocked": 7,
+        "code": "partial_evidence",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 7,
+      "required_by_factors": [
+        "F6"
+      ]
+    },
+    {
+      "id": "input:ice",
+      "kind": "data_feed",
+      "label": "ice",
+      "series": [
+        "ice_dxy_0500_fixing"
+      ],
+      "source": "ICE",
+      "instrument": "US Dollar Index spot",
+      "transform": "previous eligible London 05:00 fixing to current 05:00, simple return in percent",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 0,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 0,
+        "min_operands": 2,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 455,
+        "blocked": 66,
+        "code": "partial_evidence",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 44,
+      "required_by_factors": [
+        "F11"
+      ]
+    },
+    {
+      "id": "input:qqq",
+      "kind": "data_feed",
+      "label": "qqq",
+      "series": [
+        "nasdaq_qqq_official_close"
+      ],
+      "source": "Nasdaq",
+      "instrument": "QQQ official close",
+      "transform": "5 completed close intervals, split-adjusted as known at cutoff, simple return in percent",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 96,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 486,
+        "blocked": 35,
+        "code": "partial_evidence",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 35,
+      "required_by_factors": [
+        "F10"
+      ]
+    },
+    {
+      "id": "input:real",
+      "kind": "data_feed",
+      "label": "real",
+      "series": [
+        "treasury_real_yield_10y"
+      ],
+      "source": "Federal Reserve H.15",
+      "instrument": "DFII10",
+      "transform": "5 completed observation intervals, bp",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 96,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 486,
+        "blocked": 35,
+        "code": "partial_evidence",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 0,
+      "required_by_factors": [
+        "F4",
+        "F20"
+      ]
+    },
+    {
+      "id": "input:spread",
+      "kind": "data_feed",
+      "label": "spread",
+      "series": [
+        "derived_us_de_2y_spread"
+      ],
+      "source": "H.15 + Bundesbank BBSIS",
+      "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+      "transform": "5 common observation intervals, change of spread in bp",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 96,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 6,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 467,
+        "blocked": 54,
+        "code": "partial_evidence",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 54,
+      "required_by_factors": [
+        "F3",
+        "F19"
+      ]
+    },
+    {
+      "id": "input:vix",
+      "kind": "data_feed",
+      "label": "vix",
+      "series": [
+        "cboe_vix_close"
+      ],
+      "source": "Cboe",
+      "instrument": "VIX spot close",
+      "transform": "index points, latest completed close",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "max_age_hours": 96,
+        "rule": "a value dated after the session's 05:00 Europe/London cutoff may not enter the session"
+      },
+      "lookback": {
+        "max_age_hours": 96,
+        "min_operands": 1,
+        "state": "DECLARED_IN_H1_CONTRACT"
+      },
+      "missing_data_rule": "absent is not zero and is not filled, defaulted or carried forward unless a declared age policy allows carried_unchanged; an input with no usable reading at the cutoff does not vote",
+      "historical_measurement": {
+        "scope": "historical_nine_input_exercise",
+        "sessions": 521,
+        "eligible": 486,
+        "blocked": 35,
+        "code": "partial_evidence",
+        "source": "data/usd-layer1-backtester/input-status-v1.json"
+      },
+      "v8_missing_sessions": 0,
+      "required_by_factors": [
+        "F1",
+        "F14",
+        "F15"
+      ]
+    },
+    {
+      "id": "model_rule:data.quality-gate-for-abstention",
+      "kind": "model_rule",
+      "label": "F17",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "required_by_factors": [
+        "F17"
+      ]
+    },
+    {
+      "id": "model_rule:live.f9-dollar-smile",
+      "kind": "model_rule",
+      "label": "F9",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "required_by_factors": [
+        "F9"
+      ]
+    },
+    {
+      "id": "req:age-in-seconds",
+      "kind": "data_feed_requirement",
+      "label": "age in seconds",
+      "required_input": "age in seconds",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [],
+      "required_by_factors": [
+        "F17"
+      ]
+    },
+    {
+      "id": "req:basis-source-and-tenor-convention",
+      "kind": "data_feed_requirement",
+      "label": "BASIS_SOURCE and tenor/convention",
+      "required_input": "BASIS_SOURCE and tenor/convention",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S13"
+      ],
+      "required_by_factors": [
+        "F16"
+      ]
+    },
+    {
+      "id": "req:both-legs-observation-times",
+      "kind": "data_feed_requirement",
+      "label": "both legs' observation times",
+      "required_input": "both legs' observation times",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S5",
+        "S2",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F3"
+      ]
+    },
+    {
+      "id": "req:clock-states",
+      "kind": "data_feed_requirement",
+      "label": "clock states",
+      "required_input": "clock states",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [],
+      "required_by_factors": [
+        "F17"
+      ]
+    },
+    {
+      "id": "req:completeness-state",
+      "kind": "data_feed_requirement",
+      "label": "completeness state",
+      "required_input": "completeness state",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [],
+      "required_by_factors": [
+        "F17"
+      ]
+    },
+    {
+      "id": "req:component-ages",
+      "kind": "data_feed_requirement",
+      "label": "component ages",
+      "required_input": "component ages",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S4",
+        "S9"
+      ],
+      "required_by_factors": [
+        "F15"
+      ]
+    },
+    {
+      "id": "req:component-unit-period",
+      "kind": "data_feed_requirement",
+      "label": "component/unit/period",
+      "required_input": "component/unit/period",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S10",
+        "S11"
+      ],
+      "required_by_factors": [
+        "F25"
+      ]
+    },
+    {
+      "id": "req:country-weights",
+      "kind": "data_feed_requirement",
+      "label": "country weights",
+      "required_input": "country weights",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S5"
+      ],
+      "required_by_factors": [
+        "F19"
+      ]
+    },
+    {
+      "id": "req:coverage-universe-state",
+      "kind": "data_feed_requirement",
+      "label": "coverage/universe state",
+      "required_input": "coverage/universe state",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F23"
+      ]
+    },
+    {
+      "id": "req:criticality",
+      "kind": "data_feed_requirement",
+      "label": "criticality",
+      "required_input": "criticality",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [],
+      "required_by_factors": [
+        "F17"
+      ]
+    },
+    {
+      "id": "req:cutoff-quote-c",
+      "kind": "data_feed_requirement",
+      "label": "cutoff quote C",
+      "required_input": "cutoff quote C",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S7"
+      ],
+      "required_by_factors": [
+        "F12"
+      ]
+    },
+    {
+      "id": "req:dfii10",
+      "kind": "data_feed_requirement",
+      "label": "DFII10",
+      "required_input": "DFII10",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S1",
+        "S2"
+      ],
+      "required_by_factors": [
+        "F4",
+        "F20"
+      ]
+    },
+    {
+      "id": "req:dfii5",
+      "kind": "data_feed_requirement",
+      "label": "DFII5",
+      "required_input": "DFII5",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S2",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F20"
+      ]
+    },
+    {
+      "id": "req:dgs10",
+      "kind": "data_feed_requirement",
+      "label": "DGS10",
+      "required_input": "DGS10",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S8",
+        "S1",
+        "S2"
+      ],
+      "required_by_factors": [
+        "F21"
+      ]
+    },
+    {
+      "id": "req:dgs2",
+      "kind": "data_feed_requirement",
+      "label": "DGS2",
+      "required_input": "DGS2",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S5",
+        "S2",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F3",
+        "F18",
+        "F21"
+      ]
+    },
+    {
+      "id": "req:dgs2-level",
+      "kind": "data_feed_requirement",
+      "label": "DGS2 level",
+      "required_input": "DGS2 level",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S1",
+        "S2"
+      ],
+      "required_by_factors": [
+        "F2"
+      ]
+    },
+    {
+      "id": "req:distribution-roll-basis-convention",
+      "kind": "data_feed_requirement",
+      "label": "distribution/roll/basis convention",
+      "required_input": "distribution/roll/basis convention",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S6b"
+      ],
+      "required_by_factors": [
+        "F10"
+      ]
+    },
+    {
+      "id": "req:dtwexbgs-level",
+      "kind": "data_feed_requirement",
+      "label": "DTWEXBGS level",
+      "required_input": "DTWEXBGS level",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S2",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F5"
+      ]
+    },
+    {
+      "id": "req:dxy-observations-at-trailing-endpoints",
+      "kind": "data_feed_requirement",
+      "label": "DXY observations at trailing endpoints",
+      "required_input": "DXY observations at trailing endpoints",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S7"
+      ],
+      "required_by_factors": [
+        "F11"
+      ]
+    },
+    {
+      "id": "req:dxy-observations-in-the-frozen-window",
+      "kind": "data_feed_requirement",
+      "label": "DXY observations in the frozen window",
+      "required_input": "DXY observations in the frozen window",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S7"
+      ],
+      "required_by_factors": [
+        "F12"
+      ]
+    },
+    {
+      "id": "req:dxy-observations-on-the-frozen-sampling-grid",
+      "kind": "data_feed_requirement",
+      "label": "DXY observations on the frozen sampling grid",
+      "required_input": "DXY observations on the frozen sampling grid",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S7"
+      ],
+      "required_by_factors": [
+        "F13"
+      ]
+    },
+    {
+      "id": "req:entitlement",
+      "kind": "data_feed_requirement",
+      "label": "entitlement",
+      "required_input": "entitlement",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S6b"
+      ],
+      "required_by_factors": [
+        "F10"
+      ]
+    },
+    {
+      "id": "req:event-component-unit-period",
+      "kind": "data_feed_requirement",
+      "label": "event/component/unit/period",
+      "required_input": "event/component/unit/period",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S10",
+        "S11"
+      ],
+      "required_by_factors": [
+        "F7"
+      ]
+    },
+    {
+      "id": "req:event-identity",
+      "kind": "data_feed_requirement",
+      "label": "event identity",
+      "required_input": "event identity",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F23"
+      ]
+    },
+    {
+      "id": "req:event-type",
+      "kind": "data_feed_requirement",
+      "label": "event type",
+      "required_input": "event type",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F23"
+      ]
+    },
+    {
+      "id": "req:expectation-reference",
+      "kind": "data_feed_requirement",
+      "label": "expectation reference",
+      "required_input": "expectation reference",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S12"
+      ],
+      "required_by_factors": [
+        "F8"
+      ]
+    },
+    {
+      "id": "req:extractor-id-version",
+      "kind": "data_feed_requirement",
+      "label": "extractor id/version",
+      "required_input": "extractor id/version",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S12"
+      ],
+      "required_by_factors": [
+        "F8"
+      ]
+    },
+    {
+      "id": "req:first-actual",
+      "kind": "data_feed_requirement",
+      "label": "first actual",
+      "required_input": "first actual",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S10",
+        "S11"
+      ],
+      "required_by_factors": [
+        "F7",
+        "F25"
+      ]
+    },
+    {
+      "id": "req:foreign-series-country-tenor-curve-type",
+      "kind": "data_feed_requirement",
+      "label": "FOREIGN_SERIES[country,tenor,curve_type]",
+      "required_input": "FOREIGN_SERIES[country,tenor,curve_type]",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S5"
+      ],
+      "required_by_factors": [
+        "F19"
+      ]
+    },
+    {
+      "id": "req:german-2y-series-bundesbank-bbsis-zar-2-0-year-derived-yield-annual-coupon-decided-by-d6-on-2026-12-07",
+      "kind": "data_feed_requirement",
+      "label": "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
+      "required_input": "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S5",
+        "S2",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F3"
+      ]
+    },
+    {
+      "id": "req:gold-instrument",
+      "kind": "data_feed_requirement",
+      "label": "GOLD_INSTRUMENT",
+      "required_input": "GOLD_INSTRUMENT",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S6"
+      ],
+      "required_by_factors": [
+        "F6"
+      ]
+    },
+    {
+      "id": "req:gold-source",
+      "kind": "data_feed_requirement",
+      "label": "GOLD_SOURCE",
+      "required_input": "GOLD_SOURCE",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S6"
+      ],
+      "required_by_factors": [
+        "F6"
+      ]
+    },
+    {
+      "id": "req:importance-classification",
+      "kind": "data_feed_requirement",
+      "label": "importance classification",
+      "required_input": "importance classification",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F24"
+      ]
+    },
+    {
+      "id": "req:index-composition-version",
+      "kind": "data_feed_requirement",
+      "label": "index composition/version",
+      "required_input": "index composition/version",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S1",
+        "S9"
+      ],
+      "required_by_factors": [
+        "F22"
+      ]
+    },
+    {
+      "id": "req:last-known-release-instant-by-type",
+      "kind": "data_feed_requirement",
+      "label": "last known release instant by type",
+      "required_input": "last known release instant by type",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F24"
+      ]
+    },
+    {
+      "id": "req:matched-dgs10-dgs5",
+      "kind": "data_feed_requirement",
+      "label": "matched DGS10/DGS5",
+      "required_input": "matched DGS10/DGS5",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S1",
+        "S2"
+      ],
+      "required_by_factors": [
+        "F4"
+      ]
+    },
+    {
+      "id": "req:matched-nominal-legs",
+      "kind": "data_feed_requirement",
+      "label": "matched nominal legs",
+      "required_input": "matched nominal legs",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S2",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F20"
+      ]
+    },
+    {
+      "id": "req:named-3m-bill-series",
+      "kind": "data_feed_requirement",
+      "label": "named 3M bill series",
+      "required_input": "named 3M bill series",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S3",
+        "S2",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F18"
+      ]
+    },
+    {
+      "id": "req:named-hy-oas-series",
+      "kind": "data_feed_requirement",
+      "label": "named HY OAS series",
+      "required_input": "named HY OAS series",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S1",
+        "S9"
+      ],
+      "required_by_factors": [
+        "F22"
+      ]
+    },
+    {
+      "id": "req:next-known-event-instant-by-type",
+      "kind": "data_feed_requirement",
+      "label": "next known event instant by type",
+      "required_input": "next known event instant by type",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F24"
+      ]
+    },
+    {
+      "id": "req:official-statements-projections-minutes-speeches",
+      "kind": "data_feed_requirement",
+      "label": "official statements/projections/minutes/speeches",
+      "required_input": "official statements/projections/minutes/speeches",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S12"
+      ],
+      "required_by_factors": [
+        "F8"
+      ]
+    },
+    {
+      "id": "req:optional-dfii5",
+      "kind": "data_feed_requirement",
+      "label": "optional DFII5",
+      "required_input": "optional DFII5",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S1",
+        "S2"
+      ],
+      "required_by_factors": [
+        "F4"
+      ]
+    },
+    {
+      "id": "req:optional-term-premium-model-output-and-parameters",
+      "kind": "data_feed_requirement",
+      "label": "optional term-premium model output and parameters",
+      "required_input": "optional term-premium model output and parameters",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S8",
+        "S1",
+        "S2"
+      ],
+      "required_by_factors": [
+        "F21"
+      ]
+    },
+    {
+      "id": "req:optional-venue-verified-btc-or-futures",
+      "kind": "data_feed_requirement",
+      "label": "optional venue-verified BTC or futures",
+      "required_input": "optional venue-verified BTC or futures",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S4",
+        "S9"
+      ],
+      "required_by_factors": [
+        "F15"
+      ]
+    },
+    {
+      "id": "req:or-timestamped-flow-positioning",
+      "kind": "data_feed_requirement",
+      "label": "or timestamped flow/positioning",
+      "required_input": "or timestamped flow/positioning",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S13"
+      ],
+      "required_by_factors": [
+        "F16"
+      ]
+    },
+    {
+      "id": "req:phase-package-id",
+      "kind": "data_feed_requirement",
+      "label": "phase/package id",
+      "required_input": "phase/package id",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F23"
+      ]
+    },
+    {
+      "id": "req:pre-release-consensus",
+      "kind": "data_feed_requirement",
+      "label": "pre-release consensus",
+      "required_input": "pre-release consensus",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S10",
+        "S11"
+      ],
+      "required_by_factors": [
+        "F25"
+      ]
+    },
+    {
+      "id": "req:pre-release-consensus-and-as-of-time",
+      "kind": "data_feed_requirement",
+      "label": "pre-release consensus and as-of time",
+      "required_input": "pre-release consensus and as-of time",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S10",
+        "S11"
+      ],
+      "required_by_factors": [
+        "F7"
+      ]
+    },
+    {
+      "id": "req:price-timestamp",
+      "kind": "data_feed_requirement",
+      "label": "price timestamp",
+      "required_input": "price timestamp",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S6b"
+      ],
+      "required_by_factors": [
+        "F10"
+      ]
+    },
+    {
+      "id": "req:prior-comparator",
+      "kind": "data_feed_requirement",
+      "label": "prior comparator",
+      "required_input": "prior comparator",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S12"
+      ],
+      "required_by_factors": [
+        "F8"
+      ]
+    },
+    {
+      "id": "req:prior-observation-history",
+      "kind": "data_feed_requirement",
+      "label": "prior observation history",
+      "required_input": "prior observation history",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S4",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F1"
+      ]
+    },
+    {
+      "id": "req:prior-observations",
+      "kind": "data_feed_requirement",
+      "label": "prior observations",
+      "required_input": "prior observations",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S1",
+        "S2"
+      ],
+      "required_by_factors": [
+        "F2",
+        "F5"
+      ]
+    },
+    {
+      "id": "req:prior-value-known",
+      "kind": "data_feed_requirement",
+      "label": "prior value known",
+      "required_input": "prior value known",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S10",
+        "S11"
+      ],
+      "required_by_factors": [
+        "F7"
+      ]
+    },
+    {
+      "id": "req:qqq-price-return-payload",
+      "kind": "data_feed_requirement",
+      "label": "QQQ price/return payload",
+      "required_input": "QQQ price/return payload",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S6b"
+      ],
+      "required_by_factors": [
+        "F10"
+      ]
+    },
+    {
+      "id": "req:quote-conventions",
+      "kind": "data_feed_requirement",
+      "label": "quote conventions",
+      "required_input": "quote conventions",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S3",
+        "S2",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F18"
+      ]
+    },
+    {
+      "id": "req:release-age",
+      "kind": "data_feed_requirement",
+      "label": "release age",
+      "required_input": "release age",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S1",
+        "S9"
+      ],
+      "required_by_factors": [
+        "F22"
+      ]
+    },
+    {
+      "id": "req:release-timestamps",
+      "kind": "data_feed_requirement",
+      "label": "release timestamps",
+      "required_input": "release timestamps",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S12"
+      ],
+      "required_by_factors": [
+        "F8",
+        "F25"
+      ]
+    },
+    {
+      "id": "req:retained-vix-equity-gold-credit-components",
+      "kind": "data_feed_requirement",
+      "label": "retained VIX/equity/gold/credit components",
+      "required_input": "retained VIX/equity/gold/credit components",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S4",
+        "S9"
+      ],
+      "required_by_factors": [
+        "F15"
+      ]
+    },
+    {
+      "id": "req:roll-adjustment-convention",
+      "kind": "data_feed_requirement",
+      "label": "roll/adjustment convention",
+      "required_input": "roll/adjustment convention",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S6"
+      ],
+      "required_by_factors": [
+        "F6"
+      ]
+    },
+    {
+      "id": "req:schedule-vintage",
+      "kind": "data_feed_requirement",
+      "label": "schedule vintage",
+      "required_input": "schedule vintage",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F23"
+      ]
+    },
+    {
+      "id": "req:scheduled-instant-with-iana-offset",
+      "kind": "data_feed_requirement",
+      "label": "scheduled instant with IANA offset",
+      "required_input": "scheduled instant with IANA offset",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S11"
+      ],
+      "required_by_factors": [
+        "F23"
+      ]
+    },
+    {
+      "id": "req:skew-source-pair-tenor-delta-orientation",
+      "kind": "data_feed_requirement",
+      "label": "SKEW_SOURCE pair/tenor/delta/orientation",
+      "required_input": "SKEW_SOURCE pair/tenor/delta/orientation",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S13"
+      ],
+      "required_by_factors": [
+        "F16"
+      ]
+    },
+    {
+      "id": "req:source-identity-state",
+      "kind": "data_feed_requirement",
+      "label": "source identity state",
+      "required_input": "source identity state",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [],
+      "required_by_factors": [
+        "F17"
+      ]
+    },
+    {
+      "id": "req:standardisation-scale",
+      "kind": "data_feed_requirement",
+      "label": "standardisation scale",
+      "required_input": "standardisation scale",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S10",
+        "S11"
+      ],
+      "required_by_factors": [
+        "F7"
+      ]
+    },
+    {
+      "id": "req:trading-hours",
+      "kind": "data_feed_requirement",
+      "label": "trading hours",
+      "required_input": "trading hours",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S6"
+      ],
+      "required_by_factors": [
+        "F6"
+      ]
+    },
+    {
+      "id": "req:us-leg",
+      "kind": "data_feed_requirement",
+      "label": "US leg",
+      "required_input": "US leg",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S5"
+      ],
+      "required_by_factors": [
+        "F19"
+      ]
+    },
+    {
+      "id": "req:vix-change",
+      "kind": "data_feed_requirement",
+      "label": "VIX change",
+      "required_input": "VIX change",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S4",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F14"
+      ]
+    },
+    {
+      "id": "req:vix-index-level",
+      "kind": "data_feed_requirement",
+      "label": "VIX index level",
+      "required_input": "VIX index level",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S4",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F1"
+      ]
+    },
+    {
+      "id": "req:vix-level",
+      "kind": "data_feed_requirement",
+      "label": "VIX level",
+      "required_input": "VIX level",
+      "timing": {
+        "cutoff_local": "05:00",
+        "cutoff_zone": "Europe/London",
+        "rule": "must be known at the session's 05:00 Europe/London decision instant"
+      },
+      "lookback": {
+        "state": "UNRESOLVED"
+      },
+      "missing_data_rule": "absent is not zero; no value is filled, defaulted or carried forward; unverified stays unverified",
+      "declared_sources": [
+        "S4",
+        "S1"
+      ],
+      "required_by_factors": [
+        "F14"
+      ]
+    }
+  ],
+  "sources": {
+    "factor_count": 25,
+    "distinct_source_ids": 16,
+    "routes_in_feed": 14,
+    "by_source_id": {
+      "acm": [
+        "F21"
+      ],
+      "bundesbank_zar": [
+        "F3",
+        "F19"
+      ],
+      "cftc_conditional": [
+        "F16"
+      ],
+      "econoday_history": [
+        "F7",
+        "F25"
+      ],
+      "existing_calendar": [
+        "F7",
+        "F23",
+        "F24",
+        "F25"
+      ],
+      "fed_h15": [
+        "F2",
+        "F3",
+        "F4",
+        "F9",
+        "F18",
+        "F19",
+        "F20",
+        "F21"
+      ],
+      "fed_text": [
+        "F8"
+      ],
+      "financecalendar_limited": [
+        "F7",
+        "F25"
+      ],
+      "ftmo_dxy": [
+        "F5",
+        "F10",
+        "F11",
+        "F12",
+        "F13"
+      ],
+      "h10_broad": [
+        "F5",
+        "F9",
+        "F10"
+      ],
+      "ice_hy_oas": [
+        "F9",
+        "F15",
+        "F22"
+      ],
+      "ndx_fred": [
+        "F10",
+        "F15"
+      ],
+      "oanda_gold": [
+        "F6",
+        "F15"
+      ],
+      "official_releases": [
+        "F7",
+        "F23",
+        "F24",
+        "F25"
+      ],
+      "te_release_vintage": [
+        "F7",
+        "F25"
+      ],
+      "vix_cboe": [
+        "F1",
+        "F9",
+        "F14",
+        "F15"
+      ]
+    },
+    "note": "25 factors are not 25 sources: one source can serve several factors and one factor can need several sources; an unmapped factor is recorded as unresolved, never optional"
+  },
+  "outcome_prices": {
+    "role": "scoring only; never a factor input and never requested from the data gatherer as factor data",
+    "session_rule": "05:00 Europe/London to 05:00 Europe/London on the next local date",
+    "coverage": {
+      "last_committed_session": "2026-10-12",
+      "sessions_with_outcome": 486,
+      "sessions_without_outcome": 35
+    },
+    "markets_on_tape": [
+      {
+        "market": "DXY",
+        "tape": "backtester/tmp/ftmo_dxy_cash_h1.csv",
+        "role": "outcome scoring tape"
+      },
+      {
+        "market": "EURUSD",
+        "tape": "backtester/tmp/oanda_eur_usd_h1.csv",
+        "role": "outcome scoring tape"
+      },
+      {
+        "market": "XAUUSD",
+        "tape": "backtester/tmp/oanda_xau_usd_h1.csv",
+        "role": "outcome scoring tape"
+      }
+    ],
+    "markets_absent_from_run_record": [
+      "XAGUSD",
+      "BTCUSD",
+      "WTIUSD",
+      "GBPUSD"
+    ],
+    "verification": "the tape list and absences are the run record's and the review's finding; no fresh directory probe was re-run for this request",
+    "note": "outcome prices are kept apart from the 25 factor inputs; missing outcomes are a scoring task (G13)"
+  },
+  "quarantined_inputs": [
+    {
+      "observation_id": "input:qqq",
+      "factor_ids": [
+        "F10",
+        "F15"
+      ],
+      "state": "QUARANTINED",
+      "approved": false,
+      "amendment": null,
+      "reason": "the qqq proxy carries approved:false and amendment:null while the bundle metadata claims Nasdaq / QQQ official close and the replay descriptor reports NAS100; neither label proves the private v8 bytes, so the input is quarantined until the original capture, source identifier, hashes, transformation and actual reader path establish it",
+      "relabelled": false,
+      "substituted": false,
+      "proxy_approved": false
+    }
+  ],
+  "calendar_evidence": {
+    "bundle_present": false,
+    "schedule_origin": "D1 calendar archive inventory is schedule evidence only; no schedule row is staged",
+    "vacuous_digest_match": true,
+    "vacuous_digest_note": "the v8 readback reports sha256_matches:true for the absent calendar input; it is vacuous and is not evidence",
+    "rows_unverified": 35,
+    "unresolved_source_session_pairs": 60,
+    "no_forced_ninth_bundle": true,
+    "note": "unverified calendar cases are preserved; the calendar is not filled, defaulted or counted as present"
+  },
+  "delivered_dataset": {
+    "private_delivery": {
+      "version": 8,
+      "seal_id": "h1-v8",
+      "set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+      "bundles_present": 8,
+      "bundles_expected": 9,
+      "calendar_present": false,
+      "readback_result": "REPRODUCES",
+      "verified_on": "2026-12-14"
+    },
+    "engine_last_read": {
+      "version": 3,
+      "packages": 6,
+      "sessions": 6,
+      "file_sha256": "723e44a42e7715c07ee64e74ec6c1b3a5234705aca6ab98b6aa716920ea2f398",
+      "read_at_utc": "2026-12-03T20:42:24.988Z",
+      "source": "data/usd-layer1-inputs/gatherer-input-path-v1.json"
+    },
+    "rule": "the delivered v8 dataset is private and is not published as current 25-factor readiness; the published status names version 3 and the engine's last read is version 3 over six sessions"
+  },
+  "missing_data_rules": [
+    "absent is not zero: a missing value stays null with its reason and never votes",
+    "no fill, default, interpolation or carry-forward beyond a declared age policy",
+    "no unapproved proxy or substitute may vote; a disputed input is quarantined until established",
+    "no relabelling of one instrument as another; outcome prices are never factor inputs",
+    "a value is not labelled verified without a receipt or declared clock; unverified stays unverified"
+  ],
+  "recipient": {
+    "owner": "Data Gatherer (data collection lane)",
+    "board_lanes": [
+      "data",
+      "dataset"
+    ],
+    "via": "file mailbox at D:/trading-agent-data-gatherer/.local/orchestration/inbox/<worker>/",
+    "dispatch": {
+      "state": "UNSENT",
+      "channel_available": false,
+      "reason": "docs/orchestration/projects.json registers ten workers, all accepted/integrated as of 2026-12-08/10; no register row or active assignment exists for this task, and the file mailbox is a submission and reply mechanism that does not start a worker",
+      "worker_created": false,
+      "assignment_file_created": false
+    }
+  },
+  "previous_requests": [
+    {
+      "path": "data/usd-layer1-inputs/gatherer-collection-request-v1.json",
+      "schema_version": "usd-l1-gatherer-collection-request-v1",
+      "request_sha256": "1cb37e52d033d3dc2309c520afc8e3d2a89be7d36b424c11e2b9879bb41f9de4",
+      "status": "AUTHORISED_NOT_STARTED",
+      "scope": "full-window DGS2 collection for the historical candidate request",
+      "preserved": true,
+      "note": "preserved by reference only; its DGS2 permission is not widened to any other series and the request is not rewritten by this one"
+    }
+  ],
+  "ownership": {
+    "schema_version": "usd-l1-ownership-reconciliation-v1",
+    "as_of": "2026-12-20",
+    "reconciled_from": [
+      "data/backtest-engine-board/register.json",
+      "docs/orchestration/projects.json",
+      "docs/orchestration/AGENT_MESSAGES.md"
+    ],
+    "board_lanes": [
+      {
+        "lane": "coordinator",
+        "owner": "Coordinator",
+        "owns": "Reconciliation, overall status, the disclosed limits and this board."
+      },
+      {
+        "lane": "research-model",
+        "owner": "Model definition",
+        "owns": "The model, its contract and the decisions only the owner can take."
+      },
+      {
+        "lane": "data",
+        "owner": "Data collection",
+        "owns": "Source access, the gathering assignments and the dataset the engine reads."
+      },
+      {
+        "lane": "dataset",
+        "owner": "Data collection",
+        "owns": "Getting delivered data into the engine, and the identity rules that let it be read."
+      },
+      {
+        "lane": "engine-controller",
+        "owner": "Backtest controller",
+        "owns": "The controller, the cloud route and the backtest modules."
+      },
+      {
+        "lane": "controls",
+        "owner": "Front-end",
+        "owns": "The controls a reader touches on the published pages."
+      },
+      {
+        "lane": "reporting",
+        "owner": "Reporting",
+        "owns": "Run storage and the numbers the pages publish."
+      },
+      {
+        "lane": "deployment",
+        "owner": "Deployment and verification",
+        "owns": "What the cloud instance runs, what it can be shown to return, and the architecture record."
+      }
+    ],
+    "registered_workers": [
+      {
+        "id": "usd-25f-acm",
+        "branch": "workers/usd-25f-acm-20261208",
+        "assignment_id": "usd-25f-acm-002",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-acm",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-cboe",
+        "branch": "workers/usd-25f-cboe-20261208",
+        "assignment_id": "usd-25f-cboe-002",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-cboe",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-real",
+        "branch": "workers/usd-25f-real-20261208",
+        "assignment_id": "usd-25f-real-001",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-real",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-nominal",
+        "branch": "workers/usd-25f-nominal-20261208",
+        "assignment_id": "usd-25f-nominal-001",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-nominal",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-calendar",
+        "branch": "workers/usd-25f-calendar-20261208",
+        "assignment_id": "usd-25f-calendar-001",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-calendar",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-credit",
+        "branch": "workers/usd-25f-credit-20261208",
+        "assignment_id": "usd-25f-credit-001",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-credit",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-gold",
+        "branch": "workers/usd-25f-gold-20261208",
+        "assignment_id": "usd-25f-gold-001",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-gold",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-fedtext",
+        "branch": "workers/usd-25f-fedtext-20261208",
+        "assignment_id": "usd-25f-fedtext-001",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-fedtext",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-german",
+        "branch": "workers/usd-25f-german-20261208",
+        "assignment_id": "usd-25f-german-001",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-german",
+        "worktree_exists": true
+      },
+      {
+        "id": "usd-25f-dollar",
+        "branch": "workers/usd-25f-dollar-20261208",
+        "assignment_id": "usd-25f-dollar-001",
+        "status": "submission_accepted_evidence_integrated",
+        "worktree": "D:/trading-agent-data-gatherer.wt/usd-25f-dollar",
+        "worktree_exists": true
+      }
+    ],
+    "unregistered_worker_branches": [
+      "workers/usd-25f-521-run-20261210",
+      "workers/usd-25f-calendar-vintage-20261211",
+      "workers/usd-25f-dollar-20261210",
+      "workers/usd-25f-equity-20261211",
+      "workers/usd-25f-f7consensus-20261211",
+      "workers/usd-25f-rights-20261211",
+      "workers/usd-25f-tail-20261211"
+    ],
+    "assignment_files_on_disk": [
+      "usd-25f-acm.md",
+      "usd-25f-calendar.md",
+      "usd-25f-cboe.md",
+      "usd-25f-credit.md",
+      "usd-25f-dollar.md",
+      "usd-25f-fedtext.md",
+      "usd-25f-german.md",
+      "usd-25f-gold.md",
+      "usd-25f-nominal.md",
+      "usd-25f-real.md"
+    ],
+    "dispatch_channel": {
+      "transport": "scripts/coordination.js file mailbox",
+      "canonical_root": "D:/trading-agent-data-gatherer",
+      "registered_workers": 10,
+      "active_assignment_for_this_task": false,
+      "transport_only": true,
+      "can_dispatch_new_work": false,
+      "why": "all ten registered workers carry accepted/integrated status and their assignments are closed; no register row or assignment file exists for the new tasks, and the mailbox is a submission and reply mechanism that does not start a worker"
+    },
+    "planned_briefs": [
+      {
+        "work": "G5, G6, G7, G11, G14",
+        "owner": "Data Gatherer (data collection lane)",
+        "state": "UNSENT"
+      },
+      {
+        "work": "G2, G16, G19",
+        "owner": "V2 owner",
+        "state": "UNSENT"
+      },
+      {
+        "work": "G3, G4, G17, G18",
+        "owner": "Dashboard and Data Gatherer",
+        "state": "UNSENT"
+      }
+    ],
+    "note": "no worker was created, no assignment file was overwritten and no worker was granted permission to edit a model, dashboard, workflow or store; copy-ready instructions live in docs/orchestration/UNSENT_BRIEFS_20261220.md"
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "owner": "Coordinator",
+      "title": "One versioned request for the current assignment",
+      "state": "request_created"
+    },
+    {
+      "id": "G2",
+      "owner": "V2 owner",
+      "title": "Unapproved QQQ/NAS100 proxy must not vote",
+      "state": "gate_in_isolation"
+    },
+    {
+      "id": "G3",
+      "owner": "Data Gatherer",
+      "title": "Republish status and feed from v8 with a byte-reproducible rebuild",
+      "state": "open"
+    },
+    {
+      "id": "G4",
+      "owner": "Dashboard owner",
+      "title": "Dashboard and published status must not drift",
+      "state": "fixed_at_source"
+    },
+    {
+      "id": "G5",
+      "owner": "Data Gatherer",
+      "title": "Collect the exact missing and stale dates against this request",
+      "state": "open"
+    },
+    {
+      "id": "G6",
+      "owner": "Strategy owner",
+      "title": "Source-access verdicts for the 14 routes; F22 rights and reuse limits",
+      "state": "open"
+    },
+    {
+      "id": "G7",
+      "owner": "Data Gatherer",
+      "title": "Per-input publication-clock and vintage rows",
+      "state": "open"
+    },
+    {
+      "id": "G8",
+      "owner": "Research owner / Astra",
+      "title": "25 of 25 factor bindings, including the 10 unmapped factors",
+      "state": "open"
+    },
+    {
+      "id": "G9",
+      "owner": "Research owner / Astra",
+      "title": "F21 ACM role and vintage decision",
+      "state": "open"
+    },
+    {
+      "id": "G10",
+      "owner": "Coordinator",
+      "title": "PA-1 selection: executable and frozen rule version",
+      "state": "pending_not_signed"
+    },
+    {
+      "id": "G11",
+      "owner": "Data Gatherer",
+      "title": "Package calendar.json from the D1 archive; no vacuous digest match",
+      "state": "open"
+    },
+    {
+      "id": "G12",
+      "owner": "Data Gatherer",
+      "title": "Late first-publication rows stay blocked; retrieval failures retained",
+      "state": "open"
+    },
+    {
+      "id": "G13",
+      "owner": "V2 owner",
+      "title": "Outcome-price availability per market beside observations",
+      "state": "open"
+    },
+    {
+      "id": "G14",
+      "owner": "Data Gatherer",
+      "title": "Live-check the six shared-store records; needs credentials",
+      "state": "open"
+    },
+    {
+      "id": "G15",
+      "owner": "Data Gatherer",
+      "title": "Unattended sourcing queue with claim, expiry, retry and dead-letter",
+      "state": "open"
+    },
+    {
+      "id": "G16",
+      "owner": "Data Gatherer",
+      "title": "Named timing fixtures for late, unclosed, unapproved and changed inputs",
+      "state": "open"
+    },
+    {
+      "id": "G17",
+      "owner": "Dashboard owner",
+      "title": "Global inventory, next-actions default, owner filter, regenerated register",
+      "state": "open"
+    },
+    {
+      "id": "G18",
+      "owner": "Dashboard owner",
+      "title": "Authenticated answer import keyed to task id and version",
+      "state": "offline_helper_added"
+    },
+    {
+      "id": "G19",
+      "owner": "V2 owner",
+      "title": "Request to dataset to receipt join; keep synthetic-only public publishing",
+      "state": "interface_in_isolation"
+    }
+  ],
+  "research_files": [
+    "data/usd-layer1-inputs/window-v1.json",
+    "data/usd-layer1-inputs/contract-v1.json",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+    "config/usd_l1_factor_rulebook_v1.json",
+    "config/usd_l1_factor_rulebook_v2_draft.json",
+    "data/usd-layer1-inputs/usd-25f-v8-evidence-summary-v1.json",
+    "data/usd-layer1-inputs/gatherer-input-path-v1.json",
+    "data/usd-layer1-inputs/gatherer-collection-request-v1.json"
+  ],
+  "what_this_does_not_establish": [
+    "that a model, executable or rule version is approved: selection is pending and PA-1 is not signed",
+    "that any factor rule is approved: the rulebook is experimental and the v2 book is an unapproved draft",
+    "that any dataset is current readiness: v8 is delivered privately and not published, and the engine read v3",
+    "that 25 factors are 25 sources or that an unmapped factor is optional",
+    "that a gap is filled, defaulted or carried forward to raise coverage",
+    "that any task has been dispatched or any worker started: recipient dispatch is UNSENT",
+    "that outcome prices are factor inputs or that the missing outcomes are resolved"
+  ],
+  "request_sha256": "4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f"
+}

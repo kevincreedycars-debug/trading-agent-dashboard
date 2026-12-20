@@ -1,0 +1,857 @@
+{
+  "schema_version": "usd-l1-25f-v8-evidence-summary-v1",
+  "extracted_on": "2026-12-20",
+  "research_only": true,
+  "raw_values_copied": false,
+  "extracted_from": [
+    {
+      "path": "D:/trading-agent-data-gatherer/.local/usd25f/out/factor-coverage-v8.json",
+      "sha256": "e33a0eed60d18f8e731bbe51aa9cb789e97114f36fedba07b8c31f66ac1a0ea2",
+      "role": "per-factor v8 eligibility and reason codes"
+    },
+    {
+      "path": "D:/trading-agent-data-gatherer/.local/usd25f/out/h1-dataset-v8-readback.json",
+      "sha256": "b94513e6e20a89d803ff15e481f5b645987da43b017c40f5960016d602f1da26",
+      "role": "v8 seal readback"
+    },
+    {
+      "path": "D:/trading-agent-data-gatherer/.local/usd25f/out/usd-25f-h1-521-run-v8-closeout.json",
+      "sha256": "041aa4cb5bf3a5e9e2b47e098907d25ce8ea2179d3d1804f1800403ca145153c",
+      "role": "v8 replay coverage metadata"
+    }
+  ],
+  "dataset": {
+    "version": 8,
+    "seal_id": "h1-v8",
+    "set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+    "seal": ".local/usd25f/dataset/h1.v8.seal.json",
+    "location": ".local/usd25f/dataset/h1-v8/",
+    "readback_result": "REPRODUCES",
+    "verified_on": "2026-12-14",
+    "bundles_expected": 9,
+    "bundles_present": 8,
+    "calendar_present": false,
+    "input_readback": [
+      {
+        "input": "vix",
+        "present": true,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      },
+      {
+        "input": "front",
+        "present": true,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      },
+      {
+        "input": "spread",
+        "present": true,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      },
+      {
+        "input": "real",
+        "present": true,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      },
+      {
+        "input": "broad",
+        "present": true,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      },
+      {
+        "input": "ice",
+        "present": true,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      },
+      {
+        "input": "gold",
+        "present": true,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      },
+      {
+        "input": "qqq",
+        "present": true,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      },
+      {
+        "input": "calendar",
+        "present": false,
+        "sha256_matches": true,
+        "records_in_window_matches": true,
+        "session_set_matches": true
+      }
+    ]
+  },
+  "window": {
+    "start": "2024-12-01",
+    "end": "2026-11-30",
+    "first_session": "2024-12-02",
+    "last_session": "2026-11-30",
+    "sessions": 521
+  },
+  "totals": {
+    "factors": 25,
+    "factors_with_any_eligible_session": 13,
+    "factors_ready": 0,
+    "sessions_with_all_eight_scoring_inputs": 336,
+    "validation_ready_sessions": 0,
+    "validation_blocked_sessions": 521,
+    "eligible_cells": 3886
+  },
+  "coverage": {
+    "sessions": 521,
+    "sessions_with_every_scoring_input": 336,
+    "sessions_with_no_scoring_input": 0,
+    "sessions_with_some_inputs_missing": 185,
+    "missing_by_input": {
+      "broad": 142,
+      "ice": 44,
+      "gold": 7,
+      "spread": 54,
+      "qqq": 35
+    },
+    "missing_by_input_reason": {
+      "broad": {
+        "stale_or_unproven": 107,
+        "missing_value": 35
+      },
+      "ice": {
+        "missing_value": 44
+      },
+      "gold": {
+        "missing_value": 7
+      },
+      "spread": {
+        "stale_or_unproven": 19,
+        "missing_value": 35
+      },
+      "qqq": {
+        "missing_value": 35
+      }
+    },
+    "directional_calls": 174,
+    "valid_abstentions": 162,
+    "calls_share_of_sessions_with_inputs": 0.5179,
+    "scored_share_of_called_market_mornings": 0.6264,
+    "conviction_counts": {
+      "1": 74,
+      "3": 44,
+      "4": 42,
+      "5": 14
+    }
+  },
+  "missing_policy_keys": [
+    "source",
+    "status_enum",
+    "unknown_is_not_zero_or_no_event",
+    "never_substitute_proxy_or_instrument",
+    "retain_incomplete_days",
+    "retain_every_requested_session",
+    "unknown_or_failed_retrieval_may_not_delete_or_block_session_package",
+    "report_verified_unverified_combined_separately",
+    "report_no_call_and_unscorable_reasons_separately",
+    "applied_at_calendar_gate",
+    "no_call_and_unscorable_reasons_separate"
+  ],
+  "models": {
+    "key": "usd_l1_25f_h1",
+    "version": "USD-L1-25F-H1-v0.1.0",
+    "scoring_keys": [
+      "vix",
+      "front",
+      "spread",
+      "real",
+      "broad",
+      "ice",
+      "gold",
+      "qqq"
+    ]
+  },
+  "factors": [
+    {
+      "factor_id": "F1",
+      "name": "VIX level and risk regime",
+      "chain_id": "live.f1-vix-level",
+      "requirement_ids": [
+        "CH-F1"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "vix_cboe"
+      ],
+      "source_access_state": "identified_public_history_permission_open",
+      "mapped_model_input": "vix",
+      "eligible_sessions": 521,
+      "missing_sessions": 0,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "PERMISSION_UNVERIFIED",
+        "VINTAGE_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "PERMISSION_UNVERIFIED",
+        "VINTAGE_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F2",
+      "name": "US 2Y yield delta",
+      "chain_id": "live.f2-us-2y-delta",
+      "requirement_ids": [
+        "CH-F2"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "fed_h15"
+      ],
+      "source_access_state": "identified_stored_clock_open",
+      "mapped_model_input": "front",
+      "eligible_sessions": 521,
+      "missing_sessions": 0,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "VINTAGE_UNVERIFIED",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "VINTAGE_UNVERIFIED",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F3",
+      "name": "US-DE 2Y spread delta",
+      "chain_id": "live.f3-us-de-2y-spread-delta",
+      "requirement_ids": [
+        "CH-F3"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "fed_h15",
+        "bundesbank_zar"
+      ],
+      "source_access_state": "identified_stored_clock_open",
+      "mapped_model_input": "spread",
+      "eligible_sessions": 467,
+      "missing_sessions": 54,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "INSTRUMENT_MISMATCH",
+        "MODEL_BINDING_MISSING"
+      ],
+      "open_condition_codes": [
+        "INSTRUMENT_MISMATCH",
+        "MODEL_BINDING_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F4",
+      "name": "US 10Y real yield delta",
+      "chain_id": "live.f4-real-yield-delta",
+      "requirement_ids": [
+        "CH-F4"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "fed_h15"
+      ],
+      "source_access_state": "identified_stored_clock_open",
+      "mapped_model_input": "real",
+      "eligible_sessions": 521,
+      "missing_sessions": 0,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "VINTAGE_UNVERIFIED",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "VINTAGE_UNVERIFIED",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F5",
+      "name": "DXY / broad dollar delta",
+      "chain_id": "live.f5-dxy-delta",
+      "requirement_ids": [
+        "CH-F5"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "h10_broad",
+        "ftmo_dxy"
+      ],
+      "source_access_state": "identified_public_history_clock_open",
+      "mapped_model_input": "broad",
+      "eligible_sessions": 379,
+      "missing_sessions": 142,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "WINDOW_COVERAGE_MISSING",
+        "VINTAGE_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "VINTAGE_UNVERIFIED",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F6",
+      "name": "Gold delta",
+      "chain_id": "live.f6-gold-delta",
+      "requirement_ids": [
+        "CH-F6"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "oanda_gold"
+      ],
+      "source_access_state": "identified_authenticated_audit_permission_open",
+      "mapped_model_input": "gold",
+      "eligible_sessions": 514,
+      "missing_sessions": 7,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "PERMISSION_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "PERMISSION_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F7",
+      "name": "US economic surprise",
+      "chain_id": "live.f7-economic-surprise",
+      "requirement_ids": [
+        "CH-F7"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "official_releases",
+        "existing_calendar",
+        "te_release_vintage",
+        "financecalendar_limited",
+        "econoday_history"
+      ],
+      "source_access_state": "identified_primary_access_vintage_open",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "CONSENSUS_AS_OF_MISSING",
+        "FIRST_PRINT_UNVERIFIED",
+        "WINDOW_COVERAGE_MISSING"
+      ],
+      "open_condition_codes": [
+        "CONSENSUS_AS_OF_MISSING",
+        "FIRST_PRINT_UNVERIFIED",
+        "WINDOW_COVERAGE_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F8",
+      "name": "Fed bias text",
+      "chain_id": "live.f8-fed-bias",
+      "requirement_ids": [
+        "CH-F8"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "fed_text"
+      ],
+      "source_access_state": "statement_archive_reconciled_extractor_open",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F9",
+      "name": "Dollar smile regime",
+      "chain_id": "live.f9-dollar-smile",
+      "requirement_ids": [
+        "CH-F9"
+      ],
+      "register_status": "FIXED",
+      "source_ids": [
+        "vix_cboe",
+        "fed_h15",
+        "h10_broad",
+        "ice_hy_oas"
+      ],
+      "source_access_state": "derived_model_binding_open",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F10",
+      "name": "Equity versus USD",
+      "chain_id": "live.f10-equity-versus-usd",
+      "requirement_ids": [
+        "CH-F10"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "ndx_fred",
+        "h10_broad",
+        "ftmo_dxy"
+      ],
+      "source_access_state": "identified_public_history_permission_open",
+      "mapped_model_input": "qqq",
+      "eligible_sessions": 486,
+      "missing_sessions": 35,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "INSTRUMENT_MISMATCH",
+        "PERMISSION_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "INSTRUMENT_MISMATCH",
+        "PERMISSION_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F11",
+      "name": "USD session momentum",
+      "chain_id": "fx.usd-session-momentum",
+      "requirement_ids": [
+        "CH-F11"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "ftmo_dxy"
+      ],
+      "source_access_state": "raw_source_variant_conflict",
+      "mapped_model_input": "ice",
+      "eligible_sessions": 477,
+      "missing_sessions": 44,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "MODEL_BINDING_MISSING",
+        "INSTRUMENT_MISMATCH",
+        "SOURCE_ACCESS_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING",
+        "INSTRUMENT_MISMATCH",
+        "SOURCE_ACCESS_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F12",
+      "name": "USD overnight range position",
+      "chain_id": "fx.usd-overnight-range-position",
+      "requirement_ids": [
+        "CH-F12"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "ftmo_dxy"
+      ],
+      "source_access_state": "raw_source_variant_conflict",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING",
+        "CUTOFF_OBSERVATION_MISSING"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING",
+        "CUTOFF_OBSERVATION_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F13",
+      "name": "USD session volatility regime",
+      "chain_id": "fx.usd-session-volatility-regime",
+      "requirement_ids": [
+        "CH-F13"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "ftmo_dxy"
+      ],
+      "source_access_state": "raw_source_variant_conflict",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F14",
+      "name": "VIX level and change at the cutoff",
+      "chain_id": "risk.vix-level-and-change-at-cutoff",
+      "requirement_ids": [
+        "CH-F14"
+      ],
+      "register_status": "FIXED",
+      "source_ids": [
+        "vix_cboe"
+      ],
+      "source_access_state": "identified_public_history_permission_open",
+      "mapped_model_input": "vix",
+      "eligible_sessions": 521,
+      "missing_sessions": 0,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "CUTOFF_OBSERVATION_MISSING",
+        "MODEL_BINDING_MISSING"
+      ],
+      "open_condition_codes": [
+        "CUTOFF_OBSERVATION_MISSING",
+        "MODEL_BINDING_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F15",
+      "name": "Risk-on/off cross-asset state",
+      "chain_id": "risk.risk-on-off-cross-asset-state",
+      "requirement_ids": [
+        "CH-F15"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "vix_cboe",
+        "ndx_fred",
+        "oanda_gold",
+        "ice_hy_oas"
+      ],
+      "source_access_state": "derived_model_binding_open",
+      "mapped_model_input": "vix",
+      "eligible_sessions": 521,
+      "missing_sessions": 0,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING",
+        "PERMISSION_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING",
+        "PERMISSION_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F16",
+      "name": "USD safe-haven demand",
+      "chain_id": "risk.usd-safe-haven-demand",
+      "requirement_ids": [
+        "CH-F16"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "cftc_conditional"
+      ],
+      "source_access_state": "specific_positioning_candidate_verified_variable_open",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING",
+        "SOURCE_ACCESS_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING",
+        "SOURCE_ACCESS_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F17",
+      "name": "Data quality gate for abstention",
+      "chain_id": "data.quality-gate-for-abstention",
+      "requirement_ids": [
+        "CH-F17"
+      ],
+      "register_status": "FIXED",
+      "source_ids": [],
+      "source_access_state": "internal_ledger_model_binding_open",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F18",
+      "name": "US front-end delta (2Y and 3M)",
+      "chain_id": "rates.us-front-end-delta",
+      "requirement_ids": [
+        "CH-F18"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "fed_h15"
+      ],
+      "source_access_state": "exact_recommended_series_verified_binding_open",
+      "mapped_model_input": "front",
+      "eligible_sessions": 521,
+      "missing_sessions": 0,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F19",
+      "name": "Relative front-end delta",
+      "chain_id": "rates.relative-front-end-delta",
+      "requirement_ids": [
+        "CH-F19"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "fed_h15",
+        "bundesbank_zar"
+      ],
+      "source_access_state": "foreign_scope_open",
+      "mapped_model_input": "spread",
+      "eligible_sessions": 467,
+      "missing_sessions": 54,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "MODEL_BINDING_MISSING",
+        "INSTRUMENT_MISMATCH"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING",
+        "INSTRUMENT_MISMATCH",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F20",
+      "name": "Real yield delta (10Y and 5Y)",
+      "chain_id": "rates.real-yield-delta",
+      "requirement_ids": [
+        "CH-F20"
+      ],
+      "register_status": "CONDITIONAL",
+      "source_ids": [
+        "fed_h15"
+      ],
+      "source_access_state": "identified_stored_optional_binding_open",
+      "mapped_model_input": "real",
+      "eligible_sessions": 521,
+      "missing_sessions": 0,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F21",
+      "name": "Term premium and curve",
+      "chain_id": "rates.term-premium-and-curve",
+      "requirement_ids": [
+        "CH-F21"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "fed_h15",
+        "acm"
+      ],
+      "source_access_state": "identified_stored_original_vintage_open",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "MODEL_BINDING_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "MODEL_BINDING_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F22",
+      "name": "Credit spread delta",
+      "chain_id": "rates.credit-spread-delta",
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "ice_hy_oas"
+      ],
+      "source_access_state": "identified_public_history_permission_open",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "PERMISSION_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "PERMISSION_UNVERIFIED"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F23",
+      "name": "Known releases inside the window",
+      "chain_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "requirement_ids": [
+        "CH-F23"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "official_releases",
+        "existing_calendar"
+      ],
+      "source_access_state": "identified_primary_access_schedule_vintages_open",
+      "mapped_model_input": "calendar",
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "SCHEDULE_VINTAGE_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "SCHEDULE_VINTAGE_UNVERIFIED",
+        "WINDOW_COVERAGE_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F24",
+      "name": "Distance from high-impact events",
+      "chain_id": "calendar.days-since-and-until-high-impact-events",
+      "requirement_ids": [
+        "CH-F24"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "official_releases",
+        "existing_calendar"
+      ],
+      "source_access_state": "identified_primary_access_schedule_vintages_open",
+      "mapped_model_input": "calendar",
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "SCHEDULE_VINTAGE_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "SCHEDULE_VINTAGE_UNVERIFIED",
+        "WINDOW_COVERAGE_MISSING"
+      ],
+      "factor_ready": false
+    },
+    {
+      "factor_id": "F25",
+      "name": "Release surprise at first print",
+      "chain_id": "macro.release-surprise-at-first-print",
+      "requirement_ids": [
+        "CH-F25"
+      ],
+      "register_status": "UNRESOLVED",
+      "source_ids": [
+        "official_releases",
+        "existing_calendar",
+        "te_release_vintage",
+        "financecalendar_limited",
+        "econoday_history"
+      ],
+      "source_access_state": "identified_primary_access_vintage_open",
+      "mapped_model_input": null,
+      "eligible_sessions": 0,
+      "missing_sessions": 521,
+      "sessions_requested": 521,
+      "reason_codes": [
+        "CONSENSUS_AS_OF_MISSING",
+        "FIRST_PRINT_UNVERIFIED"
+      ],
+      "open_condition_codes": [
+        "CONSENSUS_AS_OF_MISSING",
+        "FIRST_PRINT_UNVERIFIED"
+      ],
+      "factor_ready": false
+    }
+  ]
+}
