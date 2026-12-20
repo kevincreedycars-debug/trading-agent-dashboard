@@ -253,7 +253,10 @@
         "lib\\layer1_backtesting\\target_model_identity.js",
         "lib\\layer1_backtesting\\test_modules.js",
         "lib\\layer1_backtesting\\tests.js",
-        "lib\\layer1_backtesting\\units_and_operands_v2.js"
+        "lib\\layer1_backtesting\\units_and_operands_v2.js",
+        "lib\\layer1_backtesting\\usd_25f_briefs.js",
+        "lib\\layer1_backtesting\\usd_25f_evidence_gate.js",
+        "lib\\layer1_backtesting\\usd_25f_request.js"
       ],
       "hits": [
         "docs\\research\\usd-session\\v1\\ACCEPTANCE_LAYER1_N8N.md",
@@ -271,7 +274,8 @@
         "lib\\layer1_backtesting\\morning_run.js",
         "lib\\layer1_backtesting\\scoring_contract.js",
         "lib\\layer1_backtesting\\screen.js",
-        "lib\\layer1_backtesting\\target_model_identity.js"
+        "lib\\layer1_backtesting\\target_model_identity.js",
+        "lib\\layer1_backtesting\\usd_25f_request.js"
       ],
       "nearest": {
         "book": {
@@ -6024,18 +6028,26 @@
           "detail": "these are access findings, not source approvals; 'ACCESS/COST UNCONFIRMED' means the terms are not yet known, not that a purchase is the answer"
         },
         "collection": {
-          "state": "partial",
-          "label": "partial 514/521",
-          "sessions": 514,
+          "state": "not_reported",
+          "label": "Not yet reported",
+          "sessions": null,
           "requested": 521,
-          "share_pct": 98.66,
-          "code": "partial_evidence",
+          "share_pct": null,
+          "code": null,
           "first_blocked": "2024-12-25",
           "last_blocked": "2026-04-03",
           "measured_inputs": [
             "gold"
           ],
-          "detail": "514 of 521 requested sessions carry a value; 7 session-inputs are blocked (partial_evidence)"
+          "proxy_measurement": {
+            "instrument": "XAU/USD",
+            "sessions": 514,
+            "requested": 521,
+            "share_pct": 98.66,
+            "is_the_contract_instrument": false,
+            "why": "the session audit measures the OANDA XAU/USD one-hour candle approved as the H1 gold input (H1-A03, 2026-12-10) under the gold key; the contract series named here is the LBMA Gold Price PM auction, so the proxy observations are published beside this row and never counted as its coverage"
+          },
+          "detail": "the audit measures XAU/USD on 514 of 521 sessions under the gold key; that is a proxy, not LBMA Gold Price PM USD, so none of it is counted here"
         },
         "verification": {
           "state": "not_reported",
@@ -6079,7 +6091,7 @@
         },
         "model_decisions": [],
         "contradiction": {
-          "what": "the session audit measures a value under this series on 514 of 521 sessions, but the series the contract names is not available; the measured value cannot be that series",
+          "what": "the session audit measures XAU/USD on 514 of 521 sessions under this key, but the series the contract names (LBMA Gold Price PM USD) is not available; the measured value cannot be that series",
           "counted_as_coverage": false,
           "verdict": "a substitution or a mis-keyed measurement: read collection and access together, never one alone"
         },
@@ -7121,9 +7133,9 @@
         },
         "collection": {
           "collected": 0,
-          "partial": 7,
+          "partial": 6,
           "none": 1,
-          "not_reported": 1,
+          "not_reported": 2,
           "denominator": 9
         },
         "verification": {
@@ -7157,9 +7169,9 @@
       },
       "collection": {
         "collected": 0,
-        "partial": 7,
+        "partial": 6,
         "none": 1,
-        "not_reported": 9,
+        "not_reported": 10,
         "denominator": 17,
         "scope": "inventory"
       },
@@ -7187,6 +7199,13 @@
     "progress": {
       "schema_version": "usd-l1-data-progress-v1",
       "as_of": "2026-12-03",
+      "measurement_scope": {
+        "kind": "historical_nine_input_exercise",
+        "source": "data/usd-layer1-backtester/input-status-v1.json over data/usd-layer1-backtester/h1-v1",
+        "stored_dataset": "dataset version 3 holds 6 sessions of one component (DGS2)",
+        "current_request": "data/usd-layer1-inputs/usd-25f-collection-request-v1.json",
+        "note": "these counts are the historical nine-input H1 exercise's per-input measurement; they are not the stored gatherer dataset version 3 and not current 25-factor readiness"
+      },
       "model": {
         "key": "usd_l1_25f_h1",
         "version": "USD-L1-25F-H1-v0.1.0",
@@ -7270,9 +7289,9 @@
             "id": "lbma_gold_pm_usd",
             "label": "LBMA Gold Price PM auction, USD",
             "access": "licensed",
-            "collection": "partial",
-            "sessions": 514,
-            "reason": "514 of 521 requested sessions carry a value; 7 session-inputs are blocked (partial_evidence)"
+            "collection": "not_reported",
+            "sessions": null,
+            "reason": "the audit measures XAU/USD, not LBMA Gold Price PM USD"
           },
           {
             "id": "ice_dxy_0500_fixing",
@@ -8895,7 +8914,7 @@
           "check": "proxy_measurement_is_not_coverage",
           "what": "a value measured under an input with an instrument other than the contract's is published beside the row, never as its collected coverage, and the model's collected count excludes it",
           "holds": true,
-          "note": "1 row(s) carry a proxy measurement; 455 proxy observations are published and none is counted as the source"
+          "note": "2 row(s) carry a proxy measurement; 969 proxy observations are published and none is counted as the source"
         },
         {
           "check": "session_denominator_is_retained",
@@ -8943,7 +8962,7 @@
           "check": "missing_is_not_zero",
           "what": "a source with no measurement reports no count, rather than a zero that reads as a measured failure",
           "holds": true,
-          "note": "9 rows report Not yet reported"
+          "note": "10 rows report Not yet reported"
         },
         {
           "check": "legacy_connection_requires_a_recorded_dataset",
@@ -55898,8 +55917,8 @@
           {
             "path": "docs/ARCHITECTURE.md",
             "present": true,
-            "bytes": 2396,
-            "sha256": "01babf1cddb8be7a414f33146c3c9b5c7b8ea109530e0a597771d7a8cbd20ae5",
+            "bytes": 3626,
+            "sha256": "537884ea83504b392122fb546529839fdc7eea4d435924c9d76a59990e4d037c",
             "date": null,
             "note": "table references only; not a connection record"
           },
@@ -247193,7 +247212,10 @@
       "lib\\layer1_backtesting\\target_model_identity.js",
       "lib\\layer1_backtesting\\test_modules.js",
       "lib\\layer1_backtesting\\tests.js",
-      "lib\\layer1_backtesting\\units_and_operands_v2.js"
+      "lib\\layer1_backtesting\\units_and_operands_v2.js",
+      "lib\\layer1_backtesting\\usd_25f_briefs.js",
+      "lib\\layer1_backtesting\\usd_25f_evidence_gate.js",
+      "lib\\layer1_backtesting\\usd_25f_request.js"
     ],
     "hits": [
       "docs\\research\\usd-session\\v1\\ACCEPTANCE_LAYER1_N8N.md",
@@ -247211,7 +247233,8 @@
       "lib\\layer1_backtesting\\morning_run.js",
       "lib\\layer1_backtesting\\scoring_contract.js",
       "lib\\layer1_backtesting\\screen.js",
-      "lib\\layer1_backtesting\\target_model_identity.js"
+      "lib\\layer1_backtesting\\target_model_identity.js",
+      "lib\\layer1_backtesting\\usd_25f_request.js"
     ],
     "nearest": {
       "book": {
@@ -248249,7 +248272,7 @@
       }
     ],
     "report_sha256": "97d04591be93af3236122194948b934e5e3a68a54156e1b5e6c0d6971891dd22",
-    "screen_sha256": "7e671fb212f4b468fdaef709a8520f4b5e5355b3826aa3dc5bdaa4901f6498b3",
+    "screen_sha256": "1aad46999f4ba157d9f1a0e12eca42257f085e5267bdca68ce7138573b54ae3a",
     "note": "The digest is taken over the body before this block. Rebuilding the screen from the same artefacts reproduces it."
   }
 }

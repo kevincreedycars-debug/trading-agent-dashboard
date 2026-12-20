@@ -92,7 +92,10 @@ test("the published gatherer state is building, not ready and not complete", () 
   assert.equal(status.deployment.verified, true);
   assert.equal(status.progress.ready, false);
   assert.ok(status.progress.ready_blockers.length >= 10);
-  assert.match(status.progress.ready_blockers.join(" "), /lbma_gold_pm_usd carries a value on 0 of 521/);
+  assert.match(status.progress.ready_blockers.join(" "), /lbma_gold_pm_usd has no measurement of the source the contract names/);
+  const gold = status.progress.missing.series.find((row) => row.id === "lbma_gold_pm_usd");
+  assert.equal(gold.sessions, null, "the proxy's 514 observations must not be published as LBMA coverage under v3");
+  assert.match(gold.reason, /the audit measures XAU\/USD/);
   assert.equal(status.progress.legacy.run_version, "usd-l1-backtester-r1");
 });
 

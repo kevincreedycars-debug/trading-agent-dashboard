@@ -43,6 +43,8 @@ const ENGINE = readJson("data/usd-layer1-backtester/engine-v1.json");
 const RUN = readJson("data/usd-layer1-backtester/run-v1.json");
 const CANDIDATE_SPEC = readJson("data/usd-layer1-inputs/model-candidate-spec-v1.json");
 const SEAL = readJson("data/usd-layer1-backtester/gatherer/front.v3.seal.json");
+const INPUT_PATH = readJson("data/usd-layer1-inputs/gatherer-input-path-v1.json");
+const CURRENT_REQUEST = readJson("data/usd-layer1-inputs/usd-25f-collection-request-v1.json");
 
 const expected = expectedIdentity({ gatherer: GATHERER, specCheck: SPEC_CHECK });
 const required = requiredSeries(RETRIEVAL);
@@ -223,6 +225,63 @@ test("the status is a projection: rebuilding it from the panel and the seal repr
     retrieval: RETRIEVAL,
     panel: SCREEN.data_sources,
     seal: SEAL,
+    inputPath: INPUT_PATH,
+    currentRequest: CURRENT_REQUEST,
   });
   assert.deepEqual(rebuilt, STATUS);
+});
+
+test("stored evidence, current requested coverage and last version read stay apart, and drift is refused", () => {
+  const scopes = STATUS.evidence_scopes;
+  assert.equal(scopes.stored_historical_evidence.dataset.version, "3");
+  assert.equal(scopes.stored_historical_evidence.dataset.sessions_packaged, 6);
+  assert.equal(scopes.stored_historical_evidence.dataset.set_sha256, SEAL.storage.set_sha256);
+  assert.equal(scopes.current_requested_coverage.request.content_sha256, CURRENT_REQUEST.request_sha256);
+  assert.equal(scopes.current_requested_coverage.sessions, 521);
+  assert.equal(scopes.current_requested_coverage.factors, 25);
+  assert.equal(scopes.current_requested_coverage.requirements, 62);
+  assert.equal(scopes.current_requested_coverage.status, "PENDING_MODEL_APPROVAL");
+  assert.equal(scopes.current_requested_coverage.ready_sessions, 0);
+  assert.equal(scopes.current_requested_coverage.delivered_private.version, 8);
+  assert.equal(scopes.current_requested_coverage.delivered_private.published_to_engine, false);
+  assert.equal(scopes.current_requested_coverage.delivered_private.published_as_current_readiness, false);
+  assert.equal(scopes.last_version_actually_read.version, 3);
+  assert.equal(scopes.last_version_actually_read.packages, 6);
+  assert.equal(scopes.last_version_actually_read.sessions, 6);
+  assert.equal(scopes.last_version_actually_read.source, "data/usd-layer1-inputs/gatherer-input-path-v1.json");
+  // The nine-input exercise's per-input counts are labelled and never become stored-dataset coverage.
+  assert.equal(STATUS.progress.measurement_scope.kind, "historical_nine_input_exercise");
+  const gold = STATUS.progress.missing.series.find((row) => row.id === "lbma_gold_pm_usd");
+  assert.equal(gold.sessions, null);
+  assert.match(gold.reason, /the audit measures XAU\/USD/);
+  for (const row of STATUS.progress.missing.series) {
+    if (/^the audit measures /.test(String(row.reason || ""))) assert.equal(row.sessions, null);
+  }
+  const ok = assessGathererStatus(STATUS, { expected, required, period, inputPath: INPUT_PATH, currentRequest: CURRENT_REQUEST });
+  assert.equal(ok.ok, true, ok.problems.join("; "));
+
+  const badRead = clone(STATUS);
+  badRead.evidence_scopes.last_version_actually_read.version = 8;
+  assert.match(
+    assessGathererStatus(badRead, { expected, required, period, inputPath: INPUT_PATH, currentRequest: CURRENT_REQUEST }).problems.join("; "),
+    /last_version_actually_read\.version/
+  );
+  const published = clone(STATUS);
+  published.evidence_scopes.current_requested_coverage.delivered_private.published_as_current_readiness = true;
+  assert.match(
+    assessGathererStatus(published, { expected, required, period, inputPath: INPUT_PATH, currentRequest: CURRENT_REQUEST }).problems.join("; "),
+    /publishes v8 as current readiness/
+  );
+  const wrongRequest = clone(STATUS);
+  wrongRequest.evidence_scopes.current_requested_coverage.request.content_sha256 = "0".repeat(64);
+  assert.match(
+    assessGathererStatus(wrongRequest, { expected, required, period, inputPath: INPUT_PATH, currentRequest: CURRENT_REQUEST }).problems.join("; "),
+    /does not match the committed request/
+  );
+  const proxyAsCoverage = clone(STATUS);
+  proxyAsCoverage.progress.missing.series.find((row) => row.id === "lbma_gold_pm_usd").sessions = 514;
+  assert.match(
+    assessGathererStatus(proxyAsCoverage, { expected, required, period }).problems.join("; "),
+    /proxy is not coverage/
+  );
 });

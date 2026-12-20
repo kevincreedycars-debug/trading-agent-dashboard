@@ -238,6 +238,13 @@
   "progress": {
     "schema_version": "usd-l1-data-progress-v1",
     "as_of": "2026-12-03",
+    "measurement_scope": {
+      "kind": "historical_nine_input_exercise",
+      "source": "data/usd-layer1-backtester/input-status-v1.json over data/usd-layer1-backtester/h1-v1",
+      "stored_dataset": "dataset version 3 holds 6 sessions of one component (DGS2)",
+      "current_request": "data/usd-layer1-inputs/usd-25f-collection-request-v1.json",
+      "note": "these counts are the historical nine-input H1 exercise's per-input measurement; they are not the stored gatherer dataset version 3 and not current 25-factor readiness"
+    },
     "model": {
       "key": "usd_l1_25f_h1",
       "version": "USD-L1-25F-H1-v0.1.0",
@@ -321,9 +328,9 @@
           "id": "lbma_gold_pm_usd",
           "label": "LBMA Gold Price PM auction, USD",
           "access": "licensed",
-          "collection": "none",
-          "sessions": 0,
-          "reason": "0 of 521 requested sessions carry a usable value"
+          "collection": "not_reported",
+          "sessions": null,
+          "reason": "the audit measures XAU/USD, not LBMA Gold Price PM USD"
         },
         {
           "id": "ice_dxy_0500_fixing",
@@ -505,8 +512,7 @@
       "derived_us_de_2y_spread carries a value on 467 of 521 requested sessions",
       "h10_broad_dollar carries a value on 379 of 521 requested sessions",
       "nasdaq_qqq_official_close carries a value on 486 of 521 requested sessions",
-      "lbma_gold_pm_usd carries a value on 0 of 521 requested sessions",
-      "lbma_gold_pm_usd is licensed in this checkout, so it cannot be collected from here",
+      "lbma_gold_pm_usd has no measurement of the source the contract names",
       "ice_dxy_0500_fixing has no measurement of the source the contract names",
       "us_release_schedule carries a value on 0 of 521 requested sessions",
       "us_release_schedule is absent in this checkout, so it cannot be collected from here"
@@ -524,6 +530,74 @@
       "period": "data/usd-layer1-inputs/window-v1.json",
       "connection": "the engine-connection column, which needs a recorded run rather than a deployment"
     }
+  },
+  "evidence_scopes": {
+    "schema_version": "usd-l1-evidence-scopes-v1",
+    "stored_historical_evidence": {
+      "dataset": {
+        "id": "dgs2-session-package-v1",
+        "version": "3",
+        "sessions_packaged": 6,
+        "first_session": "2026-11-23",
+        "last_session": "2026-11-30",
+        "component": "us_2y_yield (DGS2 only)",
+        "set_sha256": "24f6fc13835a4fcbb20a9ebf00daff7a6cd60aebdf1365f3e972dbaab00f9fed",
+        "read_at_utc": "2026-12-03T20:42:24.988Z"
+      },
+      "note": "the only dataset this repository stores and seals: six sessions of one component (DGS2). It is historical stored evidence, not current 25-factor coverage"
+    },
+    "current_requested_coverage": {
+      "request": {
+        "request_id": "usd-25f-collection-request",
+        "version": 1,
+        "content_sha256": "4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f",
+        "path": "data/usd-layer1-inputs/usd-25f-collection-request-v1.json"
+      },
+      "sessions": 521,
+      "first_session": "2024-12-02",
+      "last_session": "2026-11-30",
+      "cutoff": "05:00 Europe/London",
+      "factors": 25,
+      "requirements": 62,
+      "status": "PENDING_MODEL_APPROVAL",
+      "ready_sessions": 0,
+      "delivered_private": {
+        "version": 8,
+        "seal_id": "h1-v8",
+        "set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+        "bundles_present": 8,
+        "bundles_expected": 9,
+        "calendar_present": false,
+        "readback_result": "REPRODUCES",
+        "verified_on": "2026-12-14",
+        "published_to_engine": false,
+        "published_as_current_readiness": false
+      },
+      "engine_last_read": {
+        "version": 3,
+        "packages": 6,
+        "sessions": 6,
+        "file_sha256": "723e44a42e7715c07ee64e74ec6c1b3a5234705aca6ab98b6aa716920ea2f398",
+        "read_at_utc": "2026-12-03T20:42:24.988Z",
+        "source": "data/usd-layer1-inputs/gatherer-input-path-v1.json"
+      },
+      "note": "requested coverage only: no dataset version is claimed as current 25-factor readiness; v8 stays private and unpublished and the historical nine-input measurement is not this request's readiness"
+    },
+    "last_version_actually_read": {
+      "version": 3,
+      "selected_version": 3,
+      "packages": 6,
+      "sessions": 6,
+      "start": "2026-11-23",
+      "end": "2026-11-30",
+      "file": "data/usd-layer1-backtester/gatherer/front.v3.json",
+      "file_sha256": "723e44a42e7715c07ee64e74ec6c1b3a5234705aca6ab98b6aa716920ea2f398",
+      "read_at_utc": "2026-12-03T20:42:24.988Z",
+      "loader": "lib/layer1_backtesting/input_preparation.js",
+      "source": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
+      "note": "what the engine's own loader actually read; not a claim about any other version"
+    },
+    "drift_rule": "stored historical evidence, current requested coverage and the last version actually read are different facts and are never merged into one count"
   },
   "evidence": {
     "run_manifest": "data/usd-layer1-inputs/gatherer-assignment-v1.json#runtime_evidence.manifest",
