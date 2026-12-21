@@ -1,0 +1,60 @@
+{
+  "schema_version": "usd-l1-25f-collection-authorisation-v1",
+  "research_only": true,
+  "instruction": {
+    "attribution": "OWNER_INSTRUCTION",
+    "recorded_at": "2026-12-21",
+    "recorded_in": "the owner's direction in the working session of 2026-12-21, relayed to this repository; not a review outcome, not an Astra confirmation and not a source approval",
+    "text": "Separate source verification and collection from model approval. Pending model approval must not block independent, permitted data gathering.",
+    "what_was_asked_for": "the finalised 25-factor data requirements, issued through the coordination system, with verification and collection permitted wherever a source and an access already exist"
+  },
+  "binding": {
+    "requirements_record": "data/usd-layer1-inputs/usd-25f-final-requirements-v1.json",
+    "requirements_sha256": "f99fb94340b1d37a3c435df38ba1d45ff7df699399a89df0d58660549b1db347",
+    "request": "data/usd-layer1-inputs/usd-25f-collection-request-v1.json",
+    "request_sha256": "4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f",
+    "request_status_stays": "PENDING_MODEL_APPROVAL",
+    "factor_count": 25,
+    "collection_permitted_factors": 10,
+    "observations": 80,
+    "observations_collection_permitted": 39
+  },
+  "grants": {
+    "source_verification_authorised": {
+      "authorised": true,
+      "plain_english": "a permitted source may be read to verify identity, publication clock, vintage and coverage for any finalised observation",
+      "basis": "the 2026-12-21 owner instruction; existing access only"
+    },
+    "collection_authorised": {
+      "authorised": true,
+      "plain_english": "the finalised observations whose source and access already exist may be collected into research-only private storage under the existing terms",
+      "basis": "the 2026-12-21 owner instruction: pending model approval does not block independent permitted data gathering",
+      "scope": "the observations this record binds; F21 and F22 are excluded by the adjudication and are not collected"
+    },
+    "revalidation_authorised": {
+      "authorised": true,
+      "plain_english": "a collected package may be re-validated against the declared requirements, including CAL-RULE-2 for the calendar input once the H1 contract carries it",
+      "basis": "the same instruction, limited to validation; no engine run is authorised"
+    }
+  },
+  "conditions": [
+    "research only: raw values stay private engine-input evidence and are not republished; the redistribution lane stays UNRESOLVED_PER_SOURCE",
+    "existing access only: no purchase, subscription, trial, credit spend, new account or provider enquiry is authorised by this record",
+    "per-source terms still apply: an observation is collected only where its source's terms permit storage for research use, and a rights lane stays open until its clause is quoted",
+    "no proxy is substituted for a declared instrument: input:qqq stays quarantined, the EUR/USD tape is not F12's DXY range and the NAS100 quote is never QQQ",
+    "missing is not zero: an absent or unverified observation is recorded as such and is never filled, defaulted or carried forward",
+    "collection is not readiness: 0 of 25 factors become ready, the reader stays NO_APPROVED_READER and no collected observation may vote"
+  ],
+  "does_not_authorise": [
+    "approving any factor rule, definition or model mapping: approved_model_mappings stays 0",
+    "signing PA-1 or promoting the frozen experimental rulebook v1 or the draft v2 rulebook",
+    "starting or rerunning an H1 backtest, recomputing a score, a directional call or any trading action",
+    "a schema migration, a dataset seal or a change to the published interface: the migration is the Data Gatherer's own applied change and a seal stays a coordinator step",
+    "collecting F21 or F22, which the 2026-11-04 adjudication excluded",
+    "buying a consensus archive or any other licensed product; that remains an owner decision (BT-108)"
+  ],
+  "reproduces": {
+    "builder": "node scripts/build_usd_25f_final_requirements.js [--check]",
+    "bound_to": "the authorisation carries the sha256 of the requirements record it binds; if that record changes, this record must be rebuilt"
+  }
+}

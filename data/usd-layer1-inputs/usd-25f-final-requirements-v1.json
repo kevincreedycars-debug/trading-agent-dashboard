@@ -1,0 +1,4798 @@
+{
+  "schema_version": "usd-l1-25f-final-requirements-v1",
+  "as_of": "2026-12-21",
+  "research_only": true,
+  "authority": "requirements_finalised_no_rule_approved_no_pa1_signed",
+  "request": {
+    "id": "usd-25f-collection-request",
+    "version": 1,
+    "request_sha256": "4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f",
+    "status": "PENDING_MODEL_APPROVAL",
+    "changed": false
+  },
+  "approved_model_mappings": 0,
+  "source_hashes": {
+    "config/usd_l1_factor_rulebook_v1.json": "31d78a6898c1e30aba4158f04deb29bfe2f50502d784b8a511210cbdbfe7e8e7",
+    "data/research-library/catalog.json": "e87c27a4b52071888670ed6b7d87b63a0eb5878161d0aa80ab5c71ef1021205a",
+    "data/usd-layer1-inputs/contract-v1.json": "764fdc397e4083f54f42c6c5d2dd95639dbd80a9e54674380d1965fe5a173953",
+    "data/usd-layer1-inputs/usd-25f-adjudication-integration-v1.json": "fb12cee59c650b0536dae7ef7daff802d2ed283d19ce4b17b9eb194e2df1109f",
+    "data/usd-layer1-inputs/usd-25f-collection-request-v1.json": "162ba6b467713f82d421a4cd4badbdfe2c07d6a77ecb5aade0771e73646788ba",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md": "8203953f7bf351bc0c988f511270042f7678cd5fcd6a1b878fea490c6bd92844"
+  },
+  "role_reconciliation": {
+    "note": "the request role is the rulebook's label; the adjudication role is the 2026-11-04 treatment; the research-library role is the registration the chain was researched under. Where they differ the disagreement is resolved from the research and the resolution is recorded with its source.",
+    "resolved": [
+      {
+        "factor_id": "F3",
+        "research_library_role": "direction",
+        "adjudication_role": "direction",
+        "request_role": "counted_elsewhere",
+        "rulebook_v1_role": "counted_elsewhere",
+        "reconciled_role": "direction_counted_once",
+        "resolution": "F3 is a directional candidate. The Research Library registers the chain as direction and the 2026-11-04 adjudication labels it direction (relative-policy mechanism survives). The request's counted_elsewhere is not a different finding: it is rulebook v1's single-vote resolution of the duplicate with rates.relative-front-end-delta, because both read the one input:spread differential. The observation is collected once and read by both; which row casts the vote is named by the decision file at PA-1, not here.",
+        "requirement_effect": "none: one shared observation input:spread (us_2y_yield and de_2y_yield) is collected once for F3 and F19; no second series is requested and neither chain is dropped",
+        "evidence": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[3].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f3-us-de-2y-spread-delta/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **live.f3-us-de-2y-spread-delta** - F3 US-DE 2Y spread delta. Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": {
+            "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+            "line": 127,
+            "passage": "factor_id: \"live.f3-us-de-2y-spread-delta\","
+          },
+          "requirement_row": {
+            "id": "CH-F3",
+            "line": 59,
+            "passage": "| CH-F3 | Accepted unchanged | Adjudicator | Spread legs and the nonredundant-basis rule accepted; level/delta coexistence remains A-11. |"
+          }
+        }
+      },
+      {
+        "factor_id": "F8",
+        "research_library_role": "direction",
+        "adjudication_role": "missing",
+        "request_role": "direction",
+        "rulebook_v1_role": "direction",
+        "reconciled_role": "direction_archive_staged",
+        "resolution": "F8 is a directional candidate whose data was absent. The Research Library registers the chain as direction ('research blocked on data access') and the request agrees. The adjudication's missing is a data-state finding of 2026-11-04 ('no historical Fed-bias snapshots or statement archive exist at the cutoff', and an unversioned hawkish/dovish word is excluded), not a role. A 23-statement FOMC archive with stated release times is now staged (2024-01-31 to 2026-10-28) and rulebook v1 writes RG-2 from it; the labelling extractor is a development assumption excluded from score and gates and open as OJ-2.",
+        "requirement_effect": "the five F8 requirement observations stand (statements archive, release timestamps, prior comparator, extractor id/version, expectation reference); the archive half is staged and the extractor is a research question, not missing data",
+        "evidence": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[15].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f8-fed-bias/03-adjudication-prompt.md",
+              "line": 108,
+              "text": "- **live.f8-fed-bias** - F8 Fed bias (research blocked on data access). Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": {
+            "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+            "line": 320,
+            "passage": "factor_id: \"live.f8-fed-bias\","
+          },
+          "requirement_row": {
+            "id": "CH-F8",
+            "line": 71,
+            "passage": "| CH-F8 | Retained open | Proposed implementation decision | Dated document archive and extractor remain unresolved; comparator and model boundary are coordinator-owned (A-04). |"
+          }
+        }
+      },
+      {
+        "factor_id": "F12",
+        "research_library_role": "direction",
+        "adjudication_role": "missing",
+        "request_role": "direction",
+        "rulebook_v1_role": "direction",
+        "reconciled_role": "direction_instrument_missing",
+        "resolution": "F12 is a directional candidate whose admissible instrument does not exist at the cutoff. The Research Library registers the chain as direction and the request agrees. The adjudication's missing is a data-state finding: the range needs a same-source intraday dollar path and a cutoff quote and neither exists, and it states that a EUR/USD-only range would be a different instrument not adopted under the dollar's name. The contract's eurusd_h1_tape route is therefore not the observation for this factor; the requirement's two requests (DXY observations in the frozen window, cutoff quote C) are the observation.",
+        "requirement_effect": "req:dxy-observations-in-the-frozen-window and req:cutoff-quote-c stay as written; the EUR/USD tape is not substituted; the RG-3 0.70/0.30 threshold against the frozen row's 'no band, no threshold' is a rule question for PA-1 and does not block collection of a DXY intraday path",
+        "evidence": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[18].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/fx-usd-overnight-range-position/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **fx.usd-overnight-range-position** - USD overnight range position. Role: direction. Group: research_session_v1."
+            }
+          },
+          "adjudication": {
+            "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+            "line": 367,
+            "passage": "factor_id: \"fx.usd-overnight-range-position\","
+          },
+          "requirement_row": {
+            "id": "CH-F12",
+            "line": 74,
+            "passage": "| CH-F12 | Accepted with a proposed operational rule | Proposed implementation decision | Range identities accepted; proposed cutoff rule is the t0-stamped observation with frozen tolerance, pending owner confirmation (A-07). |"
+          }
+        }
+      },
+      {
+        "factor_id": "F13",
+        "research_library_role": "abstention gate",
+        "adjudication_role": "missing",
+        "request_role": "inactive",
+        "rulebook_v1_role": "inactive",
+        "reconciled_role": "inactive_diagnostic_only",
+        "resolution": "The Research Library registered the chain as an abstention gate. The 2026-11-04 adjudication declined that role: dispersion evidence is not evidence of superior no-call decisions for the exact session, same-source intraday dollar returns are absent, and an equity or gold volatility proxy would describe a different asset. Rulebook v1 makes the row inactive with no signals and records its inputs as collected for the quality gate as a diagnostic. The role finally recorded is inactive; the request's inactive is right and the adjudication's missing is the data state of an inactive row.",
+        "requirement_effect": "no observation is acquired for a vote or a gate floor; the two EUR/USD volatility diagnostics are monitoring-only and are not a factor requirement; the unsupported 1.0 gate floor reaching RG-4 is recorded for PA-1, not treated as a data requirement",
+        "evidence": {
+          "research_library": {
+            "role": "abstention gate",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[19].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/fx-usd-session-volatility-regime/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **fx.usd-session-volatility-regime** - USD session volatility regime. Role: abstention gate. Group: research_session_v1."
+            }
+          },
+          "adjudication": {
+            "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+            "line": 382,
+            "passage": "factor_id: \"fx.usd-session-volatility-regime\","
+          },
+          "requirement_row": {
+            "id": "CH-F13",
+            "line": 75,
+            "passage": "| CH-F13 | Accepted and prioritised | Owner instruction | RV definition accepted; grid feasibility depends on the priority DXY print-frequency sample (A-13). |"
+          }
+        }
+      },
+      {
+        "factor_id": "F23",
+        "research_library_role": "quality gate",
+        "adjudication_role": "missing",
+        "request_role": "calendar_window",
+        "rulebook_v1_role": "calendar_window",
+        "reconciled_role": "calendar_context",
+        "resolution": "The Research Library registered the chain as a quality gate. The 2026-11-04 adjudication is the only one rated better than blocked (Partial) and finds calendar context valid if archived, with direction, confidence and abstention effects unmeasured; it does not make the chain a gate. Rulebook v1 assigns calendar_window: the window is recorded beside the call and never votes. The request's calendar_window is therefore the supported role and the adjudication's missing is the absent schedule at the cutoff, which the D1 pre-cutoff archive now supplies for 472 of 521 sessions.",
+        "requirement_effect": "input:calendar stays the observation for F23 and F24, read once; the schedule-currency requirement (CAL-RULE-2) replaces the 24 h capture-age bound; 49 sessions stay unknown and are recorded, not filled",
+        "evidence": {
+          "research_library": {
+            "role": "quality gate",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[22].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/calendar-known-releases-between-cutoff-and-endpoint/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **calendar.known-releases-between-cutoff-and-endpoint** - Known releases inside the window. Role: quality gate. Group: research_session_v1."
+            }
+          },
+          "adjudication": {
+            "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+            "line": 430,
+            "passage": "factor_id: \"calendar.known-releases-between-cutoff-and-endpoint\","
+          },
+          "requirement_row": {
+            "id": "CH-F23",
+            "line": 78,
+            "passage": "| CH-F23 | Accepted and prioritised | Owner instruction | Versioned schedule accepted; a historical calendar sample is a priority access request; no arbitrary freshness limit (A-06). |"
+          }
+        }
+      },
+      {
+        "factor_id": "F24",
+        "research_library_role": "regime",
+        "adjudication_role": "missing",
+        "request_role": "calendar_window",
+        "rulebook_v1_role": "calendar_window",
+        "reconciled_role": "calendar_context",
+        "resolution": "The Research Library registered the chain as regime. The 2026-11-04 adjudication finds distance observable context if the schedule is archived, not an established direction or measured positioning, and forbids filling zero or infinity for 'no known event'. Rulebook v1 keeps it a description refused as a signal. The role finally recorded is calendar_context, not regime; missing is the absent archive at the cutoff.",
+        "requirement_effect": "the same input:calendar observation as F23, with an explicit unknown state and no zero or infinity fill; the distance tie-break (earliest instant, then importance, then lexical id) is a rule detail for PA-1",
+        "evidence": {
+          "research_library": {
+            "role": "regime",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[23].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/calendar-days-since-and-until-high-impact-events/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **calendar.days-since-and-until-high-impact-events** - Distance from high-impact events. Role: regime. Group: research_session_v1."
+            }
+          },
+          "adjudication": {
+            "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+            "line": 446,
+            "passage": "factor_id: \"calendar.days-since-and-until-high-impact-events\","
+          },
+          "requirement_row": {
+            "id": "CH-F24",
+            "line": 79,
+            "passage": "| CH-F24 | Accepted with a proposed operational rule | Proposed implementation decision | Distance definition accepted; proposed tie-break is earliest instant, then importance, then lexical id; the calendar sample is priority. |"
+          }
+        }
+      }
+    ],
+    "factors": [
+      {
+        "factor_id": "F1",
+        "roles": {
+          "research_library": {
+            "role": "regime context",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[0].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f1-vix-level/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **live.f1-vix-level** - F1 VIX level and risk regime. Role: regime context. Group: live_engine."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F2",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[2].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f2-us-2y-delta/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **live.f2-us-2y-delta** - F2 US 2Y yield delta. Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F3",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[3].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f3-us-de-2y-spread-delta/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **live.f3-us-de-2y-spread-delta** - F3 US-DE 2Y spread delta. Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": "direction",
+          "request": "counted_elsewhere",
+          "rulebook_v1": "counted_elsewhere",
+          "contract": "counted_elsewhere"
+        },
+        "reconciled_role": "direction_counted_once",
+        "role_resolution": "resolved_from_research"
+      },
+      {
+        "factor_id": "F4",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[4].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f4-real-yield-delta/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **live.f4-real-yield-delta** - F4 US 10Y real yield delta. Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F5",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[10].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f5-dxy-delta/03-adjudication-prompt.md",
+              "line": 108,
+              "text": "- **live.f5-dxy-delta** - F5 DXY delta. Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F6",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[11].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f6-gold-delta/03-adjudication-prompt.md",
+              "line": 108,
+              "text": "- **live.f6-gold-delta** - F6 Gold delta. Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F7",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[14].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f7-economic-surprise/03-adjudication-prompt.md",
+              "line": 108,
+              "text": "- **live.f7-economic-surprise** - F7 US economic surprise (research blocked on data access). Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": "missing",
+          "request": "event_missing",
+          "rulebook_v1": "event_missing",
+          "contract": "event_missing"
+        },
+        "reconciled_role": "event_missing",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F8",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[15].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f8-fed-bias/03-adjudication-prompt.md",
+              "line": 108,
+              "text": "- **live.f8-fed-bias** - F8 Fed bias (research blocked on data access). Role: direction. Group: live_engine."
+            }
+          },
+          "adjudication": "missing",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction_archive_staged",
+        "role_resolution": "resolved_from_research"
+      },
+      {
+        "factor_id": "F9",
+        "roles": {
+          "research_library": {
+            "role": "regime context",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[12].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f9-dollar-smile/03-adjudication-prompt.md",
+              "line": 108,
+              "text": "- **live.f9-dollar-smile** - F9 Dollar Smile regime. Role: regime context. Group: live_engine."
+            }
+          },
+          "adjudication": "counted_elsewhere",
+          "request": "counted_elsewhere",
+          "rulebook_v1": "counted_elsewhere",
+          "contract": "counted_elsewhere"
+        },
+        "reconciled_role": "counted_elsewhere",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F10",
+        "roles": {
+          "research_library": {
+            "role": "regime context",
+            "factor_group": "live_engine",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[13].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/live-f10-equity-versus-usd/03-adjudication-prompt.md",
+              "line": 108,
+              "text": "- **live.f10-equity-versus-usd** - F10 Equity versus USD. Role: regime context. Group: live_engine."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F11",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[17].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/fx-usd-session-momentum/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **fx.usd-session-momentum** - USD session momentum. Role: direction. Group: research_session_v1."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F12",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[18].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/fx-usd-overnight-range-position/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **fx.usd-overnight-range-position** - USD overnight range position. Role: direction. Group: research_session_v1."
+            }
+          },
+          "adjudication": "missing",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction_instrument_missing",
+        "role_resolution": "resolved_from_research"
+      },
+      {
+        "factor_id": "F13",
+        "roles": {
+          "research_library": {
+            "role": "abstention gate",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[19].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/fx-usd-session-volatility-regime/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **fx.usd-session-volatility-regime** - USD session volatility regime. Role: abstention gate. Group: research_session_v1."
+            }
+          },
+          "adjudication": "missing",
+          "request": "inactive",
+          "rulebook_v1": "inactive",
+          "contract": "inactive"
+        },
+        "reconciled_role": "inactive_diagnostic_only",
+        "role_resolution": "resolved_from_research"
+      },
+      {
+        "factor_id": "F14",
+        "roles": {
+          "research_library": {
+            "role": "regime",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[1].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/risk-vix-level-and-change-at-cutoff/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **risk.vix-level-and-change-at-cutoff** - VIX level and change at the cutoff. Role: regime. Group: research_session_v1."
+            }
+          },
+          "adjudication": "counted_elsewhere",
+          "request": "counted_elsewhere",
+          "rulebook_v1": "counted_elsewhere",
+          "contract": "counted_elsewhere"
+        },
+        "reconciled_role": "counted_elsewhere",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F15",
+        "roles": {
+          "research_library": {
+            "role": "regime",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[21].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/risk-risk-on-off-cross-asset-state/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **risk.risk-on-off-cross-asset-state** - Risk-on and risk-off cross-asset state. Role: regime. Group: research_session_v1."
+            }
+          },
+          "adjudication": "counted_elsewhere",
+          "request": "counted_elsewhere",
+          "rulebook_v1": "counted_elsewhere",
+          "contract": "counted_elsewhere"
+        },
+        "reconciled_role": "counted_elsewhere",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F16",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[20].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/risk-usd-safe-haven-demand/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **risk.usd-safe-haven-demand** - USD safe-haven demand. Role: direction. Group: research_session_v1."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F17",
+        "roles": {
+          "research_library": {
+            "role": "quality gate",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[24].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/data-quality-gate-for-abstention/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **data.quality-gate-for-abstention** - Data quality gate for abstention. Role: quality gate. Group: research_session_v1."
+            }
+          },
+          "adjudication": "no_call",
+          "request": "gate",
+          "rulebook_v1": "gate",
+          "contract": "gate"
+        },
+        "reconciled_role": "gate",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F18",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[5].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/rates-us-front-end-delta/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **rates.us-front-end-delta** - US front-end delta. Role: direction. Group: research_session_v1."
+            }
+          },
+          "adjudication": "counted_elsewhere",
+          "request": "counted_elsewhere",
+          "rulebook_v1": "counted_elsewhere",
+          "contract": "counted_elsewhere"
+        },
+        "reconciled_role": "counted_elsewhere",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F19",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[6].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/rates-relative-front-end-delta/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **rates.relative-front-end-delta** - Relative front-end delta. Role: direction. Group: research_session_v1."
+            }
+          },
+          "adjudication": "direction",
+          "request": "direction",
+          "rulebook_v1": "direction",
+          "contract": "direction"
+        },
+        "reconciled_role": "direction",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F20",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[7].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/rates-real-yield-delta/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **rates.real-yield-delta** - Real yield delta. Role: direction. Group: research_session_v1."
+            }
+          },
+          "adjudication": "counted_elsewhere",
+          "request": "counted_elsewhere",
+          "rulebook_v1": "counted_elsewhere",
+          "contract": "counted_elsewhere"
+        },
+        "reconciled_role": "counted_elsewhere",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F21",
+        "roles": {
+          "research_library": {
+            "role": "regime",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[8].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/rates-term-premium-and-curve/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **rates.term-premium-and-curve** - Term premium and curve. Role: regime. Group: research_session_v1."
+            }
+          },
+          "adjudication": "excluded",
+          "request": "excluded",
+          "rulebook_v1": "excluded",
+          "contract": "excluded"
+        },
+        "reconciled_role": "excluded",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F22",
+        "roles": {
+          "research_library": {
+            "role": "regime",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[9].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/rates-credit-spread-delta/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **rates.credit-spread-delta** - Credit spread delta. Role: regime. Group: research_session_v1."
+            }
+          },
+          "adjudication": "excluded",
+          "request": "excluded",
+          "rulebook_v1": "excluded",
+          "contract": "excluded"
+        },
+        "reconciled_role": "excluded",
+        "role_resolution": "agreed"
+      },
+      {
+        "factor_id": "F23",
+        "roles": {
+          "research_library": {
+            "role": "quality gate",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[22].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/calendar-known-releases-between-cutoff-and-endpoint/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **calendar.known-releases-between-cutoff-and-endpoint** - Known releases inside the window. Role: quality gate. Group: research_session_v1."
+            }
+          },
+          "adjudication": "missing",
+          "request": "calendar_window",
+          "rulebook_v1": "calendar_window",
+          "contract": "calendar_window"
+        },
+        "reconciled_role": "calendar_context",
+        "role_resolution": "resolved_from_research"
+      },
+      {
+        "factor_id": "F24",
+        "roles": {
+          "research_library": {
+            "role": "regime",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[23].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/calendar-days-since-and-until-high-impact-events/03-adjudication-prompt.md",
+              "line": 107,
+              "text": "- **calendar.days-since-and-until-high-impact-events** - Distance from high-impact events. Role: regime. Group: research_session_v1."
+            }
+          },
+          "adjudication": "missing",
+          "request": "calendar_window",
+          "rulebook_v1": "calendar_window",
+          "contract": "calendar_window"
+        },
+        "reconciled_role": "calendar_context",
+        "role_resolution": "resolved_from_research"
+      },
+      {
+        "factor_id": "F25",
+        "roles": {
+          "research_library": {
+            "role": "direction",
+            "factor_group": "research_session_v1",
+            "source": {
+              "path": "data/research-library/catalog.json",
+              "pointer": "factor_chains[16].factor_role"
+            },
+            "prompt": {
+              "path": "docs/research/factors/usd/macro-release-surprise-at-first-print/03-adjudication-prompt.md",
+              "line": 108,
+              "text": "- **macro.release-surprise-at-first-print** - Release surprise at first print (research blocked on data access). Role: direction. Group: research_session_v1."
+            }
+          },
+          "adjudication": "missing",
+          "request": "event_missing",
+          "rulebook_v1": "event_missing",
+          "contract": "event_missing"
+        },
+        "reconciled_role": "event_missing",
+        "role_resolution": "agreed"
+      }
+    ]
+  },
+  "factors": [
+    {
+      "factor_id": "F1",
+      "name": "VIX level and risk regime",
+      "chain_id": "live.f1-vix-level",
+      "roles": {
+        "research_library": {
+          "role": "regime context",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[0].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f1-vix-level/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **live.f1-vix-level** - F1 VIX level and risk regime. Role: regime context. Group: live_engine."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F1"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F1",
+        "resolution_line": 56,
+        "resolution_passage": "| CH-F1 | Accepted unchanged | Adjudicator | Cboe VIX lineage accepted; the Cboe versus FRED VIXCLS identity remains A-01 and is not chosen here. |",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G6 source terms (Cboe storage/reuse wording)",
+          "G7 publication clock and vintage"
+        ],
+        "next_action": "verify and keep collecting input:vix; record the Cboe terms and the publication clock beside it; no rule approval is needed to hold the observation"
+      },
+      "observations": [
+        "input:vix"
+      ],
+      "model_inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "shared": {
+        "with_factors": [
+          "F9",
+          "F14",
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [
+          "input:vix"
+        ],
+        "model_inputs": [
+          "vix_level",
+          "vix_d5_chg"
+        ]
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 79,
+        "passage": "factor_id: \"live.f1-vix-level\",",
+        "disposition": "Blocked",
+        "verdict": "Exact-session direction and incremental value are unmeasured; conditional regime candidates only.",
+        "reason": "The only chain with a delivered research report, and the adjudication still blocks it: the level is a last-close read with an unarchived receipt clock, and the 16/25 pair is a rulebook threshold with no accepted exact-session advantage. It votes because the published rule states a direction, not because the research measured one."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 521,
+        "v8_missing_sessions": 0,
+        "reason_codes": [
+          "PERMISSION_UNVERIFIED",
+          "VINTAGE_UNVERIFIED"
+        ],
+        "source_ids": [
+          "vix_cboe"
+        ],
+        "source_access_state": "identified_public_history_permission_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F2",
+      "name": "US 2Y yield delta",
+      "chain_id": "live.f2-us-2y-delta",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[2].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f2-us-2y-delta/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **live.f2-us-2y-delta** - F2 US 2Y yield delta. Role: direction. Group: live_engine."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F2"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F2",
+        "resolution_line": 58,
+        "resolution_passage": "| CH-F2 | Accepted unchanged | Adjudicator | DGS2 lineage accepted; publisher of record and vintage archive remain A-02. |",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G7 publication clock and vintage"
+        ],
+        "next_action": "input:front is complete for the window; record the H.15 publication clock and the ALFRED vintage row"
+      },
+      "observations": [
+        "input:front"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "us_2y_d5_bps"
+      ],
+      "shared": {
+        "with_factors": [
+          "F3",
+          "F17",
+          "F18",
+          "F19",
+          "F21"
+        ],
+        "observation_ids": [
+          "input:front"
+        ],
+        "model_inputs": [
+          "us_2y_yield"
+        ]
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 112,
+        "passage": "factor_id: \"live.f2-us-2y-delta\",",
+        "disposition": "Blocked",
+        "verdict": "A plausible policy channel does not establish next-session direction; no fixed sign or weight survives.",
+        "reason": "The 5-day DGS2 change is present at every cutoff, so the factor can vote; the sign (+ for higher front-end yields) is the published rulebook's, which the adjudication declined to validate."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 521,
+        "v8_missing_sessions": 0,
+        "reason_codes": [
+          "VINTAGE_UNVERIFIED",
+          "PUBLICATION_CLOCK_UNVERIFIED"
+        ],
+        "source_ids": [
+          "fed_h15"
+        ],
+        "source_access_state": "identified_stored_clock_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F3",
+      "name": "US-DE 2Y spread delta",
+      "chain_id": "live.f3-us-de-2y-spread-delta",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[3].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f3-us-de-2y-spread-delta/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **live.f3-us-de-2y-spread-delta** - F3 US-DE 2Y spread delta. Role: direction. Group: live_engine."
+          }
+        },
+        "adjudication": "direction",
+        "request": "counted_elsewhere",
+        "rulebook_v1": "counted_elsewhere",
+        "contract": "counted_elsewhere"
+      },
+      "role_agrees_with_adjudication": false,
+      "reconciled_role": "direction_counted_once",
+      "role_resolution": {
+        "state": "resolved_from_research",
+        "resolution": "F3 is a directional candidate. The Research Library registers the chain as direction and the 2026-11-04 adjudication labels it direction (relative-policy mechanism survives). The request's counted_elsewhere is not a different finding: it is rulebook v1's single-vote resolution of the duplicate with rates.relative-front-end-delta, because both read the one input:spread differential. The observation is collected once and read by both; which row casts the vote is named by the decision file at PA-1, not here.",
+        "requirement_effect": "none: one shared observation input:spread (us_2y_yield and de_2y_yield) is collected once for F3 and F19; no second series is requested and neither chain is dropped"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F3"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F3",
+        "resolution_line": 59,
+        "resolution_passage": "| CH-F3 | Accepted unchanged | Adjudicator | Spread legs and the nonredundant-basis rule accepted; level/delta coexistence remains A-11. |",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G5 the 54 missing/stale spread sessions",
+          "G7 publication clock",
+          "G8 German leg convention (Bundesbank ZAR 2.0-year against the DGS2 CMT basis)"
+        ],
+        "next_action": "collect the missing spread dates once for F3 and F19; 33 of the 35 tail sessions can be computed from the stored US and German legs; no second series is requested"
+      },
+      "observations": [
+        "input:spread"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "shared": {
+        "with_factors": [
+          "F2",
+          "F17",
+          "F18",
+          "F19",
+          "F21"
+        ],
+        "observation_ids": [
+          "input:spread"
+        ],
+        "model_inputs": [
+          "us_2y_yield",
+          "de_2y_yield"
+        ]
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 127,
+        "passage": "factor_id: \"live.f3-us-de-2y-spread-delta\",",
+        "disposition": "Blocked",
+        "verdict": "Relative-policy mechanism survives; the exact-session predictive contribution has no measurement.",
+        "reason": "Both legs are now staged: FRED DGS2 and the Bundesbank BBSIS daily 2.0-year zero-coupon spot rate, each read at 05:00 London from the newest observation strictly older than the session date. The differential is present on every replayed morning, but the frozen RG-1 change (2026-11-13) is an experimental rule and the convention is not the CMT/Schatz equality the adjudication refused, so nothing here validates the factor."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 467,
+        "v8_missing_sessions": 54,
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "INSTRUMENT_MISMATCH",
+          "MODEL_BINDING_MISSING"
+        ],
+        "source_ids": [
+          "fed_h15",
+          "bundesbank_zar"
+        ],
+        "source_access_state": "identified_stored_clock_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F4",
+      "name": "US 10Y real yield delta",
+      "chain_id": "live.f4-real-yield-delta",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[4].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f4-real-yield-delta/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **live.f4-real-yield-delta** - F4 US 10Y real yield delta. Role: direction. Group: live_engine."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F4"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F4",
+        "resolution_line": 60,
+        "resolution_passage": "| CH-F4 | Accepted unchanged | Adjudicator | DFII10 real-yield lineage accepted; the publisher correction remains A-03. |",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G7 publication clock and vintage"
+        ],
+        "next_action": "input:real is complete for the window; record the Treasury real-yield clock and vintage"
+      },
+      "observations": [
+        "input:real"
+      ],
+      "model_inputs_read": [
+        "us_10y_real_yield",
+        "us_10y_real_d5_bps"
+      ],
+      "shared": {
+        "with_factors": [
+          "F17",
+          "F20"
+        ],
+        "observation_ids": [
+          "input:real"
+        ],
+        "model_inputs": [
+          "us_10y_real_yield",
+          "us_10y_real_d5_bps"
+        ]
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 144,
+        "passage": "factor_id: \"live.f4-real-yield-delta\",",
+        "disposition": "Blocked",
+        "verdict": "Real-rate mechanisms survive conditionally; exact-session direction is unmeasured.",
+        "reason": "DFII10's 5-day change is in the frame at every cutoff and carries one vote; the adjudication keeps the real-rate channel as a candidate and refuses to call the sign established."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 521,
+        "v8_missing_sessions": 0,
+        "reason_codes": [
+          "VINTAGE_UNVERIFIED",
+          "PUBLICATION_CLOCK_UNVERIFIED"
+        ],
+        "source_ids": [
+          "fed_h15"
+        ],
+        "source_access_state": "identified_stored_clock_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F5",
+      "name": "DXY / broad dollar delta",
+      "chain_id": "live.f5-dxy-delta",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[10].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f5-dxy-delta/03-adjudication-prompt.md",
+            "line": 108,
+            "text": "- **live.f5-dxy-delta** - F5 DXY delta. Role: direction. Group: live_engine."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F5"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F5",
+        "resolution_line": 66,
+        "resolution_passage": "| CH-F5 | Accepted unchanged | Adjudicator | DTWEXBGS accepted as a broad dollar index, explicitly not DXY. |",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G5 the 142 missing/stale broad sessions",
+          "G7 publication clock and vintage"
+        ],
+        "next_action": "collect input:broad (DTWEXBGS as a broad dollar index, explicitly not DXY per CH-F5); 33 of the 35 tail sessions come from the stored series and the 107 stale sessions stay stale under the H.10 weekly cadence"
+      },
+      "observations": [
+        "input:broad"
+      ],
+      "model_inputs_read": [
+        "broad_dollar",
+        "broad_dollar_d5_pct"
+      ],
+      "shared": {
+        "with_factors": [
+          "F17"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "broad_dollar"
+        ]
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 239,
+        "passage": "factor_id: \"live.f5-dxy-delta\",",
+        "disposition": "Blocked",
+        "verdict": "Lagged broad-dollar information is a candidate; the exact-session DXY effect is unmeasured.",
+        "reason": "The factor is read from FRED DTWEXBGS, which is not ICE cash DXY: the adjudication rejects every broad-index or futures substitution for the declared endpoint, so this vote is a labelled proxy and can never be evidence about F5's own candidate."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 379,
+        "v8_missing_sessions": 142,
+        "reason_codes": [
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "WINDOW_COVERAGE_MISSING",
+          "VINTAGE_UNVERIFIED"
+        ],
+        "source_ids": [
+          "h10_broad",
+          "ftmo_dxy"
+        ],
+        "source_access_state": "identified_public_history_clock_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F6",
+      "name": "Gold delta",
+      "chain_id": "live.f6-gold-delta",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[11].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f6-gold-delta/03-adjudication-prompt.md",
+            "line": 108,
+            "text": "- **live.f6-gold-delta** - F6 Gold delta. Role: direction. Group: live_engine."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F6"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F6",
+        "resolution_line": 67,
+        "resolution_passage": "| CH-F6 | Accepted unchanged | Adjudicator | Gold instrument remains unnamed; no derivative-for-spot substitution is allowed. |",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G6 OANDA terms for storage and reuse",
+          "G7 vintage"
+        ],
+        "next_action": "input:gold under amendment H1-A03 (OANDA XAU/USD one-hour proxy, NOT ACCEPTED as gold); collect the 7 venue-closure sessions only if a bar exists at the cutoff, else record the absence"
+      },
+      "observations": [
+        "input:gold"
+      ],
+      "model_inputs_read": [
+        "gold_price",
+        "gold_d5_pct"
+      ],
+      "shared": {
+        "with_factors": [
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "gold_price"
+        ]
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 255,
+        "passage": "factor_id: \"live.f6-gold-delta\",",
+        "disposition": "Blocked",
+        "verdict": "Conditional gold mechanisms survive, not an exact-session inverse-dollar forecast.",
+        "reason": "A gold quote exists at the cutoff from the cached hourly series, but the adjudication does not certify Coinbase XAU-USD as the instrument behind this factor, and gold's dollar relation is partly the numeraire identity rather than information."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 514,
+        "v8_missing_sessions": 7,
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PERMISSION_UNVERIFIED"
+        ],
+        "source_ids": [
+          "oanda_gold"
+        ],
+        "source_access_state": "identified_authenticated_audit_permission_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F7",
+      "name": "US economic surprise",
+      "chain_id": "live.f7-economic-surprise",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[14].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f7-economic-surprise/03-adjudication-prompt.md",
+            "line": 108,
+            "text": "- **live.f7-economic-surprise** - F7 US economic surprise (research blocked on data access). Role: direction. Group: live_engine."
+          }
+        },
+        "adjudication": "missing",
+        "request": "event_missing",
+        "rulebook_v1": "event_missing",
+        "contract": "event_missing"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "event_missing",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F7"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F7",
+        "resolution_line": 70,
+        "resolution_passage": "| CH-F7 | Accepted and prioritised | Owner instruction | Surprise definition accepted; a historical pre-release consensus sample is a priority access request. |",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "owner_consensus_rights (licensed pre-release consensus with an as-of time)",
+          "G8 research_binding (standardisation scale)"
+        ],
+        "next_action": "owner: authorise or refuse a licensed historical consensus archive; keep the five requirement observations open; the factor stays absent, not zero"
+      },
+      "observations": [
+        "req:first-actual",
+        "req:pre-release-consensus-and-as-of-time",
+        "req:prior-value-known",
+        "req:event-component-unit-period",
+        "req:standardisation-scale"
+      ],
+      "model_inputs_read": [],
+      "shared": {
+        "with_factors": [
+          "F25"
+        ],
+        "observation_ids": [
+          "req:first-actual"
+        ],
+        "model_inputs": []
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 303,
+        "passage": "factor_id: \"live.f7-economic-surprise\",",
+        "disposition": "Blocked",
+        "verdict": "The stored signal cannot certify the highest-weight family; traceable innovations remain candidates.",
+        "reason": "Nothing in the checkout carries a first print, the consensus as known before it, or a release clock at 05:00. The stored usd_signal string is excluded by the adjudication, so the factor is absent rather than approximated."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "CONSENSUS_AS_OF_MISSING",
+          "FIRST_PRINT_UNVERIFIED",
+          "WINDOW_COVERAGE_MISSING"
+        ],
+        "source_ids": [
+          "official_releases",
+          "existing_calendar",
+          "te_release_vintage",
+          "financecalendar_limited",
+          "econoday_history"
+        ],
+        "source_access_state": "identified_primary_access_vintage_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F8",
+      "name": "Fed bias text",
+      "chain_id": "live.f8-fed-bias",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[15].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f8-fed-bias/03-adjudication-prompt.md",
+            "line": 108,
+            "text": "- **live.f8-fed-bias** - F8 Fed bias (research blocked on data access). Role: direction. Group: live_engine."
+          }
+        },
+        "adjudication": "missing",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": false,
+      "reconciled_role": "direction_archive_staged",
+      "role_resolution": {
+        "state": "resolved_from_research",
+        "resolution": "F8 is a directional candidate whose data was absent. The Research Library registers the chain as direction ('research blocked on data access') and the request agrees. The adjudication's missing is a data-state finding of 2026-11-04 ('no historical Fed-bias snapshots or statement archive exist at the cutoff', and an unversioned hawkish/dovish word is excluded), not a role. A 23-statement FOMC archive with stated release times is now staged (2024-01-31 to 2026-10-28) and rulebook v1 writes RG-2 from it; the labelling extractor is a development assumption excluded from score and gates and open as OJ-2.",
+        "requirement_effect": "the five F8 requirement observations stand (statements archive, release timestamps, prior comparator, extractor id/version, expectation reference); the archive half is staged and the extractor is a research question, not missing data"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F8"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F8",
+        "resolution_line": 71,
+        "resolution_passage": "| CH-F8 | Retained open | Proposed implementation decision | Dated document archive and extractor remain unresolved; comparator and model boundary are coordinator-owned (A-04). |",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G8 research_binding (OJ-2 labelling extractor is a development assumption)"
+        ],
+        "next_action": "the 23-statement FOMC archive with release clocks is staged; the extractor and prior comparator are a research question; the archive itself needs no new collection"
+      },
+      "observations": [
+        "req:official-statements-projections-minutes-speeches",
+        "req:release-timestamps",
+        "req:prior-comparator",
+        "req:extractor-id-version",
+        "req:expectation-reference"
+      ],
+      "model_inputs_read": [],
+      "shared": {
+        "with_factors": [
+          "F25"
+        ],
+        "observation_ids": [
+          "req:release-timestamps"
+        ],
+        "model_inputs": []
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 320,
+        "passage": "factor_id: \"live.f8-fed-bias\",",
+        "disposition": "Blocked",
+        "verdict": "No exact-session role is established for a timeless bias string; dated text innovation is a separate candidate.",
+        "reason": "No historical Fed-bias snapshots or statement archive exist at the cutoff, and an unversioned hawkish/dovish word is explicitly excluded. A dated text innovation would also need a model-information boundary before it could vote."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "source_ids": [
+          "fed_text"
+        ],
+        "source_access_state": "statement_archive_reconciled_extractor_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F9",
+      "name": "Dollar smile regime",
+      "chain_id": "live.f9-dollar-smile",
+      "roles": {
+        "research_library": {
+          "role": "regime context",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[12].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f9-dollar-smile/03-adjudication-prompt.md",
+            "line": 108,
+            "text": "- **live.f9-dollar-smile** - F9 Dollar Smile regime. Role: regime context. Group: live_engine."
+          }
+        },
+        "adjudication": "counted_elsewhere",
+        "request": "counted_elsewhere",
+        "rulebook_v1": "counted_elsewhere",
+        "contract": "counted_elsewhere"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "counted_elsewhere",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F9"
+        ],
+        "register_status": "FIXED",
+        "requirement_row": "CH-F9",
+        "resolution_line": 68,
+        "resolution_passage": "| CH-F9 | Retained open | Proposed implementation decision | No independent series accepted; interaction membership, signs and coefficients remain coordinator-owned (A-15). |",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G10 owner_model_approval (A-15)"
+        ],
+        "next_action": "read inside F1's VIX mechanisms; no independent series and no separate collection"
+      },
+      "observations": [
+        "model_rule:live.f9-dollar-smile"
+      ],
+      "model_inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "shared": {
+        "with_factors": [
+          "F1",
+          "F14",
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "vix_level",
+          "vix_d5_chg"
+        ]
+      },
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 271,
+        "passage": "factor_id: \"live.f9-dollar-smile\",",
+        "disposition": "Blocked",
+        "verdict": "A descriptive mechanism survives; no exact-session measured smile rule is established.",
+        "reason": "The adjudication's finding is structural: a deterministic smile built from the VIX level adds no raw information conditional on its own inputs. It is read inside F1's mechanisms and carries no vote of its own, and neither the historical weight 12 nor the coded 1 is validated."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "source_ids": [
+          "vix_cboe",
+          "fed_h15",
+          "h10_broad",
+          "ice_hy_oas"
+        ],
+        "source_access_state": "derived_model_binding_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F10",
+      "name": "Equity versus USD",
+      "chain_id": "live.f10-equity-versus-usd",
+      "roles": {
+        "research_library": {
+          "role": "regime context",
+          "factor_group": "live_engine",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[13].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/live-f10-equity-versus-usd/03-adjudication-prompt.md",
+            "line": 108,
+            "text": "- **live.f10-equity-versus-usd** - F10 Equity versus USD. Role: regime context. Group: live_engine."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F10"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F10",
+        "resolution_line": 69,
+        "resolution_passage": "| CH-F10 | Accepted unchanged | Adjudicator | QQQ-or-registered-alternative rule accepted; instrument identity remains unresolved. |",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G6 equity instrument decision (QQQ official close or a separately registered NDX series)",
+          "G2 input:qqq stays quarantined"
+        ],
+        "next_action": "keep input:qqq quarantined; no proxy (NAS100, NQ futures, broker quote) may be substituted; no collection under the unresolved instrument"
+      },
+      "observations": [
+        "input:qqq"
+      ],
+      "model_inputs_read": [
+        "nasdaq100_price",
+        "nasdaq100_d5_pct"
+      ],
+      "shared": {
+        "with_factors": [
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "nasdaq100_price"
+        ]
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 287,
+        "passage": "factor_id: \"live.f10-equity-versus-usd\",",
+        "disposition": "Blocked",
+        "verdict": "Equity/FX common-shock mechanisms survive; the next-session lead is unmeasured.",
+        "reason": "The vote uses a NAS100 index quote, while the published rule names QQQ; the adjudication refuses to treat QQQ, Nasdaq-100 and NQ as interchangeable, so the instrument identity is an open data gap even though a price exists."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 486,
+        "v8_missing_sessions": 35,
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "INSTRUMENT_MISMATCH",
+          "PERMISSION_UNVERIFIED"
+        ],
+        "source_ids": [
+          "ndx_fred",
+          "h10_broad",
+          "ftmo_dxy"
+        ],
+        "source_access_state": "identified_public_history_permission_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F11",
+      "name": "USD session momentum",
+      "chain_id": "fx.usd-session-momentum",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[17].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/fx-usd-session-momentum/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **fx.usd-session-momentum** - USD session momentum. Role: direction. Group: research_session_v1."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F11"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F11",
+        "resolution_line": 73,
+        "resolution_passage": "| CH-F11 | Accepted and prioritised | Owner instruction | Same-source DXY momentum accepted; it depends on the priority DXY identity/timestamp evidence. |",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G6 source access: the official DXY path is not licensed",
+          "G8 research_binding"
+        ],
+        "next_action": "the declared candidate is the official DXY path; the EUR/USD and USD/JPY mirrors are declared proxies and are not evidence for this factor; collect nothing until the source question is answered"
+      },
+      "observations": [
+        "input:ice"
+      ],
+      "model_inputs_read": [
+        "eurusd",
+        "eurusd_d5_pct",
+        "usdjpy",
+        "usdjpy_d5_pct"
+      ],
+      "shared": {
+        "with_factors": [],
+        "observation_ids": [],
+        "model_inputs": []
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 351,
+        "passage": "factor_id: \"fx.usd-session-momentum\",",
+        "disposition": "Blocked",
+        "verdict": "Other-window FX momentum does not establish one- or five-day DXY direction in this session.",
+        "reason": "The candidate needs the official DXY path, which is not licensed; the implemented vote reads EUR/USD and USD/JPY five-day changes instead. Both are declared proxies, they share one family weight, and they are not evidence for this factor's own definition."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 477,
+        "v8_missing_sessions": 44,
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "MODEL_BINDING_MISSING",
+          "INSTRUMENT_MISMATCH",
+          "SOURCE_ACCESS_UNVERIFIED"
+        ],
+        "source_ids": [
+          "ftmo_dxy"
+        ],
+        "source_access_state": "raw_source_variant_conflict"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F12",
+      "name": "USD overnight range position",
+      "chain_id": "fx.usd-overnight-range-position",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[18].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/fx-usd-overnight-range-position/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **fx.usd-overnight-range-position** - USD overnight range position. Role: direction. Group: research_session_v1."
+          }
+        },
+        "adjudication": "missing",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": false,
+      "reconciled_role": "direction_instrument_missing",
+      "role_resolution": {
+        "state": "resolved_from_research",
+        "resolution": "F12 is a directional candidate whose admissible instrument does not exist at the cutoff. The Research Library registers the chain as direction and the request agrees. The adjudication's missing is a data-state finding: the range needs a same-source intraday dollar path and a cutoff quote and neither exists, and it states that a EUR/USD-only range would be a different instrument not adopted under the dollar's name. The contract's eurusd_h1_tape route is therefore not the observation for this factor; the requirement's two requests (DXY observations in the frozen window, cutoff quote C) are the observation.",
+        "requirement_effect": "req:dxy-observations-in-the-frozen-window and req:cutoff-quote-c stay as written; the EUR/USD tape is not substituted; the RG-3 0.70/0.30 threshold against the frozen row's 'no band, no threshold' is a rule question for PA-1 and does not block collection of a DXY intraday path"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F12"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F12",
+        "resolution_line": 74,
+        "resolution_passage": "| CH-F12 | Accepted with a proposed operational rule | Proposed implementation decision | Range identities accepted; proposed cutoff rule is the t0-stamped observation with frozen tolerance, pending owner confirmation (A-07). |",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G6 same-source DXY intraday path and cutoff quote (no licensed route)",
+          "G10 rule detail (RG-3 thresholds against 'no band, no threshold')"
+        ],
+        "next_action": "keep the requirement as DXY intraday observations and a cutoff quote; the EUR/USD tape is not substituted; the threshold contradiction is a PA-1 rule question and does not block collection once a DXY path exists"
+      },
+      "observations": [
+        "req:dxy-observations-in-the-frozen-window",
+        "req:cutoff-quote-c"
+      ],
+      "model_inputs_read": [],
+      "shared": {
+        "with_factors": [],
+        "observation_ids": [],
+        "model_inputs": []
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 367,
+        "passage": "factor_id: \"fx.usd-overnight-range-position\",",
+        "disposition": "Blocked",
+        "verdict": "The candidate state survives; treating a historical range as a hard future bound is rejected.",
+        "reason": "The range needs an intraday same-source dollar path and an admissible cutoff quote; neither exists. A EUR/USD-only range would be a different instrument and is not adopted under the dollar's name."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "CUTOFF_OBSERVATION_MISSING"
+        ],
+        "source_ids": [
+          "ftmo_dxy"
+        ],
+        "source_access_state": "raw_source_variant_conflict"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F13",
+      "name": "USD session volatility regime",
+      "chain_id": "fx.usd-session-volatility-regime",
+      "roles": {
+        "research_library": {
+          "role": "abstention gate",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[19].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/fx-usd-session-volatility-regime/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **fx.usd-session-volatility-regime** - USD session volatility regime. Role: abstention gate. Group: research_session_v1."
+          }
+        },
+        "adjudication": "missing",
+        "request": "inactive",
+        "rulebook_v1": "inactive",
+        "contract": "inactive"
+      },
+      "role_agrees_with_adjudication": false,
+      "reconciled_role": "inactive_diagnostic_only",
+      "role_resolution": {
+        "state": "resolved_from_research",
+        "resolution": "The Research Library registered the chain as an abstention gate. The 2026-11-04 adjudication declined that role: dispersion evidence is not evidence of superior no-call decisions for the exact session, same-source intraday dollar returns are absent, and an equity or gold volatility proxy would describe a different asset. Rulebook v1 makes the row inactive with no signals and records its inputs as collected for the quality gate as a diagnostic. The role finally recorded is inactive; the request's inactive is right and the adjudication's missing is the data state of an inactive row.",
+        "requirement_effect": "no observation is acquired for a vote or a gate floor; the two EUR/USD volatility diagnostics are monitoring-only and are not a factor requirement; the unsupported 1.0 gate floor reaching RG-4 is recorded for PA-1, not treated as a data requirement"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F13"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F13",
+        "resolution_line": 75,
+        "resolution_passage": "| CH-F13 | Accepted and prioritised | Owner instruction | RV definition accepted; grid feasibility depends on the priority DXY print-frequency sample (A-13). |",
+        "state": "INACTIVE",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G10 owner_model_approval (withdraw or ratify the 1.0 gate floor)"
+        ],
+        "next_action": "the row stays inactive; the EUR/USD volatility diagnostics are monitoring-only; no acquisition for a vote or a gate floor"
+      },
+      "observations": [
+        "req:dxy-observations-on-the-frozen-sampling-grid"
+      ],
+      "model_inputs_read": [],
+      "shared": {
+        "with_factors": [],
+        "observation_ids": [],
+        "model_inputs": []
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 382,
+        "passage": "factor_id: \"fx.usd-session-volatility-regime\",",
+        "disposition": "Blocked",
+        "verdict": "Dispersion evidence is not evidence of superior no-call decisions for the exact session.",
+        "reason": "Realised volatility needs same-source intraday dollar returns; the daily broad index cannot supply them, and an equity or gold volatility proxy would describe a different asset."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "source_ids": [
+          "ftmo_dxy"
+        ],
+        "source_access_state": "raw_source_variant_conflict"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F14",
+      "name": "VIX level and change at the cutoff",
+      "chain_id": "risk.vix-level-and-change-at-cutoff",
+      "roles": {
+        "research_library": {
+          "role": "regime",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[1].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/risk-vix-level-and-change-at-cutoff/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **risk.vix-level-and-change-at-cutoff** - VIX level and change at the cutoff. Role: regime. Group: research_session_v1."
+          }
+        },
+        "adjudication": "counted_elsewhere",
+        "request": "counted_elsewhere",
+        "rulebook_v1": "counted_elsewhere",
+        "contract": "counted_elsewhere"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "counted_elsewhere",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F14"
+        ],
+        "register_status": "FIXED",
+        "requirement_row": "CH-F14",
+        "resolution_line": 57,
+        "resolution_passage": "| CH-F14 | Accepted unchanged | Adjudicator | No independent series accepted; the transform choice remains a coordinator decision. |",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G10 owner_model_approval (transform choice)"
+        ],
+        "next_action": "no independent series: read through F1's input:vix; do not collect a second VIX observation"
+      },
+      "observations": [
+        "input:vix"
+      ],
+      "model_inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "shared": {
+        "with_factors": [
+          "F1",
+          "F9",
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [
+          "input:vix"
+        ],
+        "model_inputs": [
+          "vix_level",
+          "vix_d5_chg"
+        ]
+      },
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 97,
+        "passage": "factor_id: \"risk.vix-level-and-change-at-cutoff\",",
+        "disposition": "Blocked",
+        "verdict": "Matched spot VIX duplicates F1; consolidate ownership and remove any independent duplicate vote.",
+        "reason": "The adjudication's explicit instruction is that this chain must not carry a second vote on the same morning's VIX. It is read through F1's two mechanisms and adds nothing of its own."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 521,
+        "v8_missing_sessions": 0,
+        "reason_codes": [
+          "CUTOFF_OBSERVATION_MISSING",
+          "MODEL_BINDING_MISSING"
+        ],
+        "source_ids": [
+          "vix_cboe"
+        ],
+        "source_access_state": "identified_public_history_permission_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F15",
+      "name": "Risk-on/off cross-asset state",
+      "chain_id": "risk.risk-on-off-cross-asset-state",
+      "roles": {
+        "research_library": {
+          "role": "regime",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[21].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/risk-risk-on-off-cross-asset-state/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **risk.risk-on-off-cross-asset-state** - Risk-on and risk-off cross-asset state. Role: regime. Group: research_session_v1."
+          }
+        },
+        "adjudication": "counted_elsewhere",
+        "request": "counted_elsewhere",
+        "rulebook_v1": "counted_elsewhere",
+        "contract": "counted_elsewhere"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "counted_elsewhere",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F15"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F15",
+        "resolution_line": 77,
+        "resolution_passage": "| CH-F15 | Accepted unchanged | Adjudicator | Named-component rule accepted; optional BTC/futures remains excluded unless explicitly registered (A-08). |",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G10 owner_model_approval (the composite and its third state are unstarted code)"
+        ],
+        "next_action": "read through the retained vix, equity and gold mechanisms; the credit coordinate is excluded with F22; no separate observation"
+      },
+      "observations": [
+        "input:vix"
+      ],
+      "model_inputs_read": [
+        "vix_level",
+        "nasdaq100_price",
+        "gold_price",
+        "credit_spread_hy"
+      ],
+      "shared": {
+        "with_factors": [
+          "F1",
+          "F6",
+          "F9",
+          "F10",
+          "F14",
+          "F17",
+          "F22"
+        ],
+        "observation_ids": [
+          "input:vix"
+        ],
+        "model_inputs": [
+          "vix_level",
+          "nasdaq100_price",
+          "gold_price",
+          "credit_spread_hy"
+        ]
+      },
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 415,
+        "passage": "factor_id: \"risk.risk-on-off-cross-asset-state\",",
+        "disposition": "Blocked",
+        "verdict": "The conditional state is a research candidate; exact-session directional value is unmeasured.",
+        "reason": "The state is exactly its own components, so it is read through the risk, equity and gold mechanisms with no composite vote. Building the composite and its third state is unstarted code, not missing data."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 521,
+        "v8_missing_sessions": 0,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "PERMISSION_UNVERIFIED"
+        ],
+        "source_ids": [
+          "vix_cboe",
+          "ndx_fred",
+          "oanda_gold",
+          "ice_hy_oas"
+        ],
+        "source_access_state": "derived_model_binding_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F16",
+      "name": "USD safe-haven demand",
+      "chain_id": "risk.usd-safe-haven-demand",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[20].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/risk-usd-safe-haven-demand/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **risk.usd-safe-haven-demand** - USD safe-haven demand. Role: direction. Group: research_session_v1."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F16"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F16",
+        "resolution_line": 76,
+        "resolution_passage": "| CH-F16 | Retained open | Adjudicator | No basis, skew or flow source is named; the chain cannot be acquired until one is selected (A-05). |",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G6 source: a funding basis, an option-skew series or timestamped positioning flow is not named or licensed",
+          "G8 research_binding"
+        ],
+        "next_action": "name a permitted source or record F16 as dropped or as a declared proxy; the CFTC positioning route is conditional and unpermitted; collect nothing under the open source"
+      },
+      "observations": [
+        "req:basis-source-and-tenor-convention",
+        "req:skew-source-pair-tenor-delta-orientation",
+        "req:or-timestamped-flow-positioning"
+      ],
+      "model_inputs_read": [
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "shared": {
+        "with_factors": [],
+        "observation_ids": [],
+        "model_inputs": []
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 398,
+        "passage": "factor_id: \"risk.usd-safe-haven-demand\",",
+        "disposition": "Blocked",
+        "verdict": "Haven and funding mechanisms do not establish a universal or exact-session USD sign.",
+        "reason": "The specified combination (gold, JPY, CHF) is reconstructible from series this checkout already holds, and RG-5 (frozen 2026-11-13) votes once on the two agreeing legs with CHF as confirmation only, which is how the same print is not counted twice. The research's own candidate is a funding basis, skew or positioning series, which we do not hold, so the staged legs are declared proxies and the instrument rung stays unverified."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "SOURCE_ACCESS_UNVERIFIED"
+        ],
+        "source_ids": [
+          "cftc_conditional"
+        ],
+        "source_access_state": "specific_positioning_candidate_verified_variable_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F17",
+      "name": "Data quality gate for abstention",
+      "chain_id": "data.quality-gate-for-abstention",
+      "roles": {
+        "research_library": {
+          "role": "quality gate",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[24].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/data-quality-gate-for-abstention/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **data.quality-gate-for-abstention** - Data quality gate for abstention. Role: quality gate. Group: research_session_v1."
+          }
+        },
+        "adjudication": "no_call",
+        "request": "gate",
+        "rulebook_v1": "gate",
+        "contract": "gate"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "gate",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F17"
+        ],
+        "register_status": "FIXED",
+        "requirement_row": "CH-F17",
+        "resolution_line": 80,
+        "resolution_passage": "| CH-F17 | Corrected | Owner instruction | Integrity ledger accepted; it exposes the four independent session-status fields so retention is never inferred from a no-call or unscorable reason; clock mapping remains A-14. |",
+        "state": "NO_FEED_MODEL_RULE",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G8 research_binding (A-14 clock mapping and declared criticality)"
+        ],
+        "next_action": "build the per-source timing, identity and completeness ledger as code; it reads the inputs the other chains already collect and adds no feed"
+      },
+      "observations": [
+        "model_rule:data.quality-gate-for-abstention"
+      ],
+      "model_inputs_read": [
+        "vix_level",
+        "us_2y_yield",
+        "us_10y_real_yield",
+        "broad_dollar",
+        "gold_price",
+        "nasdaq100_price"
+      ],
+      "shared": {
+        "with_factors": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F9",
+          "F10",
+          "F14",
+          "F15",
+          "F18",
+          "F19",
+          "F20",
+          "F21"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "vix_level",
+          "us_2y_yield",
+          "us_10y_real_yield",
+          "broad_dollar",
+          "gold_price",
+          "nasdaq100_price"
+        ]
+      },
+      "definition_state": "GATE_CERTIFIED_AS_REQUIRED_NOT_APPROVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 461,
+        "passage": "factor_id: \"data.quality-gate-for-abstention\",",
+        "disposition": "Addressed",
+        "verdict": "Reject invalid indispensable inputs or use a prespecified fallback; integrity is required, predictive gain unmeasured.",
+        "reason": "This is the only factor the adjudication certifies as required, and it is not a directional sensor. It decides whether the day produces a call at all, through the minimum-data and agreement gates; a per-source age ledger is the missing code."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "source_ids": [],
+        "source_access_state": "internal_ledger_model_binding_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F18",
+      "name": "US front-end delta (2Y and 3M)",
+      "chain_id": "rates.us-front-end-delta",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[5].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/rates-us-front-end-delta/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **rates.us-front-end-delta** - US front-end delta. Role: direction. Group: research_session_v1."
+          }
+        },
+        "adjudication": "counted_elsewhere",
+        "request": "counted_elsewhere",
+        "rulebook_v1": "counted_elsewhere",
+        "contract": "counted_elsewhere"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "counted_elsewhere",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F18"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F18",
+        "resolution_line": 62,
+        "resolution_passage": "| CH-F18 | Accepted unchanged | Adjudicator | DGS2 plus a named 3M bill accepted; bill convention remains unresolved. |",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G8 research_binding (3M bill convention)"
+        ],
+        "next_action": "read through F2's us_2y_yield; the 3M bill leg adds no established information at this horizon and creates no separate observation"
+      },
+      "observations": [
+        "input:front"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "us_3m_yield"
+      ],
+      "shared": {
+        "with_factors": [
+          "F2",
+          "F3",
+          "F17",
+          "F19",
+          "F21"
+        ],
+        "observation_ids": [
+          "input:front"
+        ],
+        "model_inputs": [
+          "us_2y_yield"
+        ]
+      },
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 160,
+        "passage": "factor_id: \"rates.us-front-end-delta\",",
+        "disposition": "Blocked",
+        "verdict": "Exact-session benefit of front-end innovations is unmeasured; DGS2 alone duplicates F2.",
+        "reason": "The US leg is the same DGS2 coordinate F2 already reads, and the bill leg adds no established information at this horizon; it is read through F2's mechanism with no extra weight."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 521,
+        "v8_missing_sessions": 0,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED"
+        ],
+        "source_ids": [
+          "fed_h15"
+        ],
+        "source_access_state": "exact_recommended_series_verified_binding_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F19",
+      "name": "Relative front-end delta",
+      "chain_id": "rates.relative-front-end-delta",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[6].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/rates-relative-front-end-delta/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **rates.relative-front-end-delta** - Relative front-end delta. Role: direction. Group: research_session_v1."
+          }
+        },
+        "adjudication": "direction",
+        "request": "direction",
+        "rulebook_v1": "direction",
+        "contract": "direction"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "direction",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F19"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F19",
+        "resolution_line": 63,
+        "resolution_passage": "| CH-F19 | Accepted unchanged | Adjudicator | Foreign panel accepted; country set, tenor and curve type remain coordinator/source decisions. |",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G5 the 54 missing/stale spread sessions",
+          "G7 publication clock",
+          "G8 foreign panel scope"
+        ],
+        "next_action": "read the one input:spread observation shared with F3; no separate collection"
+      },
+      "observations": [
+        "input:spread"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "shared": {
+        "with_factors": [
+          "F2",
+          "F3",
+          "F17",
+          "F18",
+          "F21"
+        ],
+        "observation_ids": [
+          "input:spread"
+        ],
+        "model_inputs": [
+          "us_2y_yield",
+          "de_2y_yield"
+        ]
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 175,
+        "passage": "factor_id: \"rates.relative-front-end-delta\",",
+        "disposition": "Blocked",
+        "verdict": "Relative policy is supported as a channel, not as an established London-session forecast.",
+        "reason": "One foreign front end is staged (Germany, Bundesbank BBSIS 2.0-year spot) against the matched US DGS2 leg, so the five-business-day differential change RG-1 reads exists on 661 of 725 mornings. It shares RG-1's vote with F3 by construction, which is the same counting rule v1 applies to every shared source."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 467,
+        "v8_missing_sessions": 54,
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "MODEL_BINDING_MISSING",
+          "INSTRUMENT_MISMATCH"
+        ],
+        "source_ids": [
+          "fed_h15",
+          "bundesbank_zar"
+        ],
+        "source_access_state": "foreign_scope_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F20",
+      "name": "Real yield delta (10Y and 5Y)",
+      "chain_id": "rates.real-yield-delta",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[7].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/rates-real-yield-delta/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **rates.real-yield-delta** - Real yield delta. Role: direction. Group: research_session_v1."
+          }
+        },
+        "adjudication": "counted_elsewhere",
+        "request": "counted_elsewhere",
+        "rulebook_v1": "counted_elsewhere",
+        "contract": "counted_elsewhere"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "counted_elsewhere",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F20"
+        ],
+        "register_status": "CONDITIONAL",
+        "requirement_row": "CH-F20",
+        "resolution_line": 61,
+        "resolution_passage": "| CH-F20 | Retained open | Proposed implementation decision | Conditional 5Y addition retained; incremental value is a coordinator decision, not an acquisition default. |",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G10 owner_model_approval (conditional 5Y addition)"
+        ],
+        "next_action": "read through F4's input:real; the optional 5Y leg is a conditional addition, not an acquisition default"
+      },
+      "observations": [
+        "input:real"
+      ],
+      "model_inputs_read": [
+        "us_10y_real_yield",
+        "us_10y_real_d5_bps"
+      ],
+      "shared": {
+        "with_factors": [
+          "F4",
+          "F17"
+        ],
+        "observation_ids": [
+          "input:real"
+        ],
+        "model_inputs": [
+          "us_10y_real_yield",
+          "us_10y_real_d5_bps"
+        ]
+      },
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 191,
+        "passage": "factor_id: \"rates.real-yield-delta\",",
+        "disposition": "Blocked",
+        "verdict": "Real-rate and maturity-shape hypotheses remain unvalidated for the exact target.",
+        "reason": "The same DFII10 coordinate as F4; the 5-year real leg is collinear with it. Read through F4's mechanism, with no second vote for the same real-rate observation."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 521,
+        "v8_missing_sessions": 0,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING"
+        ],
+        "source_ids": [
+          "fed_h15"
+        ],
+        "source_access_state": "identified_stored_optional_binding_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F21",
+      "name": "Term premium and curve",
+      "chain_id": "rates.term-premium-and-curve",
+      "roles": {
+        "research_library": {
+          "role": "regime",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[8].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/rates-term-premium-and-curve/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **rates.term-premium-and-curve** - Term premium and curve. Role: regime. Group: research_session_v1."
+          }
+        },
+        "adjudication": "excluded",
+        "request": "excluded",
+        "rulebook_v1": "excluded",
+        "contract": "excluded"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "excluded",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F21"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F21",
+        "resolution_line": 64,
+        "resolution_passage": "| CH-F21 | Accepted unchanged | Adjudicator | Slope and optional term-premium model accepted; model vintage remains unresolved. |",
+        "state": "EXCLUDED",
+        "collection_permitted": false,
+        "blocked_by": [
+          "G9 research_binding (slope-only or term-premium role and the ACM vintage)"
+        ],
+        "next_action": "excluded from the book: the slope is its two legs, which F2 and F4 already read, and a term premium cannot be backdated with full-sample estimates; nothing is collected under the exclusion"
+      },
+      "observations": [
+        "req:dgs10",
+        "req:dgs2",
+        "req:optional-term-premium-model-output-and-parameters"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "us_10y_yield"
+      ],
+      "shared": {
+        "with_factors": [
+          "F2",
+          "F3",
+          "F17",
+          "F18",
+          "F19"
+        ],
+        "observation_ids": [
+          "req:dgs2"
+        ],
+        "model_inputs": [
+          "us_2y_yield"
+        ]
+      },
+      "definition_state": "EXCLUDED_FROM_THE_BOOK",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 206,
+        "passage": "factor_id: \"rates.term-premium-and-curve\",",
+        "disposition": "Blocked",
+        "verdict": "Neither slope nor estimated premium has accepted exact-session predictive evidence.",
+        "reason": "The slope is determined by its own two legs, which F2 and F4 already read, and a term-premium model cannot be backdated with full-sample estimates. Counting the curve as a third directional input would count the same two observations twice."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "MODEL_BINDING_MISSING",
+          "PUBLICATION_CLOCK_UNVERIFIED"
+        ],
+        "source_ids": [
+          "fed_h15",
+          "acm"
+        ],
+        "source_access_state": "identified_stored_original_vintage_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F22",
+      "name": "Credit spread delta",
+      "chain_id": "rates.credit-spread-delta",
+      "roles": {
+        "research_library": {
+          "role": "regime",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[9].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/rates-credit-spread-delta/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **rates.credit-spread-delta** - Credit spread delta. Role: regime. Group: research_session_v1."
+          }
+        },
+        "adjudication": "excluded",
+        "request": "excluded",
+        "rulebook_v1": "excluded",
+        "contract": "excluded"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "excluded",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F22"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F22",
+        "resolution_line": 65,
+        "resolution_passage": "| CH-F22 | Accepted unchanged | Adjudicator | HY OAS candidate accepted; rights and index composition remain unresolved. |",
+        "state": "EXCLUDED",
+        "collection_permitted": false,
+        "blocked_by": [
+          "owner written permission for storage and derived reuse (BT-109)",
+          "G8 index composition version"
+        ],
+        "next_action": "excluded from the book on the adjudication's sign-unresolved finding; no value is stored while the entitlement is open; a permission request is drafted, not sent"
+      },
+      "observations": [
+        "req:named-hy-oas-series",
+        "req:index-composition-version",
+        "req:release-age"
+      ],
+      "model_inputs_read": [
+        "credit_spread_hy",
+        "credit_spread_d5_bps"
+      ],
+      "shared": {
+        "with_factors": [
+          "F15"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "credit_spread_hy"
+        ]
+      },
+      "definition_state": "EXCLUDED_FROM_THE_BOOK",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 222,
+        "passage": "factor_id: \"rates.credit-spread-delta\",",
+        "disposition": "Blocked",
+        "verdict": "The credit mechanism and evidence from other outcomes do not establish exact-session USD prediction.",
+        "reason": "The HY OAS series is present at the cutoff, so the data gap is closed; the sign is unresolved and no pre-registered coefficient exists, so the honest state is a recorded exclusion rather than a vote whose direction nobody chose."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "PERMISSION_UNVERIFIED"
+        ],
+        "source_ids": [
+          "ice_hy_oas"
+        ],
+        "source_access_state": "identified_public_history_permission_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F23",
+      "name": "Known releases inside the window",
+      "chain_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "roles": {
+        "research_library": {
+          "role": "quality gate",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[22].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/calendar-known-releases-between-cutoff-and-endpoint/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **calendar.known-releases-between-cutoff-and-endpoint** - Known releases inside the window. Role: quality gate. Group: research_session_v1."
+          }
+        },
+        "adjudication": "missing",
+        "request": "calendar_window",
+        "rulebook_v1": "calendar_window",
+        "contract": "calendar_window"
+      },
+      "role_agrees_with_adjudication": false,
+      "reconciled_role": "calendar_context",
+      "role_resolution": {
+        "state": "resolved_from_research",
+        "resolution": "The Research Library registered the chain as a quality gate. The 2026-11-04 adjudication is the only one rated better than blocked (Partial) and finds calendar context valid if archived, with direction, confidence and abstention effects unmeasured; it does not make the chain a gate. Rulebook v1 assigns calendar_window: the window is recorded beside the call and never votes. The request's calendar_window is therefore the supported role and the adjudication's missing is the absent schedule at the cutoff, which the D1 pre-cutoff archive now supplies for 472 of 521 sessions.",
+        "requirement_effect": "input:calendar stays the observation for F23 and F24, read once; the schedule-currency requirement (CAL-RULE-2) replaces the 24 h capture-age bound; 49 sessions stay unknown and are recorded, not filled"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F23"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F23",
+        "resolution_line": 78,
+        "resolution_passage": "| CH-F23 | Accepted and prioritised | Owner instruction | Versioned schedule accepted; a historical calendar sample is a priority access request; no arbitrary freshness limit (A-06). |",
+        "state": "REQUIRED_CONTEXT",
+        "collection_permitted": true,
+        "blocked_by": [
+          "V2 owner: apply CAL-RULE-2 to the H1 calendar contract (max_age_hours 24)"
+        ],
+        "next_action": "stage calendar.json from the D1 pre-cutoff archive under CAL-RULE-2; 472 sessions verified, 49 unknown; the window is context beside the call and never a vote"
+      },
+      "observations": [
+        "input:calendar"
+      ],
+      "model_inputs_read": [],
+      "shared": {
+        "with_factors": [
+          "F24"
+        ],
+        "observation_ids": [
+          "input:calendar"
+        ],
+        "model_inputs": []
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 430,
+        "passage": "factor_id: \"calendar.known-releases-between-cutoff-and-endpoint\",",
+        "disposition": "Partial",
+        "verdict": "Calendar context is valid if archived; direction, confidence and abstention effects are unmeasured.",
+        "reason": "The one factor the adjudication rates better than blocked, and the one with no input at all: no versioned event schedule with release instants is archived at the cutoff, so a scheduled CPI cannot be named as known, let alone as an outcome."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "SCHEDULE_VINTAGE_UNVERIFIED"
+        ],
+        "source_ids": [
+          "official_releases",
+          "existing_calendar"
+        ],
+        "source_access_state": "identified_primary_access_schedule_vintages_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F24",
+      "name": "Distance from high-impact events",
+      "chain_id": "calendar.days-since-and-until-high-impact-events",
+      "roles": {
+        "research_library": {
+          "role": "regime",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[23].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/calendar-days-since-and-until-high-impact-events/03-adjudication-prompt.md",
+            "line": 107,
+            "text": "- **calendar.days-since-and-until-high-impact-events** - Distance from high-impact events. Role: regime. Group: research_session_v1."
+          }
+        },
+        "adjudication": "missing",
+        "request": "calendar_window",
+        "rulebook_v1": "calendar_window",
+        "contract": "calendar_window"
+      },
+      "role_agrees_with_adjudication": false,
+      "reconciled_role": "calendar_context",
+      "role_resolution": {
+        "state": "resolved_from_research",
+        "resolution": "The Research Library registered the chain as regime. The 2026-11-04 adjudication finds distance observable context if the schedule is archived, not an established direction or measured positioning, and forbids filling zero or infinity for 'no known event'. Rulebook v1 keeps it a description refused as a signal. The role finally recorded is calendar_context, not regime; missing is the absent archive at the cutoff.",
+        "requirement_effect": "the same input:calendar observation as F23, with an explicit unknown state and no zero or infinity fill; the distance tie-break (earliest instant, then importance, then lexical id) is a rule detail for PA-1"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F24"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F24",
+        "resolution_line": 79,
+        "resolution_passage": "| CH-F24 | Accepted with a proposed operational rule | Proposed implementation decision | Distance definition accepted; proposed tie-break is earliest instant, then importance, then lexical id; the calendar sample is priority. |",
+        "state": "REQUIRED_CONTEXT",
+        "collection_permitted": true,
+        "blocked_by": [
+          "V2 owner: apply CAL-RULE-2 to the H1 calendar contract (max_age_hours 24)"
+        ],
+        "next_action": "read the same calendar.json as F23 with an explicit unknown state; no zero or infinity fill; the distance tie-break is a PA-1 rule detail"
+      },
+      "observations": [
+        "input:calendar"
+      ],
+      "model_inputs_read": [],
+      "shared": {
+        "with_factors": [
+          "F23"
+        ],
+        "observation_ids": [
+          "input:calendar"
+        ],
+        "model_inputs": []
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 446,
+        "passage": "factor_id: \"calendar.days-since-and-until-high-impact-events\",",
+        "disposition": "Blocked",
+        "verdict": "Distance is observable context if the schedule is archived, not an established direction or measured positioning.",
+        "reason": "Same archive as the previous row, plus a clock convention that does not exist here. Filling zero or infinity for 'no known event', as the deployed code does, is what the adjudication forbids."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "SCHEDULE_VINTAGE_UNVERIFIED"
+        ],
+        "source_ids": [
+          "official_releases",
+          "existing_calendar"
+        ],
+        "source_access_state": "identified_primary_access_schedule_vintages_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F25",
+      "name": "Release surprise at first print",
+      "chain_id": "macro.release-surprise-at-first-print",
+      "roles": {
+        "research_library": {
+          "role": "direction",
+          "factor_group": "research_session_v1",
+          "source": {
+            "path": "data/research-library/catalog.json",
+            "pointer": "factor_chains[16].factor_role"
+          },
+          "prompt": {
+            "path": "docs/research/factors/usd/macro-release-surprise-at-first-print/03-adjudication-prompt.md",
+            "line": 108,
+            "text": "- **macro.release-surprise-at-first-print** - Release surprise at first print (research blocked on data access). Role: direction. Group: research_session_v1."
+          }
+        },
+        "adjudication": "missing",
+        "request": "event_missing",
+        "rulebook_v1": "event_missing",
+        "contract": "event_missing"
+      },
+      "role_agrees_with_adjudication": true,
+      "reconciled_role": "event_missing",
+      "role_resolution": {
+        "state": "agreed",
+        "resolution": null,
+        "requirement_effect": "none: every later record uses the same role"
+      },
+      "requirement": {
+        "ids": [
+          "CH-F25"
+        ],
+        "register_status": "UNRESOLVED",
+        "requirement_row": "CH-F25",
+        "resolution_line": 72,
+        "resolution_passage": "| CH-F25 | Accepted and prioritised | Owner instruction | First-print surprise accepted; the historical consensus sample is a priority access request; this is not a second dataset. |",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "blocked_by": [
+          "owner_consensus_rights (pre-release consensus archive and first-print archive)",
+          "G8 research_binding (component, unit, period mapping)"
+        ],
+        "next_action": "same missing archive as F7 and not a second dataset; keep first print distinct from a restatement; the factor stays absent, not zero"
+      },
+      "observations": [
+        "req:first-actual",
+        "req:pre-release-consensus",
+        "req:component-unit-period",
+        "req:release-timestamps"
+      ],
+      "model_inputs_read": [],
+      "shared": {
+        "with_factors": [
+          "F7",
+          "F8"
+        ],
+        "observation_ids": [
+          "req:first-actual",
+          "req:release-timestamps"
+        ],
+        "model_inputs": []
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 336,
+        "passage": "factor_id: \"macro.release-surprise-at-first-print\",",
+        "disposition": "Blocked",
+        "verdict": "A sound surprise definition survives, but the exact-session effect and the complete dataset are unmeasured.",
+        "reason": "The same missing archive as F7. The adjudication keeps the definition and rejects memory-based or revised values as substitutes, so no number is manufactured for this row."
+      },
+      "data_state": {
+        "v8_eligible_sessions": 0,
+        "v8_missing_sessions": 521,
+        "reason_codes": [
+          "CONSENSUS_AS_OF_MISSING",
+          "FIRST_PRINT_UNVERIFIED"
+        ],
+        "source_ids": [
+          "official_releases",
+          "existing_calendar",
+          "te_release_vintage",
+          "financecalendar_limited",
+          "econoday_history"
+        ],
+        "source_access_state": "identified_primary_access_vintage_open"
+      },
+      "factor_ready": false,
+      "approved": false
+    }
+  ],
+  "observations": [
+    {
+      "id": "input:broad",
+      "kind": "data_feed",
+      "label": "broad",
+      "source": "Federal Reserve H.10",
+      "instrument": "DTWEXBGS",
+      "transform": "5 observation intervals, simple return in percent",
+      "required_by_factors": [
+        "F5"
+      ],
+      "shared": false,
+      "v8_missing_sessions": 142,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "input:calendar",
+      "kind": "data_feed",
+      "label": "calendar",
+      "source": "BLS + BEA + Federal Reserve",
+      "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+      "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+      "required_by_factors": [
+        "F23",
+        "F24"
+      ],
+      "shared": true,
+      "v8_missing_sessions": 0,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "input:front",
+      "kind": "data_feed",
+      "label": "front",
+      "source": "Federal Reserve H.15",
+      "instrument": "DGS2",
+      "transform": "5 completed observation intervals, bp",
+      "required_by_factors": [
+        "F2",
+        "F18"
+      ],
+      "shared": true,
+      "v8_missing_sessions": 0,
+      "requirement_states": [
+        "REQUIRED",
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "input:gold",
+      "kind": "data_feed",
+      "label": "gold",
+      "source": "LBMA",
+      "instrument": "LBMA Gold Price PM USD",
+      "transform": "5 completed fixing intervals, simple return in percent",
+      "required_by_factors": [
+        "F6"
+      ],
+      "shared": false,
+      "v8_missing_sessions": 7,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "input:ice",
+      "kind": "data_feed",
+      "label": "ice",
+      "source": "ICE",
+      "instrument": "US Dollar Index spot",
+      "transform": "previous eligible London 05:00 fixing to current 05:00, simple return in percent",
+      "required_by_factors": [
+        "F11"
+      ],
+      "shared": false,
+      "v8_missing_sessions": 44,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "input:qqq",
+      "kind": "data_feed",
+      "label": "qqq",
+      "source": "Nasdaq",
+      "instrument": "QQQ official close",
+      "transform": "5 completed close intervals, split-adjusted as known at cutoff, simple return in percent",
+      "required_by_factors": [
+        "F10"
+      ],
+      "shared": false,
+      "v8_missing_sessions": 35,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "input:real",
+      "kind": "data_feed",
+      "label": "real",
+      "source": "Federal Reserve H.15",
+      "instrument": "DFII10",
+      "transform": "5 completed observation intervals, bp",
+      "required_by_factors": [
+        "F4",
+        "F20"
+      ],
+      "shared": true,
+      "v8_missing_sessions": 0,
+      "requirement_states": [
+        "REQUIRED",
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "input:spread",
+      "kind": "data_feed",
+      "label": "spread",
+      "source": "H.15 + Bundesbank BBSIS",
+      "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+      "transform": "5 common observation intervals, change of spread in bp",
+      "required_by_factors": [
+        "F3",
+        "F19"
+      ],
+      "shared": true,
+      "v8_missing_sessions": 54,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "input:vix",
+      "kind": "data_feed",
+      "label": "vix",
+      "source": "Cboe",
+      "instrument": "VIX spot close",
+      "transform": "index points, latest completed close",
+      "required_by_factors": [
+        "F1",
+        "F14",
+        "F15"
+      ],
+      "shared": true,
+      "v8_missing_sessions": 0,
+      "requirement_states": [
+        "REQUIRED",
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "model_rule:data.quality-gate-for-abstention",
+      "kind": "model_rule",
+      "label": "F17",
+      "required_by_factors": [
+        "F17"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_FEED_MODEL_RULE"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "model_rule:live.f9-dollar-smile",
+      "kind": "model_rule",
+      "label": "F9",
+      "required_by_factors": [
+        "F9"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:age-in-seconds",
+      "kind": "data_feed_requirement",
+      "label": "age in seconds",
+      "required_by_factors": [
+        "F17"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_FEED_MODEL_RULE"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:basis-source-and-tenor-convention",
+      "kind": "data_feed_requirement",
+      "label": "BASIS_SOURCE and tenor/convention",
+      "required_by_factors": [
+        "F16"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:both-legs-observation-times",
+      "kind": "data_feed_requirement",
+      "label": "both legs' observation times",
+      "required_by_factors": [
+        "F3"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:clock-states",
+      "kind": "data_feed_requirement",
+      "label": "clock states",
+      "required_by_factors": [
+        "F17"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_FEED_MODEL_RULE"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:completeness-state",
+      "kind": "data_feed_requirement",
+      "label": "completeness state",
+      "required_by_factors": [
+        "F17"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_FEED_MODEL_RULE"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:component-ages",
+      "kind": "data_feed_requirement",
+      "label": "component ages",
+      "required_by_factors": [
+        "F15"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:component-unit-period",
+      "kind": "data_feed_requirement",
+      "label": "component/unit/period",
+      "required_by_factors": [
+        "F25"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:country-weights",
+      "kind": "data_feed_requirement",
+      "label": "country weights",
+      "required_by_factors": [
+        "F19"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:coverage-universe-state",
+      "kind": "data_feed_requirement",
+      "label": "coverage/universe state",
+      "required_by_factors": [
+        "F23"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:criticality",
+      "kind": "data_feed_requirement",
+      "label": "criticality",
+      "required_by_factors": [
+        "F17"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_FEED_MODEL_RULE"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:cutoff-quote-c",
+      "kind": "data_feed_requirement",
+      "label": "cutoff quote C",
+      "required_by_factors": [
+        "F12"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:dfii10",
+      "kind": "data_feed_requirement",
+      "label": "DFII10",
+      "required_by_factors": [
+        "F4",
+        "F20"
+      ],
+      "shared": true,
+      "requirement_states": [
+        "REQUIRED",
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:dfii5",
+      "kind": "data_feed_requirement",
+      "label": "DFII5",
+      "required_by_factors": [
+        "F20"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:dgs10",
+      "kind": "data_feed_requirement",
+      "label": "DGS10",
+      "required_by_factors": [
+        "F21"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "EXCLUDED"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:dgs2",
+      "kind": "data_feed_requirement",
+      "label": "DGS2",
+      "required_by_factors": [
+        "F3",
+        "F18",
+        "F21"
+      ],
+      "shared": true,
+      "requirement_states": [
+        "REQUIRED",
+        "NO_SEPARATE_OBSERVATION",
+        "EXCLUDED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:dgs2-level",
+      "kind": "data_feed_requirement",
+      "label": "DGS2 level",
+      "required_by_factors": [
+        "F2"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:distribution-roll-basis-convention",
+      "kind": "data_feed_requirement",
+      "label": "distribution/roll/basis convention",
+      "required_by_factors": [
+        "F10"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:dtwexbgs-level",
+      "kind": "data_feed_requirement",
+      "label": "DTWEXBGS level",
+      "required_by_factors": [
+        "F5"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:dxy-observations-at-trailing-endpoints",
+      "kind": "data_feed_requirement",
+      "label": "DXY observations at trailing endpoints",
+      "required_by_factors": [
+        "F11"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:dxy-observations-in-the-frozen-window",
+      "kind": "data_feed_requirement",
+      "label": "DXY observations in the frozen window",
+      "required_by_factors": [
+        "F12"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:dxy-observations-on-the-frozen-sampling-grid",
+      "kind": "data_feed_requirement",
+      "label": "DXY observations on the frozen sampling grid",
+      "required_by_factors": [
+        "F13"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "INACTIVE"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:entitlement",
+      "kind": "data_feed_requirement",
+      "label": "entitlement",
+      "required_by_factors": [
+        "F10"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:event-component-unit-period",
+      "kind": "data_feed_requirement",
+      "label": "event/component/unit/period",
+      "required_by_factors": [
+        "F7"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:event-identity",
+      "kind": "data_feed_requirement",
+      "label": "event identity",
+      "required_by_factors": [
+        "F23"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:event-type",
+      "kind": "data_feed_requirement",
+      "label": "event type",
+      "required_by_factors": [
+        "F23"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:expectation-reference",
+      "kind": "data_feed_requirement",
+      "label": "expectation reference",
+      "required_by_factors": [
+        "F8"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:extractor-id-version",
+      "kind": "data_feed_requirement",
+      "label": "extractor id/version",
+      "required_by_factors": [
+        "F8"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:first-actual",
+      "kind": "data_feed_requirement",
+      "label": "first actual",
+      "required_by_factors": [
+        "F7",
+        "F25"
+      ],
+      "shared": true,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:foreign-series-country-tenor-curve-type",
+      "kind": "data_feed_requirement",
+      "label": "FOREIGN_SERIES[country,tenor,curve_type]",
+      "required_by_factors": [
+        "F19"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:german-2y-series-bundesbank-bbsis-zar-2-0-year-derived-yield-annual-coupon-decided-by-d6-on-2026-12-07",
+      "kind": "data_feed_requirement",
+      "label": "German 2Y series: Bundesbank BBSIS ZAR 2.0-year derived yield, annual coupon (decided by D6 on 2026-12-07)",
+      "required_by_factors": [
+        "F3"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:gold-instrument",
+      "kind": "data_feed_requirement",
+      "label": "GOLD_INSTRUMENT",
+      "required_by_factors": [
+        "F6"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:gold-source",
+      "kind": "data_feed_requirement",
+      "label": "GOLD_SOURCE",
+      "required_by_factors": [
+        "F6"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:importance-classification",
+      "kind": "data_feed_requirement",
+      "label": "importance classification",
+      "required_by_factors": [
+        "F24"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:index-composition-version",
+      "kind": "data_feed_requirement",
+      "label": "index composition/version",
+      "required_by_factors": [
+        "F22"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "EXCLUDED"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:last-known-release-instant-by-type",
+      "kind": "data_feed_requirement",
+      "label": "last known release instant by type",
+      "required_by_factors": [
+        "F24"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:matched-dgs10-dgs5",
+      "kind": "data_feed_requirement",
+      "label": "matched DGS10/DGS5",
+      "required_by_factors": [
+        "F4"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:matched-nominal-legs",
+      "kind": "data_feed_requirement",
+      "label": "matched nominal legs",
+      "required_by_factors": [
+        "F20"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:named-3m-bill-series",
+      "kind": "data_feed_requirement",
+      "label": "named 3M bill series",
+      "required_by_factors": [
+        "F18"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:named-hy-oas-series",
+      "kind": "data_feed_requirement",
+      "label": "named HY OAS series",
+      "required_by_factors": [
+        "F22"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "EXCLUDED"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:next-known-event-instant-by-type",
+      "kind": "data_feed_requirement",
+      "label": "next known event instant by type",
+      "required_by_factors": [
+        "F24"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:official-statements-projections-minutes-speeches",
+      "kind": "data_feed_requirement",
+      "label": "official statements/projections/minutes/speeches",
+      "required_by_factors": [
+        "F8"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:optional-dfii5",
+      "kind": "data_feed_requirement",
+      "label": "optional DFII5",
+      "required_by_factors": [
+        "F4"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:optional-term-premium-model-output-and-parameters",
+      "kind": "data_feed_requirement",
+      "label": "optional term-premium model output and parameters",
+      "required_by_factors": [
+        "F21"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "EXCLUDED"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:optional-venue-verified-btc-or-futures",
+      "kind": "data_feed_requirement",
+      "label": "optional venue-verified BTC or futures",
+      "required_by_factors": [
+        "F15"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:or-timestamped-flow-positioning",
+      "kind": "data_feed_requirement",
+      "label": "or timestamped flow/positioning",
+      "required_by_factors": [
+        "F16"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:phase-package-id",
+      "kind": "data_feed_requirement",
+      "label": "phase/package id",
+      "required_by_factors": [
+        "F23"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:pre-release-consensus",
+      "kind": "data_feed_requirement",
+      "label": "pre-release consensus",
+      "required_by_factors": [
+        "F25"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:pre-release-consensus-and-as-of-time",
+      "kind": "data_feed_requirement",
+      "label": "pre-release consensus and as-of time",
+      "required_by_factors": [
+        "F7"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:price-timestamp",
+      "kind": "data_feed_requirement",
+      "label": "price timestamp",
+      "required_by_factors": [
+        "F10"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:prior-comparator",
+      "kind": "data_feed_requirement",
+      "label": "prior comparator",
+      "required_by_factors": [
+        "F8"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:prior-observation-history",
+      "kind": "data_feed_requirement",
+      "label": "prior observation history",
+      "required_by_factors": [
+        "F1"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:prior-observations",
+      "kind": "data_feed_requirement",
+      "label": "prior observations",
+      "required_by_factors": [
+        "F2",
+        "F5"
+      ],
+      "shared": true,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:prior-value-known",
+      "kind": "data_feed_requirement",
+      "label": "prior value known",
+      "required_by_factors": [
+        "F7"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:qqq-price-return-payload",
+      "kind": "data_feed_requirement",
+      "label": "QQQ price/return payload",
+      "required_by_factors": [
+        "F10"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:quote-conventions",
+      "kind": "data_feed_requirement",
+      "label": "quote conventions",
+      "required_by_factors": [
+        "F18"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:release-age",
+      "kind": "data_feed_requirement",
+      "label": "release age",
+      "required_by_factors": [
+        "F22"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "EXCLUDED"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:release-timestamps",
+      "kind": "data_feed_requirement",
+      "label": "release timestamps",
+      "required_by_factors": [
+        "F8",
+        "F25"
+      ],
+      "shared": true,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:retained-vix-equity-gold-credit-components",
+      "kind": "data_feed_requirement",
+      "label": "retained VIX/equity/gold/credit components",
+      "required_by_factors": [
+        "F15"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:roll-adjustment-convention",
+      "kind": "data_feed_requirement",
+      "label": "roll/adjustment convention",
+      "required_by_factors": [
+        "F6"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:schedule-vintage",
+      "kind": "data_feed_requirement",
+      "label": "schedule vintage",
+      "required_by_factors": [
+        "F23"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:scheduled-instant-with-iana-offset",
+      "kind": "data_feed_requirement",
+      "label": "scheduled instant with IANA offset",
+      "required_by_factors": [
+        "F23"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_CONTEXT"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:skew-source-pair-tenor-delta-orientation",
+      "kind": "data_feed_requirement",
+      "label": "SKEW_SOURCE pair/tenor/delta/orientation",
+      "required_by_factors": [
+        "F16"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:source-identity-state",
+      "kind": "data_feed_requirement",
+      "label": "source identity state",
+      "required_by_factors": [
+        "F17"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_FEED_MODEL_RULE"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:standardisation-scale",
+      "kind": "data_feed_requirement",
+      "label": "standardisation scale",
+      "required_by_factors": [
+        "F7"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED_SOURCE_OWNER_DECISION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:trading-hours",
+      "kind": "data_feed_requirement",
+      "label": "trading hours",
+      "required_by_factors": [
+        "F6"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:us-leg",
+      "kind": "data_feed_requirement",
+      "label": "US leg",
+      "required_by_factors": [
+        "F19"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:vix-change",
+      "kind": "data_feed_requirement",
+      "label": "VIX change",
+      "required_by_factors": [
+        "F14"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    },
+    {
+      "id": "req:vix-index-level",
+      "kind": "data_feed_requirement",
+      "label": "VIX index level",
+      "required_by_factors": [
+        "F1"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "REQUIRED"
+      ],
+      "collection_permitted": true
+    },
+    {
+      "id": "req:vix-level",
+      "kind": "data_feed_requirement",
+      "label": "VIX level",
+      "required_by_factors": [
+        "F14"
+      ],
+      "shared": false,
+      "requirement_states": [
+        "NO_SEPARATE_OBSERVATION"
+      ],
+      "collection_permitted": false
+    }
+  ],
+  "shared_inputs": {
+    "note": "an observation or model input required by more than one factor is collected once and read by each; a second factor reading the same series carries no extra information, which is why the adjudication counts some of them inside another factor instead of as a vote",
+    "observations": [
+      {
+        "observation_id": "input:broad",
+        "kind": "data_feed",
+        "label": "broad",
+        "source": "Federal Reserve H.10",
+        "instrument": "DTWEXBGS",
+        "factors": [
+          "F5"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "v8_missing_sessions": 142
+      },
+      {
+        "observation_id": "input:calendar",
+        "kind": "data_feed",
+        "label": "calendar",
+        "source": "BLS + BEA + Federal Reserve",
+        "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+        "factors": [
+          "F23",
+          "F24"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": 0
+      },
+      {
+        "observation_id": "input:front",
+        "kind": "data_feed",
+        "label": "front",
+        "source": "Federal Reserve H.15",
+        "instrument": "DGS2",
+        "factors": [
+          "F2",
+          "F18"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": 0
+      },
+      {
+        "observation_id": "input:gold",
+        "kind": "data_feed",
+        "label": "gold",
+        "source": "LBMA",
+        "instrument": "LBMA Gold Price PM USD",
+        "factors": [
+          "F6"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "v8_missing_sessions": 7
+      },
+      {
+        "observation_id": "input:ice",
+        "kind": "data_feed",
+        "label": "ice",
+        "source": "ICE",
+        "instrument": "US Dollar Index spot",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "v8_missing_sessions": 44
+      },
+      {
+        "observation_id": "input:qqq",
+        "kind": "data_feed",
+        "label": "qqq",
+        "source": "Nasdaq",
+        "instrument": "QQQ official close",
+        "factors": [
+          "F10"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "v8_missing_sessions": 35
+      },
+      {
+        "observation_id": "input:real",
+        "kind": "data_feed",
+        "label": "real",
+        "source": "Federal Reserve H.15",
+        "instrument": "DFII10",
+        "factors": [
+          "F4",
+          "F20"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": 0
+      },
+      {
+        "observation_id": "input:spread",
+        "kind": "data_feed",
+        "label": "spread",
+        "source": "H.15 + Bundesbank BBSIS",
+        "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+        "factors": [
+          "F3",
+          "F19"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": 54
+      },
+      {
+        "observation_id": "input:vix",
+        "kind": "data_feed",
+        "label": "vix",
+        "source": "Cboe",
+        "instrument": "VIX spot close",
+        "factors": [
+          "F1",
+          "F14",
+          "F15"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "v8_missing_sessions": 0
+      },
+      {
+        "observation_id": "req:dfii10",
+        "kind": "data_feed_requirement",
+        "label": "DFII10",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F4",
+          "F20"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": null
+      },
+      {
+        "observation_id": "req:dgs2",
+        "kind": "data_feed_requirement",
+        "label": "DGS2",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F3",
+          "F18",
+          "F21"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "v8_missing_sessions": null
+      },
+      {
+        "observation_id": "req:first-actual",
+        "kind": "data_feed_requirement",
+        "label": "first actual",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F7",
+          "F25"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": null
+      },
+      {
+        "observation_id": "req:prior-observations",
+        "kind": "data_feed_requirement",
+        "label": "prior observations",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F2",
+          "F5"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": null
+      },
+      {
+        "observation_id": "req:release-timestamps",
+        "kind": "data_feed_requirement",
+        "label": "release timestamps",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F8",
+          "F25"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": null
+      }
+    ],
+    "model_inputs": [
+      {
+        "model_input": "us_2y_yield",
+        "factors": [
+          "F2",
+          "F3",
+          "F17",
+          "F18",
+          "F19",
+          "F21"
+        ],
+        "factor_count": 6,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "vix_level",
+        "factors": [
+          "F1",
+          "F9",
+          "F14",
+          "F15",
+          "F17"
+        ],
+        "factor_count": 5,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "gold_price",
+        "factors": [
+          "F6",
+          "F15",
+          "F17"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "nasdaq100_price",
+        "factors": [
+          "F10",
+          "F15",
+          "F17"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "us_10y_real_yield",
+        "factors": [
+          "F4",
+          "F17",
+          "F20"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "vix_d5_chg",
+        "factors": [
+          "F1",
+          "F9",
+          "F14"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "broad_dollar",
+        "factors": [
+          "F5",
+          "F17"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "credit_spread_hy",
+        "factors": [
+          "F15",
+          "F22"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "de_2y_yield",
+        "factors": [
+          "F3",
+          "F19"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "us_10y_real_d5_bps",
+        "factors": [
+          "F4",
+          "F20"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "broad_dollar_d5_pct",
+        "factors": [
+          "F5"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "credit_spread_d5_bps",
+        "factors": [
+          "F22"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "eurusd",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "eurusd_d5_pct",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "gold_d1_pct",
+        "factors": [
+          "F16"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "gold_d5_pct",
+        "factors": [
+          "F6"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "nasdaq100_d5_pct",
+        "factors": [
+          "F10"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "us_10y_yield",
+        "factors": [
+          "F21"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "us_2y_d5_bps",
+        "factors": [
+          "F2"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "us_3m_yield",
+        "factors": [
+          "F18"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "usdchf_d1_pct",
+        "factors": [
+          "F16"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "usdjpy",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "usdjpy_d1_pct",
+        "factors": [
+          "F16"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "usdjpy_d5_pct",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      }
+    ]
+  },
+  "exclusions_preserved": [
+    {
+      "factor_id": "F9",
+      "state": "NO_SEPARATE_OBSERVATION",
+      "reconciled_role": "counted_elsewhere",
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "why": "The adjudication's finding is structural: a deterministic smile built from the VIX level adds no raw information conditional on its own inputs. It is read inside F1's mechanisms and carries no vote of its own, and neither the historical weight 12 nor the coded 1 is validated.",
+      "observations": [
+        "model_rule:live.f9-dollar-smile"
+      ],
+      "still_open": [
+        "G10 owner_model_approval (A-15)"
+      ]
+    },
+    {
+      "factor_id": "F13",
+      "state": "INACTIVE",
+      "reconciled_role": "inactive_diagnostic_only",
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "why": "Realised volatility needs same-source intraday dollar returns; the daily broad index cannot supply them, and an equity or gold volatility proxy would describe a different asset.",
+      "observations": [
+        "req:dxy-observations-on-the-frozen-sampling-grid"
+      ],
+      "still_open": [
+        "G10 owner_model_approval (withdraw or ratify the 1.0 gate floor)"
+      ]
+    },
+    {
+      "factor_id": "F14",
+      "state": "NO_SEPARATE_OBSERVATION",
+      "reconciled_role": "counted_elsewhere",
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "why": "The adjudication's explicit instruction is that this chain must not carry a second vote on the same morning's VIX. It is read through F1's two mechanisms and adds nothing of its own.",
+      "observations": [
+        "input:vix"
+      ],
+      "still_open": [
+        "G10 owner_model_approval (transform choice)"
+      ]
+    },
+    {
+      "factor_id": "F15",
+      "state": "NO_SEPARATE_OBSERVATION",
+      "reconciled_role": "counted_elsewhere",
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "why": "The state is exactly its own components, so it is read through the risk, equity and gold mechanisms with no composite vote. Building the composite and its third state is unstarted code, not missing data.",
+      "observations": [
+        "input:vix"
+      ],
+      "still_open": [
+        "G10 owner_model_approval (the composite and its third state are unstarted code)"
+      ]
+    },
+    {
+      "factor_id": "F18",
+      "state": "NO_SEPARATE_OBSERVATION",
+      "reconciled_role": "counted_elsewhere",
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "why": "The US leg is the same DGS2 coordinate F2 already reads, and the bill leg adds no established information at this horizon; it is read through F2's mechanism with no extra weight.",
+      "observations": [
+        "input:front"
+      ],
+      "still_open": [
+        "G8 research_binding (3M bill convention)"
+      ]
+    },
+    {
+      "factor_id": "F20",
+      "state": "NO_SEPARATE_OBSERVATION",
+      "reconciled_role": "counted_elsewhere",
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "why": "The same DFII10 coordinate as F4; the 5-year real leg is collinear with it. Read through F4's mechanism, with no second vote for the same real-rate observation.",
+      "observations": [
+        "input:real"
+      ],
+      "still_open": [
+        "G10 owner_model_approval (conditional 5Y addition)"
+      ]
+    },
+    {
+      "factor_id": "F21",
+      "state": "EXCLUDED",
+      "reconciled_role": "excluded",
+      "definition_state": "EXCLUDED_FROM_THE_BOOK",
+      "why": "The slope is determined by its own two legs, which F2 and F4 already read, and a term-premium model cannot be backdated with full-sample estimates. Counting the curve as a third directional input would count the same two observations twice.",
+      "observations": [
+        "req:dgs10",
+        "req:dgs2",
+        "req:optional-term-premium-model-output-and-parameters"
+      ],
+      "still_open": [
+        "G9 research_binding (slope-only or term-premium role and the ACM vintage)"
+      ]
+    },
+    {
+      "factor_id": "F22",
+      "state": "EXCLUDED",
+      "reconciled_role": "excluded",
+      "definition_state": "EXCLUDED_FROM_THE_BOOK",
+      "why": "The HY OAS series is present at the cutoff, so the data gap is closed; the sign is unresolved and no pre-registered coefficient exists, so the honest state is a recorded exclusion rather than a vote whose direction nobody chose.",
+      "observations": [
+        "req:named-hy-oas-series",
+        "req:index-composition-version",
+        "req:release-age"
+      ],
+      "still_open": [
+        "owner written permission for storage and derived reuse (BT-109)",
+        "G8 index composition version"
+      ]
+    }
+  ],
+  "not_excluded_for_difficulty": [
+    {
+      "factor_id": "F6",
+      "why_retained": "a declared candidate source exists under amendment H1-A03; the 7 gaps are venue closures, not a reason to drop the factor",
+      "owner_decision": "G6 OANDA terms"
+    },
+    {
+      "factor_id": "F7",
+      "why_retained": "the adjudication supports the surprise definition; only the licensed archive is missing",
+      "owner_decision": "owner_consensus_rights"
+    },
+    {
+      "factor_id": "F10",
+      "why_retained": "a price exists and the instrument identity is the open question, not the availability",
+      "owner_decision": "BT-103 equity source"
+    },
+    {
+      "factor_id": "F11",
+      "why_retained": "the declared candidate is the official DXY path; the mirrors already collected are proxies, not a replacement",
+      "owner_decision": "G6 source access"
+    },
+    {
+      "factor_id": "F12",
+      "why_retained": "the candidate state survives the adjudication; the same-source DXY intraday path is simply not held",
+      "owner_decision": "G6 licensed route"
+    },
+    {
+      "factor_id": "F16",
+      "why_retained": "the research names a candidate class (funding basis, skew or positioning flow); no source is named yet",
+      "owner_decision": "G6 / BT-112"
+    },
+    {
+      "factor_id": "F25",
+      "why_retained": "a sound surprise definition survives and it is not a second dataset",
+      "owner_decision": "owner_consensus_rights"
+    }
+  ],
+  "counts": {
+    "factors": 25,
+    "role_agreed": 19,
+    "role_resolved_from_research": 6,
+    "requirement_states": {
+      "REQUIRED": 7,
+      "REQUIRED_SOURCE_OWNER_DECISION": 7,
+      "NO_SEPARATE_OBSERVATION": 5,
+      "INACTIVE": 1,
+      "NO_FEED_MODEL_RULE": 1,
+      "EXCLUDED": 2,
+      "REQUIRED_CONTEXT": 2
+    },
+    "collection_permitted_factors": 10,
+    "collection_owner_decision_factors": 7,
+    "observations": 80,
+    "observations_shared": 10,
+    "observations_collection_permitted": 39,
+    "exclusions_preserved": 8,
+    "difficult_but_retained": 7,
+    "model_inputs_distinct": 24,
+    "model_inputs_shared": 10,
+    "approved_model_mappings": 0,
+    "approved_definitions": 0
+  },
+  "what_this_does_not_establish": [
+    "It approves no factor rule, no definition and no model mapping: approved_model_mappings is 0, every rulebook row stays unapproved and PA-1 is unsigned (G10 is pending_not_signed).",
+    "It is not a readiness claim: 0 of 25 factors are ready, the published reader stays NO_APPROVED_READER and a collected observation may not vote until a rule is approved.",
+    "It does not change the collection request: usd-25f-collection-request v1 keeps its fingerprint 4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f and its PENDING_MODEL_APPROVAL status.",
+    "It does not edit the register, the rulebook or any dataset: it records what the research supports and what the collection lane may verify and collect.",
+    "It does not drop a factor because its data is hard to obtain: the seven hard requirements (F6, F7, F10, F11, F12, F16, F25) are retained with their owner decisions named.",
+    "It does not turn a proxy into a mapping: F5 stays a labelled broad-dollar proxy, F6 stays NOT ACCEPTED under H1-A03, and the NAS100 quote is never QQQ.",
+    "It does not re-open an exclusion the adjudication made: F21 and F22 stay excluded from the book, and F9, F14, F15, F18 and F20 carry no independent observation."
+  ]
+}

@@ -1,0 +1,5268 @@
+{
+  "schema_version": "usd-l1-25f-adjudication-integration-v1",
+  "as_of": "2026-12-21",
+  "research_only": true,
+  "authority": "integration_only_no_rule_approved_no_pa1_signed",
+  "approved_model_mappings": 0,
+  "request_unchanged": true,
+  "request": {
+    "path": "data/usd-layer1-inputs/usd-25f-collection-request-v1.json",
+    "request_id": "usd-25f-collection-request",
+    "version": 1,
+    "status": "PENDING_MODEL_APPROVAL",
+    "request_sha256": "4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f",
+    "collected": false,
+    "collection_authorised": false,
+    "fingerprint_algorithm": "sha256(JSON.stringify(request without request_sha256))"
+  },
+  "model_approval": "separate from this trace; PA-1 remains unsigned and no draft is promoted",
+  "source_hashes": {
+    "data/usd-layer1-inputs/usd-25f-collection-request-v1.json": "162ba6b467713f82d421a4cd4badbdfe2c07d6a77ecb5aade0771e73646788ba",
+    "data/usd-layer1-inputs/usd-25f-adjudication-trace-v1.json": "3e636aedbf405e8cf60e84c3c6accc7719772da80a3f50f8f53e10a01c94d19f",
+    "config/usd_l1_factor_rulebook_v1.json": "31d78a6898c1e30aba4158f04deb29bfe2f50502d784b8a511210cbdbfe7e8e7",
+    "backtester/lib/usd_layer1_backtester/adjudication_review.js": "ab751921115be624a8cdfbdc7ae13a953276b422892a3d3c1dd63d79ce521c3f",
+    "data/research/usd-session/final-adjudication-manifest.json": "fce682ae8f40d64a629d1868225a6707ec2f86d496a037fa135c097e1c21ba14",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json": "461d942d9662d2136b6f56214f941c93b5c1046c73629e72839bbd124e79a22c",
+    "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md": "8203953f7bf351bc0c988f511270042f7678cd5fcd6a1b878fea490c6bd92844"
+  },
+  "governing_adjudication": {
+    "adjudication_date": "2026-11-04",
+    "stage": "stage-3 final asset-level adjudication of the 25 USD factor chains",
+    "manifest": {
+      "path": "data/research/usd-session/final-adjudication-manifest.json",
+      "counts": {
+        "total": 27,
+        "factor_adjudications": 25,
+        "final_stages": 2
+      },
+      "registered_inputs": 27,
+      "factor_adjudications": 25,
+      "final_stages": 2,
+      "note": "Extracted verbatim from the stage-3 adjudication header on 2026-11-10: 27 registered inputs, 25 factor adjudications plus the final analysis and final red-team. The bytes live in the hosted research store; the ids and hashes are the join key the review uses."
+    },
+    "output_document": {
+      "repo_path": "docs/research/final/usd/final-asset-analysis/USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md",
+      "branch": "research/usd-f2-stage1-20261103",
+      "commit": "ce300a2c",
+      "sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+      "bytes": 140703,
+      "lines": 780,
+      "registered_as_input": false,
+      "present_in_this_checkout": false,
+      "note": "The adjudication is what the 27 inputs produced, so it is verified separately and never counted among them. Its content hash is the SHA-256 of the file bytes at ce300a2c, the same way the stage headers hash their inputs."
+    },
+    "in_repo_rows": {
+      "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+      "rows": 25
+    },
+    "chain_of_record": "each chain is joined by the manifest's factor_adjudication document_id and sha256 to the adjudication review row in the repository (verdict, treatment, gap, data_class, candidate, reason) and to the requirement's row in the resolution log; the stage-3 output document itself is not in this checkout, so no passage of it is quoted here",
+    "authority": "records what the registered adjudication decided; approves no rule and signs no PA-1"
+  },
+  "decisions_supported_not_model_approved": [
+    {
+      "factor_id": "F5",
+      "requirement_id": "CH-F5",
+      "mapping": "DTWEXBGS accepted as a broad dollar index, explicitly not DXY",
+      "scope": "requirement adjudication in the resolution log; not a model approval and not a licence for retention",
+      "approved_for_model": false,
+      "source": {
+        "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "line": 66,
+        "text": "| CH-F5 | Accepted unchanged | Adjudicator | DTWEXBGS accepted as a broad dollar index, explicitly not DXY. |"
+      }
+    },
+    {
+      "factor_id": "F6",
+      "requirement_id": "CH-F6",
+      "mapping": "OANDA XAU/USD one-hour proxy approved as the H1 gold input under amendment H1-A03",
+      "scope": "owner-approved input amendment; the factor stays NOT ACCEPTED because permission and vintage remain open",
+      "approved_for_model": false,
+      "source": {
+        "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/28_SELECTED_MODEL_RUN_AND_RULE_GAPS_20261210.md",
+        "line": 182,
+        "text": "`H1-A03` (contract v0.1.3, decided 2026-12-10) is the owner's approval of the OANDA XAU/USD proxy, written the"
+      }
+    }
+  ],
+  "decisions_supported_note": "both entries are requirement-level decisions recorded outside this record: F5's is the resolution-log row, and its adjudication review row still reads the DTWEXBGS vote as a labelled proxy that can never be evidence about F5's own candidate; F6's is amendment H1-A03 (contract v0.1.3, 2026-12-10) recorded in doc 28, while the v0.1.2 register row for CH-F6 still says the gold instrument remains unnamed. Both entries carry approved_for_model false: neither is a mapping, an approval or a licence to retain anything.",
+  "role_disagreements_between_request_and_adjudication": [
+    {
+      "factor_id": "F3",
+      "request_role": "counted_elsewhere",
+      "adjudication_role": "direction"
+    },
+    {
+      "factor_id": "F8",
+      "request_role": "direction",
+      "adjudication_role": "missing"
+    },
+    {
+      "factor_id": "F12",
+      "request_role": "direction",
+      "adjudication_role": "missing"
+    },
+    {
+      "factor_id": "F13",
+      "request_role": "inactive",
+      "adjudication_role": "missing"
+    },
+    {
+      "factor_id": "F23",
+      "request_role": "calendar_window",
+      "adjudication_role": "missing"
+    },
+    {
+      "factor_id": "F24",
+      "request_role": "calendar_window",
+      "adjudication_role": "missing"
+    }
+  ],
+  "counts": {
+    "factors": 25,
+    "registered_adjudication_documents": 25,
+    "resolution_rows_joined": 25,
+    "book_roles": {
+      "direction": 10,
+      "missing": 7,
+      "counted_elsewhere": 5,
+      "no_call": 1,
+      "excluded": 2
+    },
+    "definition_states": {
+      "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED": 10,
+      "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY": 7,
+      "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR": 5,
+      "GATE_CERTIFIED_AS_REQUIRED_NOT_APPROVED": 1,
+      "EXCLUDED_FROM_THE_BOOK": 2
+    },
+    "dispositions": {
+      "Blocked": 23,
+      "Addressed": 1,
+      "Partial": 1
+    },
+    "approved_model_mappings": 0,
+    "approved_definitions": 0,
+    "supported_candidates": 25,
+    "unmapped_factors": 10,
+    "requirements_recorded": 25,
+    "recorded_exclusion_rows": 23,
+    "recorded_conflicts": 8,
+    "observations_in_request": 80,
+    "shared_observations": 10,
+    "model_inputs": 24,
+    "shared_model_inputs": 10,
+    "missing_sessions_total_by_observation": 282,
+    "open_lane_assignments": {
+      "source_access_verdict": 7,
+      "data_gatherer_clock_and_vintage": 10,
+      "owner_model_approval": 25,
+      "data_gatherer_collection": 11,
+      "research_binding": 18,
+      "owner_consensus_rights": 2,
+      "data_gatherer_calendar_packaging": 2
+    },
+    "factors_with_open_decision_trace": 10
+  },
+  "shared_sources": {
+    "note": "an observation or model input required by more than one factor is collected once and read by each; a second factor reading the same series carries no extra information, which is why the adjudication counts some of them inside another factor instead of as a vote",
+    "observations": [
+      {
+        "observation_id": "input:broad",
+        "kind": "data_feed",
+        "label": "broad",
+        "source": "Federal Reserve H.10",
+        "instrument": "DTWEXBGS",
+        "factors": [
+          "F5"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "v8_missing_sessions": 142
+      },
+      {
+        "observation_id": "input:calendar",
+        "kind": "data_feed",
+        "label": "calendar",
+        "source": "BLS + BEA + Federal Reserve",
+        "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+        "factors": [
+          "F23",
+          "F24"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": 0
+      },
+      {
+        "observation_id": "input:front",
+        "kind": "data_feed",
+        "label": "front",
+        "source": "Federal Reserve H.15",
+        "instrument": "DGS2",
+        "factors": [
+          "F2",
+          "F18"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": 0
+      },
+      {
+        "observation_id": "input:gold",
+        "kind": "data_feed",
+        "label": "gold",
+        "source": "LBMA",
+        "instrument": "LBMA Gold Price PM USD",
+        "factors": [
+          "F6"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "v8_missing_sessions": 7
+      },
+      {
+        "observation_id": "input:ice",
+        "kind": "data_feed",
+        "label": "ice",
+        "source": "ICE",
+        "instrument": "US Dollar Index spot",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "v8_missing_sessions": 44
+      },
+      {
+        "observation_id": "input:qqq",
+        "kind": "data_feed",
+        "label": "qqq",
+        "source": "Nasdaq",
+        "instrument": "QQQ official close",
+        "factors": [
+          "F10"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "v8_missing_sessions": 35
+      },
+      {
+        "observation_id": "input:real",
+        "kind": "data_feed",
+        "label": "real",
+        "source": "Federal Reserve H.15",
+        "instrument": "DFII10",
+        "factors": [
+          "F4",
+          "F20"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": 0
+      },
+      {
+        "observation_id": "input:spread",
+        "kind": "data_feed",
+        "label": "spread",
+        "source": "H.15 + Bundesbank BBSIS",
+        "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+        "factors": [
+          "F3",
+          "F19"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": 54
+      },
+      {
+        "observation_id": "input:vix",
+        "kind": "data_feed",
+        "label": "vix",
+        "source": "Cboe",
+        "instrument": "VIX spot close",
+        "factors": [
+          "F1",
+          "F14",
+          "F15"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "v8_missing_sessions": 0
+      },
+      {
+        "observation_id": "req:dfii10",
+        "kind": "data_feed_requirement",
+        "label": "DFII10",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F4",
+          "F20"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": null
+      },
+      {
+        "observation_id": "req:dgs2",
+        "kind": "data_feed_requirement",
+        "label": "DGS2",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F3",
+          "F18",
+          "F21"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "v8_missing_sessions": null
+      },
+      {
+        "observation_id": "req:first-actual",
+        "kind": "data_feed_requirement",
+        "label": "first actual",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F7",
+          "F25"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": null
+      },
+      {
+        "observation_id": "req:prior-observations",
+        "kind": "data_feed_requirement",
+        "label": "prior observations",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F2",
+          "F5"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": null
+      },
+      {
+        "observation_id": "req:release-timestamps",
+        "kind": "data_feed_requirement",
+        "label": "release timestamps",
+        "source": null,
+        "instrument": null,
+        "factors": [
+          "F8",
+          "F25"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "v8_missing_sessions": null
+      }
+    ],
+    "model_inputs": [
+      {
+        "model_input": "us_2y_yield",
+        "factors": [
+          "F2",
+          "F3",
+          "F17",
+          "F18",
+          "F19",
+          "F21"
+        ],
+        "factor_count": 6,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "vix_level",
+        "factors": [
+          "F1",
+          "F9",
+          "F14",
+          "F15",
+          "F17"
+        ],
+        "factor_count": 5,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "gold_price",
+        "factors": [
+          "F6",
+          "F15",
+          "F17"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "nasdaq100_price",
+        "factors": [
+          "F10",
+          "F15",
+          "F17"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "us_10y_real_yield",
+        "factors": [
+          "F4",
+          "F17",
+          "F20"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "vix_d5_chg",
+        "factors": [
+          "F1",
+          "F9",
+          "F14"
+        ],
+        "factor_count": 3,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "broad_dollar",
+        "factors": [
+          "F5",
+          "F17"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "credit_spread_hy",
+        "factors": [
+          "F15",
+          "F22"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "de_2y_yield",
+        "factors": [
+          "F3",
+          "F19"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "us_10y_real_d5_bps",
+        "factors": [
+          "F4",
+          "F20"
+        ],
+        "factor_count": 2,
+        "shared": true,
+        "approved": false
+      },
+      {
+        "model_input": "broad_dollar_d5_pct",
+        "factors": [
+          "F5"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "credit_spread_d5_bps",
+        "factors": [
+          "F22"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "eurusd",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "eurusd_d5_pct",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "gold_d1_pct",
+        "factors": [
+          "F16"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "gold_d5_pct",
+        "factors": [
+          "F6"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "nasdaq100_d5_pct",
+        "factors": [
+          "F10"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "us_10y_yield",
+        "factors": [
+          "F21"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "us_2y_d5_bps",
+        "factors": [
+          "F2"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "us_3m_yield",
+        "factors": [
+          "F18"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "usdchf_d1_pct",
+        "factors": [
+          "F16"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "usdjpy",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "usdjpy_d1_pct",
+        "factors": [
+          "F16"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      },
+      {
+        "model_input": "usdjpy_d5_pct",
+        "factors": [
+          "F11"
+        ],
+        "factor_count": 1,
+        "shared": false,
+        "approved": false
+      }
+    ]
+  },
+  "missing_session_inventory": {
+    "source": "request.observations[kind=data_feed].v8_missing_sessions, carried over from the v8 evidence summary",
+    "observation_rows_with_missing_sessions": [
+      {
+        "observation_id": "input:broad",
+        "label": "broad",
+        "source": "Federal Reserve H.10",
+        "instrument": "DTWEXBGS",
+        "factor_ids": [
+          "F5"
+        ],
+        "v8_missing_sessions": 142,
+        "lane": "data_gatherer_collection"
+      },
+      {
+        "observation_id": "input:gold",
+        "label": "gold",
+        "source": "LBMA",
+        "instrument": "LBMA Gold Price PM USD",
+        "factor_ids": [
+          "F6"
+        ],
+        "v8_missing_sessions": 7,
+        "lane": "data_gatherer_collection"
+      },
+      {
+        "observation_id": "input:ice",
+        "label": "ice",
+        "source": "ICE",
+        "instrument": "US Dollar Index spot",
+        "factor_ids": [
+          "F11"
+        ],
+        "v8_missing_sessions": 44,
+        "lane": "data_gatherer_collection"
+      },
+      {
+        "observation_id": "input:qqq",
+        "label": "qqq",
+        "source": "Nasdaq",
+        "instrument": "QQQ official close",
+        "factor_ids": [
+          "F10"
+        ],
+        "v8_missing_sessions": 35,
+        "lane": "data_gatherer_collection"
+      },
+      {
+        "observation_id": "input:spread",
+        "label": "spread",
+        "source": "H.15 + Bundesbank BBSIS",
+        "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+        "factor_ids": [
+          "F3",
+          "F19"
+        ],
+        "v8_missing_sessions": 54,
+        "lane": "data_gatherer_collection"
+      }
+    ],
+    "observations_with_nothing_missing": [
+      "input:calendar",
+      "input:front",
+      "input:real",
+      "input:vix"
+    ],
+    "total_missing_sessions_by_observation": 282,
+    "lane": "data_gatherer_collection",
+    "lane_gap": "G5",
+    "v8_coverage": {
+      "sessions": 521,
+      "sessions_with_every_scoring_input": 336,
+      "sessions_with_no_scoring_input": 0,
+      "sessions_with_some_inputs_missing": 185,
+      "missing_by_input": {
+        "broad": 142,
+        "ice": 44,
+        "gold": 7,
+        "spread": 54,
+        "qqq": 35
+      },
+      "missing_by_input_reason": {
+        "broad": {
+          "stale_or_unproven": 107,
+          "missing_value": 35
+        },
+        "ice": {
+          "missing_value": 44
+        },
+        "gold": {
+          "missing_value": 7
+        },
+        "spread": {
+          "stale_or_unproven": 19,
+          "missing_value": 35
+        },
+        "qqq": {
+          "missing_value": 35
+        }
+      },
+      "directional_calls": 174,
+      "valid_abstentions": 162,
+      "calls_share_of_sessions_with_inputs": 0.5179,
+      "scored_share_of_called_market_mornings": 0.6264,
+      "conviction_counts": {
+        "1": 74,
+        "3": 44,
+        "4": 42,
+        "5": 14
+      }
+    },
+    "note": "the counts are per observation and overlap in sessions: one session can miss several inputs, so the total is not a count of sessions"
+  },
+  "factors": [
+    {
+      "factor_id": "F1",
+      "name": "VIX level and risk regime",
+      "chain_id": "live.f1-vix-level",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F1"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "Cboe spot VIX: level and delta(K), signs unresolved, source-specific age required.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 79,
+        "passage": "factor_id: \"live.f1-vix-level\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "60494b47-b2e7-448c-86f4-7aeaae625d04",
+        "registered_version": 1,
+        "registered_sha256": "b4834d9bfb97da6e93ec686d495b86c16b79ac2c364fc131b023b1ec96c2a1a2",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "code",
+        "data_class": "daily_close",
+        "verdict": "Exact-session direction and incremental value are unmeasured; conditional regime candidates only.",
+        "reason": "The only chain with a delivered research report, and the adjudication still blocks it: the level is a last-close read with an unarchived receipt clock, and the 16/25 pair is a rulebook threshold with no accepted exact-session advantage. It votes because the published rule states a direction, not because the research measured one.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F1.notes",
+          "text": "VX futures are a separate instrument and excluded as a spot substitute."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F1",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 56,
+        "resolution_passage": "| CH-F1 | Accepted unchanged | Adjudicator | Cboe VIX lineage accepted; the Cboe versus FRED VIXCLS identity remains A-01 and is not chosen here. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "Cboe VIX lineage accepted; the Cboe versus FRED VIXCLS identity remains A-01 and is not chosen here."
+      },
+      "mapping": {
+        "declared_model_input": "vix",
+        "observation_ids": [
+          "input:vix"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "mechanisms": [
+        "vix_regime",
+        "vix_momentum"
+      ],
+      "shared": {
+        "with_factors": [
+          "F9",
+          "F14",
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [
+          "input:vix"
+        ],
+        "model_inputs": [
+          "vix_level",
+          "vix_d5_chg"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:vix"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:vix",
+            "kind": "data_feed",
+            "label": "vix",
+            "source": "Cboe",
+            "instrument": "VIX spot close",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 521,
+          "missing_sessions": 0,
+          "source_ids": [
+            "vix_cboe"
+          ],
+          "source_access_state": "identified_public_history_permission_open",
+          "reason_codes": [
+            "PERMISSION_UNVERIFIED",
+            "VINTAGE_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "PERMISSION_UNVERIFIED",
+        "VINTAGE_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "source_access_verdict",
+          "gap": "G6",
+          "owner": "Strategy owner",
+          "codes": [
+            "PERMISSION_UNVERIFIED"
+          ],
+          "work": [
+            "record the source-access verdict and the storage or derived-reuse terms before any write"
+          ]
+        },
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "VINTAGE_UNVERIFIED"
+          ],
+          "work": [
+            "record the vintage row for the input; no new download is implied"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F2",
+      "name": "US 2Y yield delta",
+      "chain_id": "live.f2-us-2y-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F2"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "FRED/H.15 DGS2: level and delta(K) in bp, sign unresolved, publication and receipt required.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 112,
+        "passage": "factor_id: \"live.f2-us-2y-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "39d975d2-fcde-4471-866c-9a92dab5225b",
+        "registered_version": 1,
+        "registered_sha256": "53e70f78aa04d2fd8a572a5acf05b7e7d5f1fd2d3ebcd2f54f3e9af2c019e546",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "code",
+        "data_class": "daily_close",
+        "verdict": "A plausible policy channel does not establish next-session direction; no fixed sign or weight survives.",
+        "reason": "The 5-day DGS2 change is present at every cutoff, so the factor can vote; the sign (+ for higher front-end yields) is the published rulebook's, which the adjudication declined to validate.",
+        "approved": false
+      },
+      "recorded_exclusions": [],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F2",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 58,
+        "resolution_passage": "| CH-F2 | Accepted unchanged | Adjudicator | DGS2 lineage accepted; publisher of record and vintage archive remain A-02. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "DGS2 lineage accepted; publisher of record and vintage archive remain A-02."
+      },
+      "mapping": {
+        "declared_model_input": "front",
+        "observation_ids": [
+          "input:front"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "us_2y_yield",
+        "us_2y_d5_bps"
+      ],
+      "mechanisms": [
+        "us_2y"
+      ],
+      "shared": {
+        "with_factors": [
+          "F3",
+          "F17",
+          "F18",
+          "F19",
+          "F21"
+        ],
+        "observation_ids": [
+          "input:front"
+        ],
+        "model_inputs": [
+          "us_2y_yield"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:front"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:front",
+            "kind": "data_feed",
+            "label": "front",
+            "source": "Federal Reserve H.15",
+            "instrument": "DGS2",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 521,
+          "missing_sessions": 0,
+          "source_ids": [
+            "fed_h15"
+          ],
+          "source_access_state": "identified_stored_clock_open",
+          "reason_codes": [
+            "VINTAGE_UNVERIFIED",
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "VINTAGE_UNVERIFIED",
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "VINTAGE_UNVERIFIED",
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "work": [
+            "record the vintage row for the input; no new download is implied",
+            "record the publication-clock row for the input; no new download is implied"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F3",
+      "name": "US-DE 2Y spread delta",
+      "chain_id": "live.f3-us-de-2y-spread-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F3"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "counted_elsewhere",
+      "book_role": "direction",
+      "role_agrees": false,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "DGS2 against a German 2Y series whose source, convention and calendar are unresolved.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 127,
+        "passage": "factor_id: \"live.f3-us-de-2y-spread-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "d94ca3cc-0cc8-43f1-a219-0aa71984b35b",
+        "registered_version": 1,
+        "registered_sha256": "0c3595fbc92b19e7263c453196e1f90d1db83a8b66dfac21e42ec517e7133fc2",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "code",
+        "data_class": "daily_close",
+        "verdict": "Relative-policy mechanism survives; the exact-session predictive contribution has no measurement.",
+        "reason": "Both legs are now staged: FRED DGS2 and the Bundesbank BBSIS daily 2.0-year zero-coupon spot rate, each read at 05:00 London from the newest observation strictly older than the session date. The differential is present on every replayed morning, but the frozen RG-1 change (2026-11-13) is an experimental rule and the convention is not the CMT/Schatz equality the adjudication refused, so nothing here validates the factor.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F3.notes",
+          "text": "Schatz, CMT and OIS definitions are not interchangeable without explicit evidence. D6 was decided by the owner on 2026-12-07 (07_SOURCE_DECISION_SHEET.md): the leg is the Bundesbank ZAR 2.0-year derived yield, which is par-type but annual-coupon and model-derived, so it is not a semi-annual par constant maturity like DGS2. What this entry still has open is the publication clock (whether a T-1 join is sufficient availability evidence) and which basis the factor reads. The earlier 'unresolved instrument' wording was stale and has been corrected; Q-04 itself remains open because it asks for the named source and instrument of every chain, not only this leg."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F3",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 59,
+        "resolution_passage": "| CH-F3 | Accepted unchanged | Adjudicator | Spread legs and the nonredundant-basis rule accepted; level/delta coexistence remains A-11. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "Spread legs and the nonredundant-basis rule accepted; level/delta coexistence remains A-11."
+      },
+      "mapping": {
+        "declared_model_input": "spread",
+        "observation_ids": [
+          "input:spread"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F2",
+          "F17",
+          "F18",
+          "F19",
+          "F21"
+        ],
+        "observation_ids": [
+          "input:spread"
+        ],
+        "model_inputs": [
+          "us_2y_yield",
+          "de_2y_yield"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:spread"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:spread",
+            "kind": "data_feed",
+            "label": "spread",
+            "source": "H.15 + Bundesbank BBSIS",
+            "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+            "v8_missing_sessions": 54
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 467,
+          "missing_sessions": 54,
+          "source_ids": [
+            "fed_h15",
+            "bundesbank_zar"
+          ],
+          "source_access_state": "identified_stored_clock_open",
+          "reason_codes": [
+            "WINDOW_COVERAGE_MISSING",
+            "PUBLICATION_CLOCK_UNVERIFIED",
+            "INSTRUMENT_MISMATCH",
+            "MODEL_BINDING_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "INSTRUMENT_MISMATCH",
+        "MODEL_BINDING_MISSING",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "work": [
+            "record the publication-clock row for the input; no new download is implied"
+          ]
+        },
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "INSTRUMENT_MISMATCH",
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "name the admissible instrument and bind it to the factor; a proxy is not a mapping",
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F4",
+      "name": "US 10Y real yield delta",
+      "chain_id": "live.f4-real-yield-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F4"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "DFII10 level and delta(K); optional DFII5 and matched nominals; no independent triple.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 144,
+        "passage": "factor_id: \"live.f4-real-yield-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "7898218b-9e3a-4218-bfbb-2c07f2593047",
+        "registered_version": 1,
+        "registered_sha256": "5bcfec87f1e104315312fedeaf8f0e902ffca2fed78e9a83c5fe10356362c0fd",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "code",
+        "data_class": "daily_close",
+        "verdict": "Real-rate mechanisms survive conditionally; exact-session direction is unmeasured.",
+        "reason": "DFII10's 5-day change is in the frame at every cutoff and carries one vote; the adjudication keeps the real-rate channel as a candidate and refuses to call the sign established.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F4.notes",
+          "text": "Nominal, real and breakeven are two independent coordinates, not three; survey/model real rates are a separate named source."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F4",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 60,
+        "resolution_passage": "| CH-F4 | Accepted unchanged | Adjudicator | DFII10 real-yield lineage accepted; the publisher correction remains A-03. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "DFII10 real-yield lineage accepted; the publisher correction remains A-03."
+      },
+      "mapping": {
+        "declared_model_input": "real",
+        "observation_ids": [
+          "input:real"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "us_10y_real_yield",
+        "us_10y_real_d5_bps"
+      ],
+      "mechanisms": [
+        "us_10y_real"
+      ],
+      "shared": {
+        "with_factors": [
+          "F17",
+          "F20"
+        ],
+        "observation_ids": [
+          "input:real"
+        ],
+        "model_inputs": [
+          "us_10y_real_yield",
+          "us_10y_real_d5_bps"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:real"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:real",
+            "kind": "data_feed",
+            "label": "real",
+            "source": "Federal Reserve H.15",
+            "instrument": "DFII10",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 521,
+          "missing_sessions": 0,
+          "source_ids": [
+            "fed_h15"
+          ],
+          "source_access_state": "identified_stored_clock_open",
+          "reason_codes": [
+            "VINTAGE_UNVERIFIED",
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "VINTAGE_UNVERIFIED",
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "VINTAGE_UNVERIFIED",
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "work": [
+            "record the vintage row for the input; no new download is implied",
+            "record the publication-clock row for the input; no new download is implied"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F5",
+      "name": "DXY / broad dollar delta",
+      "chain_id": "live.f5-dxy-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F5"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "FRED DTWEXBGS as an explicitly broad index: logret(K) or level, point-in-time obtainable.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 239,
+        "passage": "factor_id: \"live.f5-dxy-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "b977d648-8974-4844-be1a-a3fc8aa1255f",
+        "registered_version": 1,
+        "registered_sha256": "f35733644aaea46d029cdaf4883f29ebe1c9754f697dee1929692c60f5de2824",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "daily_close",
+        "verdict": "Lagged broad-dollar information is a candidate; the exact-session DXY effect is unmeasured.",
+        "reason": "The factor is read from FRED DTWEXBGS, which is not ICE cash DXY: the adjudication rejects every broad-index or futures substitution for the declared endpoint, so this vote is a labelled proxy and can never be evidence about F5's own candidate.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F5.notes",
+          "text": "The automatic horizon ladder is disabled; a broad-index feature is not the DXY label."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": {
+        "factor_id": "F5",
+        "requirement_id": "CH-F5",
+        "mapping": "DTWEXBGS accepted as a broad dollar index, explicitly not DXY",
+        "scope": "requirement adjudication in the resolution log; not a model approval and not a licence for retention",
+        "approved_for_model": false,
+        "source": {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+          "line": 66,
+          "text": "| CH-F5 | Accepted unchanged | Adjudicator | DTWEXBGS accepted as a broad dollar index, explicitly not DXY. |"
+        }
+      },
+      "requirement": {
+        "id": "CH-F5",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 66,
+        "resolution_passage": "| CH-F5 | Accepted unchanged | Adjudicator | DTWEXBGS accepted as a broad dollar index, explicitly not DXY. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "DTWEXBGS accepted as a broad dollar index, explicitly not DXY."
+      },
+      "mapping": {
+        "declared_model_input": "broad",
+        "observation_ids": [
+          "input:broad"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "broad_dollar",
+        "broad_dollar_d5_pct"
+      ],
+      "mechanisms": [
+        "broad_dollar_momentum"
+      ],
+      "shared": {
+        "with_factors": [
+          "F17"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "broad_dollar"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:broad"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:broad",
+            "kind": "data_feed",
+            "label": "broad",
+            "source": "Federal Reserve H.10",
+            "instrument": "DTWEXBGS",
+            "v8_missing_sessions": 142
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 379,
+          "missing_sessions": 142,
+          "source_ids": [
+            "h10_broad",
+            "ftmo_dxy"
+          ],
+          "source_access_state": "identified_public_history_clock_open",
+          "reason_codes": [
+            "PUBLICATION_CLOCK_UNVERIFIED",
+            "WINDOW_COVERAGE_MISSING",
+            "VINTAGE_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "WINDOW_COVERAGE_MISSING",
+        "VINTAGE_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "PUBLICATION_CLOCK_UNVERIFIED",
+            "VINTAGE_UNVERIFIED"
+          ],
+          "work": [
+            "record the publication-clock row for the input; no new download is implied",
+            "record the vintage row for the input; no new download is implied"
+          ]
+        },
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F6",
+      "name": "Gold delta",
+      "chain_id": "live.f6-gold-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F6"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "A verified XAU/USD bullion stream or a declared contract; logret(K) with frozen hours.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 255,
+        "passage": "factor_id: \"live.f6-gold-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "7cc9430b-1eed-4134-aa0c-df38e99328c8",
+        "registered_version": 1,
+        "registered_sha256": "4b06fc58c88f1780ae64674cdf867b5be1faba2135730683fdb289f683e18b66",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "intraday_bar",
+        "verdict": "Conditional gold mechanisms survive, not an exact-session inverse-dollar forecast.",
+        "reason": "A gold quote exists at the cutoff from the cached hourly series, but the adjudication does not certify Coinbase XAU-USD as the instrument behind this factor, and gold's dollar relation is partly the numeraire identity rather than information.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F6.notes",
+          "text": "No derivative-for-spot substitution and no numeraire-identity alpha claim."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": {
+        "factor_id": "F6",
+        "requirement_id": "CH-F6",
+        "mapping": "OANDA XAU/USD one-hour proxy approved as the H1 gold input under amendment H1-A03",
+        "scope": "owner-approved input amendment; the factor stays NOT ACCEPTED because permission and vintage remain open",
+        "approved_for_model": false,
+        "source": {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/28_SELECTED_MODEL_RUN_AND_RULE_GAPS_20261210.md",
+          "line": 182,
+          "text": "`H1-A03` (contract v0.1.3, decided 2026-12-10) is the owner's approval of the OANDA XAU/USD proxy, written the"
+        }
+      },
+      "requirement": {
+        "id": "CH-F6",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 67,
+        "resolution_passage": "| CH-F6 | Accepted unchanged | Adjudicator | Gold instrument remains unnamed; no derivative-for-spot substitution is allowed. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "Gold instrument remains unnamed; no derivative-for-spot substitution is allowed."
+      },
+      "mapping": {
+        "declared_model_input": "gold",
+        "observation_ids": [
+          "input:gold"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "gold_price",
+        "gold_d5_pct"
+      ],
+      "mechanisms": [
+        "gold"
+      ],
+      "shared": {
+        "with_factors": [
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "gold_price"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:gold"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:gold",
+            "kind": "data_feed",
+            "label": "gold",
+            "source": "LBMA",
+            "instrument": "LBMA Gold Price PM USD",
+            "v8_missing_sessions": 7
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 514,
+          "missing_sessions": 7,
+          "source_ids": [
+            "oanda_gold"
+          ],
+          "source_access_state": "identified_authenticated_audit_permission_open",
+          "reason_codes": [
+            "WINDOW_COVERAGE_MISSING",
+            "PERMISSION_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "PERMISSION_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "source_access_verdict",
+          "gap": "G6",
+          "owner": "Strategy owner",
+          "codes": [
+            "PERMISSION_UNVERIFIED"
+          ],
+          "work": [
+            "record the source-access verdict and the storage or derived-reuse terms before any write"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F7",
+      "name": "US economic surprise",
+      "chain_id": "live.f7-economic-surprise",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F7"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "event_missing",
+      "book_role": "missing",
+      "role_agrees": true,
+      "definition": {
+        "state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+        "supported_candidate": "Official first actual against genuinely earlier archived consensus; the opaque usd_signal is excluded.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 303,
+        "passage": "factor_id: \"live.f7-economic-surprise\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "8625b5dc-0937-4d2b-a275-892f8881cc80",
+        "registered_version": 1,
+        "registered_sha256": "5ad24eaf1e3e7ae3b875f311290474bd9763632337083548991016a026ea7308",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "absent",
+        "verdict": "The stored signal cannot certify the highest-weight family; traceable innovations remain candidates.",
+        "reason": "Nothing in the checkout carries a first print, the consensus as known before it, or a release clock at 05:00. The stored usd_signal string is excluded by the adjudication, so the factor is absent rather than approximated.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F7.notes",
+          "text": "No complete surprise exists when consensus is missing; upcoming actuals are prohibited."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F7",
+        "register_status": "UNRESOLVED",
+        "question": "Q-05",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 70,
+        "resolution_passage": "| CH-F7 | Accepted and prioritised | Owner instruction | Surprise definition accepted; a historical pre-release consensus sample is a priority access request. |",
+        "disposition": "Accepted and prioritised",
+        "attribution": "Owner instruction",
+        "resolution": "Surprise definition accepted; a historical pre-release consensus sample is a priority access request."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "req:first-actual",
+          "req:pre-release-consensus-and-as-of-time",
+          "req:prior-value-known",
+          "req:event-component-unit-period",
+          "req:standardisation-scale"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F25"
+        ],
+        "observation_ids": [
+          "req:first-actual"
+        ],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "req:first-actual",
+          "req:pre-release-consensus-and-as-of-time",
+          "req:prior-value-known",
+          "req:event-component-unit-period",
+          "req:standardisation-scale"
+        ],
+        "observations": [
+          {
+            "observation_id": "req:first-actual",
+            "kind": "data_feed_requirement",
+            "label": "first actual",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:pre-release-consensus-and-as-of-time",
+            "kind": "data_feed_requirement",
+            "label": "pre-release consensus and as-of time",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:prior-value-known",
+            "kind": "data_feed_requirement",
+            "label": "prior value known",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:event-component-unit-period",
+            "kind": "data_feed_requirement",
+            "label": "event/component/unit/period",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:standardisation-scale",
+            "kind": "data_feed_requirement",
+            "label": "standardisation scale",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "official_releases",
+            "existing_calendar",
+            "te_release_vintage",
+            "financecalendar_limited",
+            "econoday_history"
+          ],
+          "source_access_state": "identified_primary_access_vintage_open",
+          "reason_codes": [
+            "CONSENSUS_AS_OF_MISSING",
+            "FIRST_PRINT_UNVERIFIED",
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "CONSENSUS_AS_OF_MISSING",
+        "FIRST_PRINT_UNVERIFIED",
+        "WINDOW_COVERAGE_MISSING",
+        "RULE_NOT_APPROVED",
+        "MODEL_BINDING_MISSING"
+      ],
+      "work": [
+        {
+          "lane": "owner_consensus_rights",
+          "gap": null,
+          "owner": "Owner (consensus rights) / Research owner",
+          "codes": [
+            "CONSENSUS_AS_OF_MISSING"
+          ],
+          "work": [
+            "authorise or refuse a licensed pre-release consensus archive with an as-of timestamp"
+          ]
+        },
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "FIRST_PRINT_UNVERIFIED"
+          ],
+          "work": [
+            "record whether a first-print archive exists for the stored releases"
+          ]
+        },
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        },
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "missing_source_data",
+        "remaining_ambiguity": "No pre-release consensus archive or first-print archive exists at the cutoff, the stored usd_signal is excluded, and the surprise standardisation scale is undefined.",
+        "smallest_decision": "Owner: authorise or refuse a licensed historical consensus archive with an as-of timestamp; coordinator: state the standardisation scale. Until then F7 stays absent, not zero.",
+        "owner": "Owner (consensus rights) with Research owner",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F8",
+      "name": "Fed bias text",
+      "chain_id": "live.f8-fed-bias",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F8"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "missing",
+      "role_agrees": false,
+      "definition": {
+        "state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+        "supported_candidate": "Versioned statement, projections or minutes with a prior comparator and a frozen extractor.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 320,
+        "passage": "factor_id: \"live.f8-fed-bias\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "e15d2fb7-9659-4d70-986b-886a35b2cbc6",
+        "registered_version": 1,
+        "registered_sha256": "9c5d127e6fe0a8df56bc13a72c6210c38cdc78305beaec0a52a4f74dd1b911a8",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "absent",
+        "verdict": "No exact-session role is established for a timeless bias string; dated text innovation is a separate candidate.",
+        "reason": "No historical Fed-bias snapshots or statement archive exist at the cutoff, and an unversioned hawkish/dovish word is explicitly excluded. A dated text innovation would also need a model-information boundary before it could vote.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F8.notes",
+          "text": "A static bias word is not a measured delta; learned-information admissibility must be established."
+        }
+      ],
+      "recorded_conflicts": [
+        "The adjudication passage says no statement archive exists at the cutoff; doc 28 section 3.4 records that the archive is staged and the calculation exists. The archive does not ratify the rule."
+      ],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F8",
+        "register_status": "UNRESOLVED",
+        "question": "Q-08",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 71,
+        "resolution_passage": "| CH-F8 | Retained open | Proposed implementation decision | Dated document archive and extractor remain unresolved; comparator and model boundary are coordinator-owned (A-04). |",
+        "disposition": "Retained open",
+        "attribution": "Proposed implementation decision",
+        "resolution": "Dated document archive and extractor remain unresolved; comparator and model boundary are coordinator-owned (A-04)."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "req:official-statements-projections-minutes-speeches",
+          "req:release-timestamps",
+          "req:prior-comparator",
+          "req:extractor-id-version",
+          "req:expectation-reference"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F25"
+        ],
+        "observation_ids": [
+          "req:release-timestamps"
+        ],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "req:official-statements-projections-minutes-speeches",
+          "req:release-timestamps",
+          "req:prior-comparator",
+          "req:extractor-id-version",
+          "req:expectation-reference"
+        ],
+        "observations": [
+          {
+            "observation_id": "req:official-statements-projections-minutes-speeches",
+            "kind": "data_feed_requirement",
+            "label": "official statements/projections/minutes/speeches",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:release-timestamps",
+            "kind": "data_feed_requirement",
+            "label": "release timestamps",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:prior-comparator",
+            "kind": "data_feed_requirement",
+            "label": "prior comparator",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:extractor-id-version",
+            "kind": "data_feed_requirement",
+            "label": "extractor id/version",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:expectation-reference",
+            "kind": "data_feed_requirement",
+            "label": "expectation reference",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "fed_text"
+          ],
+          "source_access_state": "statement_archive_reconciled_extractor_open",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "internal_rule_with_staged_archive",
+        "remaining_ambiguity": "The 2026-11-04 adjudication records no statement archive at the cutoff, while a 23-statement FOMC archive is now staged and f8_fed_bias.js applies a labelling rule that is a development assumption, excluded from the score and gates. Comparator and model-information boundary remain A-04/OJ-2.",
+        "smallest_decision": "Ratify or replace the Fed-bias labelling rule, prior comparator and model-information boundary; report the factor only and do not score it.",
+        "owner": "Research owner / coordinator",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F9",
+      "name": "Dollar smile regime",
+      "chain_id": "live.f9-dollar-smile",
+      "category": "model_only_rule",
+      "requirement_ids": [
+        "CH-F9"
+      ],
+      "requirement_status": "FIXED",
+      "status": "FIXED",
+      "request_role": "counted_elsewhere",
+      "book_role": "counted_elsewhere",
+      "role_agrees": true,
+      "definition": {
+        "state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+        "supported_candidate": "No independent raw series: interactions among retained VIX, policy, growth or funding coordinates only.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 271,
+        "passage": "factor_id: \"live.f9-dollar-smile\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "76212f55-bfde-4784-a5fd-e3e8794dee00",
+        "registered_version": 1,
+        "registered_sha256": "4afd50b9c83a0cc54c29b0fc1f4650d3688a16889392a51a5ff3cf500d2c5a86",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "exclusion",
+        "data_class": "derived_only",
+        "verdict": "A descriptive mechanism survives; no exact-session measured smile rule is established.",
+        "reason": "The adjudication's finding is structural: a deterministic smile built from the VIX level adds no raw information conditional on its own inputs. It is read inside F1's mechanisms and carries no vote of its own, and neither the historical weight 12 nor the coded 1 is validated.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F9.notes",
+          "text": "Interaction membership and coefficients are unresolved and cannot be selected from narrative."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F9",
+        "register_status": "FIXED",
+        "question": "Q-09",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 68,
+        "resolution_passage": "| CH-F9 | Retained open | Proposed implementation decision | No independent series accepted; interaction membership, signs and coefficients remain coordinator-owned (A-15). |",
+        "disposition": "Retained open",
+        "attribution": "Proposed implementation decision",
+        "resolution": "No independent series accepted; interaction membership, signs and coefficients remain coordinator-owned (A-15)."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "model_rule:live.f9-dollar-smile"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F1",
+          "F14",
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "vix_level",
+          "vix_d5_chg"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "model_rule:live.f9-dollar-smile"
+        ],
+        "observations": [
+          {
+            "observation_id": "model_rule:live.f9-dollar-smile",
+            "kind": "model_rule",
+            "label": "F9",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "vix_cboe",
+            "fed_h15",
+            "h10_broad",
+            "ice_hy_oas"
+          ],
+          "source_access_state": "derived_model_binding_open",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "internal_rule",
+        "remaining_ambiguity": "No independent raw series is accepted. The adjudication counts the smile elsewhere inside F1's VIX mechanisms; membership, signs and coefficients remain coordinator-owned (A-15).",
+        "smallest_decision": "Confirm F9 carries no separate vote and is read only through F1's VIX coordinates; if a separate rule is wanted, name membership, signs and coefficients.",
+        "owner": "Coordinator / Research owner",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F10",
+      "name": "Equity versus USD",
+      "chain_id": "live.f10-equity-versus-usd",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F10"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "A verified QQQ payload or a separately registered equity feature; logret(K), sign unresolved.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 287,
+        "passage": "factor_id: \"live.f10-equity-versus-usd\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "34badeae-d90d-421e-bda2-3c4a1e45434d",
+        "registered_version": 1,
+        "registered_sha256": "de1f85b67d841d5f499b2da6fd943e594781ed7dff81a88a95834f411b98e4fe",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "intraday_bar",
+        "verdict": "Equity/FX common-shock mechanisms survive; the next-session lead is unmeasured.",
+        "reason": "The vote uses a NAS100 index quote, while the published rule names QQQ; the adjudication refuses to treat QQQ, Nasdaq-100 and NQ as interchangeable, so the instrument identity is an open data gap even though a price exists.",
+        "approved": false
+      },
+      "recorded_exclusions": [],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F10",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 69,
+        "resolution_passage": "| CH-F10 | Accepted unchanged | Adjudicator | QQQ-or-registered-alternative rule accepted; instrument identity remains unresolved. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "QQQ-or-registered-alternative rule accepted; instrument identity remains unresolved."
+      },
+      "mapping": {
+        "declared_model_input": "qqq",
+        "observation_ids": [
+          "input:qqq"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "nasdaq100_price",
+        "nasdaq100_d5_pct"
+      ],
+      "mechanisms": [
+        "equities"
+      ],
+      "shared": {
+        "with_factors": [
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "nasdaq100_price"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:qqq"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:qqq",
+            "kind": "data_feed",
+            "label": "qqq",
+            "source": "Nasdaq",
+            "instrument": "QQQ official close",
+            "v8_missing_sessions": 35
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 486,
+          "missing_sessions": 35,
+          "source_ids": [
+            "ndx_fred",
+            "h10_broad",
+            "ftmo_dxy"
+          ],
+          "source_access_state": "identified_public_history_permission_open",
+          "reason_codes": [
+            "WINDOW_COVERAGE_MISSING",
+            "INSTRUMENT_MISMATCH",
+            "PERMISSION_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "INSTRUMENT_MISMATCH",
+        "PERMISSION_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "INSTRUMENT_MISMATCH"
+          ],
+          "work": [
+            "name the admissible instrument and bind it to the factor; a proxy is not a mapping"
+          ]
+        },
+        {
+          "lane": "source_access_verdict",
+          "gap": "G6",
+          "owner": "Strategy owner",
+          "codes": [
+            "PERMISSION_UNVERIFIED"
+          ],
+          "work": [
+            "record the source-access verdict and the storage or derived-reuse terms before any write"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F11",
+      "name": "USD session momentum",
+      "chain_id": "fx.usd-session-momentum",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F11"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "The same official DXY source as the label: logret(K) at declared trailing endpoints.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 351,
+        "passage": "factor_id: \"fx.usd-session-momentum\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "37e7b013-bfe4-43ec-ae15-8d81509faf6e",
+        "registered_version": 1,
+        "registered_sha256": "cefbbde58360913299c0e7fc1adf578ab5b13aeb86a00dfbd39916910578b583",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "daily_close",
+        "verdict": "Other-window FX momentum does not establish one- or five-day DXY direction in this session.",
+        "reason": "The candidate needs the official DXY path, which is not licensed; the implemented vote reads EUR/USD and USD/JPY five-day changes instead. Both are declared proxies, they share one family weight, and they are not evidence for this factor's own definition.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F11.notes",
+          "text": "DXY has no verified intraday source in the repository today."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F11",
+        "register_status": "UNRESOLVED",
+        "question": "Q-01",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 73,
+        "resolution_passage": "| CH-F11 | Accepted and prioritised | Owner instruction | Same-source DXY momentum accepted; it depends on the priority DXY identity/timestamp evidence. |",
+        "disposition": "Accepted and prioritised",
+        "attribution": "Owner instruction",
+        "resolution": "Same-source DXY momentum accepted; it depends on the priority DXY identity/timestamp evidence."
+      },
+      "mapping": {
+        "declared_model_input": "ice",
+        "observation_ids": [
+          "input:ice"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "eurusd",
+        "eurusd_d5_pct",
+        "usdjpy",
+        "usdjpy_d5_pct"
+      ],
+      "mechanisms": [
+        "eurusd_mirror",
+        "usdjpy_mirror"
+      ],
+      "shared": {
+        "with_factors": [],
+        "observation_ids": [],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "input:ice"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:ice",
+            "kind": "data_feed",
+            "label": "ice",
+            "source": "ICE",
+            "instrument": "US Dollar Index spot",
+            "v8_missing_sessions": 44
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 477,
+          "missing_sessions": 44,
+          "source_ids": [
+            "ftmo_dxy"
+          ],
+          "source_access_state": "raw_source_variant_conflict",
+          "reason_codes": [
+            "WINDOW_COVERAGE_MISSING",
+            "MODEL_BINDING_MISSING",
+            "INSTRUMENT_MISMATCH",
+            "SOURCE_ACCESS_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "MODEL_BINDING_MISSING",
+        "INSTRUMENT_MISMATCH",
+        "SOURCE_ACCESS_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING",
+            "INSTRUMENT_MISMATCH"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping",
+            "name the admissible instrument and bind it to the factor; a proxy is not a mapping"
+          ]
+        },
+        {
+          "lane": "source_access_verdict",
+          "gap": "G6",
+          "owner": "Strategy owner",
+          "codes": [
+            "SOURCE_ACCESS_UNVERIFIED"
+          ],
+          "work": [
+            "record the source-access verdict and the storage or derived-reuse terms before any write"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F12",
+      "name": "USD overnight range position",
+      "chain_id": "fx.usd-overnight-range-position",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F12"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "missing",
+      "role_agrees": false,
+      "definition": {
+        "state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+        "supported_candidate": "RP=(C-L)/(H-L) and RW=(H-L)/C from same-source admissible observations in (t0-L_RANGE, t0].",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 367,
+        "passage": "factor_id: \"fx.usd-overnight-range-position\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "0c65b608-842d-4817-9eca-69cb78061c4c",
+        "registered_version": 1,
+        "registered_sha256": "847659c4fc59259be86d2fe75afb3acd887e53afa8b765ac572da1101b0e56ca",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "absent",
+        "verdict": "The candidate state survives; treating a historical range as a hard future bound is rejected.",
+        "reason": "The range needs an intraday same-source dollar path and an admissible cutoff quote; neither exists. A EUR/USD-only range would be a different instrument and is not adopted under the dollar's name.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F12.notes",
+          "text": "LEVEL_DEFINITION and CROSS_TOLERANCE are unresolved; continuation and reversal remain rival hypotheses."
+        }
+      ],
+      "recorded_conflicts": [
+        "The frozen row says 'no band, no threshold and no size weighting' while RG-3 sets 0.70/0.30 and a 10-pip floor; doc 28 section 3.2 says the contradiction must be resolved on the record.",
+        "CH-F12 names DXY observations in the frozen window; the rulebook v1 row names the cached EURUSD tape."
+      ],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F12",
+        "register_status": "UNRESOLVED",
+        "question": "Q-13",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 74,
+        "resolution_passage": "| CH-F12 | Accepted with a proposed operational rule | Proposed implementation decision | Range identities accepted; proposed cutoff rule is the t0-stamped observation with frozen tolerance, pending owner confirmation (A-07). |",
+        "disposition": "Accepted with a proposed operational rule",
+        "attribution": "Proposed implementation decision",
+        "resolution": "Range identities accepted; proposed cutoff rule is the t0-stamped observation with frozen tolerance, pending owner confirmation (A-07)."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "req:dxy-observations-in-the-frozen-window",
+          "req:cutoff-quote-c"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [],
+        "observation_ids": [],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "req:dxy-observations-in-the-frozen-window",
+          "req:cutoff-quote-c"
+        ],
+        "observations": [
+          {
+            "observation_id": "req:dxy-observations-in-the-frozen-window",
+            "kind": "data_feed_requirement",
+            "label": "DXY observations in the frozen window",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:cutoff-quote-c",
+            "kind": "data_feed_requirement",
+            "label": "cutoff quote C",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "ftmo_dxy"
+          ],
+          "source_access_state": "raw_source_variant_conflict",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING",
+            "CUTOFF_OBSERVATION_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "CUTOFF_OBSERVATION_MISSING",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "CUTOFF_OBSERVATION_MISSING"
+          ],
+          "work": [
+            "no admissible observation exists at the 05:00 cutoff; collect it or record the absence"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "internal_rule_and_missing_source",
+        "remaining_ambiguity": "The adjudication says the range needs a same-source intraday dollar path and an admissible cutoff quote and neither exists. The v2 draft writes the window and formula, RG-3 fixes 0.70/0.30 and 10 pips, and the frozen row text says 'no band, no threshold'; CH-F12 names DXY observations while the rulebook row names the cached EURUSD tape.",
+        "smallest_decision": "Confirm the instrument (DXY, not EURUSD), the window and cutoff quote, and ratify or replace the 0.70/0.30 and 10-pip thresholds while resolving the row-text contradiction.",
+        "owner": "Research owner / coordinator; Data Gatherer for the DXY path",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F13",
+      "name": "USD session volatility regime",
+      "chain_id": "fx.usd-session-volatility-regime",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F13"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "inactive",
+      "book_role": "missing",
+      "role_agrees": false,
+      "definition": {
+        "state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+        "supported_candidate": "RV = sqrt(sum(r_i^2)) over same-source past DXY log returns on a frozen sampling grid.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 382,
+        "passage": "factor_id: \"fx.usd-session-volatility-regime\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "ab69c64a-49c0-4d78-b312-307f8d7e06a9",
+        "registered_version": 1,
+        "registered_sha256": "c3b124e01bf6aa59dbb3d9b1bd906cdaf82f8b778b9233ac899e175a06182103",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "absent",
+        "verdict": "Dispersion evidence is not evidence of superior no-call decisions for the exact session.",
+        "reason": "Realised volatility needs same-source intraday dollar returns; the daily broad index cannot supply them, and an equity or gold volatility proxy would describe a different asset.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F13.notes",
+          "text": "Dispersion evidence is not evidence of superior no-call decisions."
+        }
+      ],
+      "recorded_conflicts": [
+        "CH-F13 is 'Accepted and prioritised' while the frozen row is inactive and imposes no requirement on this model."
+      ],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F13",
+        "register_status": "UNRESOLVED",
+        "question": "Q-01",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 75,
+        "resolution_passage": "| CH-F13 | Accepted and prioritised | Owner instruction | RV definition accepted; grid feasibility depends on the priority DXY print-frequency sample (A-13). |",
+        "disposition": "Accepted and prioritised",
+        "attribution": "Owner instruction",
+        "resolution": "RV definition accepted; grid feasibility depends on the priority DXY print-frequency sample (A-13)."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "req:dxy-observations-on-the-frozen-sampling-grid"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [],
+        "observation_ids": [],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "req:dxy-observations-on-the-frozen-sampling-grid"
+        ],
+        "observations": [
+          {
+            "observation_id": "req:dxy-observations-on-the-frozen-sampling-grid",
+            "kind": "data_feed_requirement",
+            "label": "DXY observations on the frozen sampling grid",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "ftmo_dxy"
+          ],
+          "source_access_state": "raw_source_variant_conflict",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "internal_rule_inactive",
+        "remaining_ambiguity": "The frozen rulebook row is inactive with no signals. The adjudication says same-source intraday DXY returns are absent; the 1.0 gate floor still reaches the decision through RG-4 although its input has never been present.",
+        "smallest_decision": "Confirm the row stays inactive and ratify or withdraw the 1.0 gate floor; no acquisition until a signal is attached.",
+        "owner": "Research owner / coordinator",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F14",
+      "name": "VIX level and change at the cutoff",
+      "chain_id": "risk.vix-level-and-change-at-cutoff",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F14"
+      ],
+      "requirement_status": "FIXED",
+      "status": "FIXED",
+      "request_role": "counted_elsewhere",
+      "book_role": "counted_elsewhere",
+      "role_agrees": true,
+      "definition": {
+        "state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+        "supported_candidate": "Same VIX lineage as F1; a close-to-cutoff change only if both actual observations exist.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 97,
+        "passage": "factor_id: \"risk.vix-level-and-change-at-cutoff\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "75b03166-6e12-477b-904b-8850171d3612",
+        "registered_version": 1,
+        "registered_sha256": "271ad2db597395469b0e8cb03f399ddaf4c812bdb49fafaece81310def207761",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "exclusion",
+        "data_class": "daily_close",
+        "verdict": "Matched spot VIX duplicates F1; consolidate ownership and remove any independent duplicate vote.",
+        "reason": "The adjudication's explicit instruction is that this chain must not carry a second vote on the same morning's VIX. It is read through F1's two mechanisms and adds nothing of its own.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F14.notes",
+          "text": "Duplicate counting is prohibited; the transform choice remains an empirical question."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F14",
+        "register_status": "FIXED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 57,
+        "resolution_passage": "| CH-F14 | Accepted unchanged | Adjudicator | No independent series accepted; the transform choice remains a coordinator decision. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "No independent series accepted; the transform choice remains a coordinator decision."
+      },
+      "mapping": {
+        "declared_model_input": "vix",
+        "observation_ids": [
+          "input:vix"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "mechanisms": [
+        "vix_regime",
+        "vix_momentum"
+      ],
+      "shared": {
+        "with_factors": [
+          "F1",
+          "F9",
+          "F15",
+          "F17"
+        ],
+        "observation_ids": [
+          "input:vix"
+        ],
+        "model_inputs": [
+          "vix_level",
+          "vix_d5_chg"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:vix"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:vix",
+            "kind": "data_feed",
+            "label": "vix",
+            "source": "Cboe",
+            "instrument": "VIX spot close",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 521,
+          "missing_sessions": 0,
+          "source_ids": [
+            "vix_cboe"
+          ],
+          "source_access_state": "identified_public_history_permission_open",
+          "reason_codes": [
+            "CUTOFF_OBSERVATION_MISSING",
+            "MODEL_BINDING_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "CUTOFF_OBSERVATION_MISSING",
+        "MODEL_BINDING_MISSING",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "CUTOFF_OBSERVATION_MISSING"
+          ],
+          "work": [
+            "no admissible observation exists at the 05:00 cutoff; collect it or record the absence"
+          ]
+        },
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F15",
+      "name": "Risk-on/off cross-asset state",
+      "chain_id": "risk.risk-on-off-cross-asset-state",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F15"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "counted_elsewhere",
+      "book_role": "counted_elsewhere",
+      "role_agrees": true,
+      "definition": {
+        "state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+        "supported_candidate": "Retained VIX, equity, gold and credit coordinates, standardised, with interactions unresolved.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 415,
+        "passage": "factor_id: \"risk.risk-on-off-cross-asset-state\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "22ea071c-fa6e-4dcc-80e1-db6ad564e3c0",
+        "registered_version": 1,
+        "registered_sha256": "6004b4b50cdd1f6ee2ffd84a5c7dbc5dc35d7abd0b8e0c343ebaa01e606c8f40",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "code",
+        "data_class": "daily_close",
+        "verdict": "The conditional state is a research candidate; exact-session directional value is unmeasured.",
+        "reason": "The state is exactly its own components, so it is read through the risk, equity and gold mechanisms with no composite vote. Building the composite and its third state is unstarted code, not missing data.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F15.notes",
+          "text": "Third-state definitions and thresholds are unresolved; shared components are not independent votes."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F15",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 77,
+        "resolution_passage": "| CH-F15 | Accepted unchanged | Adjudicator | Named-component rule accepted; optional BTC/futures remains excluded unless explicitly registered (A-08). |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "Named-component rule accepted; optional BTC/futures remains excluded unless explicitly registered (A-08)."
+      },
+      "mapping": {
+        "declared_model_input": "vix",
+        "observation_ids": [
+          "input:vix"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "vix_level",
+        "nasdaq100_price",
+        "gold_price",
+        "credit_spread_hy"
+      ],
+      "mechanisms": [
+        "vix_regime",
+        "equities",
+        "gold"
+      ],
+      "shared": {
+        "with_factors": [
+          "F1",
+          "F6",
+          "F9",
+          "F10",
+          "F14",
+          "F17",
+          "F22"
+        ],
+        "observation_ids": [
+          "input:vix"
+        ],
+        "model_inputs": [
+          "vix_level",
+          "nasdaq100_price",
+          "gold_price",
+          "credit_spread_hy"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:vix"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:vix",
+            "kind": "data_feed",
+            "label": "vix",
+            "source": "Cboe",
+            "instrument": "VIX spot close",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 521,
+          "missing_sessions": 0,
+          "source_ids": [
+            "vix_cboe",
+            "ndx_fred",
+            "oanda_gold",
+            "ice_hy_oas"
+          ],
+          "source_access_state": "derived_model_binding_open",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING",
+            "PERMISSION_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "PERMISSION_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "source_access_verdict",
+          "gap": "G6",
+          "owner": "Strategy owner",
+          "codes": [
+            "PERMISSION_UNVERIFIED"
+          ],
+          "work": [
+            "record the source-access verdict and the storage or derived-reuse terms before any write"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F16",
+      "name": "USD safe-haven demand",
+      "chain_id": "risk.usd-safe-haven-demand",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F16"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "A funding basis, an option-skew series or timestamped positioning flow, all sources unresolved.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 398,
+        "passage": "factor_id: \"risk.usd-safe-haven-demand\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "6d44fd4c-5c17-4889-a663-e9f692fb5652",
+        "registered_version": 1,
+        "registered_sha256": "2945f9bc1e88934e06aa198d13ba5c66e421b3802bd00fa071b5058c0b52402b",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "code",
+        "data_class": "daily_close",
+        "verdict": "Haven and funding mechanisms do not establish a universal or exact-session USD sign.",
+        "reason": "The specified combination (gold, JPY, CHF) is reconstructible from series this checkout already holds, and RG-5 (frozen 2026-11-13) votes once on the two agreeing legs with CHF as confirmation only, which is how the same print is not counted twice. The research's own candidate is a funding basis, skew or positioning series, which we do not hold, so the staged legs are declared proxies and the instrument rung stays unverified.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F16.notes",
+          "text": "An unavailable or inadmissible proxy is excluded, never inferred from USD direction."
+        }
+      ],
+      "recorded_conflicts": [
+        "CH-F16 and doc 09 name positioning/skew/flow with no source selected, while the rulebook row defines a gold/JPY/CHF composite. Putting a different instrument set under the same factor is a declared proxy, not an approved mapping."
+      ],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F16",
+        "register_status": "UNRESOLVED",
+        "question": "Q-12",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 76,
+        "resolution_passage": "| CH-F16 | Retained open | Adjudicator | No basis, skew or flow source is named; the chain cannot be acquired until one is selected (A-05). |",
+        "disposition": "Retained open",
+        "attribution": "Adjudicator",
+        "resolution": "No basis, skew or flow source is named; the chain cannot be acquired until one is selected (A-05)."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "req:basis-source-and-tenor-convention",
+          "req:skew-source-pair-tenor-delta-orientation",
+          "req:or-timestamped-flow-positioning"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [],
+        "observation_ids": [],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "req:basis-source-and-tenor-convention",
+          "req:skew-source-pair-tenor-delta-orientation",
+          "req:or-timestamped-flow-positioning"
+        ],
+        "observations": [
+          {
+            "observation_id": "req:basis-source-and-tenor-convention",
+            "kind": "data_feed_requirement",
+            "label": "BASIS_SOURCE and tenor/convention",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:skew-source-pair-tenor-delta-orientation",
+            "kind": "data_feed_requirement",
+            "label": "SKEW_SOURCE pair/tenor/delta/orientation",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:or-timestamped-flow-positioning",
+            "kind": "data_feed_requirement",
+            "label": "or timestamped flow/positioning",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "cftc_conditional"
+          ],
+          "source_access_state": "specific_positioning_candidate_verified_variable_open",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING",
+            "SOURCE_ACCESS_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "SOURCE_ACCESS_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "source_access_verdict",
+          "gap": "G6",
+          "owner": "Strategy owner",
+          "codes": [
+            "SOURCE_ACCESS_UNVERIFIED"
+          ],
+          "work": [
+            "record the source-access verdict and the storage or derived-reuse terms before any write"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "internal_rule_and_missing_source",
+        "remaining_ambiguity": "The research candidate is a funding basis, option-skew or timestamped positioning series and none is named; the implemented RG-5 rule uses gold, USDJPY and USDCHF one-session legs already held, declared proxies. CH-F16 still asks for a basis, skew or flow source.",
+        "smallest_decision": "Name a positioning, skew or flow source and its access terms, or record F16 as dropped or as a declared proxy; no proxy may vote until an approved amendment exists.",
+        "owner": "Owner / Research owner",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F17",
+      "name": "Data quality gate for abstention",
+      "chain_id": "data.quality-gate-for-abstention",
+      "category": "model_only_rule",
+      "requirement_ids": [
+        "CH-F17"
+      ],
+      "requirement_status": "FIXED",
+      "status": "FIXED",
+      "request_role": "gate",
+      "book_role": "no_call",
+      "role_agrees": true,
+      "definition": {
+        "state": "GATE_CERTIFIED_AS_REQUIRED_NOT_APPROVED",
+        "supported_candidate": "The per-source timing, identity and completeness ledger with declared model criticality.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 461,
+        "passage": "factor_id: \"data.quality-gate-for-abstention\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "07b2542c-6997-49ad-b382-21a470ebb9d7",
+        "registered_version": 1,
+        "registered_sha256": "d7f7d1632680ab460e98827cd4ce097ef51c98f9d9d2908188cb7cb62c41fdf2",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Addressed",
+        "gap": "code",
+        "data_class": "register_metadata",
+        "verdict": "Reject invalid indispensable inputs or use a prespecified fallback; integrity is required, predictive gain unmeasured.",
+        "reason": "This is the only factor the adjudication certifies as required, and it is not a directional sensor. It decides whether the day produces a call at all, through the minimum-data and agreement gates; a per-source age ledger is the missing code.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F17.notes",
+          "text": "The ledger reports session retention independently of NO_CALL and UNSCORABLE_LABEL reasons; feature-invalid, fallback, integrity-abstention and unscorable-label statuses remain distinct."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F17",
+        "register_status": "FIXED",
+        "question": "Q-07",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 80,
+        "resolution_passage": "| CH-F17 | Corrected | Owner instruction | Integrity ledger accepted; it exposes the four independent session-status fields so retention is never inferred from a no-call or unscorable reason; clock mapping remains A-14. |",
+        "disposition": "Corrected",
+        "attribution": "Owner instruction",
+        "resolution": "Integrity ledger accepted; it exposes the four independent session-status fields so retention is never inferred from a no-call or unscorable reason; clock mapping remains A-14."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "model_rule:data.quality-gate-for-abstention"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [
+        "vix_level",
+        "us_2y_yield",
+        "us_10y_real_yield",
+        "broad_dollar",
+        "gold_price",
+        "nasdaq100_price"
+      ],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F9",
+          "F10",
+          "F14",
+          "F15",
+          "F18",
+          "F19",
+          "F20",
+          "F21"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "vix_level",
+          "us_2y_yield",
+          "us_10y_real_yield",
+          "broad_dollar",
+          "gold_price",
+          "nasdaq100_price"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "model_rule:data.quality-gate-for-abstention"
+        ],
+        "observations": [
+          {
+            "observation_id": "model_rule:data.quality-gate-for-abstention",
+            "kind": "model_rule",
+            "label": "F17",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [],
+          "source_access_state": "internal_ledger_model_binding_open",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "internal_rule",
+        "remaining_ambiguity": "The adjudication rates F17 'Addressed' and is the only factor it certifies as required: a per-source timing, identity and completeness ledger with declared criticality that decides whether a morning produces a call at all. It is a non-voting gate, not a market source; the seven-clock mapping remains A-14 and the rulebook row's volatility-ratio input has never been present.",
+        "smallest_decision": "Confirm the seven-clock to F17 state mapping (A-14) and the declared model criticality; build the ledger as code rather than acquiring a new feed.",
+        "owner": "Coordinator / Research owner",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F18",
+      "name": "US front-end delta (2Y and 3M)",
+      "chain_id": "rates.us-front-end-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F18"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "counted_elsewhere",
+      "book_role": "counted_elsewhere",
+      "role_agrees": true,
+      "definition": {
+        "state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+        "supported_candidate": "DGS2 plus a named bill or 3M series; a spread only after explicit harmonisation.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 160,
+        "passage": "factor_id: \"rates.us-front-end-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "3daaf1cf-7845-489d-b24e-5b58175c9fab",
+        "registered_version": 1,
+        "registered_sha256": "fcbde7f4fbd5128fdfcbd479a2cb83903a95915cae0f0e7d13afbe45dff147a9",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "exclusion",
+        "data_class": "daily_close",
+        "verdict": "Exact-session benefit of front-end innovations is unmeasured; DGS2 alone duplicates F2.",
+        "reason": "The US leg is the same DGS2 coordinate F2 already reads, and the bill leg adds no established information at this horizon; it is read through F2's mechanism with no extra weight.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F18.notes",
+          "text": "The 2Y transform shares the F2 coordinate; a bill residual needs declared controls and a fitted development artefact."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F18",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 62,
+        "resolution_passage": "| CH-F18 | Accepted unchanged | Adjudicator | DGS2 plus a named 3M bill accepted; bill convention remains unresolved. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "DGS2 plus a named 3M bill accepted; bill convention remains unresolved."
+      },
+      "mapping": {
+        "declared_model_input": "front",
+        "observation_ids": [
+          "input:front"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "us_2y_yield",
+        "us_3m_yield"
+      ],
+      "mechanisms": [
+        "us_2y"
+      ],
+      "shared": {
+        "with_factors": [
+          "F2",
+          "F3",
+          "F17",
+          "F19",
+          "F21"
+        ],
+        "observation_ids": [
+          "input:front"
+        ],
+        "model_inputs": [
+          "us_2y_yield"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:front"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:front",
+            "kind": "data_feed",
+            "label": "front",
+            "source": "Federal Reserve H.15",
+            "instrument": "DGS2",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 521,
+          "missing_sessions": 0,
+          "source_ids": [
+            "fed_h15"
+          ],
+          "source_access_state": "exact_recommended_series_verified_binding_open",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING",
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "work": [
+            "record the publication-clock row for the input; no new download is implied"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F19",
+      "name": "Relative front-end delta",
+      "chain_id": "rates.relative-front-end-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F19"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "direction",
+      "book_role": "direction",
+      "role_agrees": true,
+      "definition": {
+        "state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+        "supported_candidate": "Foreign front-end series against a matched US leg; country set, curve type and sources unresolved.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 175,
+        "passage": "factor_id: \"rates.relative-front-end-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "f3fd031e-039b-4565-b9f0-8a1a359daa31",
+        "registered_version": 1,
+        "registered_sha256": "a477b22eb6ae02be6e9dbe05df9af2f8db52972f4dabf27a2c775c1271125ea9",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "code",
+        "data_class": "daily_close",
+        "verdict": "Relative policy is supported as a channel, not as an established London-session forecast.",
+        "reason": "One foreign front end is staged (Germany, Bundesbank BBSIS 2.0-year spot) against the matched US DGS2 leg, so the five-business-day differential change RG-1 reads exists on 661 of 725 mornings. It shares RG-1's vote with F3 by construction, which is the same counting rule v1 applies to every shared source.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F19.notes",
+          "text": "ICE FX basket weights are not defaults for rate aggregation."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F19",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 63,
+        "resolution_passage": "| CH-F19 | Accepted unchanged | Adjudicator | Foreign panel accepted; country set, tenor and curve type remain coordinator/source decisions. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "Foreign panel accepted; country set, tenor and curve type remain coordinator/source decisions."
+      },
+      "mapping": {
+        "declared_model_input": "spread",
+        "observation_ids": [
+          "input:spread"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F2",
+          "F3",
+          "F17",
+          "F18",
+          "F21"
+        ],
+        "observation_ids": [
+          "input:spread"
+        ],
+        "model_inputs": [
+          "us_2y_yield",
+          "de_2y_yield"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:spread"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:spread",
+            "kind": "data_feed",
+            "label": "spread",
+            "source": "H.15 + Bundesbank BBSIS",
+            "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+            "v8_missing_sessions": 54
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 467,
+          "missing_sessions": 54,
+          "source_ids": [
+            "fed_h15",
+            "bundesbank_zar"
+          ],
+          "source_access_state": "foreign_scope_open",
+          "reason_codes": [
+            "WINDOW_COVERAGE_MISSING",
+            "PUBLICATION_CLOCK_UNVERIFIED",
+            "MODEL_BINDING_MISSING",
+            "INSTRUMENT_MISMATCH"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "MODEL_BINDING_MISSING",
+        "INSTRUMENT_MISMATCH",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "work": [
+            "record the publication-clock row for the input; no new download is implied"
+          ]
+        },
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING",
+            "INSTRUMENT_MISMATCH"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping",
+            "name the admissible instrument and bind it to the factor; a proxy is not a mapping"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F20",
+      "name": "Real yield delta (10Y and 5Y)",
+      "chain_id": "rates.real-yield-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F20"
+      ],
+      "requirement_status": "CONDITIONAL",
+      "status": "CONDITIONAL",
+      "request_role": "counted_elsewhere",
+      "book_role": "counted_elsewhere",
+      "role_agrees": true,
+      "definition": {
+        "state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+        "supported_candidate": "DFII10, optional DFII5, real-curve difference or a matched breakeven basis.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 191,
+        "passage": "factor_id: \"rates.real-yield-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "93ba54ac-9284-43e5-9f5d-cc0aef150091",
+        "registered_version": 1,
+        "registered_sha256": "35d1b0e01a06b2425d354f65b77c9987b6e6d120bea61da53673aa848d0e3998",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "exclusion",
+        "data_class": "daily_close",
+        "verdict": "Real-rate and maturity-shape hypotheses remain unvalidated for the exact target.",
+        "reason": "The same DFII10 coordinate as F4; the 5-year real leg is collinear with it. Read through F4's mechanism, with no second vote for the same real-rate observation.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F20.notes",
+          "text": "Incremental value of the 5Y shape is unmeasured."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F20",
+        "register_status": "CONDITIONAL",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 61,
+        "resolution_passage": "| CH-F20 | Retained open | Proposed implementation decision | Conditional 5Y addition retained; incremental value is a coordinator decision, not an acquisition default. |",
+        "disposition": "Retained open",
+        "attribution": "Proposed implementation decision",
+        "resolution": "Conditional 5Y addition retained; incremental value is a coordinator decision, not an acquisition default."
+      },
+      "mapping": {
+        "declared_model_input": "real",
+        "observation_ids": [
+          "input:real"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [
+        "us_10y_real_yield",
+        "us_10y_real_d5_bps"
+      ],
+      "mechanisms": [
+        "us_10y_real"
+      ],
+      "shared": {
+        "with_factors": [
+          "F4",
+          "F17"
+        ],
+        "observation_ids": [
+          "input:real"
+        ],
+        "model_inputs": [
+          "us_10y_real_yield",
+          "us_10y_real_d5_bps"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "input:real"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:real",
+            "kind": "data_feed",
+            "label": "real",
+            "source": "Federal Reserve H.15",
+            "instrument": "DFII10",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 521,
+          "missing_sessions": 0,
+          "source_ids": [
+            "fed_h15"
+          ],
+          "source_access_state": "identified_stored_optional_binding_open",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F21",
+      "name": "Term premium and curve",
+      "chain_id": "rates.term-premium-and-curve",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F21"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "excluded",
+      "book_role": "excluded",
+      "role_agrees": true,
+      "definition": {
+        "state": "EXCLUDED_FROM_THE_BOOK",
+        "supported_candidate": "Matched DGS10/DGS2 slope and delta; an optional term-premium model with period-available parameters.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 206,
+        "passage": "factor_id: \"rates.term-premium-and-curve\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "e04b0402-8edb-43d3-98c5-3a9101a08a2e",
+        "registered_version": 1,
+        "registered_sha256": "2c4de1988f1fa2c9ce568e5cdcfb81e0ecd0a4a38d3dc2e987aeddd9eb5853a8",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "exclusion",
+        "data_class": "daily_close",
+        "verdict": "Neither slope nor estimated premium has accepted exact-session predictive evidence.",
+        "reason": "The slope is determined by its own two legs, which F2 and F4 already read, and a term-premium model cannot be backdated with full-sample estimates. Counting the curve as a third directional input would count the same two observations twice.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F21.notes",
+          "text": "Conditional on both legs, slope adds no raw information; representation value is an empirical question."
+        }
+      ],
+      "recorded_conflicts": [
+        "The adjudication treatment is excluded and the rulebook v1 row role is excluded, while CH-F21 is accepted unchanged and the request carries F21 as one of the 25 required factors with no approved mapping."
+      ],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F21",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 64,
+        "resolution_passage": "| CH-F21 | Accepted unchanged | Adjudicator | Slope and optional term-premium model accepted; model vintage remains unresolved. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "Slope and optional term-premium model accepted; model vintage remains unresolved."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "req:dgs10",
+          "req:dgs2",
+          "req:optional-term-premium-model-output-and-parameters"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [
+        "us_2y_yield",
+        "us_10y_yield"
+      ],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F2",
+          "F3",
+          "F17",
+          "F18",
+          "F19"
+        ],
+        "observation_ids": [
+          "req:dgs2"
+        ],
+        "model_inputs": [
+          "us_2y_yield"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "req:dgs10",
+          "req:dgs2",
+          "req:optional-term-premium-model-output-and-parameters"
+        ],
+        "observations": [
+          {
+            "observation_id": "req:dgs10",
+            "kind": "data_feed_requirement",
+            "label": "DGS10",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:dgs2",
+            "kind": "data_feed_requirement",
+            "label": "DGS2",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:optional-term-premium-model-output-and-parameters",
+            "kind": "data_feed_requirement",
+            "label": "optional term-premium model output and parameters",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "fed_h15",
+            "acm"
+          ],
+          "source_access_state": "identified_stored_original_vintage_open",
+          "reason_codes": [
+            "MODEL_BINDING_MISSING",
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "MODEL_BINDING_MISSING",
+        "PUBLICATION_CLOCK_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        },
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "PUBLICATION_CLOCK_UNVERIFIED"
+          ],
+          "work": [
+            "record the publication-clock row for the input; no new download is implied"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "internal_rule",
+        "remaining_ambiguity": "The 2026-11-04 adjudication excludes the curve: slope is already read by F2 and F4 and a term-premium model cannot be backdated with full-sample estimates. CH-F21 is accepted unchanged (matched DGS10/DGS2 slope plus an optional term-premium model with period-available parameters) and the rulebook v1 row is excluded. D4 proved ten same-date identity matches against the NY Fed ACMTP10 file; 498 in-window rows exist, the publisher re-estimates monthly with no clock, and nothing was stored.",
+        "smallest_decision": "State F21's role (excluded or slope-only, or a term-premium component or slope input) and the admissible historical vintage rule for the ACM series; if a component, name ACMTP10 and its clock. No premium is stored until that record exists.",
+        "owner": "Research owner / coordinator",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F22",
+      "name": "Credit spread delta",
+      "chain_id": "rates.credit-spread-delta",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F22"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "excluded",
+      "book_role": "excluded",
+      "role_agrees": true,
+      "definition": {
+        "state": "EXCLUDED_FROM_THE_BOOK",
+        "supported_candidate": "ICE BofA US HY OAS (BAMLH0A0HYM2) level and delta(K) in bp, sign unresolved.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 222,
+        "passage": "factor_id: \"rates.credit-spread-delta\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "a3e7bdd6-51bb-4c7d-9316-0871acf38adb",
+        "registered_version": 1,
+        "registered_sha256": "e2fd5188d0026134f1c1bbc6ad0351414af5a6cca14bbc84204c613a575d25da",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "code",
+        "data_class": "daily_close",
+        "verdict": "The credit mechanism and evidence from other outcomes do not establish exact-session USD prediction.",
+        "reason": "The HY OAS series is present at the cutoff, so the data gap is closed; the sign is unresolved and no pre-registered coefficient exists, so the honest state is a recorded exclusion rather than a vote whose direction nobody chose.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F22.notes",
+          "text": "Not EBP, CDX, funding basis or a vendor's differently constructed high-yield index."
+        }
+      ],
+      "recorded_conflicts": [
+        "The adjudication says the HY OAS series is present at the cutoff and the data gap is closed; doc 24 records no entitlement and values withheld. Presence in a source and permission to store are different facts.",
+        "The adjudication and rulebook v1 exclude the credit channel, while CH-F22 remains accepted as a candidate in the research register."
+      ],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F22",
+        "register_status": "UNRESOLVED",
+        "question": "Q-04",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 65,
+        "resolution_passage": "| CH-F22 | Accepted unchanged | Adjudicator | HY OAS candidate accepted; rights and index composition remain unresolved. |",
+        "disposition": "Accepted unchanged",
+        "attribution": "Adjudicator",
+        "resolution": "HY OAS candidate accepted; rights and index composition remain unresolved."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "req:named-hy-oas-series",
+          "req:index-composition-version",
+          "req:release-age"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [
+        "credit_spread_hy",
+        "credit_spread_d5_bps"
+      ],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F15"
+        ],
+        "observation_ids": [],
+        "model_inputs": [
+          "credit_spread_hy"
+        ]
+      },
+      "collection": {
+        "observation_ids": [
+          "req:named-hy-oas-series",
+          "req:index-composition-version",
+          "req:release-age"
+        ],
+        "observations": [
+          {
+            "observation_id": "req:named-hy-oas-series",
+            "kind": "data_feed_requirement",
+            "label": "named HY OAS series",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:index-composition-version",
+            "kind": "data_feed_requirement",
+            "label": "index composition/version",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:release-age",
+            "kind": "data_feed_requirement",
+            "label": "release age",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "ice_hy_oas"
+          ],
+          "source_access_state": "identified_public_history_permission_open",
+          "reason_codes": [
+            "PERMISSION_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "PERMISSION_UNVERIFIED",
+        "RULE_NOT_APPROVED",
+        "MODEL_BINDING_MISSING"
+      ],
+      "work": [
+        {
+          "lane": "source_access_verdict",
+          "gap": "G6",
+          "owner": "Strategy owner",
+          "codes": [
+            "PERMISSION_UNVERIFIED"
+          ],
+          "work": [
+            "record the source-access verdict and the storage or derived-reuse terms before any write"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        },
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "missing_source_data",
+        "remaining_ambiguity": "The adjudication excludes the credit channel (gap code, sign unresolved, no pre-registered coefficient) yet says the HY OAS series 'is present at the cutoff', so the data gap is closed. Later records say there is no entitlement, the values are withheld, four FRED GETs returned zero bytes, and storage/derived reuse needs written permission. CH-F22 keeps HY OAS as a candidate with rights and index composition unresolved.",
+        "smallest_decision": "Record whether F22 is excluded from the 25-factor book (as the adjudication treatment and rulebook row say) or pursue written storage/derived-reuse permission for BAMLH0A0HYM2 plus the index composition version; no value is stored before that.",
+        "owner": "Owner / Research owner",
+        "approved_mapping": null
+      }
+    },
+    {
+      "factor_id": "F23",
+      "name": "Known releases inside the window",
+      "chain_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F23"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "calendar_window",
+      "book_role": "missing",
+      "role_agrees": false,
+      "definition": {
+        "state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+        "supported_candidate": "A versioned official schedule known by t0, with event type and phases, as a boolean or categorical.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 430,
+        "passage": "factor_id: \"calendar.known-releases-between-cutoff-and-endpoint\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "f2f7bfc7-14ad-4a15-b260-8b553ac441ec",
+        "registered_version": 1,
+        "registered_sha256": "cd8fb852c7f37f9f3b27336ac0740d2c916df2a2bf855a85ba37eb00a1bb8292",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Partial",
+        "gap": "data",
+        "data_class": "absent",
+        "verdict": "Calendar context is valid if archived; direction, confidence and abstention effects are unmeasured.",
+        "reason": "The one factor the adjudication rates better than blocked, and the one with no input at all: no versioned event schedule with release instants is archived at the cutoff, so a scheduled CPI cannot be named as known, let alone as an outcome.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F23.notes",
+          "text": "Scheduled existence is separate from actual public or system receipt."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F23",
+        "register_status": "UNRESOLVED",
+        "question": "Q-06",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 78,
+        "resolution_passage": "| CH-F23 | Accepted and prioritised | Owner instruction | Versioned schedule accepted; a historical calendar sample is a priority access request; no arbitrary freshness limit (A-06). |",
+        "disposition": "Accepted and prioritised",
+        "attribution": "Owner instruction",
+        "resolution": "Versioned schedule accepted; a historical calendar sample is a priority access request; no arbitrary freshness limit (A-06)."
+      },
+      "mapping": {
+        "declared_model_input": "calendar",
+        "observation_ids": [
+          "input:calendar"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F24"
+        ],
+        "observation_ids": [
+          "input:calendar"
+        ],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "input:calendar"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:calendar",
+            "kind": "data_feed",
+            "label": "calendar",
+            "source": "BLS + BEA + Federal Reserve",
+            "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "official_releases",
+            "existing_calendar"
+          ],
+          "source_access_state": "identified_primary_access_schedule_vintages_open",
+          "reason_codes": [
+            "WINDOW_COVERAGE_MISSING",
+            "SCHEDULE_VINTAGE_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "SCHEDULE_VINTAGE_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "data_gatherer_calendar_packaging",
+          "gap": "G11",
+          "owner": "Data Gatherer",
+          "codes": [
+            "SCHEDULE_VINTAGE_UNVERIFIED"
+          ],
+          "work": [
+            "package the versioned schedule from the D1 archive as calendar.json; no vacuous digest match"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F24",
+      "name": "Distance from high-impact events",
+      "chain_id": "calendar.days-since-and-until-high-impact-events",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F24"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "calendar_window",
+      "book_role": "missing",
+      "role_agrees": false,
+      "definition": {
+        "state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+        "supported_candidate": "Signed seconds to the next known event and since the last, by event type, with an explicit unknown state.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 446,
+        "passage": "factor_id: \"calendar.days-since-and-until-high-impact-events\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "da2cab05-9b63-4f54-884b-e74c192da6ea",
+        "registered_version": 1,
+        "registered_sha256": "c17c423aabe1b0842281b8f26dd3d2a5ef449aaf294c339c1e86b00f2859c31a",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "absent",
+        "verdict": "Distance is observable context if the schedule is archived, not an established direction or measured positioning.",
+        "reason": "Same archive as the previous row, plus a clock convention that does not exist here. Filling zero or infinity for 'no known event', as the deployed code does, is what the adjudication forbids.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F24.notes",
+          "text": "No arbitrary infinity or zero filling; calendar-only and weekday controls are required."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F24",
+        "register_status": "UNRESOLVED",
+        "question": "Q-06",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 79,
+        "resolution_passage": "| CH-F24 | Accepted with a proposed operational rule | Proposed implementation decision | Distance definition accepted; proposed tie-break is earliest instant, then importance, then lexical id; the calendar sample is priority. |",
+        "disposition": "Accepted with a proposed operational rule",
+        "attribution": "Proposed implementation decision",
+        "resolution": "Distance definition accepted; proposed tie-break is earliest instant, then importance, then lexical id; the calendar sample is priority."
+      },
+      "mapping": {
+        "declared_model_input": "calendar",
+        "observation_ids": [
+          "input:calendar"
+        ],
+        "state": "MAPPED_IN_REQUEST_NO_APPROVED_RULE",
+        "approved": false
+      },
+      "inputs_read": [],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F23"
+        ],
+        "observation_ids": [
+          "input:calendar"
+        ],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "input:calendar"
+        ],
+        "observations": [
+          {
+            "observation_id": "input:calendar",
+            "kind": "data_feed",
+            "label": "calendar",
+            "source": "BLS + BEA + Federal Reserve",
+            "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+            "v8_missing_sessions": 0
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "official_releases",
+            "existing_calendar"
+          ],
+          "source_access_state": "identified_primary_access_schedule_vintages_open",
+          "reason_codes": [
+            "WINDOW_COVERAGE_MISSING",
+            "SCHEDULE_VINTAGE_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "WINDOW_COVERAGE_MISSING",
+        "SCHEDULE_VINTAGE_UNVERIFIED",
+        "RULE_NOT_APPROVED"
+      ],
+      "work": [
+        {
+          "lane": "data_gatherer_collection",
+          "gap": "G5",
+          "owner": "Data Gatherer",
+          "codes": [
+            "WINDOW_COVERAGE_MISSING"
+          ],
+          "work": [
+            "collect the exact missing and stale session dates the observation names"
+          ]
+        },
+        {
+          "lane": "data_gatherer_calendar_packaging",
+          "gap": "G11",
+          "owner": "Data Gatherer",
+          "codes": [
+            "SCHEDULE_VINTAGE_UNVERIFIED"
+          ],
+          "work": [
+            "package the versioned schedule from the D1 archive as calendar.json; no vacuous digest match"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        }
+      ],
+      "open_decision": null
+    },
+    {
+      "factor_id": "F25",
+      "name": "Release surprise at first print",
+      "chain_id": "macro.release-surprise-at-first-print",
+      "category": "data_feed",
+      "requirement_ids": [
+        "CH-F25"
+      ],
+      "requirement_status": "UNRESOLVED",
+      "status": "UNRESOLVED",
+      "request_role": "event_missing",
+      "book_role": "missing",
+      "role_agrees": true,
+      "definition": {
+        "state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+        "supported_candidate": "surprise = first actual - prior consensus, plus separate revision news, standardisation unresolved.",
+        "approved": false
+      },
+      "adjudication": {
+        "path": "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "line": 336,
+        "passage": "factor_id: \"macro.release-surprise-at-first-print\",",
+        "document": "data/research/usd-session/final-adjudication-manifest.json",
+        "document_id": "f25c5c9e-2b5e-4f67-975d-d1f91cfc8d53",
+        "registered_version": 1,
+        "registered_sha256": "80e1f1ed4d636350f046fa4c737a35d53d8c9446053435615eb6c05a37496aa7",
+        "adjudication_date": "2026-11-04",
+        "disposition": "Blocked",
+        "gap": "data",
+        "data_class": "absent",
+        "verdict": "A sound surprise definition survives, but the exact-session effect and the complete dataset are unmeasured.",
+        "reason": "The same missing archive as F7. The adjudication keeps the definition and rejects memory-based or revised values as substitutes, so no number is manufactured for this row.",
+        "approved": false
+      },
+      "recorded_exclusions": [
+        {
+          "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#CH-F25.notes",
+          "text": "Consolidate with F7 when defined identically; do not count the same innovation twice."
+        }
+      ],
+      "recorded_conflicts": [],
+      "supported_decision": null,
+      "requirement": {
+        "id": "CH-F25",
+        "register_status": "UNRESOLVED",
+        "question": "Q-05",
+        "resolution_path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/04_RESOLUTION_LOG.md",
+        "resolution_line": 72,
+        "resolution_passage": "| CH-F25 | Accepted and prioritised | Owner instruction | First-print surprise accepted; the historical consensus sample is a priority access request; this is not a second dataset. |",
+        "disposition": "Accepted and prioritised",
+        "attribution": "Owner instruction",
+        "resolution": "First-print surprise accepted; the historical consensus sample is a priority access request; this is not a second dataset."
+      },
+      "mapping": {
+        "declared_model_input": null,
+        "observation_ids": [
+          "req:first-actual",
+          "req:pre-release-consensus",
+          "req:component-unit-period",
+          "req:release-timestamps"
+        ],
+        "state": "UNMAPPED_NO_APPROVED_MAPPING",
+        "approved": false
+      },
+      "inputs_read": [],
+      "mechanisms": [],
+      "shared": {
+        "with_factors": [
+          "F7",
+          "F8"
+        ],
+        "observation_ids": [
+          "req:first-actual",
+          "req:release-timestamps"
+        ],
+        "model_inputs": []
+      },
+      "collection": {
+        "observation_ids": [
+          "req:first-actual",
+          "req:pre-release-consensus",
+          "req:component-unit-period",
+          "req:release-timestamps"
+        ],
+        "observations": [
+          {
+            "observation_id": "req:first-actual",
+            "kind": "data_feed_requirement",
+            "label": "first actual",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:pre-release-consensus",
+            "kind": "data_feed_requirement",
+            "label": "pre-release consensus",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:component-unit-period",
+            "kind": "data_feed_requirement",
+            "label": "component/unit/period",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          },
+          {
+            "observation_id": "req:release-timestamps",
+            "kind": "data_feed_requirement",
+            "label": "release timestamps",
+            "source": null,
+            "instrument": null,
+            "v8_missing_sessions": null
+          }
+        ],
+        "missing_data_rule": "absent is not zero; no fill, default, or carry-forward beyond a declared age policy; an absent factor does not vote; unverified stays unverified; no proxy may vote until an approved amendment exists",
+        "evidence_v8": {
+          "dataset_version": 8,
+          "seal_set_sha256": "ef734c12acf5fbba1a346929d351ca1c0e4961b34a134545f46174190d6f7763",
+          "sessions_requested": 521,
+          "eligible_sessions": 0,
+          "missing_sessions": 521,
+          "source_ids": [
+            "official_releases",
+            "existing_calendar",
+            "te_release_vintage",
+            "financecalendar_limited",
+            "econoday_history"
+          ],
+          "source_access_state": "identified_primary_access_vintage_open",
+          "reason_codes": [
+            "CONSENSUS_AS_OF_MISSING",
+            "FIRST_PRINT_UNVERIFIED"
+          ],
+          "factor_ready": false
+        }
+      },
+      "unresolved_codes": [
+        "CONSENSUS_AS_OF_MISSING",
+        "FIRST_PRINT_UNVERIFIED",
+        "RULE_NOT_APPROVED",
+        "MODEL_BINDING_MISSING"
+      ],
+      "work": [
+        {
+          "lane": "owner_consensus_rights",
+          "gap": null,
+          "owner": "Owner (consensus rights) / Research owner",
+          "codes": [
+            "CONSENSUS_AS_OF_MISSING"
+          ],
+          "work": [
+            "authorise or refuse a licensed pre-release consensus archive with an as-of timestamp"
+          ]
+        },
+        {
+          "lane": "data_gatherer_clock_and_vintage",
+          "gap": "G7",
+          "owner": "Data Gatherer",
+          "codes": [
+            "FIRST_PRINT_UNVERIFIED"
+          ],
+          "work": [
+            "record whether a first-print archive exists for the stored releases"
+          ]
+        },
+        {
+          "lane": "owner_model_approval",
+          "gap": "G10",
+          "owner": "Owner / Coordinator",
+          "codes": [
+            "RULE_NOT_APPROVED"
+          ],
+          "work": [
+            "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+          ]
+        },
+        {
+          "lane": "research_binding",
+          "gap": "G8",
+          "owner": "Research owner / Astra",
+          "codes": [
+            "MODEL_BINDING_MISSING"
+          ],
+          "work": [
+            "bind the factor to a declared input or record it as having no approved mapping"
+          ]
+        }
+      ],
+      "open_decision": {
+        "classification": "missing_source_data",
+        "remaining_ambiguity": "The adjudication keeps the surprise definition and records the same missing archive as F7: no pre-release consensus and no first-print archive, with the exact-session effect unmeasured. D5 (first-print archive check for the 46 stored releases) is outstanding and consensus is null on all of them.",
+        "smallest_decision": "Owner: authorise or refuse a licensed pre-release consensus archive with an as-of timestamp and a first-print archive; coordinator: confirm the component, unit and period mapping. F25 is not a second dataset.",
+        "owner": "Owner (consensus rights) / Research owner",
+        "approved_mapping": null
+      }
+    }
+  ],
+  "handoff": {
+    "recipient": "Data Gatherer (data collection lane)",
+    "board_lanes": [
+      "data",
+      "dataset"
+    ],
+    "via": "file mailbox at D:/trading-agent-data-gatherer/.local/orchestration/inbox/<worker>/",
+    "dispatch": {
+      "state": "UNSENT",
+      "channel_available": false,
+      "reason": "docs/orchestration/projects.json registers ten workers, all accepted/integrated as of 2026-12-08/10; no register row or active assignment exists for this task, and the file mailbox is a submission and reply mechanism that does not start a worker",
+      "worker_created": false,
+      "assignment_file_created": false
+    },
+    "issued": false,
+    "request_status": "PENDING_MODEL_APPROVAL",
+    "lanes": [
+      {
+        "lane": "source_access_verdict",
+        "kind": "decision",
+        "gap": "G6",
+        "owner": "Strategy owner",
+        "factors": [
+          "F1",
+          "F6",
+          "F10",
+          "F11",
+          "F15",
+          "F16",
+          "F22"
+        ],
+        "requirements": [
+          "CH-F1",
+          "CH-F6",
+          "CH-F10",
+          "CH-F11",
+          "CH-F15",
+          "CH-F16",
+          "CH-F22"
+        ],
+        "codes": [
+          "PERMISSION_UNVERIFIED",
+          "SOURCE_ACCESS_UNVERIFIED"
+        ],
+        "work": [
+          "record the source-access verdict and the storage or derived-reuse terms before any write"
+        ]
+      },
+      {
+        "lane": "data_gatherer_clock_and_vintage",
+        "kind": "data_gatherer_work",
+        "gap": "G7",
+        "owner": "Data Gatherer",
+        "factors": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F7",
+          "F18",
+          "F19",
+          "F21",
+          "F25"
+        ],
+        "requirements": [
+          "CH-F1",
+          "CH-F2",
+          "CH-F3",
+          "CH-F4",
+          "CH-F5",
+          "CH-F7",
+          "CH-F18",
+          "CH-F19",
+          "CH-F21",
+          "CH-F25"
+        ],
+        "codes": [
+          "VINTAGE_UNVERIFIED",
+          "PUBLICATION_CLOCK_UNVERIFIED",
+          "FIRST_PRINT_UNVERIFIED"
+        ],
+        "work": [
+          "record the vintage row for the input; no new download is implied",
+          "record the publication-clock row for the input; no new download is implied",
+          "record whether a first-print archive exists for the stored releases"
+        ]
+      },
+      {
+        "lane": "owner_model_approval",
+        "kind": "decision",
+        "gap": "G10",
+        "owner": "Owner / Coordinator",
+        "factors": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7",
+          "F8",
+          "F9",
+          "F10",
+          "F11",
+          "F12",
+          "F13",
+          "F14",
+          "F15",
+          "F16",
+          "F17",
+          "F18",
+          "F19",
+          "F20",
+          "F21",
+          "F22",
+          "F23",
+          "F24",
+          "F25"
+        ],
+        "requirements": [
+          "CH-F1",
+          "CH-F2",
+          "CH-F3",
+          "CH-F4",
+          "CH-F5",
+          "CH-F6",
+          "CH-F7",
+          "CH-F8",
+          "CH-F9",
+          "CH-F10",
+          "CH-F11",
+          "CH-F12",
+          "CH-F13",
+          "CH-F14",
+          "CH-F15",
+          "CH-F16",
+          "CH-F17",
+          "CH-F18",
+          "CH-F19",
+          "CH-F20",
+          "CH-F21",
+          "CH-F22",
+          "CH-F23",
+          "CH-F24",
+          "CH-F25"
+        ],
+        "codes": [
+          "RULE_NOT_APPROVED"
+        ],
+        "work": [
+          "ratify the factor rule and sign PA-1; the experimental rulebook and the draft are not an approved rule"
+        ]
+      },
+      {
+        "lane": "data_gatherer_collection",
+        "kind": "data_gatherer_work",
+        "gap": "G5",
+        "owner": "Data Gatherer",
+        "factors": [
+          "F3",
+          "F5",
+          "F6",
+          "F7",
+          "F10",
+          "F11",
+          "F12",
+          "F14",
+          "F19",
+          "F23",
+          "F24"
+        ],
+        "requirements": [
+          "CH-F3",
+          "CH-F5",
+          "CH-F6",
+          "CH-F7",
+          "CH-F10",
+          "CH-F11",
+          "CH-F12",
+          "CH-F14",
+          "CH-F19",
+          "CH-F23",
+          "CH-F24"
+        ],
+        "codes": [
+          "WINDOW_COVERAGE_MISSING",
+          "CUTOFF_OBSERVATION_MISSING"
+        ],
+        "work": [
+          "collect the exact missing and stale session dates the observation names",
+          "no admissible observation exists at the 05:00 cutoff; collect it or record the absence"
+        ]
+      },
+      {
+        "lane": "research_binding",
+        "kind": "decision",
+        "gap": "G8",
+        "owner": "Research owner / Astra",
+        "factors": [
+          "F3",
+          "F7",
+          "F8",
+          "F9",
+          "F10",
+          "F11",
+          "F12",
+          "F13",
+          "F14",
+          "F15",
+          "F16",
+          "F17",
+          "F18",
+          "F19",
+          "F20",
+          "F21",
+          "F22",
+          "F25"
+        ],
+        "requirements": [
+          "CH-F3",
+          "CH-F7",
+          "CH-F8",
+          "CH-F9",
+          "CH-F10",
+          "CH-F11",
+          "CH-F12",
+          "CH-F13",
+          "CH-F14",
+          "CH-F15",
+          "CH-F16",
+          "CH-F17",
+          "CH-F18",
+          "CH-F19",
+          "CH-F20",
+          "CH-F21",
+          "CH-F22",
+          "CH-F25"
+        ],
+        "codes": [
+          "INSTRUMENT_MISMATCH",
+          "MODEL_BINDING_MISSING"
+        ],
+        "work": [
+          "name the admissible instrument and bind it to the factor; a proxy is not a mapping",
+          "bind the factor to a declared input or record it as having no approved mapping"
+        ]
+      },
+      {
+        "lane": "owner_consensus_rights",
+        "kind": "decision",
+        "gap": null,
+        "owner": "Owner (consensus rights) / Research owner",
+        "factors": [
+          "F7",
+          "F25"
+        ],
+        "requirements": [
+          "CH-F7",
+          "CH-F25"
+        ],
+        "codes": [
+          "CONSENSUS_AS_OF_MISSING"
+        ],
+        "work": [
+          "authorise or refuse a licensed pre-release consensus archive with an as-of timestamp"
+        ]
+      },
+      {
+        "lane": "data_gatherer_calendar_packaging",
+        "kind": "data_gatherer_work",
+        "gap": "G11",
+        "owner": "Data Gatherer",
+        "factors": [
+          "F23",
+          "F24"
+        ],
+        "requirements": [
+          "CH-F23",
+          "CH-F24"
+        ],
+        "codes": [
+          "SCHEDULE_VINTAGE_UNVERIFIED"
+        ],
+        "work": [
+          "package the versioned schedule from the D1 archive as calendar.json; no vacuous digest match"
+        ]
+      }
+    ],
+    "data_gatherer_lanes": [
+      "data_gatherer_clock_and_vintage",
+      "data_gatherer_collection",
+      "data_gatherer_calendar_packaging"
+    ],
+    "decision_lanes": [
+      "source_access_verdict",
+      "owner_model_approval",
+      "research_binding",
+      "owner_consensus_rights"
+    ],
+    "briefs_unsent": true,
+    "note": "the lanes separate what the Data Gatherer can collect from what only an owner can decide; this record dispatches neither and leaves every brief UNSENT"
+  },
+  "open_gaps": [
+    {
+      "id": "G1",
+      "owner": "Coordinator",
+      "state": "request_created",
+      "title": "One versioned request for the current assignment"
+    },
+    {
+      "id": "G2",
+      "owner": "V2 owner",
+      "state": "gate_in_isolation",
+      "title": "Unapproved QQQ/NAS100 proxy must not vote"
+    },
+    {
+      "id": "G3",
+      "owner": "Data Gatherer",
+      "state": "open",
+      "title": "Republish status and feed from v8 with a byte-reproducible rebuild"
+    },
+    {
+      "id": "G4",
+      "owner": "Dashboard owner",
+      "state": "fixed_at_source",
+      "title": "Dashboard and published status must not drift"
+    },
+    {
+      "id": "G5",
+      "owner": "Data Gatherer",
+      "state": "open",
+      "title": "Collect the exact missing and stale dates against this request"
+    },
+    {
+      "id": "G6",
+      "owner": "Strategy owner",
+      "state": "open",
+      "title": "Source-access verdicts for the 14 routes; F22 rights and reuse limits"
+    },
+    {
+      "id": "G7",
+      "owner": "Data Gatherer",
+      "state": "open",
+      "title": "Per-input publication-clock and vintage rows"
+    },
+    {
+      "id": "G8",
+      "owner": "Research owner / Astra",
+      "state": "open",
+      "title": "25 of 25 factor bindings, including the 10 unmapped factors"
+    },
+    {
+      "id": "G9",
+      "owner": "Research owner / Astra",
+      "state": "open",
+      "title": "F21 ACM role and vintage decision"
+    },
+    {
+      "id": "G10",
+      "owner": "Coordinator",
+      "state": "pending_not_signed",
+      "title": "PA-1 selection: executable and frozen rule version"
+    },
+    {
+      "id": "G11",
+      "owner": "Data Gatherer",
+      "state": "open",
+      "title": "Package calendar.json from the D1 archive; no vacuous digest match"
+    },
+    {
+      "id": "G12",
+      "owner": "Data Gatherer",
+      "state": "open",
+      "title": "Late first-publication rows stay blocked; retrieval failures retained"
+    },
+    {
+      "id": "G13",
+      "owner": "V2 owner",
+      "state": "open",
+      "title": "Outcome-price availability per market beside observations"
+    },
+    {
+      "id": "G14",
+      "owner": "Data Gatherer",
+      "state": "open",
+      "title": "Live-check the six shared-store records; needs credentials"
+    },
+    {
+      "id": "G15",
+      "owner": "Data Gatherer",
+      "state": "open",
+      "title": "Unattended sourcing queue with claim, expiry, retry and dead-letter"
+    },
+    {
+      "id": "G16",
+      "owner": "Data Gatherer",
+      "state": "open",
+      "title": "Named timing fixtures for late, unclosed, unapproved and changed inputs"
+    },
+    {
+      "id": "G17",
+      "owner": "Dashboard owner",
+      "state": "open",
+      "title": "Global inventory, next-actions default, owner filter, regenerated register"
+    },
+    {
+      "id": "G18",
+      "owner": "Dashboard owner",
+      "state": "offline_helper_added",
+      "title": "Authenticated answer import keyed to task id and version"
+    },
+    {
+      "id": "G19",
+      "owner": "V2 owner",
+      "state": "interface_in_isolation",
+      "title": "Request to dataset to receipt join; keep synthetic-only public publishing"
+    }
+  ],
+  "what_this_does_not_establish": [
+    "It approves no factor rule and no definition: every approved flag is false, approved_model_mappings is 0, no rulebook draft is promoted and PA-1 is unsigned (gap G10 is pending_not_signed).",
+    "It does not turn a supported candidate into a mapping: F5 has DTWEXBGS accepted as a broad dollar index, explicitly not DXY, and F6 has the OANDA XAU/USD one-hour proxy approved as the H1 gold input under amendment H1-A03; both are recorded with approved_for_model false, and F6 stays NOT ACCEPTED while permission and vintage are open.",
+    "It does not quote the stage-3 adjudication document: the manifest's output file is not in this checkout, so the record joins the manifest's document_id and sha256 per chain to the review rows that are here and says so instead of paraphrasing a file it cannot read.",
+    "It sends nothing: handoff.issued is false, the four briefs stay UNSENT, the request's dispatch state is UNSENT with no channel available, and the request fingerprint is unchanged.",
+    "It does not re-measure storage: the session-gap plan already reports 521 sessions requested, 521 stored, 0 missing and 0 provider calls needed; the missing-session figures here are the v8 evidence summary's per-observation counts as the request carries them.",
+    "It does not decide an owner lane: source access (G6), research binding (G8), model approval (G10) and the consensus-rights question are owner decisions and appear as decision lanes, not as collection work.",
+    "It does not resolve a recorded conflict: where the adjudication and a later record disagree, both passages are quoted and neither is chosen.",
+    "It does not treat a role disagreement as settled: where the request labels a chain differently from the adjudication's treatment, the disagreement is listed and no label is chosen."
+  ]
+}
