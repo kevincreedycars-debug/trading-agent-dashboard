@@ -100,3 +100,28 @@ not weaker. The contract amendment itself is task DQ-08, not applied here.
 - **The transport does not start a window.** No worker was created, no worktree opened and no submission filed;
   paste the consolidated prompt into the Data Gatherer VSC window. The register row moves only on a filed
   submission or a hash-bound reply.
+
+## 8. Judging a filed response before anything is recorded (intake)
+
+The acceptance criteria above are prose in the dispatch record. They are also executable:
+
+- `lib/layer1_backtesting/usd_25f_collection_submission_check.js` and
+  `scripts/validate_usd_25f_collection_submission.js` — run
+  `node scripts/validate_usd_25f_collection_submission.js <submission.json>` (or
+  `npm run validate:usd-25f-submission -- <submission.json>`). The verdict prints as JSON; exit 0 means admitted
+  to coordinator review, 1 rejected, 2 unreadable.
+- The digests a response must match are hashed at run time from the committed requirement, authorisation and
+  dispatch records, so a stale response names a stale record. The response field names it reads are the intake
+  contract `RESPONSE_CONTRACT` in that module.
+- It refuses: a foreign worker or assignment, a missing `submission_id` or `version`, any boundary claim
+  (`rule_approved`, `model_approved`, `pa1_signed`, `dataset_v8_edited`, `purchase_made`,
+  `live_trading_touched`, `backtest_run`); **A** — a missing input, a clock not labelled receipted or
+  reconstructed, a receipted clock with no receipt, a reconstructed clock with no `reconstructed_from`, a vintage
+  with neither a receipt nor an explicit `no_archive` reason; **B** — a closure (`collected`) with no 64-hex
+  receipt hash or for a factor DQ-04 does not permit, any fill/default/interpolation/carry-forward, a calendar
+  row, a duplicate observation-date, a reason code missing, counts that disagree with the rows; **C** — a session
+  claimed verified that CAL-RULE-2 blocks, a session claimed unknown that the rule verifies, an unknown with no
+  reason, an empty or unread-back-equal bundle digest, dataset v8 as a staging target.
+- It writes nothing, moves no register row and approves nothing: an accepted response is admitted to coordinator
+  review only. The issued artefacts — the requirement, authorisation and dispatch records, the register row, the
+  receipt and the assignment document — are byte-unchanged by this addition.
