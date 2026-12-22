@@ -1,0 +1,283 @@
+{
+  "schema_version": "usd-l1-25f-calendar-contract-amendment-v1",
+  "as_of": "2026-12-22",
+  "research_only": true,
+  "authority": "contract_amendment_applied_no_rule_approved_no_pa1_signed",
+  "binding": {
+    "requirements": {
+      "path": "data/usd-layer1-inputs/usd-25f-final-requirements-v1.json",
+      "sha256": "f99fb94340b1d37a3c435df38ba1d45ff7df699399a89df0d58660549b1db347",
+      "bytes": 171440
+    },
+    "authorisation": {
+      "path": "data/usd-layer1-inputs/usd-25f-collection-authorisation-v1.json",
+      "sha256": "c7aff718df071d23eceb93deacedb048d4280779ee643856e513288c3370fa97",
+      "bytes": 4251
+    },
+    "dispatch": {
+      "path": "data/usd-layer1-inputs/usd-25f-collection-dispatch-v1.json",
+      "sha256": "228366d2a65b71f113898f47202d758318923ecb73d05c629bee60b08dd74c56",
+      "bytes": 34363
+    },
+    "contract": {
+      "path": "data/usd-layer1-inputs/contract-v1.json",
+      "sha256": "764fdc397e4083f54f42c6c5d2dd95639dbd80a9e54674380d1965fe5a173953",
+      "bytes": 71328
+    },
+    "currency_rule": {
+      "path": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js",
+      "sha256": "e105a5cd912fa6b89c42ba2aca28a42bcd228eff6ee3dd6beaff0bc720ef6063",
+      "bytes": 10884
+    },
+    "validator": {
+      "path": "lib/layer1_backtesting/input_validation.js",
+      "sha256": "2b961c674ad2d9f56611cf50324cde19a3d668314da890b2cfe171ea88278cdf",
+      "bytes": 13839
+    },
+    "package_inputs": {
+      "path": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+      "sha256": "144ae500af5c9d4d1f37a7be2b34b5074f8a85c89269ff699895155f2db4a77f",
+      "bytes": 1144
+    },
+    "package_sums": {
+      "path": "backtester/packages/USD-L1-25F-H1-v0.1.0/SHA256SUMS",
+      "sha256": "01c6c15bfd52fd4c6f1681d608f8c00753d4a582a8bc002d140146d54c850fc0",
+      "bytes": 1626
+    },
+    "input_status": {
+      "path": "data/usd-layer1-backtester/input-status-v1.json",
+      "sha256": "9c941e16bf6fdb5bf75647c07291718888cd1634a9ffc8049597a576f5b9dfd4",
+      "bytes": 1462472
+    },
+    "board_register": {
+      "path": "data/backtest-engine-board/register.json",
+      "sha256": "cab72a65e745bb9c54941903224cea4b0b5fde8765a47be975670848fa747223",
+      "bytes": 96190
+    },
+    "research": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+      "sha256": "a65940656921983a7fd89ac8e98f5e46377ca81ea7c4da1403e8c0b4996c1040",
+      "bytes": 62029
+    },
+    "h1_package_verify": {
+      "script": "backtester/packages/USD-L1-25F-H1-v0.1.0/verify.js",
+      "result": "passed"
+    }
+  },
+  "resolves": {
+    "task_dq08": {
+      "task_id": "DQ-08",
+      "lane": "calendar_contract_amendment",
+      "gap": "G11 (rule side)",
+      "owner": "V2 owner with the coordinator",
+      "factors": [
+        "F23",
+        "F24"
+      ],
+      "status_before": "issued_to_v2_owner",
+      "status_after": "applied",
+      "work": [
+        "apply CAL-RULE-2 to the H1 package's calendar input: replace calendar.max_age_hours (24) with the schedule-currency requirement",
+        "re-validate the candidate bundle under the amended requirement and record the overall eligible and ready counts"
+      ],
+      "acceptance": [
+        "the package verify still passes after the amendment",
+        "the validator reproduces 472 verified and 49 unknown on the D1 rows",
+        "no rule is approved and no PA-1 is signed by the amendment"
+      ],
+      "acceptance_status": {
+        "the package verify still passes after the amendment": "passed: backtester/packages/USD-L1-25F-H1-v0.1.0/verify.js ran unchanged against the frozen package",
+        "the validator reproduces 472 verified and 49 unknown on the D1 rows": "reproduced on 2026-12-22 with the rule's own evaluateSession over the D1 receipt (0a46dd5a...)",
+        "no rule is approved and no PA-1 is signed by the amendment": "it is a freshness rule for a context input, not a factor rule: approved_model_mappings 0, pa1_signed false"
+      },
+      "was_required_contract_change": {
+        "file": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+        "field": "calendar.max_age_hours",
+        "from": 24,
+        "to": "the CAL-RULE-2 schedule-currency requirement",
+        "owner": "V2 owner with the coordinator (task DQ-08)",
+        "applied": false,
+        "why_not_applied_here": "the H1 package is the declared engine contract; amending it is a contract change, not a rotation on the collection lane, and it is recorded as a task rather than made silently"
+      }
+    },
+    "owner_decision_bt102": {
+      "card": "BT-102",
+      "title": "Decide the rule that judges a schedule input",
+      "proposed_rule": "a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release",
+      "answer": "adopted and made executable as CAL-RULE-2: clause C1 requires a capture strictly before the cutoff, clause C5 stores the publication bound beside every release and refuses a bound that postdates the capture, and the validator refuses a schedule that fails and names the clause",
+      "acceptance_met": {
+        "one written rule names what makes a release schedule usable": "CAL-RULE-2, six clauses, lib/layer1_backtesting/usd_25f_calendar_currency_rule.js",
+        "the rule can be tested against a stored publication date": "clause C5 reads page_stated_last_modified where the publisher prints one (BEA, Fed) and otherwise stores the capture instant as the bound; clause C5 refuses a bound after the capture",
+        "the engine refuses a schedule that fails the rule and says which part failed": "input_validation.evaluateCell returns the cell code schedule_unproven with freshness_rule, schedule_state and the failed clause codes on schedule_codes"
+      },
+      "card_title_in_the_register": "Decide the rule that judges a schedule input",
+      "status_before": "waiting_on_you",
+      "status_after": "done",
+      "decided_on": "2026-12-22"
+    },
+    "contract_item_u6": {
+      "id": "U6",
+      "scope": "rule",
+      "was": "The H1 calendar freshness rule is measured on the observation clock, and a release schedule is published weeks before the window it describes, so a correct calendar cannot pass `fresh` as written. Only FOMC schedules are archived; CPI, Employment Situation, advance GDP and Personal Income and Outlays are absent.",
+      "next_action_was": "Version a candidate that measures calendar freshness on the schedule vintage (published at or before the cutoff), then acquire the complete BLS and BEA schedules. A rule decision, recorded here and not taken.",
+      "resolved_by": "H1-A04 and CAL-RULE-2; the calendar freshness question is no longer an open rule item"
+    }
+  },
+  "rule": {
+    "id": "CAL-RULE-2",
+    "title": "A schedule counts when the official schedule version in force at the morning's cutoff is proven by an archived capture",
+    "decided_at": "2026-12-21",
+    "decided_by": "owner instruction of 2026-12-21 to resolve the calendar validation requirements using historical evidence without weakening the accuracy requirements",
+    "source": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js",
+    "clauses": [
+      {
+        "id": "C1",
+        "code": "CAPTURE_NOT_BEFORE_CUTOFF",
+        "text": "the family's schedule page carries an archived HTTP-200 capture whose instant is strictly before the session's cutoff; a capture at or after the cutoff cannot prove what was known at the cutoff"
+      },
+      {
+        "id": "C2",
+        "code": "DIGEST_UNVERIFIED",
+        "text": "the captured body hashes to the archive digest recorded for that capture; an unverified body is not evidence"
+      },
+      {
+        "id": "C3",
+        "code": "EMPTY_OR_UNREADABLE_PAGE",
+        "text": "the capture decodes to a page with visible text; an empty or unreadable page is not evidence that no release was due"
+      },
+      {
+        "id": "C4",
+        "code": "STATED_SCHEDULE_DOES_NOT_COVER_SESSION",
+        "text": "the captured page states the schedule that covers the session date: a release table whose first stated date is at or before the session date and whose last stated date is at or after it, or a year section for the session's year"
+      },
+      {
+        "id": "C5",
+        "code": "PUBLICATION_BOUND_MISSING",
+        "text": "a publication bound is stored beside the release: the page's own printed last-modified date where the publisher prints one, otherwise the capture instant as the upper bound, and in both cases the bound is at or before the capture instant"
+      },
+      {
+        "id": "C6",
+        "code": "RESCHEDULE_NOT_RECORDED",
+        "text": "a release whose stated instant differs between two captures is recorded under both the original and the replacing schedule; an overwritten date hides which instant was known at the cutoff"
+      }
+    ],
+    "keeps": [
+      "the schedule must have been published before the cutoff and be the version in force at the cutoff; no later schedule and no present-day query is admissible",
+      "every family that speaks to the session must be verified, or the session stays unknown rather than empty",
+      "an unverified family is preserved as unverified and counted as missing_value, never filled, defaulted or carried forward",
+      "the count is of scheduled releases in [cutoff, endpoint) over the five declared families and nothing else",
+      "no value, print, forecast, first print or revision is read here: a schedule states where a release sits, not what it printed"
+    ]
+  },
+  "amendment": {
+    "id": "H1-A04",
+    "kind": "freshness_rule",
+    "version": "v0.1.4",
+    "input": "calendar",
+    "title": "Replace the calendar's 24 h capture-age bound with the CAL-RULE-2 schedule-currency requirement",
+    "decided_on": "2026-12-22",
+    "decided_by": "V2 owner with the coordinator (task DQ-08); the owner resolved the freshness-rule decision (BT-102) from the D1 historical evidence, without weakening the accuracy requirements",
+    "status": "applied",
+    "preserves": "USD-L1-25F-H1-v0.1.0",
+    "replaces": {
+      "source": "BLS + BEA + Federal Reserve",
+      "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+      "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+      "hours": 24
+    },
+    "with": {
+      "source": "BLS + BEA + Federal Reserve",
+      "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+      "transform": "scheduled release count in [cutoff,endpoint) over the five declared families, every family's schedule version in force at the cutoff proven by a pre-cutoff archived capture",
+      "hours": null,
+      "freshness_rule": {
+        "rule_id": "CAL-RULE-2",
+        "requirement": "schedule_currency",
+        "implementation": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js#evaluateSession",
+        "applied_at": "lib/layer1_backtesting/input_validation.js#evaluateCell: the fresh rung when contract.freshness_rule names CAL-RULE-2",
+        "clauses": [
+          "CAPTURE_NOT_BEFORE_CUTOFF",
+          "DIGEST_UNVERIFIED",
+          "EMPTY_OR_UNREADABLE_PAGE",
+          "STATED_SCHEDULE_DOES_NOT_COVER_SESSION",
+          "PUBLICATION_BOUND_MISSING",
+          "RESCHEDULE_NOT_RECORDED"
+        ]
+      }
+    },
+    "clears": "rule_defect_freshness",
+    "not_a_model_approval": true,
+    "package": {
+      "preserves": "USD-L1-25F-H1-v0.1.0",
+      "inputs_sha256": "144ae500af5c9d4d1f37a7be2b34b5074f8a85c89269ff699895155f2db4a77f",
+      "sums_sha256": "01c6c15bfd52fd4c6f1681d608f8c00753d4a582a8bc002d140146d54c850fc0",
+      "verify": "passed"
+    }
+  },
+  "historical_evidence": {
+    "receipt": {
+      "path": "d1-calendar-archive-inventory-20261220.json",
+      "bytes": 3142444,
+      "sha256": "0a46dd5a1c8ad0e84d903123e1fbf87267a5a9d4fdca1e8c43fea038a08ebafe"
+    },
+    "sessions": 521,
+    "sessions_with_pre_cutoff_capture_for_all_four_families": 521,
+    "verified_under_cal_rule_2": 472,
+    "unknown_under_cal_rule_2": 49,
+    "verified_under_the_old_24h_bound": 8,
+    "sessions_downgraded_from_d1": [
+      "2024-12-30",
+      "2024-12-31"
+    ],
+    "why_downgraded": "the BEA page captured 2024-12-25 states its last release on 2024-12-27 with a 2024 year header, so clause C4 cannot speak to 2024-12-30 or 2024-12-31",
+    "recomputed_on": "2026-12-22",
+    "recomputed_with": "usd_25f_calendar_currency_rule.evaluateSession, session by session over the D1 rows"
+  },
+  "revalidation": {
+    "candidate_bundle": "data/usd-layer1-backtester/input-status-v1.json",
+    "before": {
+      "sessions": 521,
+      "ready": 0,
+      "blocked": 521,
+      "cells": 4689,
+      "eligible_cells": 3759,
+      "calendar_eligible": 0,
+      "calendar_code": "missing_value",
+      "calendar_bundle_present": false
+    },
+    "calendar_under_cal_rule_2": {
+      "verified": 472,
+      "unknown": 49
+    },
+    "other_inputs_all_eligible_sessions": 336,
+    "after_with_the_calendar_staged": {
+      "sessions": 521,
+      "ready": 306,
+      "blocked": 215,
+      "cells": 4689,
+      "eligible_cells": 4231,
+      "calendar_eligible": 472
+    },
+    "unknown_with_other_inputs_eligible": 30,
+    "reconciles": true,
+    "projection": "the calendar bundle is not staged: task DQ-07 is issued to the Data Gatherer. The after figures attach the D1 evidence as the calendar rows and judge them with CAL-RULE-2; they are not a readiness claim and no factor becomes usable"
+  },
+  "effects": {
+    "rule_defect_freshness_cleared_on_the_calendar_contract": true,
+    "f23_f24_contract_blocker_removed": true,
+    "h1_package_bytes_changed": false,
+    "dataset_v8_edited": false,
+    "factor_rule_approved": false,
+    "pa1_signed": false,
+    "backtest_run": false,
+    "purchase_made": false,
+    "live_trading_touched": false
+  },
+  "what_this_does_not_establish": [
+    "It approves no factor rule and no model mapping: approved_model_mappings stays 0, F23 and F24 stay calendar context read beside the call and never cast a vote, and PA-1 is unsigned.",
+    "It does not stage the calendar: task DQ-07 is issued to the Data Gatherer and the after figures are a projection with the D1 evidence attached, not a readiness claim.",
+    "It does not turn the 49 unknown sessions into zero releases or into a filled value; they stay unknown with the clause that blocked them.",
+    "It does not establish a publisher publication time earlier than the capture: the capture instant is a conservative upper bound and a printed last-modified date is the publisher's own statement.",
+    "It does not edit the frozen H1 package, the request, the dispatch, the final requirements, the contract record or any dataset: the amendment is a separate dated record."
+  ]
+}

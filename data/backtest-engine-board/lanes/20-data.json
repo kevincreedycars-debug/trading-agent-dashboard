@@ -3,7 +3,7 @@
   "lane": "data",
   "owner": "Data collection",
   "owns": "Source access, the gathering assignments and the dataset the engine reads.",
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-22",
   "cards": [
     {
       "id": "BT-201",
@@ -12,14 +12,10 @@
       "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
       "owner": "Data collection",
       "priority": "P1",
-      "status": "blocked",
+      "status": "in_progress",
       "needed_for_first_run": true,
-      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. The archive index reaches all 521 cutoffs from all four authorised URLs, but no schedule page has been read and no row is staged.",
-      "next_action": "Read each session's nearest pre-cutoff capture from the four URLs, stage a row only where that page itself states the release date, record the capture instant, last-modified value and digest, and record NO_CAPTURE where the page is silent.",
-      "dependency": {
-        "text": "The freshness rule on card BT-102 (owner: You); the archive inventory proceeds under the existing D-3 authorisation.",
-        "owner": "You"
-      },
+      "why": "The declared arm needs a complete calendar for every morning and holds none. The D1 pre-cutoff archive read all 521 sessions from the four authorised URLs: 472 are verified under CAL-RULE-2 and 49 stay unknown. No calendar row is staged yet.",
+      "next_action": "Build calendar.json from the D1 rows under CAL-RULE-2 and stage it for a new dataset version without editing v8 (task DQ-07, assignment usd-25f-collection-001).",
       "acceptance": [
         "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
         "Every staged row names the capture it came from, with its instant and digest.",
@@ -27,9 +23,10 @@
         "The engine reads the file and the cutoff rule accepts it.",
         "The declared arm's refusal count falls for every morning the staged rows cover."
       ],
-      "updated_at": "2026-12-20",
+      "updated_at": "2026-12-22",
       "evidence": [
         { "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json", "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone." },
+        { "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json", "note": "H1-A04 replaces the 24 h bound with CAL-RULE-2 and re-validates the bundle: 472 verified, 49 unknown." },
         { "path": "data/usd-layer1-backtester/release-calendar-archive-probe-v1.json", "note": "The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read." },
         { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search." },
         { "path": "data/usd-layer1-backtester/h1-v1", "note": "The staged hour inputs: nine series sit here and no calendar file does." },

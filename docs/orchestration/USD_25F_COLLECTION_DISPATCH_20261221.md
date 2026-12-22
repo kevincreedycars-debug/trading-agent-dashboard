@@ -125,3 +125,48 @@ The acceptance criteria above are prose in the dispatch record. They are also ex
 - It writes nothing, moves no register row and approves nothing: an accepted response is admitted to coordinator
   review only. The issued artefacts — the requirement, authorisation and dispatch records, the register row, the
   receipt and the assignment document — are byte-unchanged by this addition.
+
+## 9. After the research: H1-A04 applied, the ten targets resolved (2026-12-22)
+
+The Required Inputs window returned its Phase 4 mapping of the ten unmapped targets (F7, F8, F9, F12, F13, F16,
+F17, F21, F22, F25). The mapping is preserved verbatim at
+`docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md`
+(sha256 `bb96ddd0...`). Nothing in this section approves a rule, signs a PA-1, runs a backtest, buys anything or
+touches live trading, and the dossier issued on 2026-12-21 — requirement, authorisation, dispatch, register row,
+receipt and assignment document — is byte-unchanged.
+
+- **DQ-08 applied — amendment H1-A04 (contract v0.1.4).** `calendar.max_age_hours: 24` is replaced by the
+  CAL-RULE-2 schedule-currency requirement. The frozen package stays byte for byte as delivered
+  (`inputs.json` `144ae500...`) and its own `verify.js` still passes. In the V2 input path
+  `lib/layer1_backtesting/input_validation.js#evaluateCell`, a schedule contract that declares
+  `freshness_rule: CAL-RULE-2` has its `fresh` rung decided by the rule instead of an age bound, and a refusal
+  carries `schedule_unproven` with the failed clause codes on `schedule_codes`. Every other input keeps the
+  declared age bound. Record: `data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json`
+  (`176fdc4a...`), built by `scripts/build_usd_25f_calendar_contract_amendment.js [--check]`.
+- **BT-102 answered.** The owner's proposed rule — a schedule counts only if published before that morning's
+  cutoff, with the publication date stored beside every release — is adopted as CAL-RULE-2: clause C1 requires a
+  capture strictly before the cutoff, clause C5 stores the publication bound beside every release and refuses a
+  bound that postdates the capture, and the validator names the clause that failed. Board card BT-102 is `done`.
+- **Contract item U6 closed** without editing `contract-v1.json` (its digest is pinned by the request): the
+  amendment record quotes U6 and records how it is answered.
+- **The ten targets resolved, with model approval left open.** F9 carries no separate vote and is read inside
+  F1's VIX coordinates; F13 stays inactive; F17 is a model rule with no feed; F21 and F22 stay excluded; F8's
+  source is the staged 23-statement FOMC archive and only its labelling rule is a model decision; F12's
+  instrument is the dollar index intraday path, not the EUR/USD tape; F7 and F25 share one licensed-consensus
+  question (DQ-06); F16 needs a positioning, skew or flow source or a decision to drop it. No factor has an
+  approved mapping; five owner escalations remain (consensus licence, DXY intraday source, F16 source, F22
+  storage permission, F21 role). Record: `data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json`
+  (`c9d4a6d1...`), built by `scripts/build_usd_25f_factor_resolutions.js [--check]`.
+- **Collection requirements finalised.** F8 moves from `REQUIRED_SOURCE_OWNER_DECISION` to `REQUIRED` (the
+  archive is staged; nothing is collected), and the F23/F24 blocker "apply CAL-RULE-2" is replaced by the issued
+  calendar package task (DQ-07). The ten collection-permitted observations (F1–F6, F8, F19, F23, F24) wait on no
+  model approval; the finalised rows are bound to the v1 record (`f99fb943...`) by digest rather than rewritten.
+- **Candidate bundle re-validated under the amended requirement.** On the D1 rows CAL-RULE-2 yields 472 sessions
+  verified and 49 unknown (the two sessions D1 counted, 2024-12-30 and 2024-12-31, are unknown under clause C4).
+  With the D1 evidence attached as the calendar rows the candidate bundle moves from 0 to 306 ready sessions of
+  521 and from 3,759 to 4,231 eligible cells of 4,689; 336 sessions already have the other eight inputs eligible.
+  This is a projection: the calendar bundle is not staged (DQ-07) and no factor becomes usable.
+- **Derived artefacts refreshed** so every builder reproduces: `backtesting-screen-v1.json` (its file inventory
+  lists the five modules added on 2026-12-21 and the two added here), `input-status-v1.json` (adds the
+  `schedule_unproven` code meaning; 0 of 521 ready, 3,759 eligible cells, 9 checks passed) and
+  `input-reconciliation-v1.json`.

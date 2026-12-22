@@ -2,7 +2,7 @@
   "schema_version": "backtest-engine-board-register-v1",
   "generated_by": "scripts/build_backtest_engine_board.js",
   "read_only_host": true,
-  "reconciled_at": "2026-12-20",
+  "reconciled_at": "2026-12-22",
   "subject": {
     "asset": "USD",
     "backtest": "usd-25-factor-research",
@@ -21,21 +21,21 @@
       "lane": "coordinator",
       "owner": "Coordinator",
       "owns": "Reconciliation, overall status, the disclosed limits and this board.",
-      "updated_at": "2026-12-20"
+      "updated_at": "2026-12-22"
     },
     {
       "file": "data/backtest-engine-board/lanes/10-research-model.json",
       "lane": "research-model",
       "owner": "Model definition",
       "owns": "The model, its contract and the decisions only the owner can take.",
-      "updated_at": "2026-12-20"
+      "updated_at": "2026-12-22"
     },
     {
       "file": "data/backtest-engine-board/lanes/20-data.json",
       "lane": "data",
       "owner": "Data collection",
       "owns": "Source access, the gathering assignments and the dataset the engine reads.",
-      "updated_at": "2026-12-20"
+      "updated_at": "2026-12-22"
     },
     {
       "file": "data/backtest-engine-board/lanes/30-dataset.json",
@@ -76,16 +76,16 @@
   "counts": {
     "by_status": {
       "todo": 7,
-      "in_progress": 2,
-      "waiting_on_you": 12,
-      "blocked": 9,
+      "in_progress": 3,
+      "waiting_on_you": 11,
+      "blocked": 8,
       "ready_to_verify": 1,
-      "done": 11
+      "done": 12
     },
     "total": 42,
-    "needed_for_first_run": 8,
-    "your_actions": 12,
-    "done": 11
+    "needed_for_first_run": 7,
+    "your_actions": 11,
+    "done": 12
   },
   "statuses": [
     {
@@ -407,6 +407,61 @@
       "lane": "controls"
     },
     {
+      "id": "BT-201",
+      "title": "Stage an archived release calendar the rule can accept",
+      "workstream": "sources",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P1",
+      "status": "in_progress",
+      "needed_for_first_run": true,
+      "why": "The declared arm needs a complete calendar for every morning and holds none. The D1 pre-cutoff archive read all 521 sessions from the four authorised URLs: 472 are verified under CAL-RULE-2 and 49 stay unknown. No calendar row is staged yet.",
+      "next_action": "Build calendar.json from the D1 rows under CAL-RULE-2 and stage it for a new dataset version without editing v8 (task DQ-07, assignment usd-25f-collection-001).",
+      "acceptance": [
+        "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
+        "Every staged row names the capture it came from, with its instant and digest.",
+        "A rescheduled date is recorded under both the original and the replacing schedule.",
+        "The engine reads the file and the cutoff rule accepts it.",
+        "The declared arm's refusal count falls for every morning the staged rows cover."
+      ],
+      "updated_at": "2026-12-22",
+      "evidence": [
+        {
+          "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json",
+          "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone."
+        },
+        {
+          "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json",
+          "note": "H1-A04 replaces the 24 h bound with CAL-RULE-2 and re-validates the bundle: 472 verified, 49 unknown."
+        },
+        {
+          "path": "data/usd-layer1-backtester/release-calendar-archive-probe-v1.json",
+          "note": "The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md",
+          "note": "D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search."
+        },
+        {
+          "path": "data/usd-layer1-backtester/h1-v1",
+          "note": "The staged hour inputs: nine series sit here and no calendar file does."
+        },
+        {
+          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
+          "note": "The published matrix whose blocked combinations name the calendar as the missing dataset."
+        },
+        {
+          "path": "lib/layer1_backtesting/screen.js",
+          "note": "The readiness page's blocker for this gap, which is the reason a morning cannot be judged."
+        }
+      ],
+      "lane": "data"
+    },
+    {
       "id": "BT-207",
       "title": "Run the calendar archive inventory and the six evidence tasks",
       "workstream": "sources",
@@ -531,56 +586,6 @@
         {
           "path": "data/usd-layer1-backtester/input-status-v1.json",
           "note": "The published input status the readiness count is built from."
-        }
-      ],
-      "lane": "research-model"
-    },
-    {
-      "id": "BT-102",
-      "title": "Decide the rule that judges a schedule input",
-      "workstream": "research",
-      "scope": {
-        "kind": "selected",
-        "asset": "USD",
-        "backtest": "usd-25-factor-research"
-      },
-      "owner": "You",
-      "priority": "P1",
-      "status": "waiting_on_you",
-      "needed_for_first_run": true,
-      "why": "The calendar input is absent for all 521 mornings, and no rule is agreed for judging how fresh a release schedule must be at the morning's cutoff. Without the rule a captured calendar cannot be accepted.",
-      "next_action": "You decide the freshness rule; the data collection lane then captures or buys schedules that satisfy it.",
-      "acceptance": [
-        "One written rule names what makes a release schedule usable.",
-        "The rule can be tested against a stored publication date.",
-        "The engine refuses a schedule that fails the rule and says which part failed."
-      ],
-      "updated_at": "2026-12-20",
-      "user_action": {
-        "what": "Approve the proposed rule: a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release.",
-        "unblocks": "The calendar input on card BT-201, the declared arm's first non-refusal, and every morning that needs a known release date.",
-        "route": "Same route as BT-101. A change of wording is recorded in the contract file's amendment list rather than by editing the earlier decision."
-      },
-      "evidence": [
-        {
-          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
-          "note": "The gap register that names this rule as undecided."
-        },
-        {
-          "path": "data/usd-layer1-inputs/contract-v1.json",
-          "note": "U6 records that the H1 freshness rule is measured on the wrong clock and a rule decision is not taken."
-        },
-        {
-          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md",
-          "note": "Records the rule as an owner decision still open; the capture may proceed but its rows cannot be accepted."
-        },
-        {
-          "path": "data/usd-layer1-backtester/h1-v1",
-          "note": "The staged hour inputs, where a calendar file would sit beside the nine series."
-        },
-        {
-          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
-          "note": "The published matrix whose blocked combinations name a missing dataset such as the calendar."
         }
       ],
       "lane": "research-model"
@@ -1067,61 +1072,6 @@
       "lane": "research-model"
     },
     {
-      "id": "BT-201",
-      "title": "Stage an archived release calendar the rule can accept",
-      "workstream": "sources",
-      "scope": {
-        "kind": "selected",
-        "asset": "USD",
-        "backtest": "usd-25-factor-research"
-      },
-      "owner": "Data collection",
-      "priority": "P1",
-      "status": "blocked",
-      "needed_for_first_run": true,
-      "why": "The declared arm needs a complete calendar for every morning and holds none, so it refuses all 521 mornings. The archive index reaches all 521 cutoffs from all four authorised URLs, but no schedule page has been read and no row is staged.",
-      "next_action": "Read each session's nearest pre-cutoff capture from the four URLs, stage a row only where that page itself states the release date, record the capture instant, last-modified value and digest, and record NO_CAPTURE where the page is silent.",
-      "dependency": {
-        "text": "The freshness rule on card BT-102 (owner: You); the archive inventory proceeds under the existing D-3 authorisation.",
-        "owner": "You"
-      },
-      "acceptance": [
-        "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
-        "Every staged row names the capture it came from, with its instant and digest.",
-        "A rescheduled date is recorded under both the original and the replacing schedule.",
-        "The engine reads the file and the cutoff rule accepts it.",
-        "The declared arm's refusal count falls for every morning the staged rows cover."
-      ],
-      "updated_at": "2026-12-20",
-      "evidence": [
-        {
-          "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json",
-          "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone."
-        },
-        {
-          "path": "data/usd-layer1-backtester/release-calendar-archive-probe-v1.json",
-          "note": "The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read."
-        },
-        {
-          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md",
-          "note": "D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search."
-        },
-        {
-          "path": "data/usd-layer1-backtester/h1-v1",
-          "note": "The staged hour inputs: nine series sit here and no calendar file does."
-        },
-        {
-          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
-          "note": "The published matrix whose blocked combinations name the calendar as the missing dataset."
-        },
-        {
-          "path": "lib/layer1_backtesting/screen.js",
-          "note": "The readiness page's blocker for this gap, which is the reason a morning cannot be judged."
-        }
-      ],
-      "lane": "data"
-    },
-    {
       "id": "BT-301",
       "title": "Publish the delivered dataset where the engine can read it",
       "workstream": "dataset",
@@ -1466,6 +1416,69 @@
         ]
       },
       "lane": "coordinator"
+    },
+    {
+      "id": "BT-102",
+      "title": "Decide the rule that judges a schedule input",
+      "workstream": "research",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P1",
+      "status": "done",
+      "needed_for_first_run": true,
+      "why": "The calendar input is absent on every morning and the rule that judges a release schedule was undecided, so a captured calendar could not be accepted. The D1 pre-cutoff archive and CAL-RULE-2 now answer it from evidence.",
+      "next_action": "None: CAL-RULE-2 is in force on the calendar contract under amendment H1-A04. The D1 archive is read and the calendar package is task DQ-07 (card BT-201).",
+      "acceptance": [
+        "One written rule names what makes a release schedule usable.",
+        "The rule can be tested against a stored publication date.",
+        "The engine refuses a schedule that fails the rule and says which part failed."
+      ],
+      "updated_at": "2026-12-22",
+      "completion": {
+        "accepted_at": "2026-12-22",
+        "summary": "CAL-RULE-2 adopted and applied as H1-A04: a schedule counts when the version in force at the cutoff is proven by a pre-cutoff archived capture, with the publication bound stored beside every release and the failed clause named on a refusal.",
+        "evidence": [
+          {
+            "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json",
+            "note": "H1-A04 applied, BT-102 answered, U6 closed, bundle re-validated at 472 verified."
+          },
+          {
+            "path": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js",
+            "note": "CAL-RULE-2 in executable form: six clauses and evaluateSession."
+          },
+          {
+            "path": "lib/layer1_backtesting/input_validation.js",
+            "note": "The V2 validator judges a schedule contract by the rule and names the failed clause."
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+          "note": "The gap register that names this rule as undecided."
+        },
+        {
+          "path": "data/usd-layer1-inputs/contract-v1.json",
+          "note": "U6 records that the H1 freshness rule is measured on the wrong clock and a rule decision is not taken."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/32_PA1_DECISION_AND_CALENDAR_NEXT_20261215.md",
+          "note": "Records the rule as an owner decision still open; the capture may proceed but its rows cannot be accepted."
+        },
+        {
+          "path": "data/usd-layer1-backtester/h1-v1",
+          "note": "The staged hour inputs, where a calendar file would sit beside the nine series."
+        },
+        {
+          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
+          "note": "The published matrix whose blocked combinations name a missing dataset such as the calendar."
+        }
+      ],
+      "lane": "research-model"
     },
     {
       "id": "BT-501",

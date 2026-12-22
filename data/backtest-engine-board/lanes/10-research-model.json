@@ -3,7 +3,7 @@
   "lane": "research-model",
   "owner": "Model definition",
   "owns": "The model, its contract and the decisions only the owner can take.",
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-22",
   "cards": [
     {
       "id": "BT-101",
@@ -42,20 +42,24 @@
       "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
       "owner": "You",
       "priority": "P1",
-      "status": "waiting_on_you",
+      "status": "done",
       "needed_for_first_run": true,
-      "why": "The calendar input is absent for all 521 mornings, and no rule is agreed for judging how fresh a release schedule must be at the morning's cutoff. Without the rule a captured calendar cannot be accepted.",
-      "next_action": "You decide the freshness rule; the data collection lane then captures or buys schedules that satisfy it.",
+      "why": "The calendar input is absent on every morning and the rule that judges a release schedule was undecided, so a captured calendar could not be accepted. The D1 pre-cutoff archive and CAL-RULE-2 now answer it from evidence.",
+      "next_action": "None: CAL-RULE-2 is in force on the calendar contract under amendment H1-A04. The D1 archive is read and the calendar package is task DQ-07 (card BT-201).",
       "acceptance": [
         "One written rule names what makes a release schedule usable.",
         "The rule can be tested against a stored publication date.",
         "The engine refuses a schedule that fails the rule and says which part failed."
       ],
-      "updated_at": "2026-12-20",
-      "user_action": {
-        "what": "Approve the proposed rule: a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release.",
-        "unblocks": "The calendar input on card BT-201, the declared arm's first non-refusal, and every morning that needs a known release date.",
-        "route": "Same route as BT-101. A change of wording is recorded in the contract file's amendment list rather than by editing the earlier decision."
+      "updated_at": "2026-12-22",
+      "completion": {
+        "accepted_at": "2026-12-22",
+        "summary": "CAL-RULE-2 adopted and applied as H1-A04: a schedule counts when the version in force at the cutoff is proven by a pre-cutoff archived capture, with the publication bound stored beside every release and the failed clause named on a refusal.",
+        "evidence": [
+          { "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json", "note": "H1-A04 applied, BT-102 answered, U6 closed, bundle re-validated at 472 verified." },
+          { "path": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js", "note": "CAL-RULE-2 in executable form: six clauses and evaluateSession." },
+          { "path": "lib/layer1_backtesting/input_validation.js", "note": "The V2 validator judges a schedule contract by the rule and names the failed clause." }
+        ]
       },
       "evidence": [
         { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The gap register that names this rule as undecided." },

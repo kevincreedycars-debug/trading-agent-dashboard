@@ -1,0 +1,669 @@
+{
+  "schema_version": "usd-l1-25f-factor-resolutions-v1",
+  "as_of": "2026-12-22",
+  "research_only": true,
+  "authority": "definitions_and_sources_resolved_no_rule_approved_no_pa1_signed",
+  "binding": {
+    "research": {
+      "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+      "sha256": "a65940656921983a7fd89ac8e98f5e46377ca81ea7c4da1403e8c0b4996c1040",
+      "bytes": 62029
+    },
+    "requirements_v1": {
+      "path": "data/usd-layer1-inputs/usd-25f-final-requirements-v1.json",
+      "sha256": "f99fb94340b1d37a3c435df38ba1d45ff7df699399a89df0d58660549b1db347",
+      "bytes": 171440
+    },
+    "authorisation": {
+      "path": "data/usd-layer1-inputs/usd-25f-collection-authorisation-v1.json",
+      "sha256": "c7aff718df071d23eceb93deacedb048d4280779ee643856e513288c3370fa97",
+      "bytes": 4251
+    },
+    "dispatch": {
+      "path": "data/usd-layer1-inputs/usd-25f-collection-dispatch-v1.json",
+      "sha256": "228366d2a65b71f113898f47202d758318923ecb73d05c629bee60b08dd74c56",
+      "bytes": 34363
+    },
+    "request": {
+      "path": "data/usd-layer1-inputs/usd-25f-collection-request-v1.json",
+      "sha256": "162ba6b467713f82d421a4cd4badbdfe2c07d6a77ecb5aade0771e73646788ba",
+      "bytes": 191779
+    },
+    "rulebook_v1": {
+      "path": "config/usd_l1_factor_rulebook_v1.json",
+      "sha256": "1f12c64f019e38056330a8beb3ffb85314e2ff5a25c46af91c18bf078cf9f6a0",
+      "bytes": 38281
+    },
+    "contract": {
+      "path": "data/usd-layer1-inputs/contract-v1.json",
+      "sha256": "764fdc397e4083f54f42c6c5d2dd95639dbd80a9e54674380d1965fe5a173953",
+      "bytes": 71328
+    },
+    "amendment_record": {
+      "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json",
+      "sha256": "176fdc4a006f40d49455dfd2f2b16d4dbda86a62389bc2d9d55e2ed86b93fde4",
+      "bytes": 14925
+    },
+    "board_register": {
+      "path": "data/backtest-engine-board/register.json",
+      "sha256": "cab72a65e745bb9c54941903224cea4b0b5fde8765a47be975670848fa747223",
+      "bytes": 96190
+    }
+  },
+  "research": {
+    "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+    "prepared": "2026-12-21",
+    "trace_as_of": "2026-12-20",
+    "targets": [
+      "F7",
+      "F8",
+      "F9",
+      "F12",
+      "F13",
+      "F16",
+      "F17",
+      "F21",
+      "F22",
+      "F25"
+    ],
+    "authority": "research mapping only: approved_mappings_supported 0 for the ten targets, approved_model_mappings 0 overall"
+  },
+  "resolutions": {
+    "F7": {
+      "chain_id": "live.f7-economic-surprise",
+      "od": "OD-1",
+      "state": "owner_rights_required",
+      "definition": "surprise = first actual minus the genuine pre-release consensus, from an official release calendar with consensus and first print staged before the cutoff; the opaque usd_signal is excluded and the standardisation scale stays undefined",
+      "source": "no licensed pre-release consensus archive with an as-of timestamp exists for the window; the paid subscription in use carries no as-of consensus and no schedule vintage",
+      "collection": "not_permitted",
+      "rulebook_role": "event_missing",
+      "next_action": "owner: authorise or refuse a licensed historical consensus archive with an as-of timestamp; F7 and F25 share the one archive, the factor stays absent and band 5 stays unreachable",
+      "owner": "Owner (consensus rights)",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json",
+        "data/usd-layer1-inputs/contract-v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F8": {
+      "chain_id": "live.f8-fed-bias",
+      "od": "OD-2",
+      "state": "resolved_source_staged",
+      "definition": "a versioned Fed-bias label read from the official FOMC statement archive under a recorded extractor with a prior comparator; a morning with no statement before its cutoff books the signal absent, not neutral (OJ-2), and the label is report-only until its rule is ratified",
+      "source": "the 23-statement FOMC archive (2024-01-31 to 2026-10-28) is already staged at data/usd-layer1-backtester/f8-fomc-statements-v1.json; no acquisition is needed",
+      "collection": "already_staged",
+      "rulebook_role": "direction",
+      "next_action": "no collection: ratify or replace the labelling rule, prior comparator and model boundary (A-04) at PA-1; the archive does not ratify the rule and the factor has no vote until it does",
+      "owner": "Coordinator / Owner (model rule only)",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "data/usd-layer1-backtester/f8-fomc-statements-v1.json",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F9": {
+      "chain_id": "live.f9-dollar-smile",
+      "od": "OD-3",
+      "state": "resolved_no_collection",
+      "definition": "no independent series and no vote of its own: the smile is read inside F1's VIX coordinates (vix_level, vix_d5_chg); a deterministic smile built from the VIX level adds no raw information conditional on its own inputs",
+      "source": "the VIX inputs F1 already collects; no separate collection and no new feed",
+      "collection": "no_separate_observation",
+      "rulebook_role": "counted_elsewhere",
+      "next_action": "read through F1; if a separate rule is ever wanted the coordinator names its membership, signs and coefficients (A-15) - that is a model rule, not a collection",
+      "owner": "Coordinator",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F12": {
+      "chain_id": "fx.usd-overnight-range-position",
+      "od": "OD-4",
+      "state": "instrument_resolved_source_open",
+      "definition": "the USD overnight range position over the session window from a same-source intraday dollar path and a cutoff quote: position = (C - min low) / (max high - min low); a EUR/USD-only range is a different instrument and is not adopted under the dollar's name",
+      "source": "the admissible instrument is the dollar index intraday path, not the EUR/USD tape the v2 draft names; no licensed official DXY route exists and the broker DXY.cash tape is a labelled proxy",
+      "collection": "not_permitted",
+      "rulebook_role": "direction",
+      "next_action": "owner: record whether the broker DXY.cash intraday path may serve F12 (and F11) or name a licensed route; the 0.70/0.30 and 10-pip thresholds stay a PA-1 model question and do not block collection once an admissible path is recorded",
+      "owner": "Strategy owner",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json",
+        "data/usd-layer1-inputs/contract-v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F13": {
+      "chain_id": "fx.usd-session-volatility-regime",
+      "od": "OD-5",
+      "state": "resolved_inactive",
+      "definition": "the row stays inactive: no signals, no vote, no gate floor and no obligation on this model; dispersion evidence is not evidence of superior no-call decisions for the exact session",
+      "source": "no acquisition: the two EUR/USD volatility diagnostics stay monitoring-only until a signal is attached to the row in a later version",
+      "collection": "not_permitted",
+      "rulebook_role": "inactive",
+      "next_action": "confirm inactive status and ratify or withdraw the 1.0 gate floor at PA-1 (A-13); the print-frequency question is feasibility, not a purchase",
+      "owner": "Owner (model definition)",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F16": {
+      "chain_id": "risk.usd-safe-haven-demand",
+      "od": "OD-6",
+      "state": "owner_source_required",
+      "definition": "the research candidate is a funding basis, an option-skew series or timestamped positioning flow, none of which is held; the rulebook's gold/JPY/CHF composite is a declared-proxy set and no proxy may vote until an approved amendment exists",
+      "source": "no positioning, skew or flow source is named, licensed or accessed; the CFTC route is conditional and unpermitted and the OANDA gold leg approved for F6 is not an approved safe-haven source",
+      "collection": "not_permitted",
+      "rulebook_role": "direction",
+      "next_action": "owner: name a positioning, skew or flow source and its access terms, or record F16 as dropped for this cycle or as a declared proxy needing an amendment (A-05, Q-12, BT-112)",
+      "owner": "Owner / Data Gatherer",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json",
+        "data/usd-layer1-inputs/contract-v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F17": {
+      "chain_id": "data.quality-gate-for-abstention",
+      "od": "OD-7",
+      "state": "resolved_no_collection",
+      "definition": "a non-voting gate on the per-source timing, identity and completeness ledger with declared model criticality; it reads the inputs the other chains already collect and adds no feed; it fails closed when its diagnostics are missing",
+      "source": "code, not a source: the four independent session-status fields (input completeness, input verification, decision status, label availability) are already spec and no field implies another",
+      "collection": "no_feed_model_rule",
+      "rulebook_role": "gate",
+      "next_action": "build the ledger as code and confirm the seven-clock to F17 state mapping (A-14) and the declared criticality at PA-1; this is not a source-rights question",
+      "owner": "Coordinator / Owner (model)",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/03_CONFIRMED_SPECIFICATION.md",
+        "config/usd_l1_factor_rulebook_v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F21": {
+      "chain_id": "rates.term-premium-and-curve",
+      "od": "OD-8",
+      "state": "resolved_excluded",
+      "definition": "excluded in rulebook v1 and in the v2 draft: the slope is its own two legs, which F2 and F4 already read, and a term-premium model cannot be backdated with full-sample estimates; nothing is collected under the exclusion",
+      "source": "the NY Fed ACM premium is re-estimated monthly with no release clock; the ten-observation identity read stands and no premium is stored as a factor input",
+      "collection": "not_permitted",
+      "rulebook_role": "excluded",
+      "next_action": "reopening the role (slope-only or a term-premium component) and the admissible ACM vintage are an owner model decision (G9); until then nothing is stored",
+      "owner": "Owner / coordinator",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json",
+        "data/usd-layer1-inputs/contract-v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F22": {
+      "chain_id": "rates.credit-spread-delta",
+      "od": "OD-9",
+      "state": "resolved_excluded",
+      "definition": "excluded on the adjudication's sign-unresolved finding: the series is present at the cutoff but the sign is unresolved and no coefficient is pre-registered; the treatment is an exclusion, not a data gap",
+      "source": "ICE BofA HY OAS (BAMLH0A0HYM2) is internal-use only with written permission required for storage; no value is stored while the entitlement is open",
+      "collection": "not_permitted",
+      "rulebook_role": "excluded",
+      "next_action": "owner: keep F22 excluded, or obtain written permission for storage and derived reuse with a quoted storage clause and the index composition version (BT-109); an approved route would not by itself ratify a role",
+      "owner": "Owner",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json",
+        "data/usd-layer1-inputs/contract-v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    },
+    "F25": {
+      "chain_id": "macro.release-surprise-at-first-print",
+      "od": "OD-10",
+      "state": "owner_rights_required",
+      "definition": "surprise = first actual minus the prior consensus at first print, with revision news kept separate and standardisation unresolved; F25 is not a second dataset and shares F7's archive",
+      "source": "the same missing licensed pre-release consensus archive as F7; consensus is null on all 46 stored releases and no purchase is authorised",
+      "collection": "not_permitted",
+      "rulebook_role": "event_missing",
+      "next_action": "owner: the one answer to OD-1 answers OD-10; after an archive exists the coordinator confirms the component, unit and period mapping; the factor stays absent, not zero",
+      "owner": "Owner (consensus rights) / Research owner",
+      "evidence": [
+        "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/36_PHASE4_DECISION_READY_TEN_UNMAPPED_20261221.md",
+        "backtester/lib/usd_layer1_backtester/adjudication_review.js",
+        "config/usd_l1_factor_rulebook_v1.json",
+        "data/usd-layer1-inputs/contract-v1.json"
+      ],
+      "approved_mapping": null,
+      "approved_for_model": false
+    }
+  },
+  "resolutions_counts_by_state": {
+    "owner_rights_required": 2,
+    "resolved_source_staged": 1,
+    "resolved_no_collection": 2,
+    "instrument_resolved_source_open": 1,
+    "resolved_inactive": 1,
+    "owner_source_required": 1,
+    "resolved_excluded": 2
+  },
+  "owner_decisions": [
+    {
+      "od": "OD-1",
+      "factor_id": "F7",
+      "state": "owner_rights_required",
+      "owner": "Owner (consensus rights)",
+      "disposition": "owner: authorise or refuse a licensed historical consensus archive with an as-of timestamp; F7 and F25 share the one archive, the factor stays absent and band 5 stays unreachable"
+    },
+    {
+      "od": "OD-2",
+      "factor_id": "F8",
+      "state": "resolved_source_staged",
+      "owner": "Coordinator / Owner (model rule only)",
+      "disposition": "no collection: ratify or replace the labelling rule, prior comparator and model boundary (A-04) at PA-1; the archive does not ratify the rule and the factor has no vote until it does"
+    },
+    {
+      "od": "OD-3",
+      "factor_id": "F9",
+      "state": "resolved_no_collection",
+      "owner": "Coordinator",
+      "disposition": "read through F1; if a separate rule is ever wanted the coordinator names its membership, signs and coefficients (A-15) - that is a model rule, not a collection"
+    },
+    {
+      "od": "OD-4",
+      "factor_id": "F12",
+      "state": "instrument_resolved_source_open",
+      "owner": "Strategy owner",
+      "disposition": "owner: record whether the broker DXY.cash intraday path may serve F12 (and F11) or name a licensed route; the 0.70/0.30 and 10-pip thresholds stay a PA-1 model question and do not block collection once an admissible path is recorded"
+    },
+    {
+      "od": "OD-5",
+      "factor_id": "F13",
+      "state": "resolved_inactive",
+      "owner": "Owner (model definition)",
+      "disposition": "confirm inactive status and ratify or withdraw the 1.0 gate floor at PA-1 (A-13); the print-frequency question is feasibility, not a purchase"
+    },
+    {
+      "od": "OD-6",
+      "factor_id": "F16",
+      "state": "owner_source_required",
+      "owner": "Owner / Data Gatherer",
+      "disposition": "owner: name a positioning, skew or flow source and its access terms, or record F16 as dropped for this cycle or as a declared proxy needing an amendment (A-05, Q-12, BT-112)"
+    },
+    {
+      "od": "OD-7",
+      "factor_id": "F17",
+      "state": "resolved_no_collection",
+      "owner": "Coordinator / Owner (model)",
+      "disposition": "build the ledger as code and confirm the seven-clock to F17 state mapping (A-14) and the declared criticality at PA-1; this is not a source-rights question"
+    },
+    {
+      "od": "OD-8",
+      "factor_id": "F21",
+      "state": "resolved_excluded",
+      "owner": "Owner / coordinator",
+      "disposition": "reopening the role (slope-only or a term-premium component) and the admissible ACM vintage are an owner model decision (G9); until then nothing is stored"
+    },
+    {
+      "od": "OD-9",
+      "factor_id": "F22",
+      "state": "resolved_excluded",
+      "owner": "Owner",
+      "disposition": "owner: keep F22 excluded, or obtain written permission for storage and derived reuse with a quoted storage clause and the index composition version (BT-109); an approved route would not by itself ratify a role"
+    },
+    {
+      "od": "OD-10",
+      "factor_id": "F25",
+      "state": "owner_rights_required",
+      "owner": "Owner (consensus rights) / Research owner",
+      "disposition": "owner: the one answer to OD-1 answers OD-10; after an archive exists the coordinator confirms the component, unit and period mapping; the factor stays absent, not zero"
+    }
+  ],
+  "collection_requirements": {
+    "binding": {
+      "requirements_v1": "data/usd-layer1-inputs/usd-25f-final-requirements-v1.json",
+      "changed_rows": [
+        "F8",
+        "F23",
+        "F24"
+      ]
+    },
+    "states": {
+      "REQUIRED": 8,
+      "REQUIRED_SOURCE_OWNER_DECISION": 6,
+      "NO_SEPARATE_OBSERVATION": 5,
+      "INACTIVE": 1,
+      "NO_FEED_MODEL_RULE": 1,
+      "EXCLUDED": 2,
+      "REQUIRED_CONTEXT": 2
+    },
+    "collection_permitted_factors": [
+      "F1",
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F6",
+      "F8",
+      "F19",
+      "F23",
+      "F24"
+    ],
+    "factors": [
+      {
+        "factor_id": "F1",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "changed": false
+      },
+      {
+        "factor_id": "F2",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "changed": false
+      },
+      {
+        "factor_id": "F3",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "changed": false
+      },
+      {
+        "factor_id": "F4",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "changed": false
+      },
+      {
+        "factor_id": "F5",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "changed": false
+      },
+      {
+        "factor_id": "F6",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "changed": false
+      },
+      {
+        "factor_id": "F7",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F8",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "blocked_by": [
+          "G10 model binding: OJ-2 labelling extractor and A-04 prior comparator"
+        ],
+        "next_action": "no new collection: the 23-statement FOMC archive is staged; the labelling rule, prior comparator and model boundary are a model decision at PA-1",
+        "why": "the source decision the v1 row named is answered by evidence: the archive exists with release clocks and no acquisition is implied",
+        "was": {
+          "state": "REQUIRED_SOURCE_OWNER_DECISION",
+          "collection_permitted": true
+        },
+        "changed": true
+      },
+      {
+        "factor_id": "F9",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F10",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F11",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F12",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F13",
+        "state": "INACTIVE",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F14",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F15",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F16",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F17",
+        "state": "NO_FEED_MODEL_RULE",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F18",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F19",
+        "state": "REQUIRED",
+        "collection_permitted": true,
+        "changed": false
+      },
+      {
+        "factor_id": "F20",
+        "state": "NO_SEPARATE_OBSERVATION",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F21",
+        "state": "EXCLUDED",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F22",
+        "state": "EXCLUDED",
+        "collection_permitted": false,
+        "changed": false
+      },
+      {
+        "factor_id": "F23",
+        "state": "REQUIRED_CONTEXT",
+        "collection_permitted": true,
+        "blocked_by": [
+          "DQ-07 the calendar package from the D1 archive under H1-A04 (issued to the Data Gatherer)"
+        ],
+        "next_action": "stage calendar.json from the D1 pre-cutoff archive under CAL-RULE-2; 472 sessions verified, 49 unknown; the window is context beside the call and never a vote",
+        "why": "H1-A04 replaces calendar.max_age_hours 24 with the schedule-currency requirement, so the contract no longer refuses a correct schedule",
+        "was": {
+          "state": "REQUIRED_CONTEXT",
+          "collection_permitted": true
+        },
+        "changed": true
+      },
+      {
+        "factor_id": "F24",
+        "state": "REQUIRED_CONTEXT",
+        "collection_permitted": true,
+        "blocked_by": [
+          "DQ-07 the calendar package from the D1 archive under H1-A04 (issued to the Data Gatherer)"
+        ],
+        "next_action": "read the same calendar.json as F23 with an explicit unknown state; no zero or infinity fill; the distance tie-break is a PA-1 rule detail",
+        "why": "shared with F23: one calendar package, read once",
+        "was": {
+          "state": "REQUIRED_CONTEXT",
+          "collection_permitted": true
+        },
+        "changed": true
+      },
+      {
+        "factor_id": "F25",
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "collection_permitted": false,
+        "changed": false
+      }
+    ],
+    "collection_permitted": [
+      {
+        "factor_id": "F1",
+        "input": "input:vix",
+        "approval_dependency": "none",
+        "waits_on": "DQ-02 clock row; Cboe storage/reuse wording (DQ-01)"
+      },
+      {
+        "factor_id": "F2",
+        "input": "input:front",
+        "approval_dependency": "none",
+        "waits_on": "DQ-02 publication clock and vintage"
+      },
+      {
+        "factor_id": "F3",
+        "input": "input:spread",
+        "approval_dependency": "none",
+        "waits_on": "DQ-04 the missing/stale spread dates; DQ-02 clock row"
+      },
+      {
+        "factor_id": "F4",
+        "input": "input:real",
+        "approval_dependency": "none",
+        "waits_on": "DQ-02 publication clock and vintage"
+      },
+      {
+        "factor_id": "F5",
+        "input": "input:broad",
+        "approval_dependency": "none",
+        "waits_on": "DQ-04 the missing/stale broad dates; DQ-02 clock row"
+      },
+      {
+        "factor_id": "F6",
+        "input": "input:gold",
+        "approval_dependency": "none",
+        "waits_on": "DQ-04 the 7 venue-closure sessions; OANDA terms (DQ-01)"
+      },
+      {
+        "factor_id": "F19",
+        "input": "input:spread",
+        "approval_dependency": "none",
+        "waits_on": "shared with F3, collected once"
+      },
+      {
+        "factor_id": "F8",
+        "input": "input:fed_text",
+        "approval_dependency": "none",
+        "waits_on": "nothing to collect: the 23-statement archive is staged; the labelling rule is a model decision"
+      },
+      {
+        "factor_id": "F23",
+        "input": "input:calendar",
+        "approval_dependency": "none",
+        "waits_on": "DQ-07 the calendar package from the D1 archive under H1-A04 (blocker removed)"
+      },
+      {
+        "factor_id": "F24",
+        "input": "input:calendar",
+        "approval_dependency": "none",
+        "waits_on": "shared with F23, read once"
+      }
+    ],
+    "collection_permitted_waiting_on_model_approval": 0,
+    "note": "the ten collection-permitted observations wait on collection tasks (clock rows, gap ledger, the calendar package) and on no model approval; the fourteen that are not permitted wait on an owner right or source decision, and five require no collection at all"
+  },
+  "owner_escalations": [
+    {
+      "what": "a licensed historical pre-release consensus archive with an as-of timestamp and a first-print archive (F7, F25)",
+      "why": "needs a licence or a payment; the paid subscription in use carries no as-of consensus",
+      "owner": "Owner (consensus rights)",
+      "task": "DQ-06"
+    },
+    {
+      "what": "an admissible same-source intraday dollar path for F11 and F12",
+      "why": "the official DXY route is not licensed; the broker DXY.cash tape is a labelled proxy and EUR/USD is not the observation",
+      "owner": "Strategy owner",
+      "task": "DQ-01"
+    },
+    {
+      "what": "a positioning, skew or flow source for F16, or a decision to drop it for this cycle",
+      "why": "no source is named or licensed and no proxy may vote without an amendment",
+      "owner": "Owner / Data Gatherer",
+      "task": "DQ-01"
+    },
+    {
+      "what": "written permission for storage and derived reuse of ICE BofA HY OAS (F22)",
+      "why": "internal-use only; no value may be stored while the entitlement is open",
+      "owner": "Owner",
+      "task": "DQ-01"
+    },
+    {
+      "what": "the F21 role and ACM vintage, if the excluded row is to be reopened",
+      "why": "a role change is a model amendment, not a collection decision",
+      "owner": "Owner / coordinator",
+      "task": "DQ-03"
+    }
+  ],
+  "effects": {
+    "definitions_and_sources_resolved": 10,
+    "owner_decisions_answered_from_evidence": 5,
+    "owner_escalations_remaining": 5,
+    "requirements_rows_changed": 3,
+    "collection_permitted_factors": 10,
+    "collection_permitted_waiting_on_model_approval": 0,
+    "factor_rule_approved": false,
+    "pa1_signed": false,
+    "backtest_run": false,
+    "purchase_made": false,
+    "live_trading_touched": false
+  },
+  "what_this_does_not_establish": [
+    "It approves no factor rule and no model mapping: approved_model_mappings stays 0, every rulebook row stays unapproved and PA-1 is unsigned.",
+    "It is not a readiness claim: no factor is ready, the published reader stays NO_APPROVED_READER and a collected observation may not vote until a rule is approved.",
+    "It does not change the collection request: usd-25f-collection-request v1 keeps its fingerprint 4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f and its PENDING_MODEL_APPROVAL status.",
+    "It does not edit the final requirements record, the dispatch, the frozen H1 package or any dataset: the finalised rows are stated here and bound to v1 by digest.",
+    "It does not turn a declared proxy into an observation: the DXY.cash tape is still a labelled proxy and no proxy votes without an approved amendment.",
+    "It does not re-open an exclusion the adjudication made: F21 and F22 stay excluded unless the owner amends the role at PA-1."
+  ]
+}
