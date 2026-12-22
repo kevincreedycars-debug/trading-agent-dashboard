@@ -53,6 +53,7 @@ const {
   CODE_MEANING,
   validateInputs,
 } = require("../lib/layer1_backtesting/input_validation");
+const calendarAmendment = require("../lib/layer1_backtesting/usd_25f_calendar_contract_amendment");
 
 const ROOT = path.resolve(__dirname, "..");
 const RUN_FILE = "data/usd-layer1-backtester/run-v1.json";
@@ -120,19 +121,24 @@ function declaredContract({ packageInputs, rows }) {
   const inputs = INPUT_ORDER.map((key) => {
     const contract = CONTRACTS[key];
     const kind = KIND[key] || "series";
+    // H1-A04: the calendar declares the CAL-RULE-2 schedule-currency requirement in place of a 24 h age
+    // bound, so the V2 validator judges that one input by the rule. The amendment is asserted against the
+    // frozen package row first, so a package that drifted fails the build rather than the check being skipped.
+    const amendment = key === "calendar" ? calendarAmendment.assertReplacementHolds(packageInputs) : null;
     return {
       key,
       label: LABELS[key],
       source: contract.source,
       instrument: contract.instrument,
       transform: contract.transform,
-      max_age_hours: contract.hours,
+      max_age_hours: amendment ? amendment.with.hours : contract.hours,
+      ...(amendment ? { freshness_rule: { ...amendment.with.freshness_rule } } : {}),
       min_operands: MIN_OPERANDS[key],
       kind,
       lookback_rule: LOOKBACK_RULE[key] || "operands",
       required_types: kind === "schedule" ? REQUIRED_TYPES : [],
       type_equivalents: kind === "schedule" ? TYPE_EQUIVALENTS : {},
-      amended: contract.amended || null,
+      amended: contract.amended || (amendment ? { version: amendment.version, id: amendment.id, decided_on: amendment.decided_on } : null),
       supplied: {
         source: suppliedOf(key).source,
         instrument: suppliedOf(key).instrument,

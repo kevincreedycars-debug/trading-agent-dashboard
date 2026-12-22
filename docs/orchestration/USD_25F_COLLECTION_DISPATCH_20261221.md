@@ -141,8 +141,10 @@ receipt and assignment document — is byte-unchanged.
   `lib/layer1_backtesting/input_validation.js#evaluateCell`, a schedule contract that declares
   `freshness_rule: CAL-RULE-2` has its `fresh` rung decided by the rule instead of an age bound, and a refusal
   carries `schedule_unproven` with the failed clause codes on `schedule_codes`. Every other input keeps the
-  declared age bound. Record: `data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json`
-  (`176fdc4a...`), built by `scripts/build_usd_25f_calendar_contract_amendment.js [--check]`.
+  declared age bound. The published input status declares the amended contract for that one input
+  (`freshness_rule: CAL-RULE-2`, `max_age_hours: null`). Record:
+  `data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json`
+  (`73f8882e...`), built by `scripts/build_usd_25f_calendar_contract_amendment.js [--check]`.
 - **BT-102 answered.** The owner's proposed rule — a schedule counts only if published before that morning's
   cutoff, with the publication date stored beside every release — is adopted as CAL-RULE-2: clause C1 requires a
   capture strictly before the cutoff, clause C5 stores the publication bound beside every release and refuses a
@@ -156,7 +158,7 @@ receipt and assignment document — is byte-unchanged.
   question (DQ-06); F16 needs a positioning, skew or flow source or a decision to drop it. No factor has an
   approved mapping; five owner escalations remain (consensus licence, DXY intraday source, F16 source, F22
   storage permission, F21 role). Record: `data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json`
-  (`c9d4a6d1...`), built by `scripts/build_usd_25f_factor_resolutions.js [--check]`.
+  (`efd99f8c...`), built by `scripts/build_usd_25f_factor_resolutions.js [--check]`.
 - **Collection requirements finalised.** F8 moves from `REQUIRED_SOURCE_OWNER_DECISION` to `REQUIRED` (the
   archive is staged; nothing is collected), and the F23/F24 blocker "apply CAL-RULE-2" is replaced by the issued
   calendar package task (DQ-07). The ten collection-permitted observations (F1–F6, F8, F19, F23, F24) wait on no

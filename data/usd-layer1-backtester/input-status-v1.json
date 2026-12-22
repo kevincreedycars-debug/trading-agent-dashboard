@@ -36,8 +36,8 @@
     },
     "screen": {
       "file": "data/usd-layer1-backtester/backtesting-screen-v1.json",
-      "sha256": "579832c45e1f0fcc40cfc1c059142a2271ca7fcd51c22a277781d38b66aaaf4a",
-      "bytes": 8626276
+      "sha256": "effcc35c88300bd921593475c91a49e0a5ef9fe91f5aa9930cff585e0496044a",
+      "bytes": 8626398
     },
     "window": {
       "file": "data/usd-layer1-inputs/window-v1.json",
@@ -1218,7 +1218,21 @@
         "source": "BLS + BEA + Federal Reserve",
         "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
         "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
-        "max_age_hours": 24,
+        "max_age_hours": null,
+        "freshness_rule": {
+          "rule_id": "CAL-RULE-2",
+          "requirement": "schedule_currency",
+          "implementation": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js#evaluateSession",
+          "applied_at": "lib/layer1_backtesting/input_validation.js#evaluateCell: the fresh rung when contract.freshness_rule names CAL-RULE-2",
+          "clauses": [
+            "CAPTURE_NOT_BEFORE_CUTOFF",
+            "DIGEST_UNVERIFIED",
+            "EMPTY_OR_UNREADABLE_PAGE",
+            "STATED_SCHEDULE_DOES_NOT_COVER_SESSION",
+            "PUBLICATION_BOUND_MISSING",
+            "RESCHEDULE_NOT_RECORDED"
+          ]
+        },
         "min_operands": 5,
         "kind": "schedule",
         "lookback_rule": "schedule",
@@ -1234,7 +1248,11 @@
             "fomc_statement"
           ]
         },
-        "amended": null,
+        "amended": {
+          "version": "v0.1.4",
+          "id": "H1-A04",
+          "decided_on": "2026-12-22"
+        },
         "supplied": {
           "source": "BLS + BEA + Federal Reserve",
           "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
@@ -1437,7 +1455,7 @@
       "present": "a dated record exists for this morning",
       "original": "an original observation with a full dated operand list, from a bundle that validates",
       "lookback": "the operand history the declared transform needs travels with the record",
-      "fresh": "the observation age is inside the bound the contract declares",
+      "fresh": "the observation age is inside the bound the contract declares, or - for a schedule contract that declares CAL-RULE-2 - the archived schedule version in force at the cutoff is proven by a pre-cutoff capture",
       "clocked": "observed_at <= published_at <= the 05:00 cutoff",
       "identity": "the record names the declared source, instrument and transform",
       "schedule_complete": "a schedule input covers every declared release type"
