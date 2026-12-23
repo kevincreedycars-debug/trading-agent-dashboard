@@ -19,6 +19,7 @@ const USAGE = [
   "Usage: node scripts/build-live-ctrader-copier.js --snapshot <file> --out <file> [options]",
   "",
   "  --health <file>             the copier's last health file (optional)",
+  "  --connection-health <file>  the copier's connection record, for the outages between reads (optional)",
   "  --state <file>              the copier's mapping store (optional)",
   "  --snapshot <file>           the destination account read (required)",
   "  --symbol-map <file>         JSON: {\"map\": {\"US100.cash\": \"<cTrader name>\", ...}} (optional)",
@@ -59,6 +60,7 @@ function parseArgs(argv) {
     if (arg === "--help" || arg === "-h") options.help = true;
     else if (arg === "--json") options.json = true;
     else if (arg === "--health") options.health = value();
+    else if (arg === "--connection-health") options.connectionHealth = value();
     else if (arg === "--state") options.state = value();
     else if (arg === "--snapshot") options.snapshot = value();
     else if (arg === "--symbol-map") options.symbolMap = value();
@@ -96,6 +98,7 @@ function readJsonFile(file, { required = true } = {}) {
 function buildFromFiles(options, { now = new Date() } = {}) {
   const snapshot = readJsonFile(options.snapshot);
   const health = readJsonFile(options.health, { required: false });
+  const connectionHealth = readJsonFile(options.connectionHealth, { required: false });
   const state = readJsonFile(options.state, { required: false });
   const mapFile = readJsonFile(options.symbolMap, { required: false });
   const setupFile = readJsonFile(options.setupTests, { required: false });
@@ -107,6 +110,7 @@ function buildFromFiles(options, { now = new Date() } = {}) {
     health,
     state,
     snapshot,
+    connectionHealth,
     now,
     config: {
       lane: options.lane,
@@ -162,7 +166,8 @@ function main(argv = process.argv.slice(2)) {
     mappings: document.mappings.length,
     differences: document.differences.count,
     closed_trades: document.account.closed_trades,
-    heartbeat: document.copier.heartbeat.state
+    heartbeat: document.copier.heartbeat.state,
+    connection_record: document.connection.connection_record ? document.connection.connection_record.state : null
   };
   process.stdout.write(options.json ? `${JSON.stringify(summary)}\n` : `wrote ${options.out}: ${summary.mappings} mapping(s), ${summary.differences} difference(s)\n`);
   return 0;

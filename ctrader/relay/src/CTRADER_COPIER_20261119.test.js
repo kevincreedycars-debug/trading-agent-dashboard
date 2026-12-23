@@ -91,7 +91,8 @@ function fakeClient({
   amend = null,
   cancel = null,
   sltp = null,
-  order = null
+  order = null,
+  position = null
 } = {}) {
   const calls = {
     sends: [],
@@ -105,7 +106,8 @@ function fakeClient({
     cancels: [],
     sltps: [],
     orderFinds: [],
-    orderGets: []
+    orderGets: [],
+    positionGets: []
   };
   return {
     calls,
@@ -167,6 +169,14 @@ function fakeClient({
     async getOrder(orderId) {
       calls.orderGets.push(orderId);
       return order ? order(orderId, calls) : null;
+    },
+    // The broker's own record of a position, which is what decides whether a mapping still holds a slot. A fake that
+    // states no record answers "still open": only a test that states a closure releases a mapping, which is the same
+    // rule the copier follows. `null` is the broker having no such position at all; `state: "closed"` is a closing deal.
+    async getPosition(positionId) {
+      calls.positionGets.push(String(positionId));
+      if (position) return position(String(positionId), calls);
+      return { positionId: String(positionId), state: "open" };
     }
   };
 }
@@ -660,7 +670,13 @@ test("a refused send is reported and remembered as nothing", async () => {
 
 test("a source position that is gone closes its copy and clears the mapping", async () => {
   const store = memoryStore({ mappings: { 991: { symbol: "EURUSD", targetPositionId: "77", side: "buy", volume: 0.1 } } });
-  const client = fakeClient({ specs: { EURUSD: spec() } });
+  // The destination still holds the copy, so the exit is the copier's to make: the mapping is not released, it is
+  // closed, and only the broker's answer to that close moves it to history.
+  const client = fakeClient({
+    specs: { EURUSD: spec() },
+    exposure: { EURUSD: [{ positionId: "77" }] },
+    position: () => ({ positionId: "77", state: "open" })
+  });
   const health = await pollOnce({
     client,
     config: pollConfig(),
@@ -680,7 +696,11 @@ test("a close moves the row into a bounded history so the ticket survives after 
       991: { source_ticket: "991", source_symbol: "EURUSD", symbol: "EURUSD", targetPositionId: "77", side: "buy", volume: 0.1, stop_price: 1.085, request_id: "copy-991", copied_utc: "2026-11-19T09:00:05.000Z" }
     }
   });
-  const client = fakeClient({ specs: { EURUSD: spec() } });
+  const client = fakeClient({
+    specs: { EURUSD: spec() },
+    exposure: { EURUSD: [{ positionId: "77" }] },
+    position: () => ({ positionId: "77", state: "open" })
+  });
   await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc: sourceDoc({ positions: [] }) }) });
   const history = store.peek().history;
   assert.equal(history.length, 1);
@@ -1170,4 +1190,512 @@ test("a partial close at the source takes the same volume off the copy, once, an
   await pollOnce({ client, config: pollConfig(), deps });
   assert.equal(client.calls.closes.length, 1);
 });
+
+// ---- the mappings that outlived their exposure ----
+
+// The four stale mappings this release reconciles are the same shape: a mapping the destination read no longer
+// shows, with the broker's own record saying the position ended. The slot is freed by that record alone, the row
+// keeps its audit trail, and no close is sent for a position that is already gone.
+test("a mapping the broker reports closed is released to history and its slot is free", async () => {
+  const store = memoryStore({
+    mappings: {
+      991: {
+        source_ticket: "991",
+        source_symbol: "EURUSD",
+        symbol: "EURUSD",
+        target_position_id: "77",
+        targetPositionId: "77",
+        side: "buy",
+        volume: 0.1,
+        source_volume: 0.1,
+        stop_price: 1.085,
+        request_id: "copy-991",
+        copied_utc: "2026-11-19T08:55:30.000Z"
+      }
+    }
+  });
+  const client = fakeClient({
+    specs: { EURUSD: spec() },
+    exposure: { EURUSD: [] },
+    position: () => ({
+      positionId: "77",
+      state: "closed",
+      closePrice: 1.0911,
+      closeTimeUtc: "2026-11-19T08:59:12.000Z"
+    })
+  });
+  const health = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc: sourceDoc({ positions: [] }) }) });
+
+  // No close was attempted for a position the broker has already ended.
+  assert.deepEqual(client.calls.closes, []);
+  assert.equal(health.release.checked, 1);
+  assert.equal(health.release.released, 1);
+  assert.equal(health.release.kept, 0);
+  assert.deepEqual(store.peek().mappings, {});
+
+  const entry = store.peek().history[0];
+  assert.equal(entry.source_ticket, "991");
+  assert.equal(entry.target_position_id, "77");
+  assert.equal(entry.close_outcome, "destination_closed");
+  assert.equal(entry.close_reason, "mapping_reconciled");
+  assert.equal(entry.close_price, 1.0911);
+  assert.equal(entry.closed_utc, "2026-11-19T08:59:12.000Z"); // the broker's time, not the poll's
+  assert.equal(entry.request_id, "copy-991");
+  assert.equal(entry.copied_utc, "2026-11-19T08:55:30.000Z");
+});
+
+test("a released mapping is not released twice, and a restart repeats the same broker question", async () => {
+  const store = memoryStore({ mappings: { 991: { symbol: "EURUSD", targetPositionId: "77", side: "buy", volume: 0.1 } } });
+  const client = fakeClient({
+    specs: { EURUSD: spec() },
+    exposure: { EURUSD: [] },
+    position: () => ({ positionId: "77", state: "closed", closePrice: 1.0911, closeTimeUtc: "2026-11-19T08:59:12.000Z" })
+  });
+  const doc = sourceDoc({ positions: [] });
+
+  const first = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc }) });
+  assert.equal(first.release.released, 1);
+  assert.equal(store.peek().history.length, 1);
+
+  // The second poll is what a restart sees: the mapping is gone, so there is nothing to ask and nothing to write.
+  const second = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc }) });
+  assert.equal(second.release.checked, 0);
+  assert.equal(second.release.released, 0);
+  assert.equal(store.peek().history.length, 1);
+  assert.equal(client.calls.positionGets.length, 1);
+});
+
+test("a position missing from the symbol read but still open at the broker keeps its mapping and its slot", async () => {
+  const store = memoryStore({ mappings: { 991: { symbol: "EURUSD", targetPositionId: "77", side: "buy", volume: 0.1 } } });
+  const client = fakeClient({
+    specs: { EURUSD: spec() },
+    // The exposure read missed the position; the broker's own answer is the one that counts. The close the plan then
+    // makes is refused, which must not become a release while the broker still reports the position standing.
+    exposure: { EURUSD: [] },
+    position: () => ({ positionId: "77", state: "open" }),
+    close: () => ({ outcome: "refused", code: "POSITION_NOT_FOUND", message: "the broker has no working position 77" })
+  });
+  const health = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc: sourceDoc({ positions: [] }) }) });
+
+  assert.equal(health.release.released, 0);
+  assert.equal(health.release.kept, 1);
+  assert.equal(store.peek().mappings["991"].targetPositionId, "77");
+  assert.equal(health.closes[0].outcome, "refused");
+  assert.equal(store.peek().history.length, 0);
+  assert.ok(health.notes.some((note) => note.includes("still reports it open")));
+  assert.ok(health.notes.some((note) => note.includes("still reports the position open")));
+  assert.equal(store.peek().refusal_log["POSITION_NOT_FOUND|991"].count, 1);
+});
+
+test("a mapping kept while the broker reports a read that could not be answered", async () => {
+  const store = memoryStore({ mappings: { 991: { symbol: "EURUSD", targetPositionId: "77", side: "buy", volume: 0.1 } } });
+  const client = fakeClient({
+    specs: { EURUSD: spec() },
+    exposure: { EURUSD: [] },
+    position: () => {
+      throw codedError("position_unreadable", "the broker did not answer");
+    },
+    close: () => ({ outcome: "refused", code: "POSITION_NOT_FOUND", message: "the broker has no working position 77" })
+  });
+  const health = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc: sourceDoc({ positions: [] }) }) });
+  assert.equal(health.release.released, 0);
+  assert.equal(health.release.kept, 1);
+  assert.equal(store.peek().mappings["991"].targetPositionId, "77");
+  assert.ok(health.notes.some((note) => note.includes("could not be asked about position 77")));
+  assert.ok(health.notes.some((note) => note.includes("the close of 77 was refused and the position could not be read")));
+});
+
+// ---- the budget and the two logs ----
+
+// The whole point of releasing the slot: the budget is the destination's capacity, not the store's memory. A copy
+// released by the broker's own answer is spent by the next copy in the same poll, with no restart in between.
+test("a released slot is spent by the next copy in the same poll", async () => {
+  const store = memoryStore({ mappings: { 991: { symbol: "EURUSD", targetPositionId: "77", side: "buy", volume: 0.1 } } });
+  const client = fakeClient({
+    specs: { EURUSD: spec() },
+    exposure: { EURUSD: [] },
+    position: () => ({ positionId: "77", state: "closed", closeTimeUtc: "2026-11-19T08:59:12.000Z" }),
+    send: () => ({ outcome: "accepted", positionId: "9100", sent: true })
+  });
+  const doc = sourceDoc({
+    positions: [
+      {
+        ticket: 995,
+        symbol: "EURUSD",
+        side: "buy",
+        volume: 0.1,
+        price_open: 1.09,
+        price_current: 1.0895,
+        stop_loss: 1.085,
+        take_profit: null,
+        magic: 20261006,
+        time_utc: "2026-11-19T09:00:00Z"
+      }
+    ]
+  });
+  const health = await pollOnce({ client, config: pollConfig({ maxOpen: 1 }), deps: pollDeps({ store, doc }) });
+  assert.equal(health.release.released, 1);
+  assert.equal(health.refusals.some((row) => row.code === "max_open_reached"), false);
+  assert.equal(client.calls.sends.length, 1);
+  assert.equal(client.calls.sends[0].requestId, "copy-995");
+  assert.equal(store.peek().mappings["995"].targetPositionId, "9100");
+});
+
+// A claim whose send was never answered may already be a position on the account, so it holds a slot even though the
+// store has no mapping for it. Counting only mappings would over-fill an account at its ceiling.
+test("the max-open budget counts a claim whose send was never answered", async () => {
+  const store = memoryStore({
+    mappings: {},
+    pending: {
+      991: {
+        request_id: "copy-991",
+        at_ms: Date.parse("2026-11-19T09:00:00Z"),
+        at_utc: "2026-11-19T09:00:00Z",
+        source_symbol: "EURUSD",
+        symbol: "EURUSD",
+        side: "buy",
+        volume: 0.1,
+        source_volume: 0.1,
+        stop_price: 1.085
+      }
+    },
+    attempts: {}
+  });
+  const doc = sourceDoc({
+    positions: [
+      {
+        ticket: 991,
+        symbol: "EURUSD",
+        side: "buy",
+        volume: 0.1,
+        price_open: 1.08765,
+        price_current: 1.0882,
+        stop_loss: 1.085,
+        take_profit: 1.0925,
+        magic: 20261006,
+        time_utc: "2026-11-19T08:55:00Z"
+      },
+      {
+        ticket: 995,
+        symbol: "EURUSD",
+        side: "buy",
+        volume: 0.1,
+        price_open: 1.09,
+        price_current: 1.0895,
+        stop_loss: 1.085,
+        take_profit: null,
+        magic: 20261006,
+        time_utc: "2026-11-19T09:00:00Z"
+      }
+    ]
+  });
+  const client = fakeClient({ specs: { EURUSD: spec() } });
+  const health = await pollOnce({ client, config: pollConfig({ maxOpen: 1 }), deps: pollDeps({ store, doc }) });
+  assert.deepEqual(client.calls.sends, []);
+  const codes = health.refusals.map((row) => row.code);
+  assert.ok(codes.includes("copy_pending_reconcile"));
+  assert.ok(codes.includes("max_open_reached"));
+  assert.equal(health.refusals.find((row) => row.code === "max_open_reached").detail, 1);
+  assert.equal(store.peek().mappings["995"], undefined);
+});
+
+// A copy that was refused and a copy that was made are both rows in the same log, because the question a reader has
+// after a flat poll is which source placement never reached the destination. The row outlives the source's exit.
+test("a refused copy keeps its row in the copy log after the source has gone flat", async () => {
+  const store = memoryStore();
+  const client = fakeClient({ specs: { EURUSD: spec() } });
+  // One thousandth of a lot is a hundred units: below the destination's own minimum of 0.01 lots.
+  const tiny = sourceDoc({
+    positions: [
+      {
+        ticket: 991,
+        symbol: "EURUSD",
+        side: "buy",
+        volume: 0.001,
+        price_open: 1.08765,
+        price_current: 1.0882,
+        stop_loss: 1.085,
+        take_profit: null,
+        magic: 20261006,
+        time_utc: "2026-11-19T08:55:00Z"
+      }
+    ]
+  });
+
+  const first = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc: tiny }) });
+  assert.deepEqual(client.calls.sends, []);
+  assert.equal(first.log.placements, 1);
+  assert.equal(first.log.unmirrored, 1);
+  assert.equal(first.log.refusals_recorded, 1);
+  const row = store.peek().copy_log["991"];
+  assert.equal(row.status, "refused");
+  assert.equal(row.reason, "volume_below_target_minimum");
+  assert.equal(row.kind, "position");
+  assert.equal(row.volume_lots, 0.001);
+  assert.equal(row.seen, 1);
+  assert.equal(row.gone_utc, undefined);
+  assert.equal(store.peek().refusal_log["volume_below_target_minimum|991"].count, 1);
+
+  // The same placement is still there on the next poll: the refusal is counted again and the row is not duplicated.
+  const second = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc: tiny }) });
+  assert.equal(store.peek().refusal_log["volume_below_target_minimum|991"].count, 2);
+  assert.equal(store.peek().copy_log["991"].seen, 2);
+  assert.equal(second.log.refusals_recorded, 0);
+
+  // When the source drops it the row stays, with the time it went: that is the discrepancy a person reads later.
+  const third = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store, doc: sourceDoc({ positions: [] }) }) });
+  assert.equal(third.log.ended, 1);
+  const kept = store.peek().copy_log["991"];
+  assert.equal(kept.status, "refused");
+  assert.equal(kept.reason, "volume_below_target_minimum");
+  assert.equal(kept.seen, 2);
+  assert.equal(kept.gone_utc, "2026-11-19T09:00:05.000Z");
+  assert.equal(store.peek().refusal_log["volume_below_target_minimum|991"].count, 2);
+});
+
+test("a copied placement is stated in the copy log with the position it became", async () => {
+  const store = memoryStore();
+  const client = fakeClient({
+    specs: { EURUSD: spec() },
+    references: { EURUSD: 1.09 },
+    send: () => ({ outcome: "accepted", positionId: "9100", sent: true })
+  });
+  const health = await pollOnce({ client, config: pollConfig(), deps: pollDeps({ store }) });
+  assert.equal(health.log.placements, 1);
+  assert.equal(health.log.unmirrored, 0);
+  assert.equal(health.log.copy_log, 1);
+  const row = store.peek().copy_log["991"];
+  assert.equal(row.status, "copied");
+  assert.equal(row.reason, null);
+  assert.equal(row.side, "buy");
+  assert.equal(row.volume_lots, 0.1);
+  assert.equal(row.price, 1.08765);
+  assert.deepEqual(store.peek().refusal_log, {});
+  assert.equal(store.peek().mappings["991"].targetPositionId, "9100");
+});
+
+
+// ---- one run: credentials, the connection and what the connection record states ----
+
+const secretsForVault = require(path.join(__dirname, "CTRADER_SECRETS_20261114.js"));
+const runModule = require(path.join(__dirname, "CTRADER_RUN_20261114.js"));
+
+function vaultStore() {
+  const runPowerShell = (script, input) => {
+    if (script === secretsForVault.POWERSHELL.protect) return Buffer.from(`fake:${input}`, "utf8").toString("base64");
+    const text = Buffer.from(input, "base64").toString("utf8");
+    return text.slice("fake:".length);
+  };
+  return secretsForVault.createDpapiStore({ runPowerShell, user: "relay-user" });
+}
+
+function vaultFile(tokens = {}) {
+  const dir = tempDir();
+  const file = path.join(dir, "ctrader.vault.json");
+  const store = vaultStore();
+  secretsForVault.writeVault({
+    path: file,
+    secrets: {
+      clientId: "fixture-client-id",
+      clientSecret: "fixture-client-secret",
+      accessToken: "fixture-access-token",
+      refreshToken: "fixture-refresh-token",
+      accessTokenExpiresAtUtc: "2026-11-19T10:00:00.000Z",
+      ...tokens
+    },
+    store,
+    fs
+  });
+  return { dir, file, store };
+}
+
+function runSetup({ openConnection, prepareCredentials, pollOnce: pollImpl, client, tokens, deps: extraDeps } = {}) {
+  const dir = tempDir();
+  const vault = vaultFile(tokens || {});
+  const connections = [];
+  const runnerModule = {
+    prepareCredentials: prepareCredentials || ((args) => runModule.prepareCredentials(args)),
+    async openConnection() {
+      const connection = { closed: 0, session: { call: async () => ({}) }, events: { send() {} }, close() { connection.closed += 1; } };
+      connections.push(connection);
+      return openConnection ? openConnection(connection, connections.length) : connection;
+    }
+  };
+  const adapterModule = {
+    async connectAccount() {
+      return { accountId: "42585819", account: { broker: "Demo-Broker", isLive: false } };
+    },
+    createAdapter() {
+      return client || fakeClient({ specs: { EURUSD: spec() }, references: { EURUSD: 1.09 } });
+    }
+  };
+  const config = {
+    vaultPath: vault.file,
+    login: 151761888,
+    confirmAccount: null,
+    statePath: path.join(dir, "mappings.json"),
+    healthPath: path.join(dir, "health.json"),
+    connectionHealthPath: path.join(dir, "connection-health.json"),
+    lockPath: null,
+    killSwitch: null,
+    symbolMap: {},
+    probe: "live-trading-positions-probe.py",
+    python: "python",
+    intervalSeconds: 15,
+    once: true,
+    dryRun: true,
+    expectLive: false
+  };
+  const lines = [];
+  const deps = {
+    runnerModule,
+    secretsModule: secretsForVault,
+    adapterModule,
+    store: vault.store,
+    refresh: async () => ({ accessToken: "renewed-access-token", refreshToken: "renewed-refresh-token", expiresAtMs: Date.parse("2026-11-19T11:00:00Z") }),
+    readSource: async () => readSource(sourceDoc({ positions: [] })),
+    pollOnce: pollImpl,
+    now: () => Date.parse("2026-11-19T09:00:05.000Z"),
+    sleep: async () => {},
+    log: (line) => lines.push(line),
+    connectRetryDelayMs: 0,
+    ...(extraDeps || {})
+  };
+  return { dir, vault, connections, config, deps, lines };
+}
+
+test("a run whose stored token has expired renews it through the wired refresh, rewrites the vault and polls", async () => {
+  const setup = runSetup({ tokens: { accessTokenExpiresAtUtc: "2026-11-19T08:00:00.000Z" } });
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.mode, "once");
+  assert.equal(result.exitCode, 0);
+  assert.equal(setup.lines.some((line) => line.includes("was refreshed; the vault was rewritten")), true);
+  // The vault the next run reads carries the refreshed pair, not the expired one.
+  const reread = secretsForVault.readVault({ path: setup.vault.file, store: setup.vault.store, fs });
+  assert.equal(reread.secrets.accessToken, "renewed-access-token");
+  assert.equal(reread.secrets.refreshToken, "renewed-refresh-token");
+  assert.equal(reread.secrets.accessTokenExpiresAtUtc, "2026-11-19T11:00:00.000Z");
+  // The connection record says the connection worked and that the renewal is what made it work.
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "ok");
+  assert.equal(record.version, copier.COPIER_VERSION);
+  assert.equal(record.refreshes_total, 1);
+  assert.equal(record.last_refresh_utc, "2026-11-19T09:00:05.000Z");
+  assert.equal(record.failures_total, 0);
+  assert.deepEqual(record.outages, []);
+  const health = JSON.parse(fs.readFileSync(setup.config.healthPath, "utf8"));
+  assert.equal(health.status, "ok");
+  assert.equal(health.polls, 1);
+});
+
+test("the CLI's refresh is the OAuth module's, called with the platform fetch", async () => {
+  assert.equal(typeof copier.defaultRefresh({}), "function");
+  const seen = [];
+  const withOauth = copier.defaultRefresh({
+    oauthModule: { refreshAccessToken: (args) => { seen.push(args); return Promise.resolve({ accessToken: "a" }); } },
+    fetch: () => "a fetch implementation"
+  });
+  await withOauth({ clientId: "cid", clientSecret: "csec", refreshToken: "rt" });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].clientId, "cid");
+  assert.equal(seen[0].refreshToken, "rt");
+  assert.equal(seen[0].fetchImpl(), "a fetch implementation");
+});
+
+test("a token refresh that fails is retried, recorded with its reason, and the run exits 4 with a failed health file", async () => {
+  const setup = runSetup({ tokens: { accessTokenExpiresAtUtc: "2026-11-19T08:00:00.000Z" } });
+  setup.deps.refresh = async () => { throw codedError("token_endpoint_unreachable", "the token endpoint could not be reached"); };
+  setup.deps.connectAttempts = 2;
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.ok, false);
+  assert.equal(result.mode, "connection_failed");
+  assert.equal(result.exitCode, 4);
+  assert.equal(setup.connections.length, 0);
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "failing");
+  assert.equal(record.failures_total, 2);
+  assert.equal(record.consecutive_failures, 2);
+  assert.equal(record.open_outage.first_code, "token_endpoint_unreachable");
+  assert.equal(record.open_outage.failed_attempts, 2);
+  assert.equal(record.open_outage.first_message, "the token endpoint could not be reached");
+  // The health file states the failure too: the page must not go on reading the last ok of a poll that finished.
+  const health = JSON.parse(fs.readFileSync(setup.config.healthPath, "utf8"));
+  assert.equal(health.status, "failed");
+  assert.equal(health.notes[0].includes("token_endpoint_unreachable"), true);
+  assert.equal(setup.lines.filter((line) => line.startsWith("connection attempt")).length, 2);
+});
+
+test("a connect that fails once is tried again, and the outage it opened is closed with its duration", async () => {
+  let clock = Date.parse("2026-11-19T09:00:05.000Z");
+  let attempts = 0;
+  const setup = runSetup({
+    prepareCredentials: async (args) => {
+      attempts += 1;
+      if (attempts === 1) throw codedError("connection_refused", "the broker refused the socket");
+      // The second attempt is thirty seconds after the first, which is the outage the record has to state.
+      clock += 30000;
+      return runModule.prepareCredentials(args);
+    }
+  });
+  setup.deps.connectAttempts = 2;
+  setup.deps.now = () => clock;
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.exitCode, 0);
+  assert.equal(attempts, 2);
+  assert.equal(setup.connections.length, 1);
+  assert.equal(setup.connections[0].closed, 1);
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "ok");
+  assert.equal(record.failures_total, 1);
+  assert.equal(record.recoveries_total, 1);
+  assert.equal(record.outages.length, 1);
+  assert.equal(record.outages[0].first_code, "connection_refused");
+  assert.equal(record.outages[0].failed_attempts, 1);
+  assert.equal(record.outages[0].duration_seconds, 30);
+  assert.equal(record.outages[0].recovered_by, "connect");
+  assert.equal(record.open_outage, null);
+});
+
+test("a socket that drops during a poll is reconnected and the next poll finishes the run", async () => {
+  let polls = 0;
+  const setup = runSetup({
+    pollOnce: async () => {
+      polls += 1;
+      if (polls === 1) throw codedError("socket_closed", "the socket was closed by the peer");
+      return { schema: 1, version: copier.COPIER_VERSION, status: "ok", started_utc: "2026-11-19T09:00:05.000Z", finished_utc: "2026-11-19T09:00:06.000Z", notes: [], actions: [], closes: [], refusals: [] };
+    }
+  });
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.mode, "once");
+  assert.equal(polls, 2);
+  assert.equal(setup.connections.length, 2);
+  assert.equal(setup.connections[0].closed, 1);
+  assert.equal(setup.lines.includes("the connection is gone; reconnecting"), true);
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "ok");
+  assert.equal(record.outages.length, 1);
+  assert.equal(record.outages[0].first_code, "socket_closed");
+  assert.equal(record.outages[0].recovered_by, "reconnect");
+  assert.equal(record.outages[0].failed_attempts, 1);
+});
+
+test("a socket that drops and cannot be re-established ends the run with exit 4 and a stated failure", async () => {
+  const setup = runSetup({
+    pollOnce: async () => { throw codedError("socket_closed", "the socket was closed by the peer"); }
+  });
+  setup.deps.connectAttempts = 2;
+  setup.deps.reconnectBudget = 0;
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.ok, false);
+  assert.equal(result.mode, "connection_lost");
+  assert.equal(result.exitCode, 4);
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "failing");
+  assert.equal(record.last_failure.code, "socket_closed");
+  const health = JSON.parse(fs.readFileSync(setup.config.healthPath, "utf8"));
+  assert.equal(health.status, "failed");
+  assert.equal(health.notes[0].includes("socket_closed"), true);
+});
+
 

@@ -14,10 +14,20 @@ relay runs on the host and the dashboard only reads what it publishes.
   named or implied volume.
 - `CTRADER_COPIER_20261119.js` - the copier: reads the probe's document, converts size for the destination contract,
   copies filled positions and resting orders, amends protection, cancels and re-places, takes partial closes, keeps
-  the mapping store and writes the health file.
+  the mapping store and writes the health file. A mapping is retired only when the broker's own `getPosition` says
+  the destination position has closed (or does not exist) - never because the source stopped mentioning it - so the
+  store's live rows, not its history, are what `--max-open` counts; refusals and copies are kept in the store's
+  `refusal_log` and `copy_log` and summarised in `health.release` and `health.log`.
 - `CTRADER_RUN_20261114.js`, `CTRADER_SECRETS_20261114.js` - the credential path: the sealed vault, the DPAPI
   unwrap and the token refresh the copier calls before it connects. No secret is in either file; the vault lives
   outside the repository.
+- `CTRADER_CONNECTION_HEALTH_20261223.js` - the copier's connection record: one file that states whether the link is
+  working, since when, each outage with its start, end, duration and what recovered it, and the token renewals that
+  ended one. The copier and the snapshot both write it (`--connection-health`), and the published copier document
+  carries the same record under `connection.connection_record` for the daily trade reviewer. The copier's CLI and the
+  snapshot now supply the OAuth refresh (`CTRADER_OAUTH_20261114.js`) the credentials path calls, and both wrap the
+  attempt in `retryAttempts` from this module: a refused token endpoint or a dropped socket costs a retry rather
+  than a whole minute of outage, and a run that still cannot connect exits non-zero.
 - `CTRADER_RELAY_CORE_20261113.js`, `CTRADER_BTCUSD_TEST_20261113.js` - the first settled relay and the small
   end-to-end BTCUSD check that proved transport, adapter and vault together.
 - `CTRADER_OAUTH_20261114.js`, `CTRADER_CALLBACK_20261114.js`, `CTRADER_CONSENT_20261115.js` - the interactive
@@ -51,6 +61,12 @@ copy, then read every file's hash back.
 Rollback is the backup folder the copy was taken from: copy it back, run one poll, and the previous build is
 reporting again. The mapping store is not touched by a code swap, so nothing is re-sent.
 
+Two parts of the deploy are easy to miss: the copier's own snapshot is `ctrader/copier/live-copier-snapshot.js`,
+copied as `C:\ctrader-relay\copier-snapshot.js`; and `CTRADER_CONNECTION_HEALTH_20261223.js` is new since
+`copier-20261223.1`, required by both the copier and the snapshot, so a host without it fails every run. The wrappers
+pass `--connection-health` (`C:\ProgramData\ctrader-relay\copier\connection-health.json`) to the copier, the snapshot
+and the document builder: that file is host state and appears on the first run after the swap.
+
 ## What is never in this folder
 
 The vault (`C:\ProgramData\ctrader-relay\secrets\ctrader.vault.json`, DPAPI-sealed to the host's own account), the
@@ -68,8 +84,8 @@ cd ctrader/relay/src
 node --test CTRADER_TRANSPORT_20261114.test.js
 ```
 
-Each module has its own file and they are run one at a time because several patch a shared protobuf surface. The ten
-files total 249 tests: transport 42, adapter 37, copier 46, BTCUSD 24, relay core 22, secrets 17, journal 17, run 16,
-OAuth 15, consent 13. A passing suite is a statement about fixtures; the lifecycle paths a live source has not yet
-exercised are still only `tested` on the dashboard, and the note for that is
+Each module has its own file and they are run one at a time because several patch a shared protobuf surface. The eleven
+files total 274 tests: transport 42, adapter 37, copier 60, BTCUSD 24, relay core 22, secrets 17, journal 17, run 16,
+OAuth 15, consent 13, connection health 11. A passing suite is a statement about fixtures; the lifecycle paths a live
+source has not yet exercised are still only `tested` on the dashboard, and the note for that is
 `docs/live-trading/CTRADER_COPIER_LIFECYCLE_20261120.md`.
