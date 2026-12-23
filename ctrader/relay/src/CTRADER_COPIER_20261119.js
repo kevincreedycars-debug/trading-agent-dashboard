@@ -41,12 +41,22 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const transport = require("./CTRADER_TRANSPORT_20261114.js");
+const connectionHealth = require("./CTRADER_CONNECTION_HEALTH_20261223.js");
 
 const { codedError } = transport;
 
-const COPIER_VERSION = "copier-20261124.1";
+const COPIER_VERSION = "copier-20261223.1";
 const HEALTH_SCHEMA = 1;
 const MAX_CLIENT_ORDER_ID = 50;
+// A connection that fails is tried again before the run gives up: once as a fresh connect, and in a running loop
+// after the socket drops. The token refresh is inside the same attempt, so a refused token endpoint or a dropped
+// socket costs the run one retry rather than a whole minute of outage. Each failed attempt is recorded in the
+// connection record with the reason it gave.
+const CONNECT_ATTEMPTS = 3;
+const CONNECT_RETRY_DELAY_MS = 5000;
+// How many times one run reconnects after losing its socket before it exits 4 for the supervisor. A poll that
+// succeeds resets it, so a long-running copier reconnects as often as it has to and a flapping socket cannot spin.
+const RECONNECT_BUDGET = 2;
 // A close that answered unknown is not repeated until the destination has had time to show it. Without this the
 // second poll would recompute the same difference from a volume the broker has already reduced, and close twice.
 const CLOSE_SETTLE_MS = 20000;
@@ -1855,6 +1865,7 @@ function parseArgs(argv = []) {
     confirmAccount: null,
     statePath: null,
     healthPath: null,
+    connectionHealthPath: null,
     lockPath: null,
     killSwitch: null,
     journalPath: null,
@@ -1903,6 +1914,8 @@ function parseArgs(argv = []) {
     else if (valueOf(arg, "--state") !== null) config.statePath = valueOf(arg, "--state");
     else if (arg === "--health") config.healthPath = take();
     else if (valueOf(arg, "--health") !== null) config.healthPath = valueOf(arg, "--health");
+    else if (arg === "--connection-health") config.connectionHealthPath = take();
+    else if (valueOf(arg, "--connection-health") !== null) config.connectionHealthPath = valueOf(arg, "--connection-health");
     else if (arg === "--lock") config.lockPath = take();
     else if (valueOf(arg, "--lock") !== null) config.lockPath = valueOf(arg, "--lock");
     else if (arg === "--kill-switch") config.killSwitch = take();
@@ -1992,9 +2005,29 @@ function sleepMs(ms) {
 
 
 
+// The token refresh the copier calls when no refresh function was handed in: the same call the relay's own run
+// command makes, with the vault's app credentials and its refresh token. On 19 December the command line supplied
+// none, so an expired access token ended every poll with `refresh_missing` and nothing ever renewed it.
+function defaultRefresh(deps = {}) {
+  let oauth = deps.oauthModule || null;
+  if (!oauth) {
+    try {
+      oauth = require("./CTRADER_OAUTH_20261114.js");
+    } catch (err) {
+      oauth = null;
+    }
+  }
+  if (!oauth || typeof oauth.refreshAccessToken !== "function") return undefined;
+  const fetchImpl = typeof deps.fetch === "function" ? deps.fetch : globalThis.fetch;
+  return (args) => oauth.refreshAccessToken({ ...args, fetchImpl });
+}
+
 // The loop. One connection, one adapter, then poll after poll until the process is stopped. A poll that throws is
-// written to the health file and retried on the next tick; a connection that dies ends the run so the supervisor
-// restarts it, because a copier that cannot reach the broker must not look healthy.
+// written to the health file and retried on the next tick; a connection that dies is re-established, and only one
+// that cannot be re-established ends the run, so the supervisor restarts it. The access token is renewed by
+// `prepareCredentials` whenever it is within two minutes of its expiry, so a poll every minute renews it before it
+// lapses. Every attempt, success or failure, is written to the connection record (`--connection-health`), which is
+// what states how long an outage lasted and what ended it.
 async function runCopier({ config, deps = {} } = {}) {
   const log = typeof deps.log === "function" ? deps.log : (line) => process.stdout.write(`${line}\n`);
   const now = typeof deps.now === "function" ? deps.now : () => Date.now();
@@ -2006,6 +2039,54 @@ async function runCopier({ config, deps = {} } = {}) {
     return { ok: false, mode: "locked", exitCode: 3 };
   }
   let connection = null;
+  // A socket that is open is closed before another is opened or the run ends, so a failed attempt never leaves a
+  // second session behind for the daemon's heartbeat to keep alive.
+  const closeConnection = () => {
+    if (!connection) return;
+    try {
+      if (typeof connection.close === "function") connection.close();
+      else if (connection.session && typeof connection.session.close === "function") connection.session.close();
+    } catch (err) {
+      // the socket is already gone
+    }
+    connection = null;
+  };
+  const recordConnection = (outcome) => {
+    try {
+      return connectionHealth.recordConnectionOutcome({ path: config.connectionHealthPath || null, fs: fsImpl, now, source: "copier", version: COPIER_VERSION, ...outcome });
+    } catch (err) {
+      log(`the connection record could not be written: ${(err && err.message) || err}`);
+      return null;
+    }
+  };
+  // A run that cannot reach the broker writes no poll, and the health file is only written by a poll that finished,
+  // so the page went on reading the last `ok` for the whole outage (19 to 23 December). This writes the failure into
+  // the same file the page reads.
+  const writeFailedHealth = (note) => {
+    if (!config.healthPath) return;
+    try {
+      writeJson(config.healthPath, {
+        schema: HEALTH_SCHEMA,
+        version: COPIER_VERSION,
+        status: "failed",
+        started_utc: iso(now()),
+        finished_utc: iso(now()),
+        dry_run: config.dryRun === true,
+        refusals: [],
+        actions: [],
+        closes: [],
+        stops: [],
+        pending_orders: { placed: [], amended: [], cancelled: [], checked: [] },
+        release: { checked: 0, released: 0, kept: 0 },
+        log: null,
+        source: null,
+        destination: null,
+        notes: [note]
+      });
+    } catch (err) {
+      log(`health could not be written: ${(err && err.message) || err}`);
+    }
+  };
   try {
     const runner = deps.runnerModule || require("./CTRADER_RUN_20261114.js");
     const secrets = deps.secretsModule || require("./CTRADER_SECRETS_20261114.js");
@@ -2014,39 +2095,89 @@ async function runCopier({ config, deps = {} } = {}) {
       runPowerShell: deps.runPowerShell || secrets.createPowerShellRunner(),
       user: deps.user || process.env.USERNAME || null
     });
-    const prepared = await runner.prepareCredentials({ vaultPath: config.vaultPath, store, fsImpl, now, refresh: deps.refresh });
-    connection = await runner.openConnection({ config, deps: { ...deps, now, log } });
-    const connected = await adapterModule.connectAccount({
-      session: connection.session,
-      clientId: prepared.credentials.clientId,
-      clientSecret: prepared.credentials.clientSecret,
-      accessToken: prepared.credentials.accessToken,
-      traderLogin: config.login,
-      expectLive: config.expectLive === true
-    });
-    if (config.confirmAccount && String(connected.accountId) !== String(config.confirmAccount)) {
-      log(`refused: login ${config.login} is account ${connected.accountId}, not the confirmed ${config.confirmAccount}`);
-      return { ok: false, mode: "account_mismatch", exitCode: 2 };
-    }
-    log(`destination: account ${connected.accountId} on "${connected.account.broker}" (${connected.account.isLive ? "live" : "demo"})`);
-    const client = (deps.createAdapter || adapterModule.createAdapter)({
-      session: connection.session,
-      events: connection.events,
-      account: connected.account,
-      config: { now, pollMs: 1000, spotMaxAgeMs: 15000, spotTimeoutMs: 20000 }
-    });
+    const refresh = typeof deps.refresh === "function" ? deps.refresh : defaultRefresh(deps);
     const readSource = deps.readSource || createProbeReader({
       python: config.python,
       script: config.probe,
       terminal: config.sourceTerminal,
       log
     });
+    const poll = typeof deps.pollOnce === "function" ? deps.pollOnce : pollOnce;
+    const connectAttempts = Number.isInteger(deps.connectAttempts) && deps.connectAttempts > 0 ? deps.connectAttempts : CONNECT_ATTEMPTS;
+    const connectDelayMs = Number.isFinite(deps.connectRetryDelayMs) ? deps.connectRetryDelayMs : CONNECT_RETRY_DELAY_MS;
+    const reconnectLimit = Number.isInteger(deps.reconnectBudget) && deps.reconnectBudget >= 0 ? deps.reconnectBudget : RECONNECT_BUDGET;
+    let reconnectBudget = reconnectLimit;
+
+    // One connection: renew the access token if it is near its expiry, open the socket, authorise and wrap the
+    // session in the adapter. A confirmation mismatch is not a connection failure - the broker answered, and this
+    // login is not the account the command line named - so it is stated and returned as its own refusal.
+    const connect = async (phase) => {
+      closeConnection();
+      const prepared = await runner.prepareCredentials({ vaultPath: config.vaultPath, store, fsImpl, now, refresh });
+      if (prepared.refreshed) log("the access token was near its expiry and was refreshed; the vault was rewritten");
+      connection = await runner.openConnection({ config, deps: { ...deps, now, log } });
+      const connected = await adapterModule.connectAccount({
+        session: connection.session,
+        clientId: prepared.credentials.clientId,
+        clientSecret: prepared.credentials.clientSecret,
+        accessToken: prepared.credentials.accessToken,
+        traderLogin: config.login,
+        expectLive: config.expectLive === true
+      });
+      if (config.confirmAccount && String(connected.accountId) !== String(config.confirmAccount)) {
+        log(`refused: login ${config.login} is account ${connected.accountId}, not the confirmed ${config.confirmAccount}`);
+        recordConnection({ ok: true, phase, refreshed: prepared.refreshed === true });
+        return { mismatch: true };
+      }
+      log(`destination: account ${connected.accountId} on "${connected.account.broker}" (${connected.account.isLive ? "live" : "demo"})`);
+      const adapterClient = (deps.createAdapter || adapterModule.createAdapter)({
+        session: connection.session,
+        events: connection.events,
+        account: connected.account,
+        config: { now, pollMs: 1000, spotMaxAgeMs: 15000, spotTimeoutMs: 20000 }
+      });
+      recordConnection({
+        ok: true,
+        phase,
+        refreshed: prepared.refreshed === true,
+        recoveredBy: prepared.refreshed === true ? "token_refresh" : phase === "reconnect" ? "reconnect" : "connect"
+      });
+      return { mismatch: false, client: adapterClient };
+    };
+
+    // The same connect, tried again after a wait. Each failed attempt is its own row of reason in the connection
+    // record, so an outage that took two tries says so.
+    const attemptConnect = async (phase) => connectionHealth.retryAttempts({
+      attempts: connectAttempts,
+      delayMs: connectDelayMs,
+      sleep,
+      now,
+      onFailure: ({ attempt, attempts, error }) => {
+        const code = (error && error.code) || "connection_failed";
+        const message = (error && error.message) || String(error);
+        log(`connection attempt ${attempt}/${attempts} failed: ${code}: ${message}`);
+        recordConnection({ ok: false, phase, code, message });
+        closeConnection();
+      },
+      attempt: () => connect(phase)
+    });
+
+    const first = await attemptConnect("connect");
+    if (!first.ok) {
+      const error = first.error || {};
+      const note = `the copier could not reach cTrader: ${error.code || "connection_failed"}: ${error.message || error}`;
+      log(note);
+      writeFailedHealth(note);
+      return { ok: false, mode: "connection_failed", exitCode: 4 };
+    }
+    if (first.value && first.value.mismatch) return { ok: false, mode: "account_mismatch", exitCode: 2 };
+    let client = first.value.client;
     log(`copier ${COPIER_VERSION}: poll ${config.intervalSeconds}s, ${config.dryRun ? "dry run" : "LIVE sends"}, source read by ${config.probe}`);
     let polls = 0;
     for (;;) {
       let health;
       try {
-        health = await pollOnce({
+        health = await poll({
           client,
           config: { ...config, symbolMap: config.symbolMap || {} },
           deps: { readSource, now, log, store: { read: readJson, write: writeJson } }
@@ -2060,19 +2191,40 @@ async function runCopier({ config, deps = {} } = {}) {
           notes: [`the poll threw: ${(err && err.message) || err}`]
         };
         if (err && (err.code === "socket_closed" || err.code === "session_closed")) {
-          if (config.healthPath) {
-            try {
-              writeJson(config.healthPath, health);
-            } catch (writeErr) {
-              log(`health could not be written: ${(writeErr && writeErr.message) || writeErr}`);
-            }
+          recordConnection({ ok: false, phase: "poll", code: err.code, message: err.message });
+          log("the connection is gone; reconnecting");
+          closeConnection();
+          if (reconnectBudget <= 0) {
+            const note = `the connection is gone (${err.code}) and this run has used its ${reconnectLimit} reconnect${reconnectLimit === 1 ? "" : "s"}; ending so the next run starts a fresh one`;
+            log(note);
+            writeFailedHealth(note);
+            return { ok: false, mode: "connection_lost", exitCode: 4 };
           }
-          log("the connection is gone; ending the run so the supervisor restarts it");
-          return { ok: false, mode: "connection_lost", exitCode: 4 };
+          reconnectBudget -= 1;
+          const again = await attemptConnect("reconnect");
+          if (!again.ok) {
+            const failure = again.error || {};
+            const note = `the connection is gone and could not be re-established: ${failure.code || "connection_failed"}: ${failure.message || failure}`;
+            log(note);
+            writeFailedHealth(note);
+            return { ok: false, mode: "connection_lost", exitCode: 4 };
+          }
+          if (again.value && again.value.mismatch) return { ok: false, mode: "account_mismatch", exitCode: 2 };
+          client = again.value.client;
+          // The poll that lost the socket is over: its failure is in the connection record, and the next pass is a
+          // fresh read on the new connection rather than a second report of the same lost one.
+          continue;
         }
       }
       polls += 1;
       health.polls = polls;
+      // The connection record states whether the copier reached cTrader: a poll that finished did, a connection
+      // that failed did not. A failed source read or a refused copy is the copier's own business, stated in the
+      // health file, and is not counted as an outage of the connection.
+      if (health.status === "ok" || health.status === "partial") {
+        recordConnection({ ok: true, phase: "poll" });
+        reconnectBudget = reconnectLimit;
+      }
       if (config.healthPath) {
         try {
           writeJson(config.healthPath, health);
@@ -2093,7 +2245,7 @@ async function runCopier({ config, deps = {} } = {}) {
       await sleep(config.intervalSeconds * 1000);
     }
   } finally {
-    if (connection) connection.close();
+    closeConnection();
     lock.release();
   }
 }
@@ -2106,6 +2258,7 @@ async function main(argv = process.argv.slice(2), deps = {}) {
     log("  --source-terminal <folder>  the FTMO-1 terminal this copier reads (read-only)");
     log("  --confirm-account <id>      required for sends; refused when the login resolves elsewhere");
     log("  --health <file>             where the last poll's health is written");
+    log("  --connection-health <file>  where each attempt, its failure and its recovery are recorded");
     log("  --lock <file>               one copier per machine");
     log("  --kill-switch <file>        exists means: read and send nothing");
     log("  --symbols <json>            source symbol to destination symbol; a null value excludes one");
@@ -2123,6 +2276,10 @@ async function main(argv = process.argv.slice(2), deps = {}) {
 module.exports = {
   COPIER_VERSION,
   HEALTH_SCHEMA,
+  CONNECT_ATTEMPTS,
+  CONNECT_RETRY_DELAY_MS,
+  RECONNECT_BUDGET,
+  defaultRefresh,
   readSource,
   convertVolume,
   planActions,
@@ -2147,7 +2304,20 @@ module.exports = {
 };
 
 if (require.main === module) {
-  main(process.argv.slice(2))
+  // The refresh the credentials path calls when the stored access token is expired or within two minutes of it.
+  // Without it every poll after the token's expiry failed with `refresh_missing` (19 December onwards).
+  let oauth = null;
+  try {
+    oauth = require("./CTRADER_OAUTH_20261114.js");
+  } catch (err) {
+    oauth = null;
+  }
+  main(process.argv.slice(2), {
+    fs,
+    refresh: oauth && typeof oauth.refreshAccessToken === "function"
+      ? (args) => oauth.refreshAccessToken({ ...args, fetchImpl: globalThis.fetch })
+      : undefined
+  })
     .then((result) => {
       process.exitCode = result && Number.isInteger(result.exitCode) ? result.exitCode : 0;
     })

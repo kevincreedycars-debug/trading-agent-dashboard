@@ -1475,3 +1475,227 @@ test("a copied placement is stated in the copy log with the position it became",
 });
 
 
+// ---- one run: credentials, the connection and what the connection record states ----
+
+const secretsForVault = require(path.join(__dirname, "CTRADER_SECRETS_20261114.js"));
+const runModule = require(path.join(__dirname, "CTRADER_RUN_20261114.js"));
+
+function vaultStore() {
+  const runPowerShell = (script, input) => {
+    if (script === secretsForVault.POWERSHELL.protect) return Buffer.from(`fake:${input}`, "utf8").toString("base64");
+    const text = Buffer.from(input, "base64").toString("utf8");
+    return text.slice("fake:".length);
+  };
+  return secretsForVault.createDpapiStore({ runPowerShell, user: "relay-user" });
+}
+
+function vaultFile(tokens = {}) {
+  const dir = tempDir();
+  const file = path.join(dir, "ctrader.vault.json");
+  const store = vaultStore();
+  secretsForVault.writeVault({
+    path: file,
+    secrets: {
+      clientId: "fixture-client-id",
+      clientSecret: "fixture-client-secret",
+      accessToken: "fixture-access-token",
+      refreshToken: "fixture-refresh-token",
+      accessTokenExpiresAtUtc: "2026-11-19T10:00:00.000Z",
+      ...tokens
+    },
+    store,
+    fs
+  });
+  return { dir, file, store };
+}
+
+function runSetup({ openConnection, prepareCredentials, pollOnce: pollImpl, client, tokens, deps: extraDeps } = {}) {
+  const dir = tempDir();
+  const vault = vaultFile(tokens || {});
+  const connections = [];
+  const runnerModule = {
+    prepareCredentials: prepareCredentials || ((args) => runModule.prepareCredentials(args)),
+    async openConnection() {
+      const connection = { closed: 0, session: { call: async () => ({}) }, events: { send() {} }, close() { connection.closed += 1; } };
+      connections.push(connection);
+      return openConnection ? openConnection(connection, connections.length) : connection;
+    }
+  };
+  const adapterModule = {
+    async connectAccount() {
+      return { accountId: "42585819", account: { broker: "Demo-Broker", isLive: false } };
+    },
+    createAdapter() {
+      return client || fakeClient({ specs: { EURUSD: spec() }, references: { EURUSD: 1.09 } });
+    }
+  };
+  const config = {
+    vaultPath: vault.file,
+    login: 151761888,
+    confirmAccount: null,
+    statePath: path.join(dir, "mappings.json"),
+    healthPath: path.join(dir, "health.json"),
+    connectionHealthPath: path.join(dir, "connection-health.json"),
+    lockPath: null,
+    killSwitch: null,
+    symbolMap: {},
+    probe: "live-trading-positions-probe.py",
+    python: "python",
+    intervalSeconds: 15,
+    once: true,
+    dryRun: true,
+    expectLive: false
+  };
+  const lines = [];
+  const deps = {
+    runnerModule,
+    secretsModule: secretsForVault,
+    adapterModule,
+    store: vault.store,
+    refresh: async () => ({ accessToken: "renewed-access-token", refreshToken: "renewed-refresh-token", expiresAtMs: Date.parse("2026-11-19T11:00:00Z") }),
+    readSource: async () => readSource(sourceDoc({ positions: [] })),
+    pollOnce: pollImpl,
+    now: () => Date.parse("2026-11-19T09:00:05.000Z"),
+    sleep: async () => {},
+    log: (line) => lines.push(line),
+    connectRetryDelayMs: 0,
+    ...(extraDeps || {})
+  };
+  return { dir, vault, connections, config, deps, lines };
+}
+
+test("a run whose stored token has expired renews it through the wired refresh, rewrites the vault and polls", async () => {
+  const setup = runSetup({ tokens: { accessTokenExpiresAtUtc: "2026-11-19T08:00:00.000Z" } });
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.mode, "once");
+  assert.equal(result.exitCode, 0);
+  assert.equal(setup.lines.some((line) => line.includes("was refreshed; the vault was rewritten")), true);
+  // The vault the next run reads carries the refreshed pair, not the expired one.
+  const reread = secretsForVault.readVault({ path: setup.vault.file, store: setup.vault.store, fs });
+  assert.equal(reread.secrets.accessToken, "renewed-access-token");
+  assert.equal(reread.secrets.refreshToken, "renewed-refresh-token");
+  assert.equal(reread.secrets.accessTokenExpiresAtUtc, "2026-11-19T11:00:00.000Z");
+  // The connection record says the connection worked and that the renewal is what made it work.
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "ok");
+  assert.equal(record.version, copier.COPIER_VERSION);
+  assert.equal(record.refreshes_total, 1);
+  assert.equal(record.last_refresh_utc, "2026-11-19T09:00:05.000Z");
+  assert.equal(record.failures_total, 0);
+  assert.deepEqual(record.outages, []);
+  const health = JSON.parse(fs.readFileSync(setup.config.healthPath, "utf8"));
+  assert.equal(health.status, "ok");
+  assert.equal(health.polls, 1);
+});
+
+test("the CLI's refresh is the OAuth module's, called with the platform fetch", async () => {
+  assert.equal(typeof copier.defaultRefresh({}), "function");
+  const seen = [];
+  const withOauth = copier.defaultRefresh({
+    oauthModule: { refreshAccessToken: (args) => { seen.push(args); return Promise.resolve({ accessToken: "a" }); } },
+    fetch: () => "a fetch implementation"
+  });
+  await withOauth({ clientId: "cid", clientSecret: "csec", refreshToken: "rt" });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].clientId, "cid");
+  assert.equal(seen[0].refreshToken, "rt");
+  assert.equal(seen[0].fetchImpl(), "a fetch implementation");
+});
+
+test("a token refresh that fails is retried, recorded with its reason, and the run exits 4 with a failed health file", async () => {
+  const setup = runSetup({ tokens: { accessTokenExpiresAtUtc: "2026-11-19T08:00:00.000Z" } });
+  setup.deps.refresh = async () => { throw codedError("token_endpoint_unreachable", "the token endpoint could not be reached"); };
+  setup.deps.connectAttempts = 2;
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.ok, false);
+  assert.equal(result.mode, "connection_failed");
+  assert.equal(result.exitCode, 4);
+  assert.equal(setup.connections.length, 0);
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "failing");
+  assert.equal(record.failures_total, 2);
+  assert.equal(record.consecutive_failures, 2);
+  assert.equal(record.open_outage.first_code, "token_endpoint_unreachable");
+  assert.equal(record.open_outage.failed_attempts, 2);
+  assert.equal(record.open_outage.first_message, "the token endpoint could not be reached");
+  // The health file states the failure too: the page must not go on reading the last ok of a poll that finished.
+  const health = JSON.parse(fs.readFileSync(setup.config.healthPath, "utf8"));
+  assert.equal(health.status, "failed");
+  assert.equal(health.notes[0].includes("token_endpoint_unreachable"), true);
+  assert.equal(setup.lines.filter((line) => line.startsWith("connection attempt")).length, 2);
+});
+
+test("a connect that fails once is tried again, and the outage it opened is closed with its duration", async () => {
+  let clock = Date.parse("2026-11-19T09:00:05.000Z");
+  let attempts = 0;
+  const setup = runSetup({
+    prepareCredentials: async (args) => {
+      attempts += 1;
+      if (attempts === 1) throw codedError("connection_refused", "the broker refused the socket");
+      // The second attempt is thirty seconds after the first, which is the outage the record has to state.
+      clock += 30000;
+      return runModule.prepareCredentials(args);
+    }
+  });
+  setup.deps.connectAttempts = 2;
+  setup.deps.now = () => clock;
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.exitCode, 0);
+  assert.equal(attempts, 2);
+  assert.equal(setup.connections.length, 1);
+  assert.equal(setup.connections[0].closed, 1);
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "ok");
+  assert.equal(record.failures_total, 1);
+  assert.equal(record.recoveries_total, 1);
+  assert.equal(record.outages.length, 1);
+  assert.equal(record.outages[0].first_code, "connection_refused");
+  assert.equal(record.outages[0].failed_attempts, 1);
+  assert.equal(record.outages[0].duration_seconds, 30);
+  assert.equal(record.outages[0].recovered_by, "connect");
+  assert.equal(record.open_outage, null);
+});
+
+test("a socket that drops during a poll is reconnected and the next poll finishes the run", async () => {
+  let polls = 0;
+  const setup = runSetup({
+    pollOnce: async () => {
+      polls += 1;
+      if (polls === 1) throw codedError("socket_closed", "the socket was closed by the peer");
+      return { schema: 1, version: copier.COPIER_VERSION, status: "ok", started_utc: "2026-11-19T09:00:05.000Z", finished_utc: "2026-11-19T09:00:06.000Z", notes: [], actions: [], closes: [], refusals: [] };
+    }
+  });
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.mode, "once");
+  assert.equal(polls, 2);
+  assert.equal(setup.connections.length, 2);
+  assert.equal(setup.connections[0].closed, 1);
+  assert.equal(setup.lines.includes("the connection is gone; reconnecting"), true);
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "ok");
+  assert.equal(record.outages.length, 1);
+  assert.equal(record.outages[0].first_code, "socket_closed");
+  assert.equal(record.outages[0].recovered_by, "reconnect");
+  assert.equal(record.outages[0].failed_attempts, 1);
+});
+
+test("a socket that drops and cannot be re-established ends the run with exit 4 and a stated failure", async () => {
+  const setup = runSetup({
+    pollOnce: async () => { throw codedError("socket_closed", "the socket was closed by the peer"); }
+  });
+  setup.deps.connectAttempts = 2;
+  setup.deps.reconnectBudget = 0;
+  const result = await copier.runCopier({ config: setup.config, deps: setup.deps });
+  assert.equal(result.ok, false);
+  assert.equal(result.mode, "connection_lost");
+  assert.equal(result.exitCode, 4);
+  const record = JSON.parse(fs.readFileSync(setup.config.connectionHealthPath, "utf8"));
+  assert.equal(record.state, "failing");
+  assert.equal(record.last_failure.code, "socket_closed");
+  const health = JSON.parse(fs.readFileSync(setup.config.healthPath, "utf8"));
+  assert.equal(health.status, "failed");
+  assert.equal(health.notes[0].includes("socket_closed"), true);
+});
+
+

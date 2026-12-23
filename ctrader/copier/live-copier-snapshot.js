@@ -7,7 +7,11 @@
 // of the symbol it belongs to, so a EURUSD deal cannot be reported as a BTCUSD-sized one.
 //
 //   node live-copier-snapshot.js --vault <vault.json> --login 7348195 --confirm-account 42585819 \
-//     --symbols <symbols.json> --out <snapshot.json> [--days 30]
+//     --symbols <symbols.json> --out <snapshot.json> [--days 30] [--connection-health <file>]
+//
+// The access token is renewed here when it is expired or about to be: this task runs every ten minutes, so the
+// renewal window is wider than the copier's two minutes. A read that fails is tried again on a fresh connection
+// before the run gives up, and every attempt is recorded in the connection record the copier also writes.
 "use strict";
 
 const fs = require("node:fs");
@@ -18,8 +22,20 @@ const run = require(path.join(RELAY_DIR, "CTRADER_RUN_20261114.js"));
 const secrets = require(path.join(RELAY_DIR, "CTRADER_SECRETS_20261114.js"));
 const adapterModule = require(path.join(RELAY_DIR, "CTRADER_ADAPTER_20261114.js"));
 const transport = require(path.join(RELAY_DIR, "CTRADER_TRANSPORT_20261114.js"));
+const oauth = require(path.join(RELAY_DIR, "CTRADER_OAUTH_20261114.js"));
+const connectionHealth = require(path.join(RELAY_DIR, "CTRADER_CONNECTION_HEALTH_20261223.js"));
 
 const ASSET_LIST_REQ = 2112;
+// Three attempts: the read as asked, then twice more after a 5 s and a 10 s wait. A ten-minute task that renews
+// its own token and reconnects twice before failing leaves no minute without a read for a transient fault.
+const SNAPSHOT_ATTEMPTS = 3;
+const SNAPSHOT_RETRY_DELAY_MS = 5000;
+// The 10-minute cadence plus a minute of slack: a token that lapses before the next run is renewed by this one.
+const SNAPSHOT_REFRESH_MARGIN_MS = 11 * 60 * 1000;
+
+function defaultRefresh(fetchImpl = globalThis.fetch) {
+  return (args) => oauth.refreshAccessToken({ ...args, fetchImpl });
+}
 
 function num(value) {
   if (value === null || value === undefined || value === "") return Number.NaN;
@@ -37,7 +53,7 @@ function round(value, places) {
 }
 
 function parseArgs(argv) {
-  const options = { days: 30, symbols: null, out: null };
+  const options = { days: 30, symbols: null, out: null, connectionHealth: null, attempts: SNAPSHOT_ATTEMPTS, retryDelayMs: SNAPSHOT_RETRY_DELAY_MS };
   const queue = argv.slice();
   const take = () => (queue.length ? queue.shift() : null);
   while (queue.length) {
@@ -48,11 +64,16 @@ function parseArgs(argv) {
     else if (arg === "--symbols") options.symbols = take();
     else if (arg === "--out") options.out = take();
     else if (arg === "--days") options.days = Number(take());
+    else if (arg === "--connection-health") options.connectionHealth = take();
+    else if (arg === "--attempts") options.attempts = Number(take());
+    else if (arg === "--retry-delay-seconds") options.retryDelayMs = Number(take()) * 1000;
     else throw new Error(`unknown argument ${arg}`);
   }
   if (!options.vault || !Number.isInteger(options.login) || !options.out) {
     throw new Error("--vault, --login and --out are required");
   }
+  if (!Number.isInteger(options.attempts) || options.attempts < 1) throw new Error("--attempts must be a positive whole number");
+  if (!Number.isFinite(options.retryDelayMs) || options.retryDelayMs < 0) throw new Error("--retry-delay-seconds must be zero or more");
   return options;
 }
 
@@ -62,9 +83,40 @@ function readSymbolMap(file) {
   return parsed && parsed.map && typeof parsed.map === "object" ? parsed.map : parsed;
 }
 
-function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2), deps = {}) {
   const options = parseArgs(argv);
-  return snapshot(options).then((document) => {
+  const now = typeof deps.now === "function" ? deps.now : () => Date.now();
+  const sleep = typeof deps.sleep === "function" ? deps.sleep : (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const refresh = typeof deps.refresh === "function" ? deps.refresh : defaultRefresh(deps.fetch);
+  const read = typeof deps.snapshot === "function" ? deps.snapshot : snapshot;
+  const record = (outcome) => {
+    if (!options.connectionHealth) return null;
+    try {
+      return connectionHealth.recordConnectionOutcome({ path: options.connectionHealth, fs, now, source: "snapshot", ...outcome });
+    } catch (err) {
+      process.stderr.write(`the connection record could not be written: ${(err && err.message) || err}\n`);
+      return null;
+    }
+  };
+  // A failed read is tried again on a fresh connection and a renewed token before the run gives up: the token
+  // endpoint can be unreachable for a second and the socket can drop between two reads, and neither is a reason to
+  // leave the published account frozen for another ten minutes. Each attempt and its reason is one row in the record.
+  return connectionHealth.retryAttempts({
+    attempts: options.attempts,
+    delayMs: options.retryDelayMs,
+    sleep,
+    now,
+    onFailure: ({ attempt, attempts, error }) => {
+      const code = (error && error.code) || "snapshot_failed";
+      const message = (error && error.message) || String(error);
+      process.stderr.write(`snapshot attempt ${attempt}/${attempts} failed: ${code}: ${message}\n`);
+      record({ ok: false, phase: "read", code, message });
+    },
+    attempt: () => read(options, { refresh, marginMs: Number.isFinite(deps.marginMs) ? deps.marginMs : SNAPSHOT_REFRESH_MARGIN_MS })
+  }).then((outcome) => {
+    if (!outcome.ok) throw outcome.error;
+    const { document, refreshed } = outcome.value;
+    record({ ok: true, phase: "read", refreshed: refreshed === true, recoveredBy: refreshed === true ? "token_refresh" : "connect" });
     fs.mkdirSync(path.dirname(path.resolve(options.out)), { recursive: true });
     const temporary = `${options.out}.${process.pid}.tmp`;
     fs.writeFileSync(temporary, `${JSON.stringify(document, null, 2)}\n`, "utf8");
@@ -77,20 +129,30 @@ function main(argv = process.argv.slice(2)) {
       positions: document.positions.length,
       orders: document.orders.length,
       deals: document.deals.length,
-      symbols: Object.keys(document.symbols)
+      symbols: Object.keys(document.symbols),
+      attempts: outcome.attempts,
+      refreshed
     })}\n`);
     return 0;
   });
 }
 
-async function snapshot(options) {
+// One read. Returns the document and whether the access token was renewed on the way, so the caller can both write
+// the file and state the renewal in the connection record.
+async function snapshot(options, deps = {}) {
   const symbolMap = readSymbolMap(options.symbols);
   const wantedNames = new Set(Object.values(symbolMap || {}).filter(Boolean));
-  const store = secrets.createDpapiStore({
+  const store = deps.store || secrets.createDpapiStore({
     runPowerShell: secrets.createPowerShellRunner(),
     user: process.env.USERNAME || null
   });
-  const prepared = await run.prepareCredentials({ vaultPath: options.vault, store, fs });
+  const prepared = await run.prepareCredentials({
+    vaultPath: options.vault,
+    store,
+    fs,
+    refresh: typeof deps.refresh === "function" ? deps.refresh : defaultRefresh(deps.fetch),
+    marginMs: Number.isFinite(deps.marginMs) ? deps.marginMs : SNAPSHOT_REFRESH_MARGIN_MS
+  });
   const connection = await run.openConnection({ config: { vaultPath: options.vault, login: options.login } });
   try {
     const connected = await adapterModule.connectAccount({
@@ -277,7 +339,7 @@ async function snapshot(options) {
       process.stderr.write(`asset list: ${(error && error.code) || error}\n`);
     }
 
-    return {
+    const document = {
       schema_version: "ctrader-account-snapshot-v1",
       generated_at_utc: new Date(to).toISOString(),
       read_only: true,
@@ -306,13 +368,22 @@ async function snapshot(options) {
       deals,
       deals_from_utc: new Date(from).toISOString()
     };
+    return { document, refreshed: prepared.refreshed === true };
   } finally {
     if (typeof connection.close === "function") connection.close();
     else if (connection.session && typeof connection.session.close === "function") connection.session.close();
   }
 }
 
-module.exports = { snapshot, parseArgs };
+module.exports = {
+  SNAPSHOT_ATTEMPTS,
+  SNAPSHOT_RETRY_DELAY_MS,
+  SNAPSHOT_REFRESH_MARGIN_MS,
+  defaultRefresh,
+  snapshot,
+  parseArgs,
+  main
+};
 
 if (require.main === module) {
   main().then((code) => {

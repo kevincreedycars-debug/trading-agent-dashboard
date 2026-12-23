@@ -417,6 +417,78 @@ test("the file builder reads the three files and refuses to write a document it 
   const withoutHealth = builder.buildFromFiles({ ...options, health: path.join(directory, "absent.json") }, { now: NOW });
   assert.equal(withoutHealth.copier.heartbeat.state, "missing");
 });
+
+test("the published document carries the copier's connection record, and states none when none was supplied", () => {
+  const fs = require("node:fs");
+  const os = require("node:os");
+  const path = require("node:path");
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ctrader-copier-connection-"));
+  const record = {
+    schema: 1,
+    version: "copier-20261223.1",
+    updated_utc: "2026-12-23T09:30:00.000Z",
+    state: "ok",
+    since_utc: "2026-12-23T09:26:00.000Z",
+    last_attempt_utc: "2026-12-23T09:30:00.000Z",
+    last_success_utc: "2026-12-23T09:30:00.000Z",
+    last_failure_utc: "2026-12-23T09:25:10.000Z",
+    last_failure: { utc: "2026-12-23T09:25:10.000Z", phase: "connect", source: "copier", code: "token_endpoint_unreachable", message: "the token endpoint could not be reached" },
+    last_recovery: { utc: "2026-12-23T09:26:00.000Z", started_utc: "2026-12-23T09:25:10.000Z", ended_utc: "2026-12-23T09:26:00.000Z", duration_seconds: 50, recovered_by: "token_refresh", refreshed: true },
+    open_outage: null,
+    consecutive_failures: 0,
+    failures_total: 1,
+    recoveries_total: 1,
+    refreshes_total: 1,
+    last_refresh_utc: "2026-12-23T09:26:00.000Z",
+    outages: [
+      {
+        started_utc: "2026-12-23T09:25:10.000Z",
+        ended_utc: "2026-12-23T09:26:00.000Z",
+        duration_seconds: 50,
+        failed_attempts: 1,
+        first_code: "token_endpoint_unreachable",
+        first_message: "the token endpoint could not be reached",
+        recovered_by: "token_refresh",
+        refreshed: true
+      }
+    ]
+  };
+  const recordFile = path.join(directory, "connection-health.json");
+  fs.writeFileSync(recordFile, JSON.stringify(record), "utf8");
+  const out = path.join(directory, "dashboard.json");
+  const options = builder.parseArgs([
+    "--snapshot", (() => { const f = path.join(directory, "snapshot.json"); fs.writeFileSync(f, JSON.stringify(snapshotFixture()), "utf8"); return f; })(),
+    "--health", (() => { const f = path.join(directory, "health.json"); fs.writeFileSync(f, JSON.stringify(healthFixture()), "utf8"); return f; })(),
+    "--connection-health", recordFile,
+    "--out", out,
+    "--now", NOW.toISOString()
+  ]);
+  const document = builder.buildFromFiles(options, { now: NOW });
+  assert.deepEqual(validateLiveCtraderCopier(document), []);
+  const published = document.connection.connection_record;
+  assert.equal(published.state, "ok");
+  assert.equal(published.last_success_utc, "2026-12-23T09:30:00.000Z");
+  assert.equal(published.last_failure.code, "token_endpoint_unreachable");
+  assert.equal(published.failures_total, 1);
+  assert.equal(published.recoveries_total, 1);
+  assert.equal(published.refreshes_total, 1);
+  assert.equal(published.outages.length, 1);
+  assert.equal(published.outages[0].duration_seconds, 50);
+  assert.equal(published.outages[0].recovered_by, "token_refresh");
+  assert.equal(published.record_read_at_utc, NOW.toISOString());
+
+  // No record supplied: the document still validates and states null rather than an invented connection fact.
+  const schedule = { cadence_seconds: 60, description: "one --once poll every 60s" };
+  const withoutRecord = lib.buildDocument({ health: healthFixture(), state: stateFixture(), snapshot: snapshotFixture(), now: NOW, config: { schedule } });
+  assert.deepEqual(validateLiveCtraderCopier(withoutRecord), []);
+  assert.equal(withoutRecord.connection.connection_record, null);
+  // A record whose state is not one of the three, or whose outage is not dated, is refused by the gate.
+  const withRecord = lib.buildDocument({ health: healthFixture(), state: stateFixture(), snapshot: snapshotFixture(), connectionHealth: record, now: NOW, config: { schedule } });
+  const badState = { ...withRecord, connection: { ...withRecord.connection, connection_record: { ...published, state: "flapping" } } };
+  assert.match(validateLiveCtraderCopier(badState).join(";"), /connection_record\.state/);
+  const badOutage = { ...withRecord, connection: { ...withRecord.connection, connection_record: { ...published, outages: [{ started_utc: "not a date", ended_utc: null, duration_seconds: null }] } } };
+  assert.match(validateLiveCtraderCopier(badOutage).join(";"), /outages\[0\]\.started_utc/);
+});
 test("the copier's publish gate is the ten-minute cadence its own task runs on, inside the Pages limit", () => {
   const fs = require("node:fs");
   const path = require("node:path");
@@ -431,6 +503,23 @@ test("the copier's publish gate is the ten-minute cadence its own task runs on, 
   // The scheduled task states the number too, so a task that stopped passing it would still be inside the gate.
   assert.match(task, /--min-interval-seconds', '600'/);
   assert.match(publisher.USAGE, /default 600/);
+});
+
+test("both copier wrappers pass the connection record and exit non-zero when their node step failed", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const poll = fs.readFileSync(path.join(__dirname, "..", "ctrader", "copier", "copier-poll.ps1"), "utf8");
+  const dashboard = fs.readFileSync(path.join(__dirname, "..", "ctrader", "copier", "copier-dashboard.ps1"), "utf8");
+  // The record the copier and the snapshot write is named by both wrappers, so the reviewer can be handed one file.
+  assert.match(poll, /'--connection-health', "\$root\\connection-health\.json"/);
+  assert.match(dashboard, /'--connection-health', "\$root\\connection-health\.json"/);
+  // Each wrapper ends with the task's own result: the copier's exit code, and the snapshot's or the build's.
+  assert.match(poll, /\r?\nexit \$code\s*$/);
+  assert.match(dashboard, /\r?\nexit \$script:exitCode\s*$/);
+  // The dashboard wrapper records a failing snapshot or build in its exit code and leaves a publish refusal out.
+  assert.match(dashboard, /if \(\$snapshotCode -ne 0\) \{ \$script:exitCode = \$snapshotCode \}/);
+  assert.match(dashboard, /if \(\$buildCode -ne 0\) \{ \$script:exitCode = \$buildCode \}/);
+  assert.match(dashboard, /\$script:exitCode = 0\r?\n\s*\$snapshotCode = Step 'snapshot'/);
 });
 
 

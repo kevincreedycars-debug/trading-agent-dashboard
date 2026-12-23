@@ -344,6 +344,16 @@ attachment assertion: an answer stating a different `attachment_sha256` is an er
 is a delivery marked verified, and an answer that says nothing about the attachment is a delivery with no such claim. The
 PDF itself is printed by a browser and is not asserted in the unit suite.
 
+## The copier's connection record, as an input to the review
+
+The copier now writes a connection record of its own (`CTRADER_CONNECTION_HEALTH_20261223.js`):
+`C:\ProgramData\ctrader-relay\copier\connection-health.json` on the host, and the same record carried into the
+published copier document the review already reads, at `connection.connection_record` - state, since when, last
+success and failure, the last recovery, the counters and the recent outages with their start, end, duration in
+seconds and what ended them. The review's lane root is the publisher checkout, so the file it reads is
+`<lane-root>/data/live-ctrader-copier.json`; the record is beside the copies the relay pages are built from and needs
+no second path. See `docs/live-trading/CTRADER_COPIER_CONNECTION_RECOVERY_20261223.md`.
+
 ## Provenance
 
 Built from the same reading as `docs/live-trading/TRADE_REVIEW_20261130.md`, whose sample is

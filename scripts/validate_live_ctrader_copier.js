@@ -47,6 +47,39 @@ function validateLiveCtraderCopier(document) {
     if (typeof connection.connected !== "boolean") problems.push("connection.connected must be true or false");
     if (!connection.account_id) problems.push("connection.account_id is missing");
     if (!["demo", "live"].includes(connection.environment)) problems.push("connection.environment must be demo or live");
+    // The copier's own connection record is optional - a host that publishes none states `null` - but a record that
+    // is published must say which state the link was in and carry a list of outages, each dated and measured.
+    const record = connection.connection_record;
+    if (record !== null && record !== undefined) {
+      if (!isPlainObject(record)) {
+        problems.push("connection.connection_record must be an object or null");
+      } else {
+        if (!["ok", "failing", "unknown"].includes(record.state)) {
+          problems.push(`connection.connection_record.state is ${JSON.stringify(record.state)}, expected ok, failing or unknown`);
+        }
+        if (!isNonNegativeInteger(record.consecutive_failures)) {
+          problems.push("connection.connection_record.consecutive_failures must be a whole number");
+        }
+        if (!Array.isArray(record.outages)) {
+          problems.push("connection.connection_record.outages must be an array");
+        } else {
+          record.outages.forEach((outage, index) => {
+            const where = `connection.connection_record.outages[${index}]`;
+            if (!isPlainObject(outage)) {
+              problems.push(`${where} is not an object`);
+              return;
+            }
+            if (!outage.started_utc || Number.isNaN(Date.parse(outage.started_utc))) problems.push(`${where}.started_utc is not a timestamp`);
+            if (outage.ended_utc !== null && outage.ended_utc !== undefined && Number.isNaN(Date.parse(outage.ended_utc))) {
+              problems.push(`${where}.ended_utc is neither a timestamp nor null`);
+            }
+            if (outage.duration_seconds !== null && !isFiniteNumber(outage.duration_seconds)) {
+              problems.push(`${where}.duration_seconds must be a number or null`);
+            }
+          });
+        }
+      }
+    }
   }
 
   const account = document.account;
