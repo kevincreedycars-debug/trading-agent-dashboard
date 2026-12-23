@@ -15,6 +15,13 @@ through the coordination register and records the consolidated prompt for the Da
   consolidated Data Gatherer prompt (`node scripts/build_usd_25f_collection_dispatch.js [--check]`).
 - `lib/layer1_backtesting/usd_25f_calendar_currency_rule.js` — CAL-RULE-2 in executable form.
 - `tests/usd_25f_collection_completion.test.js` — the suite for the records and the rule.
+- `data/usd-layer1-inputs/usd-25f-factor-collection-table-v1.json` — the table of the 25 factors: required data,
+  source on record, coverage over the 521 sessions and remaining gap, issued as DQ-09..DQ-14 under assignment
+  `usd-25f-collection-002` (`node scripts/build_usd_25f_factor_collection_table.js [--check]`, guarded by
+  `tests/usd_25f_factor_collection_table.test.js`).
+- `docs/orchestration/assignments/usd-25f-collection-002.json` — the receipt of the register row as published on
+  2026-12-23 under that assignment; `docs/orchestration/assignments/usd-25f-collection.json` is the 2026-12-21
+  receipt of assignment 001 and is left as it stands.
 
 ## 1. The six role disagreements, resolved from the original research
 
@@ -312,3 +319,78 @@ dataset version 8 is byte-unchanged and the sealed dataset stays private in the 
   approval and PA-1), DQ-06 (a licensed pre-release consensus archive for F7 and F25), F16 (a positioning,
   skew or flow source, or drop it), F22 (ICE BofA US HY OAS storage terms) and the F21 role if reopened. DQ-05
   (research binding) stays partially resolved. No purchase is authorised by this section.
+
+## 12. Phase 10 issued: the 25-factor table and six tasks DQ-09..DQ-14 (2026-12-23)
+
+The collection work left outstanding after the phase 9 acceptances is issued as six tasks under assignment
+`usd-25f-collection-002` to the same existing Data Gatherer window, and the dashboard's own table of the 25
+factors is committed as the record that work is judged against. Nothing here approves a rule, signs a PA-1, runs a
+backtest, buys or subscribes, opens an account, contacts a provider or touches live trading; no dataset byte is
+edited, no clock is receipted and no factor is made ready.
+
+- **The table.** `data/usd-layer1-inputs/usd-25f-factor-collection-table-v1.json`, 111,251 B, sha256
+  `a56ace79...`, built by `scripts/build_usd_25f_factor_collection_table.js` (28,260 B, `789d95cd...`, `--check`
+  re-runs and compares byte for byte) and guarded by `tests/usd_25f_factor_collection_table.test.js` (9 tests, 9
+  pass). Every count is tallied from the three records it pins — the final requirements of 2026-12-21
+  (`f99fb943...`), the collection feed and the dataset version 9 seal record — and nothing is typed in except the
+  task list and the factor-to-task routing: 25 rows, each naming the required data, the source on record, the
+  coverage over the 521 sessions of 2024-12-02..2026-11-30, the remaining gap and the task the outstanding action
+  is issued under; where no task is issued the row names instead what blocks it (G2, G5, G6, G7, G8, G9, G10, an
+  owner rights decision or an owner decision), 32 blocked-by groups in all. 4,484 of the 4,689 declared input
+  records are sealed in version 9 and the 205 absences are `spread` -35, `broad` -35, `qqq` -35, `ice` -44,
+  `gold` -7 and `calendar` -49; eight factors read an input the seal leaves short (F3, F5, F6, F10, F11, F19, F23,
+  F24), seven read declared inputs that cover every session (F1, F2, F4, F14, F15, F18, F20) and ten declare no
+  input of their own (F7, F8, F9, F12, F13, F16, F17, F21, F22, F25). Ten factors are permitted for collection:
+  seven of them carry a task here and three (F2, F4, F8) have nothing left to collect. A factor, an input, a
+  session and a task are different denominators and the record adds none of them together. One string in it is
+  carried from the requirements record and is pre-amendment: F23 and F24 keep `V2 owner: apply CAL-RULE-2 to the
+  H1 calendar contract (max_age_hours 24)` although that amendment is already applied as H1-A04 (contract
+  v0.1.4), as section 9 records.
+- **The assignment, published.** Note 38 at
+  `D:/trading-agent-data-gatherer/docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/38_COLLECTION_PHASE10_ASSIGNMENT_20261223.md`
+  (19,918 B, sha256 `30fa35ac...`), committed in the gatherer checkout on `workers/usd-25f-521-run-20261210` as
+  `e450740fb` with the register row and the phase 10 paste block in `docs/orchestration/AGENT_MESSAGES.md`; the
+  other working-tree changes in that checkout belong to another agent and are not part of it. The register row
+  `usd-25f-collection` moves to `assignment_id usd-25f-collection-002`, `status
+  instructions_published_awaiting_worker` and a `next` naming the six tasks, and `coordination.js check --worker
+  usd-25f-collection` reads pending 0, errors []. Its receipt is
+  `docs/orchestration/assignments/usd-25f-collection-002.json` (7,222 B, `f15ec0f9...`), copied field for field
+  from the canonical row; the 2026-12-21 receipt of assignment 001 is left as it stands, and this repository's own
+  `docs/orchestration/projects.json` copy is still not edited because the collection request embeds it. The
+  coordination transport starts no window: the phase 10 block is pasted into the existing one.
+- **The six tasks.** Three collect values inside the standing grants of
+  `usd-25f-collection-authorisation-v1.json` (existing subscriptions, free sources and stored history only) and
+  three collect no value and still file a finding:
+  - **DQ-09** (lane `usd-25f-tail`, F3, F19, F5) the 35-session tail of `input:spread` and `input:broad`, worked
+    date by date from the legs already sealed and the public files already routed, testing the requirements
+    record's own count of 33 of 35 computable sessions rather than repeating it; every date the publisher did not
+    print is recorded missing with its reason and the stale rows stay stale.
+  - **DQ-10** (lane `usd-25f-gold`, F6) the 7 gold sessions: the subscribed OANDA v20 XAU_USD one-hour history at
+    the 05:00 Europe/London cutoff, a bar with its instrument, instant and response digest or a recorded absence;
+    the instrument stays the H1-A03 one-hour proxy and D7 is settled in neither direction.
+  - **DQ-11** (lane `usd-25f-calendar-vintage`, F23, F24) the 49 calendar sessions CAL-RULE-2 leaves unknown,
+    re-read family by family from the archived official schedule pages the D1 archive already names; any session
+    that clears every clause is staged for the seal and the rest stay unknown, with no release date inferred from
+    a cadence and no zero or infinity in place of a distance.
+  - **DQ-12** (lane `usd-25f-equity`, F10) the official QQQ close route tested and nothing stored: the one
+    registered route S6b is already rejected on evidence (100 raw rows only, `outputsize=full` and the adjusted
+    endpoint premium) and is not re-run as new; the routes that already exist are tested and answered route by
+    route, the two instrument identities are kept apart, the 458 stored `qqq_nq_proxy` observations are recorded
+    for the identity they carry, and no proxy is substituted. The table's task block was corrected the same day:
+    it had told the worker to test S6b, against the feed's own `route_rejected` state for the same factor.
+  - **DQ-13** (lane `usd-25f-f7consensus`, F7, F25) the consensus and first-print audit from captures already
+    held: an explicit absence where no capture carries a pre-release consensus with a known-at timestamp or a
+    separable first print, and the missing archive is one dataset for both factors and not two.
+  - **DQ-14** (lane `usd-25f-rights`, F1, F6, F22) the storage, derived-reuse and publication clauses quoted with
+    their date from Cboe, OANDA and ICE Data Indices, and the ICE permission request drafted for the owner to
+    send; no enquiry sent, no account or trial opened, no value stored under an open entitlement.
+- **What this publication does not move.** No owner decision is closed or reopened: D1 (F2), D2 (F11, F12, F13),
+  D3 (F7, F25), D4 (F23, F24), D5 (F4, F5, F21, F22, with `K-3M-CONVENTION` open for F18), D7 (F6), D8 (F10), D9
+  (F8), D10 (F16) and D11 (F1, F14) keep `decision: null`, D6 stays the Bundesbank ZAR answer decided on
+  2026-12-07, and DQ-01 (the seven DXY head sessions of 2024-12-02..2024-12-10), DQ-03 (model approval and PA-1),
+  DQ-06 (a licensed consensus archive), F16 and F22 stay with the owner. The G6 rights and terms questions, the G7
+  clocks and vintage and the G10 model approvals are worked by DQ-13 and DQ-14 at most to a quotation or an
+  explicit absence. The phase 9 intake checker is not widened for these tasks — it answers `TASK_NOT_ISSUED` for
+  DQ-09..DQ-14 and the coordinator judges each response on its bytes. No dataset version is written under this
+  assignment and no factor is ready: the sealed version 9 stays private and the published input status still reads
+  0 of 521 ready.
