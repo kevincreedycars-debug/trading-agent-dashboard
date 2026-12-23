@@ -9,6 +9,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -298,5 +299,126 @@ test("an admitted response records what it does not establish", () => {
   assert.ok(accepted.what_this_does_not_establish.some((line) => /approves no rule, signs no PA-1/.test(line)));
   assert.ok(accepted.what_this_does_not_establish.some((line) => /writes nothing to the register/.test(line)));
   assert.ok(accepted.what_this_does_not_establish.some((line) => /calendar contract amendment is DQ-08/.test(line)));
+});
+
+const DECLARED_INPUTS = ["vix", "front", "spread", "real", "broad", "ice", "gold", "qqq", "calendar"];
+
+test("the intake pins the nine declared inputs the frozen contract names, not ten", () => {
+  assert.deepEqual(PINS.declared_inputs, DECLARED_INPUTS);
+  assert.equal(PINS.declared_inputs.length, 9);
+  assert.ok(!PINS.declared_inputs.includes("F7"), "F7 reads the consensus archive (DQ-06) and has no declared input");
+  assert.ok(!PINS.declared_inputs.includes("F21"), "F21 is excluded and has no declared input");
+});
+
+const inputKeyedClock = () => ({
+  publisher: "Cboe",
+  stated_time: "16:15",
+  timezone: "America/New_York",
+  publish_lag: "PT0M",
+  basis: "reconstructed",
+  reconstructed_from: "the publisher's own stated end of the RTH window",
+});
+
+const inputRow = (input, over) => ({
+  input,
+  clock: inputKeyedClock(),
+  vintage: { no_archive: true, reason: "no as-of archive exists for this series in the pass that read it" },
+  ...(over || {}),
+});
+
+test("section A is admitted keyed by the declared input, with the nine declared inputs as its coverage", () => {
+  const rows = DECLARED_INPUTS.map((input) => inputRow(input));
+  const accepted = judge(sectionA({ rows }));
+  assert.equal(accepted.accepted, true, JSON.stringify(accepted.errors));
+  assert.equal(accepted.section, "A");
+  assert.equal(accepted.counts.rows, 9);
+  assert.equal(accepted.counts.expected, 9, "the coverage is the nine declared inputs, not the ten factors of the task");
+  assert.equal(accepted.counts.factors_reported, 9);
+  assert.equal(accepted.negatives.length, 9, "every declared input with no as-of archive stays an explicit negative");
+
+  const short = rows.filter((row) => row.input !== "broad");
+  const missing = judge(sectionA({ rows: short }));
+  assert.ok(errorCodes(missing).includes("A_INPUT_NOT_REPORTED"));
+  assert.ok(missing.errors.some((entry) => entry.code === "A_INPUT_NOT_REPORTED" && /broad/.test(entry.detail)));
+
+  const extra = [...rows, inputRow("consensus")];
+  assert.ok(errorCodes(judge(sectionA({ rows: extra }))).includes("A_FACTOR_NOT_IN_TASK"));
+
+  const noKey = judge(sectionA({ rows: [...rows, { clock: inputKeyedClock(), vintage: { no_archive: true, reason: "x" } }] }));
+  assert.ok(errorCodes(noKey).includes("A_FACTOR_ID_MISSING"));
+
+  const mixed = judge(sectionA({ rows: [...rows, { factor_id: "F7", clock: inputKeyedClock(), vintage: { no_archive: true, reason: "DQ-06 open" } }] }));
+  assert.equal(mixed.accepted, true, JSON.stringify(mixed.errors));
+  assert.equal(mixed.counts.rows, 10);
+});
+
+test("section C may file its per-session list by reference and the declared digest is checked before any session is judged", () => {
+  const { withReferencedSessions } = require("../lib/layer1_backtesting/usd_25f_collection_submission_check");
+  const sessions = [verifiedSession()];
+  const bytes = Buffer.from(JSON.stringify(sessions), "utf8");
+  const digest = crypto.createHash("sha256").update(bytes).digest("hex");
+
+  const inline = sectionC(sessions);
+  delete inline.sessions;
+  const referenced = { ...inline, sessions_file: "sessions-20261222.json", sessions_sha256: digest };
+
+  const resolved = withReferencedSessions(referenced, bytes);
+  assert.equal(resolved.errors.length, 0, JSON.stringify(resolved.errors));
+  assert.equal(resolved.submission.sessions.length, 1);
+  assert.deepEqual(resolved.submission.sessions_reference, { file: "sessions-20261222.json", sha256: digest, count: 1 });
+
+  const admitted = judge(resolved.submission);
+  assert.equal(admitted.accepted, true, JSON.stringify(admitted.errors));
+  assert.deepEqual(admitted.counts.by_claimed_state, { verified: 1, unknown: 0, unverified: 0 });
+  assert.equal(admitted.sessions_reference.sha256, digest);
+
+  const altered = withReferencedSessions(referenced, Buffer.from(JSON.stringify([verifiedSession({ state: "unknown" })]), "utf8"));
+  assert.deepEqual(altered.errors.map((entry) => entry.code), ["C_SESSIONS_DIGEST_MISMATCH"]);
+  assert.equal(altered.submission.sessions, undefined, "no session is judged when the digest does not match");
+
+  assert.equal(
+    withReferencedSessions(referenced, Buffer.from(JSON.stringify({ sessions }), "utf8")).errors[0].code,
+    "C_SESSIONS_DIGEST_MISMATCH",
+    "the digest is checked before the file is parsed"
+  );
+
+  const noReference = withReferencedSessions({ ...inline }, bytes);
+  assert.equal(noReference.errors.length, 0, "a response that names no file is left to the section check");
+});
+
+test("the CLI reads a referenced sessions file, admits a matching one and refuses a missing or altered one", () => {
+  const os = require("node:os");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "usd25f-intake-"));
+  try {
+    const sessions = [verifiedSession()];
+    const sessionsPath = path.join(dir, "sessions-20261222.json");
+    fs.writeFileSync(sessionsPath, JSON.stringify(sessions), "utf8");
+    const digest = crypto.createHash("sha256").update(fs.readFileSync(sessionsPath)).digest("hex");
+
+    const inline = sectionC(sessions);
+    delete inline.sessions;
+    const referenced = { ...inline, sessions_file: "sessions-20261222.json", sessions_sha256: digest };
+    const submissionPath = path.join(dir, "submission.json");
+
+    fs.writeFileSync(submissionPath, JSON.stringify(referenced), "utf8");
+    const admitted = validator.validateFile(submissionPath);
+    assert.equal(admitted.accepted, true, JSON.stringify(admitted.errors));
+    assert.equal(admitted.section, "C");
+    assert.equal(admitted.sessions_reference.file, "sessions-20261222.json");
+
+    fs.writeFileSync(path.join(dir, "altered.json"), JSON.stringify([verifiedSession({ date: "2024-12-03" })]), "utf8");
+    fs.writeFileSync(submissionPath, JSON.stringify({ ...referenced, sessions_file: "altered.json" }), "utf8");
+    const altered = validator.validateFile(submissionPath);
+    assert.equal(altered.accepted, false);
+    assert.ok(errorCodes(altered).includes("C_SESSIONS_DIGEST_MISMATCH"));
+
+    fs.writeFileSync(submissionPath, JSON.stringify({ ...referenced, sessions_file: "absent.json" }), "utf8");
+    const missing = validator.validateFile(submissionPath);
+    assert.equal(missing.accepted, false);
+    assert.ok(errorCodes(missing).includes("C_SESSIONS_FILE_MISSING"));
+    assert.equal(missing.verdict, "rejected");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 

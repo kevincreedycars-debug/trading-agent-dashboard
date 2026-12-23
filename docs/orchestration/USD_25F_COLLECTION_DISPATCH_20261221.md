@@ -144,7 +144,8 @@ receipt and assignment document — is byte-unchanged.
   declared age bound. The published input status declares the amended contract for that one input
   (`freshness_rule: CAL-RULE-2`, `max_age_hours: null`). Record:
   `data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json`
-  (`73f8882e...`), built by `scripts/build_usd_25f_calendar_contract_amendment.js [--check]`.
+  (`1da2fcae...`, rebuilt on 2026-12-23 because the record pins the board register, see section 10), built by
+  `scripts/build_usd_25f_calendar_contract_amendment.js [--check]`.
 - **BT-102 answered.** The owner's proposed rule — a schedule counts only if published before that morning's
   cutoff, with the publication date stored beside every release — is adopted as CAL-RULE-2: clause C1 requires a
   capture strictly before the cutoff, clause C5 stores the publication bound beside every release and refuses a
@@ -158,7 +159,8 @@ receipt and assignment document — is byte-unchanged.
   question (DQ-06); F16 needs a positioning, skew or flow source or a decision to drop it. No factor has an
   approved mapping; five owner escalations remain (consensus licence, DXY intraday source, F16 source, F22
   storage permission, F21 role). Record: `data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json`
-  (`efd99f8c...`), built by `scripts/build_usd_25f_factor_resolutions.js [--check]`.
+  (`e0fc012a...`, rebuilt on 2026-12-23 with the amendment record, see section 10), built by
+  `scripts/build_usd_25f_factor_resolutions.js [--check]`.
 - **Collection requirements finalised.** F8 moves from `REQUIRED_SOURCE_OWNER_DECISION` to `REQUIRED` (the
   archive is staged; nothing is collected), and the F23/F24 blocker "apply CAL-RULE-2" is replaced by the issued
   calendar package task (DQ-07). The ten collection-permitted observations (F1–F6, F8, F19, F23, F24) wait on no
@@ -172,3 +174,69 @@ receipt and assignment document — is byte-unchanged.
   lists the five modules added on 2026-12-21 and the two added here), `input-status-v1.json` (adds the
   `schedule_unproven` code meaning; 0 of 521 ready, 3,759 eligible cells, 9 checks passed) and
   `input-reconciliation-v1.json`.
+
+## 10. The filing of 2026-12-22, the four replies, and the intake contract amended (2026-12-23)
+
+The Data Gatherer's `usd-25f-collection` lane answered the dispatch on 2026-12-22: three section responses
+(A/DQ-02, B/DQ-04, C/DQ-07) and one escalation (DQ-01, a single item for the seven DXY head sessions), filed
+through the coordination mailbox from the canonical root at head `22f08a48c`, recorded in the lane's note
+`36_PHASE8_COLLECTION_RECORD_20261222.md` (committed in the data-gatherer repository at `250d73d85`; 13,576 B,
+sha256 `6a117b10...`). Nothing in this section approves a rule, signs a PA-1, edits a dataset, purchases anything
+or runs a backtest; dataset v8 is untouched and the calendar bundle stays a candidate outside the seal.
+
+- **What was filed, and what was re-hashed here.** Every receipt the four envelopes cite was hashed in the
+  data-gatherer root and equals its declared figure: section A receipt 75,050 B `35434fce...`; section B ledger
+  3,145,343 B `2ce44a4d...`; section C response 37,371 B `8a360260...`, calendar bundle 5,926,957 B `82a241d6...`
+  (472 records), build receipt 34,114 B `f66cb8e1...`, validation receipt 7,973 B `b63d2131...`, D1 archive
+  inventory 3,142,444 B `0a46dd5a...`. The one difference is the note itself: the envelopes cite it as 11,282 B
+  `c8c15a7a...`, which was the note before its last extension; the note is committed as it stands and the
+  difference is recorded in the register row rather than repaired.
+- **The findings, kept as filed.** Nine declared inputs each carry a reconstructed clock and a vintage row
+  (`received_at_utc` is null on every record of every bundle, so nothing claims a receipted arrival); as-of
+  archives exist for `broad` (D2, two correction episodes) and `calendar` (D1) only; `ice` and `qqq` are marked
+  not permitted for collection. The permitted ledger is 7 observations x 521 sessions = 3,647 rows, 3,395
+  eligible, 252 gaps (spread 54, broad 142, gold 7, calendar 49), ice 44 and qqq 35 as counts only. The calendar
+  bundle holds 472 verified sessions and 49 unknown, exactly the count the dispatch expected; the two sessions
+  the phase 6 candidate admitted (2024-12-30, 2024-12-31) are refused under clause C4 and the candidate is kept
+  rather than deleted.
+- **The 127-cell difference is a snapshot difference, not a contradiction.** The worker's validation reads the
+  dataset v8 bundles (ice 477 eligible, vix/front/real complete, qqq 486) and reports 3,886 -> 4,358 eligible
+  cells; the published `input-status-v1.json` reads the committed `h1-v1` evidence (ice 455, vix/front/real 486,
+  qqq 486) and gives 3,759 -> 4,231. Both runs reach **ready 0 -> 306 sessions of 521** with 472 calendar-eligible
+  sessions, and `ready <= calendar_eligible` holds in both.
+- **Section A's "ten inputs" was a factor count, and the contract is nine.** The dispatch task names ten factors
+  (F1, F2, F3, F4, F5, F7, F18, F19, F21, F25); F7 and F25 read the consensus archive (DQ-06) and F21 is
+  excluded, so the frozen contract declares nine inputs. The worker recorded the difference as a wording note and
+  invented no tenth input; the coordinator accepts nine and amends the intake contract to match.
+- **Four hash-bound replies, published 2026-12-23** (sha256 of each reply file): the DQ-01 escalation is
+  **acknowledged** (`7364bc51...`) and carried to the strategy owner as one owner decision, nothing purchased;
+  sections A (`820deef4...`), B (`f079f263...`) and C (`3c9192a5...`) are **changes_requested for
+  response shape only**, with the finding kept as filed. What each must re-file, from receipts already on disk
+  and with no new collection, download or provider contact: a response envelope naming `worker_id`,
+  `assignment_id`, `submission_id`, `task_id`, `version`, `requirements_sha256` and `authorisation_sha256`
+  (optional `dispatch_sha256`); section A's nine rows keyed by the declared input with the named clock fields
+  (publisher, stated time, timezone, publish lag) and vintage rows; section B with the 521 calendar rows moved
+  out of the ledger and counts by state declared; section C with its 521-session list filed by reference
+  (`sessions_file` + `sessions_sha256`) and `staged_dataset_version: v9`.
+- **Intake contract amended the same day** (`lib/layer1_backtesting/usd_25f_collection_submission_check.js`,
+  `scripts/validate_usd_25f_collection_submission.js` and four new tests; `npm run test:usd-25f` 97 pass, 0
+  fail): section A may key its rows by the declared input, the pins read the nine declared inputs from
+  `contract-v1.json#h1_inputs`, and section C may file its session list by reference — the digest is checked
+  before a single session is judged, because 521 sessions with their family captures cannot pass the 128 KiB
+  mailbox envelope. No criterion is weakened: a reconstructed clock still needs its evidence, a date is still
+  closed only by a receipt hash inside the authorisation, and every session is still judged by CAL-RULE-2 in
+  both directions.
+- **Staging answer and the board.** The bundle is staged **as filed** (`82a241d6...`, 472 records), with no
+  rebuild; a later archive capture is a new dataset version. Staging into dataset v9 stays the coordinator's
+  step and follows admission of section C, so DQ-07 remains open. The board reflects it: BT-201 carries the
+  filed bundle and the re-filing ask, and a new owner card BT-113 carries the DQ-01 decision (the seven head
+  sessions, the 16-session hole and the 13 tail sessions; twelve waiting_on_you cards in all). The register row
+  for `usd-25f-collection` moves to `submissions_filed_changes_requested`.
+- **Two records were rebuilt because they pin the board register.** The amendment record
+  (`usd-25f-calendar-contract-amendment-v1.json`) fingerprints the board register, and the resolutions record
+  fingerprints both the register and the amendment record; the register moved when the board was refreshed for
+  the filing, so both were rebuilt in order the same day. Their contents are unchanged apart from those
+  fingerprints: the amendment record is now `1da2fcae...` (was `73f8882e...`) and the resolutions record
+  `e0fc012a...` (was `efd99f8c...`), and section 9 above carries the current digests. Nothing else in either
+  record moved: still 472 verified, 49 unknown, ready 0 -> 306 of 521, eligible cells 3,759 -> 4,231, ten
+  factors resolved, five owner escalations, no approved model mapping and no PA-1.

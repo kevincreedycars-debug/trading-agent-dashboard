@@ -351,6 +351,34 @@
         { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Row F16: no mapped input; the source is a model question and the access terms an owner one." },
         { "path": "data/usd-layer1-inputs/contract-v1.json", "note": "U8 records the safe-haven row still missing its two cross parsers; no positioning series is bound." }
       ]
+    },
+    {
+      "id": "BT-113",
+      "title": "Decide the intraday dollar path and the sessions the DXY tape cannot cover",
+      "workstream": "research",
+      "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "The Data Gatherer escalated one owner decision (DQ-01, nothing purchased): the seven sessions 2024-12-02 to 2024-12-10 cannot be closed with existing access. The pinned FTMO DXY.cash tape (not official cash DXY) begins 2024-12-10T13:00Z, after that morning's cutoff; ICE DXY is unlicensed; the mirrors are proxies; dxy_level is not ICE DXY. The same answer covers the 16-session hole 2025-06-09 to 2025-06-30 and the 13 sessions past the last closed bar.",
+      "next_action": "You authorise a licensed ICE DXY route or an equivalent same-source intraday dollar path for these sessions, or you decline and the seven sessions stand as recorded gaps in F11/F12/F13 coverage. Nothing is purchased and no provider enquiry is made before your answer.",
+      "acceptance": [
+        "A dated answer states licensed route or decline, with no purchase implied.",
+        "The seven head sessions, the 16-session hole and the 13 tail sessions are each recorded as covered or as gaps.",
+        "No proxy (the EUR/USD or USD/JPY mirror) and no warehouse series (dxy_level) is substituted for the DXY range."
+      ],
+      "updated_at": "2026-12-23",
+      "user_action": {
+        "what": "Authorise a licensed ICE DXY route or a same-source intraday dollar path for the sessions the pinned DXY tape cannot cover, or decline and let the seven head sessions 2024-12-02 to 2024-12-10 stand as recorded gaps in F11/F12/F13 coverage.",
+        "unblocks": "Whether the twelve calendar days the tape limits leave open stay gaps of record or are filled by a licensed route; F11 and F12 intraday coverage.",
+        "route": "Same route as BT-106 and BT-111. The answer is recorded in the assignment folder; any licence is held outside this repository and nothing is bought before the answer."
+      },
+      "evidence": [
+        { "path": "docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md", "note": "Section 10: the 2026-12-22 escalation (one filing for the seven head sessions) and the coordinator's acknowledgement; nothing purchased." },
+        { "path": "data/usd-layer1-inputs/usd-25f-collection-dispatch-v1.json", "note": "Task DQ-01 is an owner decision; the escalation names the licensed ICE DXY route or a same-source intraday dollar path for F11 and F12." },
+        { "path": "data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json", "note": "F12's instrument is the dollar index intraday path, not the EUR/USD tape; no approved mapping is recorded." }
+      ]
     }
   ]
 }

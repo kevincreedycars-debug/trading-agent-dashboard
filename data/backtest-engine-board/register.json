@@ -77,14 +77,14 @@
     "by_status": {
       "todo": 7,
       "in_progress": 3,
-      "waiting_on_you": 11,
+      "waiting_on_you": 12,
       "blocked": 8,
       "ready_to_verify": 1,
       "done": 12
     },
-    "total": 42,
+    "total": 43,
     "needed_for_first_run": 7,
-    "your_actions": 11,
+    "your_actions": 12,
     "done": 12
   },
   "statuses": [
@@ -419,8 +419,8 @@
       "priority": "P1",
       "status": "in_progress",
       "needed_for_first_run": true,
-      "why": "The declared arm needs a complete calendar for every morning and holds none. The D1 pre-cutoff archive read all 521 sessions from the four authorised URLs: 472 are verified under CAL-RULE-2 and 49 stay unknown. No calendar row is staged yet.",
-      "next_action": "Build calendar.json from the D1 rows under CAL-RULE-2 and stage it for a new dataset version without editing v8 (task DQ-07, assignment usd-25f-collection-001).",
+      "why": "The arm needs a complete calendar for every morning and holds none staged. The Data Gatherer filed the bundle on 2026-12-22: calendar.json 5,926,957 B sha256 82a241d6..., 472 records (472 verified sessions, 49 unknown) validated under CAL-RULE-2, ready 0 -> 306 of 521. It is a candidate outside the seal: the coordinator replied changes_requested for response shape only, so no row is staged yet.",
+      "next_action": "Data Gatherer: re-file section C in the intake contract with the 521-session list by reference (sessions_file + sessions_sha256, bundle digest 82a241d6..., staged_dataset_version v9). Coordinator: admit it, then stage calendar.json as filed into dataset v9 without editing v8 (task DQ-07, assignment usd-25f-collection-001).",
       "acceptance": [
         "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
         "Every staged row names the capture it came from, with its instant and digest.",
@@ -428,11 +428,15 @@
         "The engine reads the file and the cutoff rule accepts it.",
         "The declared arm's refusal count falls for every morning the staged rows cover."
       ],
-      "updated_at": "2026-12-22",
+      "updated_at": "2026-12-23",
       "evidence": [
         {
           "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json",
           "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone."
+        },
+        {
+          "path": "docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md",
+          "note": "Section 10: the 2026-12-22 filing (calendar bundle 82a241d6..., 472 verified, 49 unknown), the four coordinator replies and the three re-filing asks."
         },
         {
           "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json",
@@ -880,6 +884,48 @@
         {
           "path": "data/usd-layer1-inputs/contract-v1.json",
           "note": "live.f5-dxy-delta is bound to the H.10 broad series; U3 records the licensed ICE fixing as absent."
+        }
+      ],
+      "lane": "research-model"
+    },
+    {
+      "id": "BT-113",
+      "title": "Decide the intraday dollar path and the sessions the DXY tape cannot cover",
+      "workstream": "research",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "You",
+      "priority": "P2",
+      "status": "waiting_on_you",
+      "needed_for_first_run": false,
+      "why": "The Data Gatherer escalated one owner decision (DQ-01, nothing purchased): the seven sessions 2024-12-02 to 2024-12-10 cannot be closed with existing access. The pinned FTMO DXY.cash tape (not official cash DXY) begins 2024-12-10T13:00Z, after that morning's cutoff; ICE DXY is unlicensed; the mirrors are proxies; dxy_level is not ICE DXY. The same answer covers the 16-session hole 2025-06-09 to 2025-06-30 and the 13 sessions past the last closed bar.",
+      "next_action": "You authorise a licensed ICE DXY route or an equivalent same-source intraday dollar path for these sessions, or you decline and the seven sessions stand as recorded gaps in F11/F12/F13 coverage. Nothing is purchased and no provider enquiry is made before your answer.",
+      "acceptance": [
+        "A dated answer states licensed route or decline, with no purchase implied.",
+        "The seven head sessions, the 16-session hole and the 13 tail sessions are each recorded as covered or as gaps.",
+        "No proxy (the EUR/USD or USD/JPY mirror) and no warehouse series (dxy_level) is substituted for the DXY range."
+      ],
+      "updated_at": "2026-12-23",
+      "user_action": {
+        "what": "Authorise a licensed ICE DXY route or a same-source intraday dollar path for the sessions the pinned DXY tape cannot cover, or decline and let the seven head sessions 2024-12-02 to 2024-12-10 stand as recorded gaps in F11/F12/F13 coverage.",
+        "unblocks": "Whether the twelve calendar days the tape limits leave open stay gaps of record or are filled by a licensed route; F11 and F12 intraday coverage.",
+        "route": "Same route as BT-106 and BT-111. The answer is recorded in the assignment folder; any licence is held outside this repository and nothing is bought before the answer."
+      },
+      "evidence": [
+        {
+          "path": "docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md",
+          "note": "Section 10: the 2026-12-22 escalation (one filing for the seven head sessions) and the coordinator's acknowledgement; nothing purchased."
+        },
+        {
+          "path": "data/usd-layer1-inputs/usd-25f-collection-dispatch-v1.json",
+          "note": "Task DQ-01 is an owner decision; the escalation names the licensed ICE DXY route or a same-source intraday dollar path for F11 and F12."
+        },
+        {
+          "path": "data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json",
+          "note": "F12's instrument is the dollar index intraday path, not the EUR/USD tape; no approved mapping is recorded."
         }
       ],
       "lane": "research-model"

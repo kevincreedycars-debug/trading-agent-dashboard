@@ -14,8 +14,8 @@
       "priority": "P1",
       "status": "in_progress",
       "needed_for_first_run": true,
-      "why": "The declared arm needs a complete calendar for every morning and holds none. The D1 pre-cutoff archive read all 521 sessions from the four authorised URLs: 472 are verified under CAL-RULE-2 and 49 stay unknown. No calendar row is staged yet.",
-      "next_action": "Build calendar.json from the D1 rows under CAL-RULE-2 and stage it for a new dataset version without editing v8 (task DQ-07, assignment usd-25f-collection-001).",
+      "why": "The arm needs a complete calendar for every morning and holds none staged. The Data Gatherer filed the bundle on 2026-12-22: calendar.json 5,926,957 B sha256 82a241d6..., 472 records (472 verified sessions, 49 unknown) validated under CAL-RULE-2, ready 0 -> 306 of 521. It is a candidate outside the seal: the coordinator replied changes_requested for response shape only, so no row is staged yet.",
+      "next_action": "Data Gatherer: re-file section C in the intake contract with the 521-session list by reference (sessions_file + sessions_sha256, bundle digest 82a241d6..., staged_dataset_version v9). Coordinator: admit it, then stage calendar.json as filed into dataset v9 without editing v8 (task DQ-07, assignment usd-25f-collection-001).",
       "acceptance": [
         "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
         "Every staged row names the capture it came from, with its instant and digest.",
@@ -23,9 +23,10 @@
         "The engine reads the file and the cutoff rule accepts it.",
         "The declared arm's refusal count falls for every morning the staged rows cover."
       ],
-      "updated_at": "2026-12-22",
+      "updated_at": "2026-12-23",
       "evidence": [
         { "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json", "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone." },
+        { "path": "docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md", "note": "Section 10: the 2026-12-22 filing (calendar bundle 82a241d6..., 472 verified, 49 unknown), the four coordinator replies and the three re-filing asks." },
         { "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json", "note": "H1-A04 replaces the 24 h bound with CAL-RULE-2 and re-validates the bundle: 472 verified, 49 unknown." },
         { "path": "data/usd-layer1-backtester/release-calendar-archive-probe-v1.json", "note": "The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read." },
         { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md", "note": "D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search." },
