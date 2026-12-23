@@ -449,3 +449,47 @@ status, the 25-factor table and the dataset v9 seal record are read and hashed, 
 - **What it does not move.** No owner decision is closed, no requirement row is edited, no PA-1 is signed, the
   published input status still reads its own h1-v1 bundles, and the 521-session run is still the committed one. The
   six DQ-09..DQ-14 tasks stay with the Data Gatherer; the phase 9 intake checker is not widened.
+
+## 14. Five of the six 002 replies are in the inbox, none integrated and none clearing an owner item (2026-12-23)
+
+Read from the gatherer mailbox, where the five files sit unintegrated: `.local/orchestration/inbox/usd-25f-collection/`
+holds `usd-25f-collection-002-dq09-tail-20261223.json` (16:54), `-dq10-gold-` (17:11), `-dq11-calendar-vintage-`
+(17:37), `-dq12-equity-` (18:01) and `-dq13-consensus-` (18:29), each `status: ready_for_review`. **DQ-14 has not
+been filed.** No committed dashboard record carries any of them: the feed, the register, the resolutions and the v9
+record are unchanged, so §13's owner list and its digest stand exactly as committed. Nothing below is a coordinator
+acceptance and nothing was edited to receive it.
+
+- **DQ-09 — the two 35-session tails (spread, broad).** Both are computable in full (35 of 35 each) from legs already
+  stored; at the declared bounds (spread 96 h, broad 192 h) 34 of 35 and 27 of 35 are fresh and 1 + 8 stay
+  ineligible; 70 records staged, not sealed. The register's "33 of the 35" is contradicted and is no rule. Two
+  questions go to the coordinator (merge the tails into a v10 package, and whether a stale tail row keeps its value or
+  is filed `missing_value`), not to the owner.
+- **DQ-10 — gold, the 7 mornings the seal leaves open (F6).** All 7 are absences: no licensed OANDA `XAU_USD` bar
+  ends at the 05:00 London cutoff on those dates. F6 stays blocked by G6 (terms for storage and reuse) and G7
+  (vintage); nothing in the reply clears either, and v9 is byte-unchanged.
+- **DQ-11 — the 49 calendar-unknown sessions (F23, F24).** All 49 stay unknown: the calendar does not move (472
+  verified, 49 unknown — the same as the sealed bundle) and none fails for want of a capture. The worker states the
+  two factors are blocked by a single register entry that lags amendment H1-A04, recorded as applied at v0.1.4 with
+  `max_age_hours` 24, and that clearing the entry is the V2 owner's decision — this is the fact behind owner item 13.
+  Its two further questions (22 sessions reading a 762-zero-byte archived body; 3 BEA `NO_RELEASE_TABLE` pages) are
+  coordinator acts.
+- **DQ-12 — the equity leg (F10).** Nine routes read from their bytes supply no approved leg; the widest QQQ-identity
+  coverage any one reaches is 494 of 521 sessions; none carries a recorded storage or derived-reuse right. F10 stays
+  blocked by G6 and G2, and 521 ledger rows are filed `NOT_COLLECTED` / `PERMISSION_UNVERIFIED`. The answer that is
+  the owner's is the one owner item 5 already asks, now with the two identities on record named (`I01` Invesco QQQ
+  official close or fund NAV, `I02` a separately registered Nasdaq-100 series, each with its basis and return type),
+  plus a second question that is new: whether to direct a rebuild of the sealed `qqq` leg — 486 records, 20 of them
+  dated on U.S. market holidays with the value repeated on the following business day, and a clock rule that cannot
+  test a late print — or leave the package as sealed.
+- **DQ-13 — pre-release consensus and first print (F7, F25).** No source read carries a consensus with a known-at
+  instant: the calendar product's consensus sits on 2,452 of 6,510 rows with no as-of field, and `lastUpdated` is an
+  edit stamp. First prints are held for CPI and the Employment Situation only (46 BLS release rows hash-matching the
+  archive). Both factors stay absent and not zero. The worker puts the shape of the owner's answer as owner item 7
+  has it — one licensed historical macro release archive holding, per release, the consensus as it stood at a stated
+  pre-release instant, the first print with its release clock, and later restatements kept apart — and adds that
+  neither half is collectable until the archive question is answered.
+
+What this changes here: nothing in the tree. The owner page (`USD_25F_OWNER_DECISIONS_20261223.md`) and the record it
+reads are untouched, and the eleven open decisions are still eleven. When the coordinator integrates the replies into
+the register and the feed, `node scripts/build_usd_25f_owner_decision_list.js` will pick up whatever the records then
+say; until then this section is the note, not a state.
