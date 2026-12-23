@@ -391,8 +391,8 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
   <h2 id="h-summary">Where the work stands</h2>
   <p>One tile per status, in the order the work moves through them. A tile jumps to its column.</p>
   <!-- BOARD:SUMMARY:START -->
-<div class="bd-tiles"><a class="bd-tile bd-tile-todo" href="#col-todo"><span class="bd-tile-n">7</span><span class="bd-tile-l">To do</span></a><a class="bd-tile bd-tile-in-progress" href="#col-in_progress"><span class="bd-tile-n">3</span><span class="bd-tile-l">In progress</span></a><a class="bd-tile bd-tile-waiting-on-you" href="#col-waiting_on_you"><span class="bd-tile-n">12</span><span class="bd-tile-l">Waiting on you</span></a><a class="bd-tile bd-tile-blocked" href="#col-blocked"><span class="bd-tile-n">8</span><span class="bd-tile-l">Blocked</span></a><a class="bd-tile bd-tile-ready-to-verify" href="#col-ready_to_verify"><span class="bd-tile-n">1</span><span class="bd-tile-l">Ready to verify</span></a><a class="bd-tile bd-tile-done" href="#col-done"><span class="bd-tile-n">12</span><span class="bd-tile-l">Done</span></a></div>
-    <p class="bd-meta-line">Reconciled <strong>2026-12-22</strong> &middot; 43 cards &middot;
+<div class="bd-tiles"><a class="bd-tile bd-tile-todo" href="#col-todo"><span class="bd-tile-n">7</span><span class="bd-tile-l">To do</span></a><a class="bd-tile bd-tile-in-progress" href="#col-in_progress"><span class="bd-tile-n">2</span><span class="bd-tile-l">In progress</span></a><a class="bd-tile bd-tile-waiting-on-you" href="#col-waiting_on_you"><span class="bd-tile-n">12</span><span class="bd-tile-l">Waiting on you</span></a><a class="bd-tile bd-tile-blocked" href="#col-blocked"><span class="bd-tile-n">7</span><span class="bd-tile-l">Blocked</span></a><a class="bd-tile bd-tile-ready-to-verify" href="#col-ready_to_verify"><span class="bd-tile-n">3</span><span class="bd-tile-l">Ready to verify</span></a><a class="bd-tile bd-tile-done" href="#col-done"><span class="bd-tile-n">12</span><span class="bd-tile-l">Done</span></a></div>
+    <p class="bd-meta-line">Reconciled <strong>2026-12-23</strong> &middot; 43 cards &middot;
       <strong>7</strong> block the first real run &middot;
       <strong>12</strong> need you &middot; <strong>12</strong> done</p>
 <!-- BOARD:SUMMARY:END -->
@@ -533,23 +533,8 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
   </div>
 </section>
 <section class="bd-col bd-col-in-progress" id="col-in_progress" aria-labelledby="h-in_progress">
-  <header class="bd-col-head"><h2 id="h-in_progress">In progress<span class="bd-col-n">3</span></h2><p>Active work with a named owner.</p></header>
+  <header class="bd-col-head"><h2 id="h-in_progress">In progress<span class="bd-col-n">2</span></h2><p>Active work with a named owner.</p></header>
   <div class="bd-col-body" data-col="in_progress">
-<details class="bd-card" id="BT-201" data-status="in_progress" data-owner="Data collection" data-workstream="sources" data-scope="selected" data-first-run="yes">
-  <summary class="bd-card-face">
-    <span class="bd-card-top"><span class="bd-id">BT-201</span><span class="bd-pri bd-pri-p1">P1</span><span class="bd-tag bd-tag-run">First real run</span></span>
-    <span class="bd-card-title">Stage an archived release calendar the rule can accept</span>
-    <span class="bd-card-meta">Source access and data gathering &middot; Data collection</span>
-  </summary>
-  <div class="bd-card-body">
-    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-23</p>
-    <div class="bd-field"><dt>Why it matters</dt><dd>The arm needs a complete calendar for every morning and holds none staged. The Data Gatherer filed the bundle on 2026-12-22: calendar.json 5,926,957 B sha256 82a241d6..., 472 records (472 verified sessions, 49 unknown) validated under CAL-RULE-2, ready 0 -&gt; 306 of 521. It is a candidate outside the seal: the coordinator replied changes_requested for response shape only, so no row is staged yet.</dd></div>
-    <div class="bd-field"><dt>Next action</dt><dd>Data Gatherer: re-file section C in the intake contract with the 521-session list by reference (sessions_file + sessions_sha256, bundle digest 82a241d6..., staged_dataset_version v9). Coordinator: admit it, then stage calendar.json as filed into dataset v9 without editing v8 (task DQ-07, assignment usd-25f-collection-001).</dd></div>
-    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.</li><li>Every staged row names the capture it came from, with its instant and digest.</li><li>A rescheduled date is recorded under both the original and the replacing schedule.</li><li>The engine reads the file and the cutoff rule accepts it.</li><li>The declared arm's refusal count falls for every morning the staged rows cover.</li></ul></dd></div>
-    <p class="bd-evidence-head">Evidence</p>
-    <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/release-calendar-collection-v1.json">data/usd-layer1-backtester/release-calendar-collection-v1.json</a> &mdash; D-3 authorised sources and the uncollected pre-cutoff archive milestone.</li><li><a href="docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md">docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md</a> &mdash; Section 10: the 2026-12-22 filing (calendar bundle 82a241d6..., 472 verified, 49 unknown), the four coordinator replies and the three re-filing asks.</li><li><a href="data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json">data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json</a> &mdash; H1-A04 replaces the 24 h bound with CAL-RULE-2 and re-validates the bundle: 472 verified, 49 unknown.</li><li><a href="data/usd-layer1-backtester/release-calendar-archive-probe-v1.json">data/usd-layer1-backtester/release-calendar-archive-probe-v1.json</a> &mdash; The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read.</li><li><a href="docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md">docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md</a> &mdash; D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search.</li><li><a href="data/usd-layer1-backtester/h1-v1">data/usd-layer1-backtester/h1-v1</a> &mdash; The staged hour inputs: nine series sit here and no calendar file does.</li><li><a href="data/usd-layer1-backtester/market-readiness-v1.json">data/usd-layer1-backtester/market-readiness-v1.json</a> &mdash; The published matrix whose blocked combinations name the calendar as the missing dataset.</li><li><a href="lib/layer1_backtesting/screen.js">lib/layer1_backtesting/screen.js</a> &mdash; The readiness page's blocker for this gap, which is the reason a morning cannot be judged.</li></ul>
-  </div>
-</details>
 <details class="bd-card" id="BT-207" data-status="in_progress" data-owner="Data collection" data-workstream="sources" data-scope="selected" data-first-run="no">
   <summary class="bd-card-face">
     <span class="bd-card-top"><span class="bd-id">BT-207</span><span class="bd-pri bd-pri-p1">P1</span></span>
@@ -782,7 +767,7 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
   </div>
 </section>
 <section class="bd-col bd-col-blocked" id="col-blocked" aria-labelledby="h-blocked">
-  <header class="bd-col-head"><h2 id="h-blocked">Blocked<span class="bd-col-n">8</span></h2><p>Names the dependency and the owner who can clear it.</p></header>
+  <header class="bd-col-head"><h2 id="h-blocked">Blocked<span class="bd-col-n">7</span></h2><p>Names the dependency and the owner who can clear it.</p></header>
   <div class="bd-col-body" data-col="blocked">
 <details class="bd-card" id="BT-107" data-status="blocked" data-owner="Coordinator" data-workstream="research" data-scope="selected" data-first-run="yes">
   <summary class="bd-card-face">
@@ -880,22 +865,6 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
     <ul class="bd-evidence"><li><a href="data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json">data/usd-layer1-backtester/n8n/cloud-changed-paths-20261210.json</a> &mdash; The comparison that shows the simulation and accounting execute only in the checkout.</li><li><a href="data/usd-layer1-backtester/n8n/cloud-candidate-refusal-20261210.json">data/usd-layer1-backtester/n8n/cloud-candidate-refusal-20261210.json</a> &mdash; The failed call, with the executions either side of it.</li><li><a href="data/usd-layer1-backtester/n8n/deployment-verification-20261208.json">data/usd-layer1-backtester/n8n/deployment-verification-20261208.json</a> &mdash; The bundle version and digest the instance was serving.</li></ul>
   </div>
 </details>
-<details class="bd-card" id="BT-902" data-status="blocked" data-owner="Coordinator" data-workstream="dataset" data-scope="shared" data-first-run="no">
-  <summary class="bd-card-face">
-    <span class="bd-card-top"><span class="bd-id">BT-902</span><span class="bd-pri bd-pri-p2">P2</span></span>
-    <span class="bd-card-title">Decide how the version 8 dataset is published and sealed</span>
-    <span class="bd-card-meta">Dataset preparation and engine consumption &middot; Coordinator</span>
-  </summary>
-  <div class="bd-card-body">
-    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-20</p>
-    <div class="bd-field"><dt>Why it matters</dt><dd>Dataset version 8 sits sealed inside a private directory in the other repository, while the published status still names version 3 and the engine's own loader reads that version only. Until one record says which version the engine may cite, a run cannot name its dataset without the reader having to guess.</dd></div>
-    <div class="bd-field"><dt>Next action</dt><dd>Coordinator decides whether version 8 becomes a committed gatherer-schema dataset with a storage-side seal that leaves earlier versions intact, and records which version the engine may cite.</dd></div>
-    <div class="bd-field"><dt>Dependency</dt><dd>A coordinator decision on the publication and sealing of the delivered dataset; this checkout holds no storage-side seal.<span class="bd-owner">Coordinator</span></dd></div>
-    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>One dated record names the dataset version the 25-factor engine read may cite.</li><li>Any committed dataset carries a storage-side seal that leaves earlier versions intact.</li><li>The published status names the same version as the record, or states why it cannot.</li></ul></dd></div>
-    <p class="bd-evidence-head">Evidence</p>
-    <ul class="bd-evidence"><li><a href="docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md">docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md</a> &mdash; Records dataset version 8, its private seal, eight of nine bundles and the absent calendar.</li><li><a href="data/usd-layer1-inputs/gatherer-status-v2.json">data/usd-layer1-inputs/gatherer-status-v2.json</a> &mdash; The published status the engine reads, which still names version 3 with six rows.</li><li><a href="data/usd-layer1-inputs/gatherer-input-path-v1.json">data/usd-layer1-inputs/gatherer-input-path-v1.json</a> &mdash; The engine's own loader read version 3: six packages, six of 521 sessions, all blocked.</li><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The committed run whose dataset version the published pages quote.</li></ul>
-  </div>
-</details>
 <details class="bd-card" id="BT-112" data-status="blocked" data-owner="You" data-workstream="research" data-scope="selected" data-first-run="no">
   <summary class="bd-card-face">
     <span class="bd-card-top"><span class="bd-id">BT-112</span><span class="bd-pri bd-pri-p3">P3</span></span>
@@ -915,8 +884,24 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
   </div>
 </section>
 <section class="bd-col bd-col-ready-to-verify" id="col-ready_to_verify" aria-labelledby="h-ready_to_verify">
-  <header class="bd-col-head"><h2 id="h-ready_to_verify">Ready to verify<span class="bd-col-n">1</span></h2><p>The work exists; acceptance is not finished.</p></header>
+  <header class="bd-col-head"><h2 id="h-ready_to_verify">Ready to verify<span class="bd-col-n">3</span></h2><p>The work exists; acceptance is not finished.</p></header>
   <div class="bd-col-body" data-col="ready_to_verify">
+<details class="bd-card" id="BT-201" data-status="ready_to_verify" data-owner="Data collection" data-workstream="sources" data-scope="selected" data-first-run="yes">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-201</span><span class="bd-pri bd-pri-p1">P1</span><span class="bd-tag bd-tag-run">First real run</span></span>
+    <span class="bd-card-title">Stage an archived release calendar the rule can accept</span>
+    <span class="bd-card-meta">Source access and data gathering &middot; Data collection</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">USD 25-factor backtest &middot; updated 2026-12-23</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>The arm needs a complete calendar for every morning and held none staged. The Data Gatherer filed the bundle on 2026-12-22, the coordinator accepted section C on 2026-12-23, and calendar.json was staged as filed into sealed dataset version 9: 472 verified sessions and 49 unknown under CAL-RULE-2, with the two phase 6 candidate sessions refused.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Accept the seal record, then let BT-301 and BT-303 supply the engine's own reading: the engine's cutoff rule has to accept the file and the declared arm's refusal count has to fall on the mornings the staged rows cover.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.</li><li>Every staged row names the capture it came from, with its instant and digest.</li><li>A rescheduled date is recorded under both the original and the replacing schedule.</li><li>The engine reads the file and the cutoff rule accepts it.</li><li>The declared arm's refusal count falls for every morning the staged rows cover.</li></ul></dd></div>
+    <div class="bd-field"><dt>To verify</dt><dd>The committed v9 record and a fresh read of the sealed bundle give the same 472 verified and 49 unknown sessions, and the engine's own cutoff rule accepts the calendar rows where they are staged.<ol class="bd-steps"><li>Run node scripts/build_usd_25f_dataset_v9_seal_record.js --check and confirm the record still names nine of nine inputs.</li><li>Read the calendar section of the record: 472 verified, 49 unknown, and 2024-12-30 and 2024-12-31 still refused under clause C4.</li><li>After BT-301 and BT-303, confirm the engine reports no schedule_unproven on the mornings whose staged rows are verified.</li></ol></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json">data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json</a> &mdash; The accepted v9 record: nine of nine inputs, calendar 472 verified and 49 unknown, set digest eb846916....</li><li><a href="data/usd-layer1-backtester/release-calendar-collection-v1.json">data/usd-layer1-backtester/release-calendar-collection-v1.json</a> &mdash; D-3 authorised sources and the uncollected pre-cutoff archive milestone.</li><li><a href="docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md">docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md</a> &mdash; Section 10: the 2026-12-22 filing (calendar bundle 82a241d6..., 472 verified, 49 unknown), the four coordinator replies and the three re-filing asks.</li><li><a href="data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json">data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json</a> &mdash; H1-A04 replaces the 24 h bound with CAL-RULE-2 and re-validates the bundle: 472 verified, 49 unknown.</li><li><a href="data/usd-layer1-backtester/release-calendar-archive-probe-v1.json">data/usd-layer1-backtester/release-calendar-archive-probe-v1.json</a> &mdash; The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read.</li><li><a href="docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md">docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md</a> &mdash; D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search.</li><li><a href="data/usd-layer1-backtester/h1-v1">data/usd-layer1-backtester/h1-v1</a> &mdash; The staged hour inputs: nine series sit here and no calendar file does.</li><li><a href="data/usd-layer1-backtester/market-readiness-v1.json">data/usd-layer1-backtester/market-readiness-v1.json</a> &mdash; The published matrix whose blocked combinations name the calendar as the missing dataset.</li><li><a href="lib/layer1_backtesting/screen.js">lib/layer1_backtesting/screen.js</a> &mdash; The readiness page's blocker for this gap, which is the reason a morning cannot be judged.</li></ul>
+  </div>
+</details>
 <details class="bd-card" id="BT-901" data-status="ready_to_verify" data-owner="Coordinator" data-workstream="docs" data-scope="shared" data-first-run="no">
   <summary class="bd-card-face">
     <span class="bd-card-top"><span class="bd-id">BT-901</span><span class="bd-pri bd-pri-p1">P1</span></span>
@@ -931,6 +916,22 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
     <div class="bd-field"><dt>To verify</dt><dd>The published page shows the same counts and the same cards as the register, and nothing on it claims to save a change.<ol class="bd-steps"><li>Run npm run board:check locally and confirm the register and the page agree.</li><li>Open the published page, filter to Needed for first real run, and count eight cards.</li><li>Open one card, follow an evidence link, and confirm it resolves to a committed file.</li></ol></dd></div>
     <p class="bd-evidence-head">Evidence</p>
     <ul class="bd-evidence"><li><a href="backtest-engine-board.html">backtest-engine-board.html</a> &mdash; The page itself, generated from the register between marked regions.</li><li><a href="data/backtest-engine-board/lanes">data/backtest-engine-board/lanes</a> &mdash; The eight lane files the board is built from, one owner each.</li><li><a href="docs/backtester-architecture/backtest-engine-architecture-v1.0.html">docs/backtester-architecture/backtest-engine-architecture-v1.0.html</a> &mdash; The architecture source of truth this board links to and does not repeat.</li></ul>
+  </div>
+</details>
+<details class="bd-card" id="BT-902" data-status="ready_to_verify" data-owner="Coordinator" data-workstream="dataset" data-scope="shared" data-first-run="no">
+  <summary class="bd-card-face">
+    <span class="bd-card-top"><span class="bd-id">BT-902</span><span class="bd-pri bd-pri-p2">P2</span></span>
+    <span class="bd-card-title">Decide how the version 8 dataset is published and sealed</span>
+    <span class="bd-card-meta">Dataset preparation and engine consumption &middot; Coordinator</span>
+  </summary>
+  <div class="bd-card-body">
+    <p class="bd-card-scope">Shared engine &middot; updated 2026-12-23</p>
+    <div class="bd-field"><dt>Why it matters</dt><dd>Dataset version 8 sat sealed inside a private directory in the other repository, while the published status still names version 3 and the engine's loader reads that version only. On 2026-12-23 the coordinator decided and executed it: version 9 is sealed privately with nine of nine inputs and version 8 is byte-unchanged.</dd></div>
+    <div class="bd-field"><dt>Next action</dt><dd>Accept the decision as recorded in the v9 seal record and section 11 of the collection dispatch. Nothing further is committed, and the published status keeps naming version 3 until BT-301 and BT-303 read the sealed version.</dd></div>
+    <div class="bd-field"><dt>Acceptance</dt><dd><ul class="bd-acceptance"><li>One dated record names the dataset version the 25-factor engine read may cite.</li><li>Any committed dataset carries a storage-side seal that leaves earlier versions intact.</li><li>The published status names the same version as the record, or states why it cannot.</li></ul></dd></div>
+    <div class="bd-field"><dt>To verify</dt><dd>The seal record states dataset version 9 as sealed with nine of nine inputs, its read-back reproduces, and dataset version 8 and its seal still hash to the digests they carried before.<ol class="bd-steps"><li>Run node scripts/build_usd_25f_dataset_v9_seal_record.js --check and confirm the record reproduces from the private bytes.</li><li>In the gatherer, run node .local/usd25f/phase9-20261223/p9_coordinator_seal.js --check and confirm the version 8 seal digest is unchanged.</li><li>Read the published input status and confirm it still names version 3 with its reason, which this card's acceptance allows.</li></ol></dd></div>
+    <p class="bd-evidence-head">Evidence</p>
+    <ul class="bd-evidence"><li><a href="data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json">data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json</a> &mdash; The accepted v9 record: seal, read-back, nine of nine inputs and the three accepted filings.</li><li><a href="docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md">docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md</a> &mdash; Records dataset version 8, its private seal, eight of nine bundles and the absent calendar.</li><li><a href="data/usd-layer1-inputs/gatherer-status-v2.json">data/usd-layer1-inputs/gatherer-status-v2.json</a> &mdash; The published status the engine reads, which still names version 3 with six rows.</li><li><a href="data/usd-layer1-inputs/gatherer-input-path-v1.json">data/usd-layer1-inputs/gatherer-input-path-v1.json</a> &mdash; The engine's own loader read version 3: six packages, six of 521 sessions, all blocked.</li><li><a href="data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json">data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json</a> &mdash; The committed run whose dataset version the published pages quote.</li></ul>
   </div>
 </details>
   </div>

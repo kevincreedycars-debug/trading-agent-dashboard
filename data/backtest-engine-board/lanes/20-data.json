@@ -3,7 +3,7 @@
   "lane": "data",
   "owner": "Data collection",
   "owns": "Source access, the gathering assignments and the dataset the engine reads.",
-  "updated_at": "2026-12-22",
+  "updated_at": "2026-12-23",
   "cards": [
     {
       "id": "BT-201",
@@ -12,10 +12,10 @@
       "scope": { "kind": "selected", "asset": "USD", "backtest": "usd-25-factor-research" },
       "owner": "Data collection",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "ready_to_verify",
       "needed_for_first_run": true,
-      "why": "The arm needs a complete calendar for every morning and holds none staged. The Data Gatherer filed the bundle on 2026-12-22: calendar.json 5,926,957 B sha256 82a241d6..., 472 records (472 verified sessions, 49 unknown) validated under CAL-RULE-2, ready 0 -> 306 of 521. It is a candidate outside the seal: the coordinator replied changes_requested for response shape only, so no row is staged yet.",
-      "next_action": "Data Gatherer: re-file section C in the intake contract with the 521-session list by reference (sessions_file + sessions_sha256, bundle digest 82a241d6..., staged_dataset_version v9). Coordinator: admit it, then stage calendar.json as filed into dataset v9 without editing v8 (task DQ-07, assignment usd-25f-collection-001).",
+      "why": "The arm needs a complete calendar for every morning and held none staged. The Data Gatherer filed the bundle on 2026-12-22, the coordinator accepted section C on 2026-12-23, and calendar.json was staged as filed into sealed dataset version 9: 472 verified sessions and 49 unknown under CAL-RULE-2, with the two phase 6 candidate sessions refused.",
+      "next_action": "Accept the seal record, then let BT-301 and BT-303 supply the engine's own reading: the engine's cutoff rule has to accept the file and the declared arm's refusal count has to fall on the mornings the staged rows cover.",
       "acceptance": [
         "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
         "Every staged row names the capture it came from, with its instant and digest.",
@@ -24,7 +24,16 @@
         "The declared arm's refusal count falls for every morning the staged rows cover."
       ],
       "updated_at": "2026-12-23",
+      "verification": {
+        "what": "The committed v9 record and a fresh read of the sealed bundle give the same 472 verified and 49 unknown sessions, and the engine's own cutoff rule accepts the calendar rows where they are staged.",
+        "steps": [
+          "Run node scripts/build_usd_25f_dataset_v9_seal_record.js --check and confirm the record still names nine of nine inputs.",
+          "Read the calendar section of the record: 472 verified, 49 unknown, and 2024-12-30 and 2024-12-31 still refused under clause C4.",
+          "After BT-301 and BT-303, confirm the engine reports no schedule_unproven on the mornings whose staged rows are verified."
+        ]
+      },
       "evidence": [
+        { "path": "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json", "note": "The accepted v9 record: nine of nine inputs, calendar 472 verified and 49 unknown, set digest eb846916...." },
         { "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json", "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone." },
         { "path": "docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md", "note": "Section 10: the 2026-12-22 filing (calendar bundle 82a241d6..., 472 verified, 49 unknown), the four coordinator replies and the three re-filing asks." },
         { "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json", "note": "H1-A04 replaces the 24 h bound with CAL-RULE-2 and re-validates the bundle: 472 verified, 49 unknown." },

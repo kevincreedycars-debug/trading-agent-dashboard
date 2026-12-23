@@ -47,13 +47,13 @@ recorded as not the observation.
 | Task | Lane (gap) | Owner | State |
 | --- | --- | --- | --- |
 | DQ-01 | source access (G6) | Strategy owner | owner decision; F5 label and F6 H1-A03 resolved here |
-| DQ-02 | clock and vintage (G7) | Data Gatherer | **issued** (section A) |
+| DQ-02 | clock and vintage (G7) | Data Gatherer | **closed 2026-12-23** — section A accepted (see §10, §11) |
 | DQ-03 | model approval (G10) | Owner / Coordinator | pending_not_signed |
-| DQ-04 | collection (G5) | Data Gatherer | **issued** (section B) |
+| DQ-04 | collection (G5) | Data Gatherer | **closed 2026-12-23** — section B accepted (see §10, §11) |
 | DQ-05 | research binding (G8) | Research owner / Astra | partially resolved here |
 | DQ-06 | consensus rights | Owner (consensus rights) | owner decision — escalated (payment or licence) |
-| DQ-07 | calendar packaging (G11) | Data Gatherer | **issued** (section C) |
-| DQ-08 | calendar contract amendment | V2 owner with coordinator | issued to the V2 owner |
+| DQ-07 | calendar packaging (G11) | Data Gatherer | **closed 2026-12-23** — section C accepted, staged into dataset v9 (see §10, §11) |
+| DQ-08 | calendar contract amendment | V2 owner with coordinator | applied 2026-12-22 as H1-A04 (see §9) |
 
 ## 4. Collection no longer waits for model approval
 
@@ -240,3 +240,75 @@ or runs a backtest; dataset v8 is untouched and the calendar bundle stays a cand
   `e0fc012a...` (was `efd99f8c...`), and section 9 above carries the current digests. Nothing else in either
   record moved: still 472 verified, 49 unknown, ready 0 -> 306 of 521, eligible cells 3,759 -> 4,231, ten
   factors resolved, five owner escalations, no approved model mapping and no PA-1.
+
+## 11. The three Phase 9 filings accepted, dataset version 9 sealed, the gaps reconciled (2026-12-23)
+
+The Data Gatherer re-filed sections A, B and C on 2026-12-23 through the coordination mailbox, in the intake
+contract the replies of 2026-12-22 amended. The coordinator reviewed all three on their bytes and accepted them.
+Nothing in this section approves a rule, signs a PA-1, runs a backtest, buys anything or touches live trading;
+dataset version 8 is byte-unchanged and the sealed dataset stays private in the gatherer checkout.
+
+- **Accepted, on the intake verdicts and a re-hash.** For each response the coordinator re-hashed every cited
+  receipt (all equal), re-ran `scripts/validate_usd_25f_collection_submission.js` (accepted,
+  `admitted_to_coordinator_review`, 0 errors, 0 warnings, exit 0) and published a hash-bound `accepted` reply
+  under `D:/trading-agent-data-gatherer/.local/orchestration/replies/usd-25f-collection/`:
+  - **A / DQ-02 (G7)** — response 91,158 B `943e6967...`, counts rows 9 / factors_reported 9 / expected 9 /
+    explicit_negatives 7; reply 5,489 B `0eae3852...`. Nine rows keyed by the declared input, every clock
+    `reconstructed` with `receipted: false`, as-of archives named for `broad` (alfred, D2) and `calendar`
+    (archive, D1) only, the other seven `no_archive` with their reasons.
+  - **B / DQ-04 (G5)** — response 3,510,639 B `6244a37d...`, counts rows 3,126 (eligible 2,923 / stale 126 /
+    missing 77), `closed_by_factor` empty, `calendar_rows` 521 as a sibling key (472 eligible / 49 missing);
+    reply 5,641 B `01597779...`. No closure, fill, default, interpolation or carry-forward.
+  - **C / DQ-07 (G11)** — response 42,197 B `25e5cbb3...`, sessions list 1,801,630 B `b46725af...` (521
+    entries, filed by reference), bundle 5,926,957 B `82a241d6...`, `staged_dataset_version` v9; counts 521 /
+    472 verified / 49 unknown / 0 unverified; reply 6,899 B `6a694fa1...`.
+  `coordination.js check --worker usd-25f-collection` now reads pending 0, errors [] — the three 2026-12-23
+  filings `accepted`, the three 2026-12-22 originals `changes_requested`, DQ-01 `acknowledged`. DQ-02, DQ-04
+  and DQ-07 are closed on those acceptances; the register row moves to
+  `submission_accepted_evidence_integrated`.
+- **The two filed questions, answered as decisions.** (B) No compact mailbox-sized variant: the 128 KiB cap is
+  a cap on the envelope, not on the filing, and a second description of the same ledger would be a second
+  authority over the same rows — a later need would be a new submission of counts + path + sha256, never an
+  edit of this one. `calendar_rows` stays as filed; `counts` remains scoped to the 3,126 rows. (C) The
+  coordinator adopts the worker's staged nine-package copy as staged — nothing is re-staged — and does not
+  reissue the manifest or its readback in the coordinator's name: the manifest stays as staged, unedited.
+- **Dataset version 9 sealed, version 8 preserved.** `.local/usd25f/dataset/h1.v9.seal.json`, 15,835 B, sha256
+  `97aa7acf...`, `sealed_on` 2026-12-23, `dataset_version` 9, nine of nine declared inputs over 521 sessions,
+  `set_sha256` `eb846916...` recomputed from the nine bundle bytes and equal to the staging manifest's own
+  `set_sha256_over_the_nine_packages`; readback `.local/usd25f/out/h1-dataset-v9-readback.json` (2,372 B,
+  `a90f8799...`) returns `REPRODUCES`, nine of nine. `h1.v8.seal.json` (9,486 B `c860a0f3...`) and all nine
+  `h1-v8` files were hashed before and after and are byte-unchanged. The staging manifest (21,303 B
+  `8ac1ab78...`) is not edited: its `PENDING_COORDINATOR_SEAL` stays true of the manifest, and the seal is the
+  separate record that names the delivered version. The calendar bundle was staged as filed, so its own status
+  string still reads `candidate_not_sealed_not_staged_into_dataset_v8`; the seal names that string, the 472
+  records and the 49 sessions without a record rather than editing the bundle.
+
+- **The dashboard record and the board.** `data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json`
+  (12,550 B, `673464be...`), built by `scripts/build_usd_25f_dataset_v9_seal_record.js [--check]` and guarded by
+  `tests/usd_25f_dataset_v9_seal_record.test.js`: the seal, the read-back, the three accepted filings and the
+  coverage tally, with every source named by absolute path, byte count and sha256 and no bundle byte copied.
+  Board cards **BT-201** (calendar) and **BT-902** (dataset publication and seal decision) move to
+  `ready_to_verify`, and the coordinator subject now names version 9 as delivered and version 3 as what the
+  engine reads. The published input status is unchanged and still reads 0 of 521 ready: it reads
+  `data/usd-layer1-backtester/h1-v1`, not the private version 9, and the 306-session figure with the calendar
+  attached remains a projection. The two records that pin the board register were rebuilt again after the board
+  changed: the amendment record is now `cba9f9a1...` (14,926 B) and the resolutions record `c4190884...`; the
+  collection dispatch record and the final requirements record did not move, so the digests the three accepted
+  responses declare stay current.
+- **The gaps reconciled against the requirements, and what is left.** Six declared inputs are short of 521 in
+  the sealed bytes and each shortfall has a named cause: `spread` -35, `broad` -35 and `qqq` -35 end
+  2026-10-12 (the tail after it is lane `usd-25f-tail`, published and awaiting a worker window; stored legs
+  close at most 33 of the 35 for broad and spread); `ice` -44 (42 sessions without a 05:00 bar, 2 without a
+  previous bar; not permitted for collection); `gold` -7 (no 05:00 bar); `calendar` -49 unknown under
+  CAL-RULE-2, all archive-side: the `bls_employment_situation` page is empty on 22, a stated schedule ends
+  before the session for `bls_cpi` 13 and employment 15, and `bea_schedule` has a year header that does not
+  cover the session on 7 and no table on 3. No clock is receipted anywhere and seven inputs have no as-of
+  archive, so section A is a reconstructed clock register and nothing more. Nothing in this reconciliation can
+  be progressed from the coordinator side with the sources already authorised: the five published no-purchase
+  lanes (`usd-25f-tail`, `usd-25f-f7consensus`, `usd-25f-calendar-vintage`, `usd-25f-equity`, `usd-25f-rights`)
+  await a worker window, and the rest is with the owner.
+- **Owner decisions outstanding, the only ones left:** DQ-01 (a licensed ICE DXY or same-source intraday path
+  for the seven head sessions 2024-12-02..2024-12-10, or accept those gaps and the tape limits), DQ-03 (model
+  approval and PA-1), DQ-06 (a licensed pre-release consensus archive for F7 and F25), F16 (a positioning,
+  skew or flow source, or drop it), F22 (ICE BofA US HY OAS storage terms) and the F21 role if reopened. DQ-05
+  (research binding) stays partially resolved. No purchase is authorised by this section.

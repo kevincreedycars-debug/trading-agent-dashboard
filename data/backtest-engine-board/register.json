@@ -2,7 +2,7 @@
   "schema_version": "backtest-engine-board-register-v1",
   "generated_by": "scripts/build_backtest_engine_board.js",
   "read_only_host": true,
-  "reconciled_at": "2026-12-22",
+  "reconciled_at": "2026-12-23",
   "subject": {
     "asset": "USD",
     "backtest": "usd-25-factor-research",
@@ -12,8 +12,8 @@
     "period": "2024-12-02 to 2026-11-30, 521 London sessions",
     "sessions": 521,
     "dataset_version_engine_reads": 3,
-    "dataset_version_delivered": 8,
-    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10. BT002 stays pending: existing authority covers only the H1 research replay. Version 8 was sealed on 2026-12-14; the published status still names version 3, which is what the engine reads."
+    "dataset_version_delivered": 9,
+    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10. BT002 stays pending: existing authority covers only the H1 research replay. Version 9 was sealed on 2026-12-23 with nine of nine inputs, version 8 is byte-unchanged, and the published status still names version 3, which is what the engine reads."
   },
   "lanes": [
     {
@@ -21,7 +21,7 @@
       "lane": "coordinator",
       "owner": "Coordinator",
       "owns": "Reconciliation, overall status, the disclosed limits and this board.",
-      "updated_at": "2026-12-22"
+      "updated_at": "2026-12-23"
     },
     {
       "file": "data/backtest-engine-board/lanes/10-research-model.json",
@@ -35,7 +35,7 @@
       "lane": "data",
       "owner": "Data collection",
       "owns": "Source access, the gathering assignments and the dataset the engine reads.",
-      "updated_at": "2026-12-22"
+      "updated_at": "2026-12-23"
     },
     {
       "file": "data/backtest-engine-board/lanes/30-dataset.json",
@@ -76,10 +76,10 @@
   "counts": {
     "by_status": {
       "todo": 7,
-      "in_progress": 3,
+      "in_progress": 2,
       "waiting_on_you": 12,
-      "blocked": 8,
-      "ready_to_verify": 1,
+      "blocked": 7,
+      "ready_to_verify": 3,
       "done": 12
     },
     "total": 43,
@@ -405,65 +405,6 @@
         }
       ],
       "lane": "controls"
-    },
-    {
-      "id": "BT-201",
-      "title": "Stage an archived release calendar the rule can accept",
-      "workstream": "sources",
-      "scope": {
-        "kind": "selected",
-        "asset": "USD",
-        "backtest": "usd-25-factor-research"
-      },
-      "owner": "Data collection",
-      "priority": "P1",
-      "status": "in_progress",
-      "needed_for_first_run": true,
-      "why": "The arm needs a complete calendar for every morning and holds none staged. The Data Gatherer filed the bundle on 2026-12-22: calendar.json 5,926,957 B sha256 82a241d6..., 472 records (472 verified sessions, 49 unknown) validated under CAL-RULE-2, ready 0 -> 306 of 521. It is a candidate outside the seal: the coordinator replied changes_requested for response shape only, so no row is staged yet.",
-      "next_action": "Data Gatherer: re-file section C in the intake contract with the 521-session list by reference (sessions_file + sessions_sha256, bundle digest 82a241d6..., staged_dataset_version v9). Coordinator: admit it, then stage calendar.json as filed into dataset v9 without editing v8 (task DQ-07, assignment usd-25f-collection-001).",
-      "acceptance": [
-        "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
-        "Every staged row names the capture it came from, with its instant and digest.",
-        "A rescheduled date is recorded under both the original and the replacing schedule.",
-        "The engine reads the file and the cutoff rule accepts it.",
-        "The declared arm's refusal count falls for every morning the staged rows cover."
-      ],
-      "updated_at": "2026-12-23",
-      "evidence": [
-        {
-          "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json",
-          "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone."
-        },
-        {
-          "path": "docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md",
-          "note": "Section 10: the 2026-12-22 filing (calendar bundle 82a241d6..., 472 verified, 49 unknown), the four coordinator replies and the three re-filing asks."
-        },
-        {
-          "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json",
-          "note": "H1-A04 replaces the 24 h bound with CAL-RULE-2 and re-validates the bundle: 472 verified, 49 unknown."
-        },
-        {
-          "path": "data/usd-layer1-backtester/release-calendar-archive-probe-v1.json",
-          "note": "The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read."
-        },
-        {
-          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md",
-          "note": "D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search."
-        },
-        {
-          "path": "data/usd-layer1-backtester/h1-v1",
-          "note": "The staged hour inputs: nine series sit here and no calendar file does."
-        },
-        {
-          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
-          "note": "The published matrix whose blocked combinations name the calendar as the missing dataset."
-        },
-        {
-          "path": "lib/layer1_backtesting/screen.js",
-          "note": "The readiness page's blocker for this gap, which is the reason a morning cannot be judged."
-        }
-      ],
-      "lane": "data"
     },
     {
       "id": "BT-207",
@@ -1333,51 +1274,6 @@
       "lane": "deployment"
     },
     {
-      "id": "BT-902",
-      "title": "Decide how the version 8 dataset is published and sealed",
-      "workstream": "dataset",
-      "scope": {
-        "kind": "shared",
-        "asset": "USD",
-        "backtest": "usd-25-factor-research"
-      },
-      "owner": "Coordinator",
-      "priority": "P2",
-      "status": "blocked",
-      "needed_for_first_run": false,
-      "why": "Dataset version 8 sits sealed inside a private directory in the other repository, while the published status still names version 3 and the engine's own loader reads that version only. Until one record says which version the engine may cite, a run cannot name its dataset without the reader having to guess.",
-      "next_action": "Coordinator decides whether version 8 becomes a committed gatherer-schema dataset with a storage-side seal that leaves earlier versions intact, and records which version the engine may cite.",
-      "dependency": {
-        "text": "A coordinator decision on the publication and sealing of the delivered dataset; this checkout holds no storage-side seal.",
-        "owner": "Coordinator"
-      },
-      "acceptance": [
-        "One dated record names the dataset version the 25-factor engine read may cite.",
-        "Any committed dataset carries a storage-side seal that leaves earlier versions intact.",
-        "The published status names the same version as the record, or states why it cannot."
-      ],
-      "updated_at": "2026-12-20",
-      "evidence": [
-        {
-          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md",
-          "note": "Records dataset version 8, its private seal, eight of nine bundles and the absent calendar."
-        },
-        {
-          "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
-          "note": "The published status the engine reads, which still names version 3 with six rows."
-        },
-        {
-          "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
-          "note": "The engine's own loader read version 3: six packages, six of 521 sessions, all blocked."
-        },
-        {
-          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
-          "note": "The committed run whose dataset version the published pages quote."
-        }
-      ],
-      "lane": "coordinator"
-    },
-    {
       "id": "BT-112",
       "title": "Record access terms for a positioning source if one is chosen",
       "workstream": "research",
@@ -1417,6 +1313,77 @@
         }
       ],
       "lane": "research-model"
+    },
+    {
+      "id": "BT-201",
+      "title": "Stage an archived release calendar the rule can accept",
+      "workstream": "sources",
+      "scope": {
+        "kind": "selected",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Data collection",
+      "priority": "P1",
+      "status": "ready_to_verify",
+      "needed_for_first_run": true,
+      "why": "The arm needs a complete calendar for every morning and held none staged. The Data Gatherer filed the bundle on 2026-12-22, the coordinator accepted section C on 2026-12-23, and calendar.json was staged as filed into sealed dataset version 9: 472 verified sessions and 49 unknown under CAL-RULE-2, with the two phase 6 candidate sessions refused.",
+      "next_action": "Accept the seal record, then let BT-301 and BT-303 supply the engine's own reading: the engine's cutoff rule has to accept the file and the declared arm's refusal count has to fall on the mornings the staged rows cover.",
+      "acceptance": [
+        "Every session from 2024-12-02 to 2026-11-30 carries either a staged pre-cutoff row or a recorded NO_CAPTURE.",
+        "Every staged row names the capture it came from, with its instant and digest.",
+        "A rescheduled date is recorded under both the original and the replacing schedule.",
+        "The engine reads the file and the cutoff rule accepts it.",
+        "The declared arm's refusal count falls for every morning the staged rows cover."
+      ],
+      "updated_at": "2026-12-23",
+      "verification": {
+        "what": "The committed v9 record and a fresh read of the sealed bundle give the same 472 verified and 49 unknown sessions, and the engine's own cutoff rule accepts the calendar rows where they are staged.",
+        "steps": [
+          "Run node scripts/build_usd_25f_dataset_v9_seal_record.js --check and confirm the record still names nine of nine inputs.",
+          "Read the calendar section of the record: 472 verified, 49 unknown, and 2024-12-30 and 2024-12-31 still refused under clause C4.",
+          "After BT-301 and BT-303, confirm the engine reports no schedule_unproven on the mornings whose staged rows are verified."
+        ]
+      },
+      "evidence": [
+        {
+          "path": "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json",
+          "note": "The accepted v9 record: nine of nine inputs, calendar 472 verified and 49 unknown, set digest eb846916...."
+        },
+        {
+          "path": "data/usd-layer1-backtester/release-calendar-collection-v1.json",
+          "note": "D-3 authorised sources and the uncollected pre-cutoff archive milestone."
+        },
+        {
+          "path": "docs/orchestration/USD_25F_COLLECTION_DISPATCH_20261221.md",
+          "note": "Section 10: the 2026-12-22 filing (calendar bundle 82a241d6..., 472 verified, 49 unknown), the four coordinator replies and the three re-filing asks."
+        },
+        {
+          "path": "data/usd-layer1-inputs/usd-25f-calendar-contract-amendment-v1.json",
+          "note": "H1-A04 replaces the 24 h bound with CAL-RULE-2 and re-validates the bundle: 472 verified, 49 unknown."
+        },
+        {
+          "path": "data/usd-layer1-backtester/release-calendar-archive-probe-v1.json",
+          "note": "The archive index reaches all 521 cutoffs from all four URLs; 0 rows staged, no page read."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/34_EXACT_REMAINING_REQUIREMENTS_FOR_ASTRA_AND_DATA_GATHERER_20261215.md",
+          "note": "D1 sets the four URLs, the row fields, the NO_CAPTURE rule and the reschedule search."
+        },
+        {
+          "path": "data/usd-layer1-backtester/h1-v1",
+          "note": "The staged hour inputs: nine series sit here and no calendar file does."
+        },
+        {
+          "path": "data/usd-layer1-backtester/market-readiness-v1.json",
+          "note": "The published matrix whose blocked combinations name the calendar as the missing dataset."
+        },
+        {
+          "path": "lib/layer1_backtesting/screen.js",
+          "note": "The readiness page's blocker for this gap, which is the reason a morning cannot be judged."
+        }
+      ],
+      "lane": "data"
     },
     {
       "id": "BT-901",
@@ -1461,6 +1428,59 @@
           "Open one card, follow an evidence link, and confirm it resolves to a committed file."
         ]
       },
+      "lane": "coordinator"
+    },
+    {
+      "id": "BT-902",
+      "title": "Decide how the version 8 dataset is published and sealed",
+      "workstream": "dataset",
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
+      "owner": "Coordinator",
+      "priority": "P2",
+      "status": "ready_to_verify",
+      "needed_for_first_run": false,
+      "why": "Dataset version 8 sat sealed inside a private directory in the other repository, while the published status still names version 3 and the engine's loader reads that version only. On 2026-12-23 the coordinator decided and executed it: version 9 is sealed privately with nine of nine inputs and version 8 is byte-unchanged.",
+      "next_action": "Accept the decision as recorded in the v9 seal record and section 11 of the collection dispatch. Nothing further is committed, and the published status keeps naming version 3 until BT-301 and BT-303 read the sealed version.",
+      "acceptance": [
+        "One dated record names the dataset version the 25-factor engine read may cite.",
+        "Any committed dataset carries a storage-side seal that leaves earlier versions intact.",
+        "The published status names the same version as the record, or states why it cannot."
+      ],
+      "updated_at": "2026-12-23",
+      "verification": {
+        "what": "The seal record states dataset version 9 as sealed with nine of nine inputs, its read-back reproduces, and dataset version 8 and its seal still hash to the digests they carried before.",
+        "steps": [
+          "Run node scripts/build_usd_25f_dataset_v9_seal_record.js --check and confirm the record reproduces from the private bytes.",
+          "In the gatherer, run node .local/usd25f/phase9-20261223/p9_coordinator_seal.js --check and confirm the version 8 seal digest is unchanged.",
+          "Read the published input status and confirm it still names version 3 with its reason, which this card's acceptance allows."
+        ]
+      },
+      "evidence": [
+        {
+          "path": "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json",
+          "note": "The accepted v9 record: seal, read-back, nine of nine inputs and the three accepted filings."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md",
+          "note": "Records dataset version 8, its private seal, eight of nine bundles and the absent calendar."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
+          "note": "The published status the engine reads, which still names version 3 with six rows."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
+          "note": "The engine's own loader read version 3: six packages, six of 521 sessions, all blocked."
+        },
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The committed run whose dataset version the published pages quote."
+        }
+      ],
       "lane": "coordinator"
     },
     {
