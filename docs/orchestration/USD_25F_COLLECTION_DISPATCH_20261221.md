@@ -22,6 +22,14 @@ through the coordination register and records the consolidated prompt for the Da
 - `docs/orchestration/assignments/usd-25f-collection-002.json` — the receipt of the register row as published on
   2026-12-23 under that assignment; `docs/orchestration/assignments/usd-25f-collection.json` is the 2026-12-21
   receipt of assignment 001 and is left as it stands.
+- `data/usd-layer1-inputs/usd-25f-v9-engine-connection-v1.json` — the engine's reading of sealed dataset version 9 and
+  its intake for the 25 factors (`node scripts/build_usd_25f_engine_connection.js [--check]`, guarded by
+  `tests/usd_25f_engine_connection.test.js`; see section 13).
+- `data/usd-layer1-inputs/usd-25f-owner-decision-list-v1.json` — the decisions that genuinely require the owner, read
+  from the board and the collection feed (`node scripts/build_usd_25f_owner_decision_list.js [--check]`, guarded by
+  `tests/usd_25f_owner_decision_list.test.js`), with the owner-facing page
+  `docs/orchestration/USD_25F_OWNER_DECISIONS_20261223.md` and the unsent Required Inputs note
+  `docs/orchestration/REQUIRED_INPUTS_VSC_QUERY_20261223.md` (section 13).
 
 ## 1. The six role disagreements, resolved from the original research
 
@@ -394,3 +402,50 @@ edited, no clock is receipted and no factor is made ready.
   DQ-09..DQ-14 and the coordinator judges each response on its bytes. No dataset version is written under this
   assignment and no factor is ready: the sealed version 9 stays private and the published input status still reads
   0 of 521 ready.
+
+## 13. While the Gatherer executes 002: the engine reads v9, the 25-factor intake, the owner list (2026-12-23)
+
+Work done in parallel with assignment `usd-25f-collection-002`, touching none of its files. Nothing here approves a
+rule, signs a PA-1, runs a backtest, produces a call or a score, buys or subscribes, contacts a provider, edits a
+dataset byte, edits a collection task or touches live trading. The 521-session run artefact, the published input
+status, the 25-factor table and the dataset v9 seal record are read and hashed, not changed.
+
+- **The engine reads the private, versioned dataset.** `lib/layer1_backtesting/usd_25f_versioned_dataset.js` reads a
+  sealed gatherer dataset through the committed v9 record and refuses, by name, a version with no committed record, a
+  seal whose bytes or set digest differ from the record, and any bundle whose bytes, sha256, record count or session
+  bounds differ from the seal. `lib/layer1_backtesting/usd_25f_factor_intake.js` validates each sealed bundle with
+  the engine's own `validateBundle`, evaluates all 521 mornings with the engine's own `evaluateCell` against the
+  published contract with H1-A01, H1-A02, H1-A03 and H1-A04 applied, and reports each of the 25 factors as what the
+  engine can receive and what it lacks. No bundle byte is copied here: the record names nine bundles by digest.
+- **The reading.** `data/usd-layer1-inputs/usd-25f-v9-engine-connection-v1.json`, 59,757 B, sha256
+  `f365a562...62c13e3b` (`node scripts/build_usd_25f_engine_connection.js [--check] [--version <n>]`; npm
+  `connection:usd-25f`; a later version needs its own committed seal record before the builder will read it),
+  guarded by `tests/usd_25f_engine_connection.test.js` (7 tests: 4 synthetic refusals and intake cases on a throwaway
+  seal, 3 live cases that skip without the private dataset). Nine of nine
+  bundles verify. Eligible mornings per input: `vix` 521, `front` 521, `real` 521, `ice` 477, `gold` 514, `qqq` 486,
+  `calendar` 472, `spread` 467 (19 stale, 35 absent), `broad` 379 (107 stale, 35 absent). The engine's adapter
+  resolves all eight scoring inputs on 336 mornings, all nine declared inputs on 306, and is calendar-blocked on the
+  30 that are scoring-complete — the three figures H1-A04 projected on 2026-12-22 before the calendar was staged,
+  now measured on the sealed bytes (check C4). 8 of 9 checks held on the first build and 9 of 9 after C7 was
+  corrected to say what the validator actually does: a stale morning keeps its record's value on the audit cell and
+  is never handed to the model, and the adapter reports every blocked morning missing.
+- **The 25-factor intake.** The same record carries one row per factor: 15 declare inputs (7 eligible on every
+  morning, 8 partial), 10 declare none and name the observations they lack rather than a zero. It is the engine-side
+  counterpart of the collection table and answers BT-702's question from the sealed bytes.
+- **The owner list.** `data/usd-layer1-inputs/usd-25f-owner-decision-list-v1.json`, 43,863 B, sha256
+  `0fae4f76...585224b2c` (`node scripts/build_usd_25f_owner_decision_list.js [--check]`; npm
+  `owner-decisions:usd-25f`), guarded by `tests/usd_25f_owner_decision_list.test.js` (4 tests). Read from records,
+  not typed: 12 board cards with `status: waiting_on_you`, 11 gating decisions still `decision: null` (D1–D5,
+  D7–D11, K-3M-CONVENTION), D6 decided (`ZAR`, 2026-12-07, kept with its question), six factors answered by the
+  research (F8, F9, F13, F17, F21, F22) and four handed back to the owner (F7, F12, F16, F25). The owner-facing page
+  is `docs/orchestration/USD_25F_OWNER_DECISIONS_20261223.md`; its byte count and digest are checked against the
+  record by the test.
+- **The Required Inputs window.** `docs/orchestration/REQUIRED_INPUTS_VSC_QUERY_20261223.md` records five bounded
+  questions and is **UNSENT**: the canonical register has no required-inputs row and the file mailbox starts no
+  window. It asks which `requirements.register.json` rows (dated 2026-12-01, 36 UNRESOLVED of 62) are model rules
+  rather than data, whether the register contradicts the Phase 4 dispositions, whether F17's seven-clock mapping can
+  be derived there, and whether the required-inputs checklist disagrees with the 25-factor table. No file owned by
+  that window is edited.
+- **What it does not move.** No owner decision is closed, no requirement row is edited, no PA-1 is signed, the
+  published input status still reads its own h1-v1 bundles, and the 521-session run is still the committed one. The
+  six DQ-09..DQ-14 tasks stay with the Data Gatherer; the phase 9 intake checker is not widened.
