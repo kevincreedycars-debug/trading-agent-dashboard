@@ -9,8 +9,9 @@
  *
  * Writes only data/usd-layer1-inputs/usd-25f-factor-collection-table-v1.json.
  *
- * Every count is tallied from the three committed records it names: the final requirements of 2026-12-21, the
- * collection feed and the dataset version 9 seal record. Nothing is typed in except the task list and the
+ * Every count is tallied from the committed records it names: the final requirements of 2026-12-21, the collection
+ * feed, the dataset version 9 seal record the assignment was issued against and — since 2026-12-24 — the dataset
+ * version 10 seal record that carries the six accepted filings. Nothing is typed in except the task list and the
  * factor-to-task routing, which are this assignment's own decisions. It claims no factor ready, no requirement
  * satisfied, no clock receipted and no model approved, and it stores no observation.
  *
@@ -26,9 +27,13 @@ const ROOT = path.resolve(__dirname, "..");
 const REQUIREMENTS = "data/usd-layer1-inputs/usd-25f-final-requirements-v1.json";
 const FEED = "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json";
 const SEAL_RECORD = "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json";
+const PHASE_10_SEAL_RECORD = "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json";
+const RESOLUTIONS = "data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json";
 const TARGET = "data/usd-layer1-inputs/usd-25f-factor-collection-table-v1.json";
 const SCHEMA_VERSION = "usd-l1-usd-25f-factor-collection-table-v1";
-const BUILT_ON = "2026-12-23";
+/** The table is rebuilt on the day the six filings were accepted; the assignment itself was published the day before. */
+const BUILT_ON = "2026-12-24";
+const ASSIGNMENT_PUBLISHED_ON = "2026-12-23";
 const ASSIGNMENT_ID = "usd-25f-collection-002";
 const ASSIGNMENT_NOTE = "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/38_COLLECTION_PHASE10_ASSIGNMENT_20261223.md";
 
@@ -183,7 +188,7 @@ const FACTOR_TASKS = Object.freeze({
 /** The nine declared inputs of the frozen contract, in contract order. */
 const INPUTS = Object.freeze(["vix", "front", "spread", "real", "broad", "ice", "gold", "qqq", "calendar"]);
 
-/** The sealed coverage of each declared input, read from the dataset version 9 record's own shortfall list. */
+/** The sealed coverage of each declared input, read from a seal record's own shortfall list (version 9 or 10). */
 function packagedFromSeal(seal) {
   const sessions = seal.dataset.window.sessions;
   const byInput = {};
@@ -208,6 +213,8 @@ const NOT_CLAIMED = Object.freeze([
   "that a clock is receipted: every clock stays reconstructed, so a complete input is complete in observations and not in provenance",
   "that an open gap is closed by being assigned: the assignment issues work and records no result",
   "that a missing value is zero: a session without a print stays absent",
+  "that the six tasks have closed a gap because they were accepted: five of the six staged no value at all, and the one that did moved two inputs' coverage without making any factor ready",
+  "that this table reads dataset version 10: the coverage rows are the version 9 coverage the tasks were issued against, and the phase_10 block is the only place the acceptance is read",
 ]);
 
 /** One row per factor: the required data, the source on record, the coverage and the remaining gap. */
@@ -312,13 +319,24 @@ function build() {
   const requirements = readJson(REQUIREMENTS);
   const feed = readJson(FEED);
   const seal = readJson(SEAL_RECORD);
+  const seal10 = readJson(PHASE_10_SEAL_RECORD);
+  const resolutions = readJson(RESOLUTIONS);
   const sources = [
     hashSource(REQUIREMENTS, "the final requirements of 2026-12-21: what each factor requires and its state"),
     hashSource(FEED, "the collection feed: the source on record for each factor and what is stored"),
-    hashSource(SEAL_RECORD, "the dataset version 9 seal record: the packaged coverage of each declared input"),
+    hashSource(SEAL_RECORD, "the dataset version 9 seal record: the packaged coverage of each declared input, the basis the six tasks were issued against"),
+    hashSource(PHASE_10_SEAL_RECORD, "the dataset version 10 seal record: the six filings accepted on 2026-12-24 and the coverage after the DQ-09 tail merge"),
+    hashSource(RESOLUTIONS, "the factor resolutions: which disposition each acceptance leaves a factor in and the wording H1-A04 supersedes"),
   ];
   const packaged = packagedFromSeal(seal);
   const tasks = taskList(packaged, feed);
+  const packaged10 = packagedFromSeal(seal10);
+  const issuedIds = tasks.map((task) => task.task_id);
+  if (JSON.stringify(issuedIds) !== JSON.stringify(seal10.acceptance.closed_tasks)) {
+    throw new Error(
+      `the acceptance of 2026-12-24 closes ${seal10.acceptance.closed_tasks.join(", ")} against the ${issuedIds.join(", ")} this table issued`
+    );
+  }
   const feedByCode = new Map(feed.factors.map((factor) => [factor.code, factor]));
 
   const rows = requirements.factors.map((factor) => {
@@ -365,6 +383,8 @@ function build() {
 
   const requested = seal.dataset.window.sessions;
   const packagedRecords = Object.values(packaged).reduce((sum, row) => sum + row.packaged, 0);
+  const requested10 = seal10.dataset.window.sessions;
+  const packagedRecords10 = Object.values(packaged10).reduce((sum, row) => sum + row.packaged, 0);
   const readingShort = rows.filter((row) => row.coverage.declared_inputs.some((c) => c.missing_sessions > 0)).map((row) => row.factor_id);
   const completeOnPackaged = rows
     .filter((row) => row.coverage.declared_inputs.length > 0 && row.coverage.declared_inputs.every((c) => c.missing_sessions === 0))
@@ -390,7 +410,7 @@ function build() {
     sources,
     assignment: {
       id: ASSIGNMENT_ID,
-      published_on: BUILT_ON,
+      published_on: ASSIGNMENT_PUBLISHED_ON,
       note: ASSIGNMENT_NOTE,
       worker: "usd-25f-collection",
       tasks: tasks.map((task) => task.task_id),
@@ -420,6 +440,45 @@ function build() {
       records_requested: seal.dataset.inputs_declared * requested,
       records_packaged: packagedRecords,
       records_absent: seal.dataset.inputs_declared * requested - packagedRecords,
+    },
+    phase_10: {
+      seal_record: PHASE_10_SEAL_RECORD,
+      dataset_version: seal10.dataset.version,
+      seal_id: seal10.dataset.seal_id,
+      sealed_on: seal10.dataset.sealed_on,
+      accepted_on: seal10.acceptance.accepted_on,
+      set_sha256: seal10.dataset.set_sha256,
+      readback_result: seal10.dataset.readback_result,
+      inputs_declared: seal10.dataset.inputs_declared,
+      inputs_present: seal10.dataset.inputs_present,
+      inputs_absent: seal10.dataset.inputs_absent,
+      inputs_reproducing: seal10.dataset.inputs_reproducing,
+      inputs_covering_every_session: seal10.dataset.inputs_covering_every_session,
+      inputs: packaged10,
+      records_requested: seal10.dataset.inputs_declared * requested10,
+      records_packaged: packagedRecords10,
+      records_absent: seal10.dataset.inputs_declared * requested10 - packagedRecords10,
+      closed_tasks: seal10.acceptance.closed_tasks,
+      staged_into_v10: seal10.acceptance.staged_into_v10,
+      filings: seal10.acceptance.filings.map((row) => ({
+        task_id: row.task_id,
+        lane: row.lane,
+        factors: row.factors,
+        submission_id: row.submission_id,
+        decision: row.decision,
+        counts: row.counts === undefined ? null : row.counts,
+        finding: row.states,
+      })),
+      open_after_acceptance: seal10.acceptance.open_after_acceptance,
+      coverage_after_filings: {
+        extended: seal10.dataset.changes_from_v9 ? seal10.dataset.changes_from_v9.extended.map((row) => row.input) : [],
+        carried_byte_for_byte: seal10.dataset.changes_from_v9 ? seal10.dataset.changes_from_v9.carried_byte_for_byte : [],
+        note: seal10.dataset.changes_from_v9 ? seal10.dataset.changes_from_v9.note : null,
+      },
+      note:
+        `the six tasks this table issued were filed under assignment ${ASSIGNMENT_ID} and accepted on ${seal10.acceptance.accepted_on} into dataset version ${seal10.dataset.version}; ` +
+        `the tasks, the per-factor coverage rows, the dataset_v9 block and the blockers list above stay as issued against version 9 and are not rewritten, ` +
+        "so this block is where the coverage after the acceptance is read from; only DQ-09 staged values and only spread and broad moved, and a factor that reads them is no more ready than it was",
     },
     calendar_sessions: {
       sessions: seal.calendar_sessions.sessions,
@@ -456,6 +515,16 @@ function build() {
         "a factor, a declared input, a session and a task are different denominators: they are never added together and no total across them is offered here",
     },
     blockers: blockersOf(rows),
+    register_wording_superseded: {
+      superseded_by: "H1-A04",
+      read_from: RESOLUTIONS,
+      rows: (resolutions.collection_requirements.factors || [])
+        .filter((row) => row.register_wording_superseded)
+        .map((row) => ({ factor_id: row.factor_id, wording: row.register_wording_superseded })),
+      note:
+        "the blockers list above is the final requirements record of 2026-12-21 reproduced, and that record is pinned by digest and was issued to the Data Gatherer; " +
+        "its CAL-RULE-2 blocker line was written before amendment H1-A04 and is superseded in the resolutions record rather than edited in either place",
+    },
     not_claimed: NOT_CLAIMED,
   };
   return record;

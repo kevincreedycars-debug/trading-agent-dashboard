@@ -45,18 +45,39 @@ test("the record lists the board cards and gating decisions that wait on the own
     "D3",
     "D4",
     "D5",
-    "D7",
-    "D8",
     "D9",
     "D10",
     "D11",
     "K-3M-CONVENTION",
   ]);
-  assert.deepEqual(record.summary.decided_gating_ids, ["D6"], "D6 was decided on 2026-12-07 and is not on the list");
+  assert.deepEqual(
+    record.summary.decided_gating_ids,
+    ["D6", "D7", "D8"],
+    "D6 was decided on 2026-12-07 and D7 and D8 on 2026-12-24, so none of the three is on the list"
+  );
   assert.equal(record.decided[0].answer, "ZAR");
   assert.equal(record.decided[0].status, "decided");
   assert.equal(record.decided[0].decided_on, "2026-12-07");
   assert.ok(record.decided[0].question, "the decided row keeps the question it answered");
+
+  // The two decisions taken on 2026-12-24 are quoted from the owner's own record and name it.
+  const byId = new Map(record.decided.map((row) => [row.id, row]));
+  assert.equal(byId.get("D7").decided_on, "2026-12-24");
+  assert.equal(
+    byId.get("D7").answer,
+    "the research-specified gold instrument: the LBMA Gold Price PM USD auction the supplied contract names, with no broker substitute"
+  );
+  assert.equal(byId.get("D8").decided_on, "2026-12-24");
+  assert.equal(byId.get("D8").answer, "the Nasdaq-100 index, subject to confirmed data rights");
+  for (const id of ["D7", "D8"]) {
+    assert.equal(
+      byId.get(id).decision_record,
+      "data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json",
+      `${id} does not name the record it was decided in`
+    );
+    assert.equal(record.decisions.some((row) => row.id === id), false, `${id} is decided and not on the list`);
+    assert.ok(byId.get(id).question, `${id} keeps the question it answered`);
+  }
 
   assert.deepEqual(
     record.answered_by_research.map((row) => row.factor_id).sort(),

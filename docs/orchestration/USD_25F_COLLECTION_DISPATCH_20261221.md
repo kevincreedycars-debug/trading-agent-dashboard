@@ -493,3 +493,58 @@ What this changes here: nothing in the tree. The owner page (`USD_25F_OWNER_DECI
 reads are untouched, and the eleven open decisions are still eleven. When the coordinator integrates the replies into
 the register and the feed, `node scripts/build_usd_25f_owner_decision_list.js` will pick up whatever the records then
 say; until then this section is the note, not a state.
+
+## 15. Phase 10 accepted: six filings closed, dataset version 10 sealed, five owner approvals recorded (2026-12-24)
+
+The six replies §14 held in the inbox are admitted and closed. The gate was the dashboard phase 10 intake checker
+(`lib/layer1_backtesting/usd_25f_collection_phase10_check.js`, module sha256 `0438dec5...fc61f`) at
+`admitted_to_coordinator_review` with 0 errors and 0 warnings, then a hash-bound coordinator reply; each filing is
+recorded with its submission id and `decision: accepted` in the feed's `phase_10` block. Two sealed versions now
+stand: v9 byte-unchanged, and v10 (`data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json`, 29,576 B, sha256
+`6c6dc2b6...fa27bb2`, seal id `h1-v10`, sealed 2026-12-24, `set_sha256` `6a6f6db6...ad2cac3`) built on v9: nine
+packages, 4,554 input sessions, readback reproduced.
+
+- **What the seal adds.** `spread` and `broad` each carry their 35-session tail appended (70 records staged); the
+  other seven packages are the v9 bytes with no byte changed. Five inputs cover every session (`vix`, `front`,
+  `spread`, `real`, `broad`); the four short ones are `ice` 44, `gold` 7, `qqq` 35 and `calendar` 49 — the 135 of
+  4,689 requested records that stay absent, now named per session by the filing rather than carried as a count.
+- **DQ-09 — the two tails (F3, F19, F5).** Both tails are computable in full (35 of 35); at the declared bounds
+  (spread 96 h, broad 192 h) 34 of 35 and 27 of 35 are fresh and 1 + 8 stay ineligible. The register's "33 of the 35"
+  is contradicted and is no rule; the stale-tail question (keep the value or file `missing_value`) stays a
+  coordinator act, not an owner one.
+- **DQ-10 — gold (F6).** All seven are absences: no licensed OANDA `XAU_USD` bar ends at the 05:00 London cutoff on
+  those dates. The H1-A03 proxy is not extended to F6 and the seven stay absent, not zero.
+- **DQ-11 — the calendar (F23, F24).** All 49 unknown sessions stay unknown (472 verified, 49 unknown, as sealed).
+  The finding that matters is the register's own blocker quoting the pre-amendment CAL-RULE-2 wording.
+- **DQ-12 — the equity leg (F10).** Nine routes read from their bytes supply no approved leg; F10 stays
+  `NOT_COLLECTED` / `PERMISSION_UNVERIFIED` on all 521 sessions and no route is promoted.
+- **DQ-13 — consensus and first prints (F7, F25).** No source read carries a consensus with a known-at instant, and
+  no free pre-release archive exists; first prints are held for CPI and the Employment Situation only. Both factors
+  stay absent.
+- **DQ-14 — the rights records (F1, F6, F22).** Three rights records and 28 quotations are filed and no rights
+  conclusion is approved: the withheld values stay withheld and the choice returns to the owner (item 7).
+- **The five approvals of 2026-12-24.** `data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json`, 9,736 B,
+  sha256 `644b467c...b2f7f7574`, quotes OD-20261224-1..5 verbatim: F5 reads the Board's broad dollar index labelled
+  `DTWEXBGS`; F10 reads the Nasdaq-100 index subject to confirmed data rights; the official DXY and the
+  research-specified gold instrument are retained with no unapproved broker substitute; no-cost licensing enquiries
+  are authorised; the phase is research and backtesting only. They settle an instrument, a label, a scope and the
+  permission to ask. D7 and D8 are decided on the instrument, `purchase_authorised` and `enquiry_sent` are both
+  false, no disposition moved (F7, F12, F16, F22, F25 stand), and the gating decisions go from eleven open to nine
+  (D1–D5, D9–D11, K-3M-CONVENTION open; D6, D7, D8 decided).
+- **The stale CAL-RULE-2 wording is superseded, not edited.** The v1 requirements record was issued to the Data
+  Gatherer and is bound by digest (`f99fb943...`), so F23's and F24's pre-amendment blocker is left in it and quoted
+  in `usd-25f-factor-resolutions-v1.json` (`register_wording_superseded`, superseded by H1-A04) and in the table's
+  same block, where the v1 wording is reproduced word for word rather than paraphrased.
+- **Records rebuilt for this.** The collection feed (168,719 B, sha256 `03da0db8...42c68`, with `phase_10` and
+  `owner_decisions`), the 25-factor table (121,743 B, `87b459ff...10d207`, five sources, `phase_10`,
+  `register_wording_superseded`), the factor resolutions (41,306 B, `befd321a...cf0823f`), the owner decision list
+  (45,381 B, `e4b69346...53852ec` — 12 cards, 9 open decisions) and the v9 engine connection (59,757 B,
+  `28cabd4c...385816`), whose only change is the pinned table digest: 306 of 521 mornings and 9 of 9 checks stand.
+  The owner page `USD_25F_OWNER_DECISIONS_20261223.md` now reads 12 cards and 9 open decisions and carries the five
+  approvals verbatim in its §3; the unsent Required Inputs note is corrected to the same counts and still UNSENT.
+- **What it does not move.** No factor is collected and none is ready; the published input status still reads its
+  own `h1-v1` bundles (0 ready, 521 blocked, 3,759 eligible cells); no PA-1 is signed; no model rule, coefficient or
+  threshold is approved; no amendment is ratified (H1-A02 stays `proposed_pending_owner`); no data right or licence
+  is confirmed; no enquiry has been sent and nothing is purchased. The engine's loader still reads sealed v9 and has
+  no reading of v10 (`engine_read_of_v10: not done`, BT-301/BT-303); BT-103 and BT-111 stay `waiting_on_you` on the
+  board even though their questions are answered here, because a card is closed by editing the board.

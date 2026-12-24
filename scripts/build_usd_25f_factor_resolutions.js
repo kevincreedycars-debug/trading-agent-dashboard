@@ -38,10 +38,13 @@ const EFFECTS = Object.freeze({
   requirements_rows_changed: 3,
   collection_permitted_factors: 10,
   collection_permitted_waiting_on_model_approval: 0,
+  owner_approvals_20261224_recorded: 5,
+  gating_decisions_decided_by_those_approvals: 2,
   factor_rule_approved: false,
   pa1_signed: false,
   backtest_run: false,
   purchase_made: false,
+  enquiry_sent: false,
   live_trading_touched: false,
 });
 
@@ -49,9 +52,11 @@ const NOT_ESTABLISHED = Object.freeze([
   "It approves no factor rule and no model mapping: approved_model_mappings stays 0, every rulebook row stays unapproved and PA-1 is unsigned.",
   "It is not a readiness claim: no factor is ready, the published reader stays NO_APPROVED_READER and a collected observation may not vote until a rule is approved.",
   "It does not change the collection request: usd-25f-collection-request v1 keeps its fingerprint 4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f and its PENDING_MODEL_APPROVAL status.",
-  "It does not edit the final requirements record, the dispatch, the frozen H1 package or any dataset: the finalised rows are stated here and bound to v1 by digest.",
+  "It does not edit the final requirements record, the dispatch, the frozen H1 package or any dataset: the finalised rows are stated here and bound to v1 by digest. The pre-amendment CAL-RULE-2 wording on the F23 and F24 rows is superseded here rather than rewritten in a record already issued.",
   "It does not turn a declared proxy into an observation: the DXY.cash tape is still a labelled proxy and no proxy votes without an approved amendment.",
   "It does not re-open an exclusion the adjudication made: F21 and F22 stay excluded unless the owner amends the role at PA-1.",
+  "The five owner approvals of 2026-12-24 settle no factor and hold no right: D7 and D8 are decided on the instrument, D2, D5 and D11 are touched and not decided, no purchase is authorised, no enquiry has been sent and no value may be stored under any route.",
+  "Acceptance of the six Phase 10 filings into dataset version 10 is not a value: 521 of 521 sessions are stored and no factor is ready.",
 ]);
 
 function buildDocument() {
@@ -93,6 +98,8 @@ function buildDocument() {
       contract: fingerprint(resolutions.DOC.contract),
       amendment_record: fingerprint(AMENDMENT_RECORD),
       board_register: fingerprint(resolutions.DOC.board),
+      owner_decisions_20261224: fingerprint(resolutions.DOC.ownerDecisions),
+      seal_record_v10: fingerprint(resolutions.DOC.sealRecordV10),
     },
     research: {
       path: resolutions.DOC.research,
@@ -120,9 +127,25 @@ function buildDocument() {
       collection_permitted: resolutions.COLLECTION_REQUIREMENTS_FINAL.map((row) => ({ ...row })),
       collection_permitted_waiting_on_model_approval: waitingOnApproval,
       note:
-        "the ten collection-permitted observations wait on collection tasks (clock rows, gap ledger, the calendar package) and on no model approval; the fourteen that are not permitted wait on an owner right or source decision, and five require no collection at all",
+        "the ten collection-permitted observations wait on the publication clock, the stale-session ledger and one open rights term (D11), and on no model approval; the calendar package is staged with 472 verified and 49 unknown; the fourteen that are not permitted wait on an owner right or source decision, and five require no collection at all",
     },
     owner_escalations: resolutions.OWNER_ESCALATIONS.map((row) => ({ ...row })),
+    owner_approvals: {
+      ...resolutions.OWNER_APPROVALS,
+      decisions: resolutions.OWNER_APPROVALS.decisions.map((row) => ({ ...row })),
+      gating_decisions_decided: resolutions.OWNER_APPROVALS.gating_decisions_decided.slice(),
+      gating_decisions_touched_not_decided: resolutions.OWNER_APPROVALS.gating_decisions_touched_not_decided.slice(),
+      gating_decisions_still_open: resolutions.OWNER_APPROVALS.gating_decisions_still_open.slice(),
+      note:
+        "the five approvals of 2026-12-24 are quoted as recorded; the factor resolutions above keep their states, the escalations above keep their owners, and the approvals are cited inside the dispositions they touch",
+    },
+    phase_10: {
+      ...resolutions.PHASE_10,
+      closed_tasks: resolutions.PHASE_10.closed_tasks.slice(),
+      filings: resolutions.PHASE_10.filings.map((row) => ({ ...row, factors: row.factors.slice() })),
+      note:
+        "the six filings accepted into dataset version 10 on 2026-12-24, with the finding each disposition reads from them; acceptance changes no state, no permission and no readiness",
+    },
     effects: EFFECTS,
     what_this_does_not_establish: NOT_ESTABLISHED,
   };

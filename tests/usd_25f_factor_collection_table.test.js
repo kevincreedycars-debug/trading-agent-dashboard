@@ -3,12 +3,13 @@
 /**
  * The committed table of the USD 25 factors: per factor the required data, the source on record, the coverage
  * over the 521 sessions and the remaining gap, with the outstanding work issued as six tasks under assignment
- * usd-25f-collection-002. Every count in the record is tallied from the three records it pins; these tests check
+ * usd-25f-collection-002. Every count in the record is tallied from the records it pins; these tests check
  * the record's own invariants and that a fresh build reproduces it byte for byte.
  */
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -30,6 +31,8 @@ test("the record pins its three sources and claims no authority over a dataset",
       "data/usd-layer1-inputs/usd-25f-final-requirements-v1.json",
       "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json",
       "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json",
+      "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json",
+      "data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json",
     ]
   );
   assert.equal(record.sources[0].sha256, "f99fb94340b1d37a3c435df38ba1d45ff7df699399a89df0d58660549b1db347");
@@ -209,6 +212,80 @@ test("the receipt of the register row repeats the assignment this table was issu
   }
   const earlier = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/orchestration/assignments/usd-25f-collection.json"), "utf8"));
   assert.equal(earlier.worker.assignment_id, "usd-25f-collection-001", "the 2026-12-21 receipt is left as it stands");
+});
+
+test("the six tasks were accepted into dataset version 10 and the table keeps its issued coverage beside it", () => {
+  const seal = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json"), "utf8")
+  );
+  const block = record.phase_10;
+  assert.equal(record.built_on, "2026-12-24");
+  assert.equal(record.assignment.published_on, "2026-12-23", "the assignment keeps the day it was published");
+  assert.equal(block.seal_record, "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json");
+  assert.equal(block.dataset_version, 10);
+  assert.equal(block.seal_id, seal.dataset.seal_id);
+  assert.equal(block.accepted_on, "2026-12-24");
+  assert.equal(block.set_sha256, seal.dataset.set_sha256);
+  assert.equal(block.readback_result, "REPRODUCES");
+
+  // One row per task this table issued, in the order it issued them, each carrying the coordinator's decision.
+  assert.deepEqual(block.closed_tasks, record.tasks.map((task) => task.task_id));
+  assert.deepEqual(
+    block.filings.map((row) => row.task_id),
+    block.closed_tasks
+  );
+  for (const row of block.filings) {
+    assert.equal(row.decision, "accepted", `${row.task_id} is not recorded as accepted`);
+    assert.ok(row.submission_id.startsWith("usd-25f-collection-002-"), `${row.task_id} names no submission`);
+    assert.ok(row.finding && row.finding.length > 40, `${row.task_id} carries no finding`);
+  }
+  assert.deepEqual(
+    block.filings.find((row) => row.task_id === "DQ-09").factors,
+    record.tasks.find((task) => task.task_id === "DQ-09").factors
+  );
+
+  // Only DQ-09 staged values: spread and broad gain the 35-session tail and nothing else moved.
+  assert.deepEqual(block.staged_into_v10.merged_inputs, ["spread", "broad"]);
+  assert.deepEqual(block.staged_into_v10.carries_bundle_bytes, ["DQ-09"]);
+  assert.deepEqual(block.staged_into_v10.nothing_staged, ["DQ-10", "DQ-11", "DQ-12", "DQ-13", "DQ-14"]);
+  assert.deepEqual(block.coverage_after_filings.extended, ["spread", "broad"]);
+  assert.equal(block.inputs.spread.packaged, 521);
+  assert.equal(block.inputs.broad.packaged, 521);
+  assert.equal(block.inputs.gold.packaged, 514);
+  assert.equal(block.inputs.qqq.packaged, 486);
+  assert.equal(block.inputs.calendar.packaged, 472);
+  assert.equal(block.inputs.ice.packaged, 477);
+  assert.equal(block.records_packaged, 4554);
+  assert.equal(block.records_absent, 4689 - 4554);
+  assert.equal(block.inputs_covering_every_session.includes("spread"), true);
+  assert.equal(block.inputs_covering_every_session.includes("broad"), true);
+
+  // The issued rows are untouched by the acceptance: they are the version 9 coverage the tasks were issued against.
+  assert.equal(record.inputs.spread.packaged, 486);
+  assert.equal(record.dataset_v9.records_packaged, 4484);
+  assert.equal(record.inputs.calendar.packaged, 472);
+  assert.ok(block.open_after_acceptance.length > 0, "the acceptance closes six tasks and leaves the owner's questions open");
+  assert.ok(block.open_after_acceptance.some((line) => /DXY head sessions/.test(line)));
+  assert.ok(block.note.includes("stay as issued against version 9"));
+});
+
+test("the pre-amendment CAL-RULE-2 blocker is kept as it was issued and marked superseded by H1-A04", () => {
+  const superseded = record.register_wording_superseded;
+  assert.equal(superseded.superseded_by, "H1-A04");
+  assert.equal(superseded.read_from, "data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json");
+  assert.deepEqual(
+    superseded.rows.map((row) => row.factor_id),
+    ["F23", "F24"]
+  );
+  for (const row of superseded.rows) {
+    assert.match(row.wording, /H1-A04/);
+    assert.match(row.wording, /superseded/);
+  }
+  assert.match(superseded.note, /issued to the Data Gatherer/);
+  // The pinned requirements record is not edited: the blockers list still repeats its own wording.
+  assert.ok(record.blockers.some((entry) => /V2 owner: apply CAL-RULE-2 to the H1 calendar contract/.test(entry.blocked_by)));
+  const requirements = fs.readFileSync(path.join(ROOT, "data/usd-layer1-inputs/usd-25f-final-requirements-v1.json"));
+  assert.equal(crypto.createHash("sha256").update(requirements).digest("hex"), record.sources[0].sha256);
 });
 
 test("a fresh build reproduces the committed table byte for byte", () => {

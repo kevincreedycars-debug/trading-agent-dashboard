@@ -287,9 +287,11 @@ test("each route's verdict is the audit's own, and a rejected route keeps its ex
   assert.equal(byId.S10.access.verdict, audit.rapidapi_products[0].verdict);
   assert.equal(byId.S6b.access.stage.rag, "red");
   assert.match(byId.S6b.access.stage.words, /QQQ itself is not unavailable/);
-  assert.match(byId.S6b.next_action, /alternative QQQ route/);
+  assert.match(byId.S6b.next_action, /Nasdaq-100 index route whose data rights are confirmed/);
+  assert.match(byId.S6b.next_action, /OD-20261224-2/, "the route cites the approval that named the index");
   assert.equal(byId.S7.access.stage.rag, "red");
   assert.match(byId.S7.access.stage.words, /Access is not established/);
+  assert.match(byId.S7.next_action, /OD-20261224-4/, "the ICE route carries the authorised no-cost enquiry");
   for (const route of feed.routes) {
     assert.ok(["grey", "amber", "red", "green"].includes(route.access.stage.rag), `${route.id} has no colour`);
     assert.ok(route.access.stage.words && route.access.stage.words.length > 20, `${route.id} carries no explanation`);
@@ -591,4 +593,85 @@ test("the manifest carries the sealed storage position beside the binding it lea
   assert.match(spec.collection.vocabulary.access_tested, /endpoint returned the requested sample/);
   assert.equal(spec.identity.h15_dgs2.basis.includes("Six packages are stored"), false);
   assert.match(spec.identity.h15_dgs2.basis, /521 of 521 requested sessions are stored in dataset version 6/);
+});
+
+test("the five owner approvals of 2026-12-24 are carried, quoted by id, and settle no factor", () => {
+  const record = read("data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json");
+  const block = feed.owner_decisions;
+  assert.equal(block.record, "data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json");
+  assert.equal(block.recorded_on, "2026-12-24");
+  assert.equal(block.approvals.length, 5);
+  assert.deepEqual(
+    block.approvals.map((entry) => entry.verbatim),
+    record.decisions.map((entry) => entry.verbatim),
+    "the feed quotes the owner's own words, in the order given"
+  );
+  assert.deepEqual(
+    block.gating_decisions_decided.map((entry) => entry.id),
+    ["D7", "D8"],
+    "only the instrument questions the owner answered are decided"
+  );
+  assert.deepEqual(block.gating_decisions_still_open, [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D9",
+    "D10",
+    "D11",
+    "K-3M-CONVENTION",
+  ]);
+  // The approvals move no factor: the summary the page paints is the one it painted before them.
+  assert.equal(feed.summary.factors.total, 25);
+  assert.equal(feed.summary.factors.ready, 0);
+  assert.equal(feed.summary.factors.collected, 0);
+  // D8 is decided on the instrument and F10 still collects nothing: the condition is the owner's own.
+  const f10 = feed.factors.find((row) => row.code === "F10");
+  assert.equal(f10.decision.id, "D8");
+  assert.equal(f10.decision.status, "decided");
+  assert.equal(f10.decision.decided_on, "2026-12-24");
+  assert.match(f10.decision.decision, /Nasdaq-100 index, subject to confirmed data rights/);
+  assert.ok(f10.decision.does_not_settle.some((entry) => /no licence, entitlement or written permission/.test(entry)));
+  assert.equal(f10.open_model_decision, false, "the instrument question is no longer open");
+  assert.match(f10.next_action, /OD-20261224-2/);
+  assert.match(f10.next_action, /NOT_COLLECTED\|PERMISSION_UNVERIFIED/);
+  // D7 is decided as the benchmark, and the licence keeps F6 where it is.
+  const f6 = feed.factors.find((row) => row.code === "F6");
+  assert.equal(f6.decision.id, "D7");
+  assert.equal(f6.decision.status, "decided");
+  assert.match(f6.decision.decided_instrument, /LBMA Gold Price PM USD auction/);
+  assert.ok(f6.decision.does_not_settle.some((entry) => /LBMA\/IBA licence/.test(entry)));
+  assert.match(f6.next_action, /OD-20261224-4/);
+  // F5 is named DTWEXBGS and not DXY: D5 stays open and the row quotes the approval.
+  const f5 = feed.factors.find((row) => row.code === "F5");
+  assert.match(f5.next_action, /labelled DTWEXBGS and never called DXY/);
+  assert.match(f5.next_action, /D5 stays open/);
+  assert.equal(f5.open_model_decision, false, "naming an instrument does not make D5 a model decision");
+  // The rows awaiting the enquiry carry the authorisation, and it is an enquiry only.
+  const f22 = feed.factors.find((row) => row.code === "F22");
+  assert.match(f22.next_action, /OD-20261224-4/);
+  assert.match(f22.next_action, /research and backtesting only/);
+  assert.match(feed.not_claimed.join(" "), /have not been sent/, "an authorised enquiry is not a sent enquiry");
+  // Every factor row still pairs its blocker with its next action.
+  for (const row of feed.factors) {
+    assert.ok(row.next_action && row.next_action.length > 20, `${row.code} has no next action`);
+  }
+});
+
+test("the Phase 10 filings accepted into dataset version 10 are carried with the decision recorded for each", () => {
+  const seal = read("data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json");
+  const block = feed.phase_10;
+  assert.equal(block.dataset_version, 10);
+  assert.equal(block.seal_record, "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json");
+  assert.deepEqual(block.closed_tasks, seal.acceptance.closed_tasks);
+  assert.equal(block.filings.length, 6);
+  assert.deepEqual(
+    block.filings.map((entry) => entry.task_id),
+    seal.acceptance.filings.map((entry) => entry.task_id)
+  );
+  assert.ok(block.filings.every((entry) => entry.decision === "accepted"), "every filing carries the accepted decision");
+  assert.deepEqual(block.filings.find((entry) => entry.task_id === "DQ-09").factors, ["F3", "F19", "F5"]);
+  assert.deepEqual(block.filings.find((entry) => entry.task_id === "DQ-10").factors, ["F6"]);
+  assert.equal(feed.summary.factors.ready, 0, "six accepted filings do not make a factor ready");
 });

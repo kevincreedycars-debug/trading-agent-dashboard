@@ -47,6 +47,9 @@ const GERMAN_SAMPLE = `${ASSIGNMENT}/acquisition/samples/bundesbank-german-2y-co
 const GERMAN_COLLECTION = `${ASSIGNMENT}/acquisition/samples/bundesbank-german-2y-collection-record-20261207.json`;
 const TARGET = "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json";
 const SCHEMA_VERSION = "usd-l1-usd-25f-collection-feed-v1";
+/** The five owner approvals of 2026-12-24, quoted verbatim in their own committed record. */
+const OWNER_DECISIONS_20261224 = "data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json";
+const PHASE_10_SEAL_RECORD = "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json";
 
 /**
  * The one route whose series a sealed dataset version stores.
@@ -184,7 +187,7 @@ const NOT_ACCEPTED = {
   S5: "D6 is decided - the ZAR derived yield is the German leg - but a decided series is not an accepted source: DGS2 is a semi-annual par constant maturity while ZST is a zero-coupon spot and ZAR is an annual-coupon derived yield, and no Bundesbank series is a semi-annual par benchmark; the publication clock is declared rather than measured, and the Bundesbank storage, derived-reuse and redistribution terms are not recorded",
   S6: "a broker METAL quote is not the LBMA/IBA auction and not an official index",
   S6b: "the tested endpoints return 100 raw rows only and the adjusted endpoint is premium on this key",
-  S7: "no entitlement to the official ICE DXY cash index is held and no enquiry is authorised",
+  S7: "no entitlement to the official ICE DXY cash index is held; a no-cost enquiry was authorised on 2026-12-24 (OD-20261224-4) and none has been sent",
   S8: "the model's own role for the term premium is open, so the series cannot be checked",
   S9: "the identity is checked but no storage or derived-reuse right is held - ICE's public terms describe internal-use-only data and condition database storage on prior written permission - and the tested route returned zero bytes from this host, which is a route failure rather than an unavailable series",
   S10: "the event record carries no schedule-vintage or reschedule record",
@@ -449,6 +452,63 @@ const MODEL_DECISIONS = {
       "the contract and the central inventory, which still record the pre-decision identity",
     ],
   },
+  D7: {
+    id: "D7",
+    status: "decided",
+    owner: ["owner", "model"],
+    answered_by: "owner",
+    decided_on: "2026-12-24",
+    attributed_as: "OWNER_INSTRUCTION",
+    question:
+      "Which gold instrument does F6 read: the LBMA Gold Price benchmark, or a separately specified CME gold contract?",
+    options: [
+      "the LBMA Gold Price PM USD auction, the benchmark the supplied contract's gold row names - a licensed benchmark whose redistribution terms are the open question",
+      "a separately specified CME gold contract - a named contract, expiry and settlement the register would have to carry before anything could be collected",
+      "the access-tested OANDA XAU/USD one-hour tape - not the benchmark, and the substitution the register's own F6 row excludes",
+    ],
+    recommendation: "defer until the model names which one it reads",
+    decision: "the research-specified gold instrument: the LBMA Gold Price PM USD auction the supplied contract names, with no broker substitute",
+    decided_instrument:
+      "the LBMA Gold Price PM USD auction (the research-specified gold instrument); no separately specified CME contract was named",
+    decision_record: OWNER_DECISIONS_20261224,
+    decision_id: "OD-20261224-3",
+    why_it_matters:
+      "the answer fixes which series a gold leg would read, and it also closes the substitute question: the OANDA XAU/USD proxy approved for the H1 package under H1-A03 is not extended to F6, so a proxy row cannot stand in for the benchmark",
+    does_not_settle: [
+      "the LBMA/IBA licence and redistribution terms, which keep the route short of source acceptance: no gold value may be stored under this decision",
+      "the seven gold absences filed by DQ-10, which stay absent rather than zero and are not filled by the decision",
+      "the publication clock, which no licence answer would settle on its own",
+      "any gold value, threshold, weight or rule, and any factor ready",
+    ],
+  },
+  D8: {
+    id: "D8",
+    status: "decided",
+    owner: ["owner", "model"],
+    answered_by: "owner",
+    decided_on: "2026-12-24",
+    attributed_as: "OWNER_INSTRUCTION",
+    question:
+      "Which instrument is F10's equity leg: the Invesco QQQ fund's official data export, or the Nasdaq-100 index itself on a registered route?",
+    options: [
+      "QQQ official fund data export - the fund, not the index, on a route with no confirmed export",
+      "the Nasdaq-100 index on a registered route with confirmed data rights",
+      "the staged qqq_nq_proxy observations - a substitute the register excludes and 35 quarantined sessions",
+    ],
+    recommendation: "keep absent this cycle",
+    decision: "the Nasdaq-100 index, subject to confirmed data rights",
+    decided_instrument: "the Nasdaq-100 index, conditional on confirmed data rights",
+    decision_record: OWNER_DECISIONS_20261224,
+    decision_id: "OD-20261224-2",
+    why_it_matters:
+      "the answer names the index rather than the fund, so the leg is the Nasdaq-100 index and no QQQ fund series can be collected in its place; the owner's own condition is that the index is used subject to confirmed data rights",
+    does_not_settle: [
+      "any data right: no licence, entitlement or written permission for the Nasdaq-100 index is held or confirmed",
+      "any route: no index route has answered, so the row stays NOT_COLLECTED|PERMISSION_UNVERIFIED",
+      "the 35 quarantined qqq sessions and the stored qqq_nq_proxy observations, which stay excluded",
+      "any F10 value, rule or ready state",
+    ],
+  },
   "K-3M-CONVENTION": {
     id: "K-3M-CONVENTION",
     status: "open",
@@ -474,6 +534,51 @@ const MODEL_DECISIONS = {
     ],
   },
 };
+
+/**
+ * The next action on the rows the owner's 2026-12-24 approvals touched.
+ *
+ * A row that was waiting for the instrument its owner has now named cannot keep publishing "choose an
+ * instrument" as its blocker. Each sentence below states the remaining step only, and quotes the approval it
+ * rests on by its id in the owner-decisions record. Nothing here closes a gating decision that was only
+ * touched: D2, D5 and D11 are still open, and an approved instrument is not an entitlement.
+ */
+const OWNER_NEXT_ACTIONS_20261224 = Object.freeze({
+  F1:
+    `Ask the publisher the no-cost licensing question authorised on 2026-12-24 (OD-20261224-4, ` +
+    `${OWNER_DECISIONS_20261224}) for research and backtesting use only (OD-20261224-5); no enquiry has been sent, ` +
+    `no right is held and no value is stored.`,
+  F5:
+    `Collect nothing yet: F5 reads the Federal Reserve Board's broad dollar index, labelled DTWEXBGS and never ` +
+    `called DXY, as the owner approved on 2026-12-24 (OD-20261224-1, ${OWNER_DECISIONS_20261224}); D5 stays open ` +
+    `for the storage and derived-reuse terms of the Board's H.10 series, and the T-1 join still stands because no ` +
+    `stored session carries a verified publication instant.`,
+  F6:
+    `Ask the LBMA/IBA the no-cost licence question authorised on 2026-12-24 (OD-20261224-4, ` +
+    `${OWNER_DECISIONS_20261224}): the instrument is decided as the LBMA Gold Price PM USD auction the supplied ` +
+    `contract names, with no broker substitute (OD-20261224-3), and the seven gold absences stay absent until a ` +
+    `right is held.`,
+  F7:
+    `The Phase 10 filing DQ-13 records that no free consensus archive covers the window; the no-cost enquiry ` +
+    `authorised on 2026-12-24 (OD-20261224-4, ${OWNER_DECISIONS_20261224}) can ask a commercial publisher for ` +
+    `terms, and which instrument the factor reads is still the owner's choice.`,
+  F10:
+    `Collect nothing: D8 is decided on the instrument only. F10's equity leg is the Nasdaq-100 index, subject to ` +
+    `confirmed data rights (OD-20261224-2, ${OWNER_DECISIONS_20261224}); no right is confirmed, no index route has ` +
+    `answered, and the row stays NOT_COLLECTED|PERMISSION_UNVERIFIED.`,
+  F12:
+    `D2 stays open: the owner retains the official ICE DXY cash index and declines broker substitutes ` +
+    `(OD-20261224-3, ${OWNER_DECISIONS_20261224}) and authorises a no-cost enquiry into its terms (OD-20261224-4) ` +
+    `for research and backtesting only (OD-20261224-5); no entitlement is held and the DXY sample question stays open.`,
+  F22:
+    `Ask the internal-use-only publisher the no-cost enquiry authorised on 2026-12-24 (OD-20261224-4, ` +
+    `${OWNER_DECISIONS_20261224}) for research and backtesting only (OD-20261224-5); the terms are open, so nothing ` +
+    `beyond the documented access is stored or reused.`,
+  F25:
+    `The Phase 10 filing DQ-13 records that no free positioning archive covers the window; the no-cost enquiry ` +
+    `authorised on 2026-12-24 (OD-20261224-4, ${OWNER_DECISIONS_20261224}) can ask a commercial publisher for ` +
+    `terms, and which instrument the factor reads is still the owner's choice.`,
+});
 
 /**
  * The route table: one row per source route the register names, with the verdict the audit recorded.
@@ -576,11 +681,11 @@ const ROUTES = [
     asserts: ["ACCESS_ACTIVE", "IDENTITY_MISMATCH"],
     stage: "access_verified_identity_pending",
     words:
-      "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending. The competing instrument was also named and tested on 2026-12-08: the LBMA gold benchmark is an administered two-auction price under IBA oversight while the CME gold contract is an exchange contract with its own expiry, tick, margin and settlement, so the contract specification is not evidence about the benchmark's publication, and the specification fields were left unread after the publisher's anti-scraping response. The licence is the wall: ICE's public terms condition retention and redistribution on written permission, so ten sampled sessions were filed as attempts with zero priced values rather than as values, and no licence request, account, trial or enquiry was opened.",
+      "Historical access is verified: XAU_USD answers as a METAL instrument (precision 3, margin 0.05), daily, hourly and five-minute history all reach the window start, and the 05:00 Europe/London instant is observable. The instrument itself is not accepted - a broker METAL quote is not the LBMA/IBA auction and not an official index - so instrument acceptance is pending. The competing instrument was also named and tested on 2026-12-08: the LBMA gold benchmark is an administered two-auction price under IBA oversight while the CME gold contract is an exchange contract with its own expiry, tick, margin and settlement, so the contract specification is not evidence about the benchmark's publication, and the specification fields were left unread after the publisher's anti-scraping response. The licence is the wall: ICE's public terms condition retention and redistribution on written permission, so ten sampled sessions were filed as attempts with zero priced values rather than as values, and no licence request, account, trial or enquiry was opened. The owner decided the instrument question on 2026-12-24 (OD-20261224-3): the research-specified gold instrument, the LBMA Gold Price PM USD auction the contract names, with no broker substitute, so the broker METAL quote is declined and the licence is the remaining wall.",
     collection: "not_started",
     collectionWords: "Full collection has not started: no session of any dataset version carries a gold price, and the ten sampled LBMA sessions that were attempted carry no priced value.",
     engineWords: "Nothing is ready to export.",
-    next: "Decide whether the book accepts a broker METAL quote or needs the LBMA/IBA auction, then collect on the accepted instrument.",
+    next: "Make the no-cost LBMA/IBA licence enquiry authorised on 2026-12-24 (OD-20261224-4) for research and backtesting only (OD-20261224-5); the instrument is decided as the benchmark (OD-20261224-3) and no value may be stored until its terms are held.",
   },
   {
     id: "S6b",
@@ -594,7 +699,7 @@ const ROUTES = [
     collection: "not_started",
     collectionWords: "No session of this route is stored, and none can be collected from it over the requested window.",
     engineWords: "Nothing is ready to export.",
-    next: "Identify and check an alternative QQQ route (a licensed official-close archive); do not substitute another index for the instrument the register names.",
+    next: "Find a Nasdaq-100 index route whose data rights are confirmed: the owner named the index, not the QQQ fund, on 2026-12-24 (OD-20261224-2), no index route has answered, and QQQ fund data cannot be collected in its place.",
   },
   {
     id: "S7",
@@ -604,11 +709,11 @@ const ROUTES = [
     asserts: ["ICE DXY cash"],
     stage: "access_not_established",
     words:
-      "Access is not established: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and the stored dollar measures are substitutes the register excludes.",
+      "Access is not established: no entitlement to the official ICE DXY cash index is held, a no-cost enquiry was authorised on 2026-12-24 (OD-20261224-4) and none has been sent, and the stored dollar measures are substitutes the register excludes.",
     collection: "not_started",
     collectionWords: "No session of the named index is stored.",
     engineWords: "Nothing is ready to export.",
-    next: "Owner decision: authorise an ICE enquiry or accept that the label is unavailable.",
+    next: "Make the no-cost licensing enquiry the owner authorised on 2026-12-24 (OD-20261224-4) for research and backtesting only (OD-20261224-5); no entitlement is held and the sample question at D2 stays open.",
   },
   {
     id: "S8",
@@ -964,6 +1069,9 @@ function factorRows(inventory, progress, routesById, requested, packaged, german
             (recorded.blocking_action ? ` The inventory's own recorded action stays beside it: ${recorded.blocking_action}` : "")
           : recorded.blocking_action || `Model decision ${decision.id} is recorded; no next action is recorded.`
       : recorded.blocking_action || "No action is recorded for this factor.";
+    // The owner's approvals of 2026-12-24 moved eight rows' next step on: the row publishes the step that is
+    // still open, with the approval it rests on, instead of the instrument question that has been answered.
+    if (OWNER_NEXT_ACTIONS_20261224[factor.code]) nextAction = OWNER_NEXT_ACTIONS_20261224[factor.code];
     // A declared input with no identity on record, published on the row that declares it. The table above is
     // asserted against the register and the inventory here, so the row cannot keep naming a missing input after
     // the record has stopped saying it is missing.
@@ -1331,6 +1439,13 @@ function collect() {
     carried: [String(dataset.manifest && dataset.manifest.component_id ? dataset.manifest.component_id : ""), "us_2y_yield"].filter(Boolean),
   }, germanLeg, germanRecord, register);
   const summary = summaryOf(rows, routes, register);
+  // An approval's next action only exists for a row that is published: a factor code that names no row would
+  // drop the owner's answer silently, so the build refuses it.
+  Object.keys(OWNER_NEXT_ACTIONS_20261224).forEach((code) => {
+    if (!rows.some((row) => row.code === code)) {
+      throw new Error(`${code} is named in OWNER_NEXT_ACTIONS_20261224 but the feed publishes no such factor`);
+    }
+  });
   summary.sessions.stored = sessions.length;
   return { audit, register, selected, routes, rows, summary, sessions, current, carried, clockVerified, dataset, stages, panel, seal, v3seal, component: statusExport.component || null };
 }
@@ -1346,6 +1461,8 @@ function build() {
     );
   }
   const panelDatasetVersion = panel.identity && panel.identity.dataset ? panel.identity.dataset.version : null;
+  const ownerRecord = readJson(OWNER_DECISIONS_20261224);
+  const phase10 = readJson(PHASE_10_SEAL_RECORD).acceptance;
   const panelPackaged = panel.progress && panel.progress.have ? panel.progress.have.sessions_packaged : null;
   return {
     schema_version: SCHEMA_VERSION,
@@ -1535,14 +1652,54 @@ function build() {
         "preserved as history rather than published as the present state",
     },
     routes,
+    // The Phase 10 filings the owner accepted into dataset version 10, one row each: a filing is evidence
+    // accepted into a dataset, not a factor reaching ready.
+    phase_10: {
+      accepted_on: phase10.accepted_on,
+      gate: phase10.gate,
+      dataset_version: 10,
+      seal_record: PHASE_10_SEAL_RECORD,
+      closed_tasks: phase10.closed_tasks.slice(),
+      filings: phase10.filings.map((filing) => ({
+        task_id: filing.task_id,
+        lane: filing.lane,
+        factors: filing.factors.slice(),
+        submission_id: filing.submission_id,
+        decision: filing.decision,
+        carries_bundle_bytes: filing.carries_bundle_bytes,
+      })),
+      open_after_acceptance: phase10.open_after_acceptance,
+    },
+    // The five owner approvals of 2026-12-24, cited by id from their own committed record. They move no factor
+    // row: no right is confirmed, no source is accepted and no value is collected under any of them.
+    owner_decisions: {
+      record: OWNER_DECISIONS_20261224,
+      recorded_on: ownerRecord.recorded_on,
+      approvals: ownerRecord.decisions.map((entry) => ({
+        id: entry.id,
+        verbatim: entry.verbatim,
+        factors: entry.factors.slice(),
+        gating_decisions: entry.gating_decisions.slice(),
+      })),
+      gating_decisions_decided: ownerRecord.gating_effect.decided.map((entry) => ({
+        id: entry.id,
+        by: entry.by,
+        answer: entry.answer,
+        still_open: entry.still_open.slice(),
+      })),
+      gating_decisions_still_open: ownerRecord.gating_effect.still_open.slice(),
+      effect_on_this_feed:
+        "no factor row changes state: an approved instrument is not a data right, a no-cost enquiry authorisation is not a purchase, and research scope grants nothing; the approvals attach to the rows that were waiting on the instrument question (F5, F6, F10, F12) and on the enquiry (F1, F22)",
+    },
     factors: rows,
     summary,
     not_claimed: [
       "a licence, storage right or redistribution right for any route tested",
-      "collection approval for any factor, and no new purchase, subscription or provider enquiry",
+      "collection approval for any factor, and no purchase, subscription or provider enquiry: the no-cost enquiries authorised on 2026-12-24 (OD-20261224-4) have not been sent",
       "that a stored value was knowable at 05:00 London, or that a stored value is a ready morning",
       "that the engine has loaded the export, or that any model call can be generated",
       "that one collected component satisfies a factor or a requirement",
+      "that an instrument approved on 2026-12-24 is a confirmed data right, or that any gating decision other than D7 and D8 is decided",
     ],
   };
 }

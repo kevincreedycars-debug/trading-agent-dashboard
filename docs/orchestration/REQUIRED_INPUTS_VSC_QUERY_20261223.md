@@ -19,7 +19,10 @@ Research only. Nothing here approves a rule, signs a PA-1, runs a backtest or as
   factors answered by research (F8 source staged, F9, F13, F17, F21, F22), four handed back to the owner (F7, F12,
   F16, F25).
 - The owner decisions that remain open are listed in `USD_25F_OWNER_DECISIONS_20261223.md`: 12 board cards waiting
-  on the owner, 11 gating decisions still `decision: null` (D1–D5, D7–D11, K-3M-CONVENTION), D6 decided.
+  on the owner and 9 gating decisions still `decision: null` (D1–D5, D9–D11, K-3M-CONVENTION). Three are decided —
+  D6 on 2026-12-07, and D7 (the gold instrument) and D8 (the equity instrument) by the five approvals of 2026-12-24,
+  which settle an instrument, a label, a scope and no-cost enquiries only: none of the five confirms a data right,
+  ratifies an amendment or moves a factor.
 
 ## The five questions
 
@@ -43,8 +46,9 @@ Research only. Nothing here approves a rule, signs a PA-1, runs a backtest or as
    input; if the register already names the clocks and the forced states, the mapping can be derived rather than
    asked for.
 5. **Does the required-inputs checklist name any factor the collection table has settled?** The checklist reads the
-   engine's own declared inputs; the 25-factor table (`usd-25f-factor-collection-table-v1.json`, 25 factors, 6 tasks
-   DQ-09..DQ-14) reports 15 factors with declared inputs and 10 without. If the checklist's copy of the same list
+   engine's own declared inputs; the 25-factor table (`usd-25f-factor-collection-table-v1.json`, 25 factors; its six
+   tasks DQ-09..DQ-14 were closed on 2026-12-24, their filings accepted and the merged inputs staged into dataset
+   version 10) reports 15 factors with declared inputs and 10 without. If the checklist's copy of the same list
    disagrees, the disagreement should be recorded rather than resolved in two places.
 
 ## Boundaries

@@ -1,6 +1,6 @@
 {
   "schema_version": "usd-l1-usd-25f-factor-collection-table-v1",
-  "built_on": "2026-12-23",
+  "built_on": "2026-12-24",
   "research_only": true,
   "builder": "scripts/build_usd_25f_factor_collection_table.js",
   "purpose": "The dashboard's own table of the USD 25 factors: per factor the required data, the source on record, the historical coverage over the 521 trading sessions of 2024-12-02..2026-11-30 and the remaining gap, with the collection task each outstanding action is issued under.",
@@ -14,15 +14,27 @@
     },
     {
       "path": "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json",
-      "bytes": 156988,
-      "sha256": "75de91b64969f4af4421217901627a42ec2eff8edec6d3861efbe3cbee6c8215",
+      "bytes": 168719,
+      "sha256": "03da0db869de69487209e4a96c7dcad7818f62a37d7050dd90439e97be642c68",
       "role": "the collection feed: the source on record for each factor and what is stored"
     },
     {
       "path": "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json",
       "bytes": 12550,
       "sha256": "673464befa58464b960c5e2d2127ff2ea296b4c954ffaf5ff8a0d5c14e63ff94",
-      "role": "the dataset version 9 seal record: the packaged coverage of each declared input"
+      "role": "the dataset version 9 seal record: the packaged coverage of each declared input, the basis the six tasks were issued against"
+    },
+    {
+      "path": "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json",
+      "bytes": 29576,
+      "sha256": "6c6dc2b6d9d587be7c31ef053f933be035b927aaa956e52dce95a7b82fa27bb2",
+      "role": "the dataset version 10 seal record: the six filings accepted on 2026-12-24 and the coverage after the DQ-09 tail merge"
+    },
+    {
+      "path": "data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json",
+      "bytes": 41306,
+      "sha256": "befd321a6ad56b2ee9426e094a8b4d0d938dde6d10e8daaa17e9fdd16cf0823f",
+      "role": "the factor resolutions: which disposition each acceptance leaves a factor in and the wording H1-A04 supersedes"
     }
   ],
   "assignment": {
@@ -86,6 +98,254 @@
     "records_requested": 4689,
     "records_packaged": 4484,
     "records_absent": 205
+  },
+  "phase_10": {
+    "seal_record": "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json",
+    "dataset_version": 10,
+    "seal_id": "h1-v10",
+    "sealed_on": "2026-12-24",
+    "accepted_on": "2026-12-24",
+    "set_sha256": "6a6f6db6869650a698b4e047367189b36927b27d5dc31e0918e20c393ad2cac3",
+    "readback_result": "REPRODUCES",
+    "inputs_declared": 9,
+    "inputs_present": 9,
+    "inputs_absent": [],
+    "inputs_reproducing": 9,
+    "inputs_covering_every_session": [
+      "vix",
+      "front",
+      "spread",
+      "real",
+      "broad"
+    ],
+    "inputs": {
+      "vix": {
+        "sessions": 521,
+        "packaged": 521,
+        "missing": 0
+      },
+      "front": {
+        "sessions": 521,
+        "packaged": 521,
+        "missing": 0
+      },
+      "spread": {
+        "sessions": 521,
+        "packaged": 521,
+        "missing": 0
+      },
+      "real": {
+        "sessions": 521,
+        "packaged": 521,
+        "missing": 0
+      },
+      "broad": {
+        "sessions": 521,
+        "packaged": 521,
+        "missing": 0
+      },
+      "ice": {
+        "sessions": 521,
+        "packaged": 477,
+        "missing": 44
+      },
+      "gold": {
+        "sessions": 521,
+        "packaged": 514,
+        "missing": 7
+      },
+      "qqq": {
+        "sessions": 521,
+        "packaged": 486,
+        "missing": 35
+      },
+      "calendar": {
+        "sessions": 521,
+        "packaged": 472,
+        "missing": 49
+      }
+    },
+    "records_requested": 4689,
+    "records_packaged": 4554,
+    "records_absent": 135,
+    "closed_tasks": [
+      "DQ-09",
+      "DQ-10",
+      "DQ-11",
+      "DQ-12",
+      "DQ-13",
+      "DQ-14"
+    ],
+    "staged_into_v10": {
+      "carries_bundle_bytes": [
+        "DQ-09"
+      ],
+      "nothing_staged": [
+        "DQ-10",
+        "DQ-11",
+        "DQ-12",
+        "DQ-13",
+        "DQ-14"
+      ],
+      "merged_inputs": [
+        "spread",
+        "broad"
+      ],
+      "appended_records": 70,
+      "note": "only DQ-09 staged bundle bytes; the other five are findings with nothing staged, so no bundle of version 10 comes from them"
+    },
+    "filings": [
+      {
+        "task_id": "DQ-09",
+        "lane": "usd-25f-tail",
+        "factors": [
+          "F3",
+          "F19",
+          "F5"
+        ],
+        "submission_id": "usd-25f-collection-002-dq09-tail-20261223",
+        "decision": "accepted",
+        "counts": {
+          "rows": 70,
+          "spread": {
+            "eligible": 34,
+            "stale": 1,
+            "missing": 0
+          },
+          "broad": {
+            "eligible": 27,
+            "stale": 8,
+            "missing": 0
+          },
+          "dates_per_observation": {
+            "spread": 35,
+            "broad": 35
+          }
+        },
+        "finding": "the tail of spread and broad filed for 2026-10-13..2026-11-30 and staged as filed; 34 of 35 spread sessions and 27 of 35 broad sessions are eligible, the rest stale, none missing; the coordinator merged the two tails into dataset version 10"
+      },
+      {
+        "task_id": "DQ-10",
+        "lane": "usd-25f-gold",
+        "factors": [
+          "F6"
+        ],
+        "submission_id": "usd-25f-collection-002-dq10-gold-20261223",
+        "decision": "accepted",
+        "counts": {
+          "rows": 7,
+          "with_value": 0,
+          "absences": 7,
+          "staged": 0
+        },
+        "finding": "the seven gold sessions 2026-11-16..2026-11-30 filed as absences, none with a value, nothing staged; the OANDA XAU/USD proxy is not extended to F6 by this filing"
+      },
+      {
+        "task_id": "DQ-11",
+        "lane": "usd-25f-calendar-vintage",
+        "factors": [
+          "F23",
+          "F24"
+        ],
+        "submission_id": "usd-25f-collection-002-dq11-calendar-vintage-20261223",
+        "decision": "accepted",
+        "counts": {
+          "rows": 49,
+          "cleared_every_clause": 0,
+          "blocked_family_clauses": {
+            "bea_schedule:STATED_SCHEDULE_DOES_NOT_COVER_SESSION": 2,
+            "bea_schedule:NO_RELEASE_TABLE": 3,
+            "bea_schedule:PAGE_YEAR_HEADER_DOES_NOT_COVER_SESSION_YEAR": 7,
+            "bls_employment_situation:STATED_SCHEDULE_ENDS_BEFORE_SESSION": 15,
+            "bls_cpi:STATED_SCHEDULE_ENDS_BEFORE_SESSION": 13,
+            "bls_employment_situation:EMPTY_OR_UNREADABLE_PAGE": 22
+          }
+        },
+        "finding": "the 49 calendar sessions CAL-RULE-2 cannot verify filed one row each; every one stays unknown and none clears every clause, so the calendar keeps 472 verified and 49 unknown"
+      },
+      {
+        "task_id": "DQ-12",
+        "lane": "usd-25f-equity",
+        "factors": [
+          "F10"
+        ],
+        "submission_id": "usd-25f-collection-002-dq12-equity-20261223",
+        "decision": "accepted",
+        "counts": {
+          "rows": 521,
+          "by_state": {
+            "NOT_COLLECTED|PERMISSION_UNVERIFIED": 521
+          },
+          "values_written": 0
+        },
+        "finding": "the equity route filed for all 521 sessions; F10 is NOT_COLLECTED|PERMISSION_UNVERIFIED on every session and no value is written, so no route is promoted"
+      },
+      {
+        "task_id": "DQ-13",
+        "lane": "usd-25f-f7consensus",
+        "factors": [
+          "F7",
+          "F25"
+        ],
+        "submission_id": "usd-25f-collection-002-dq13-consensus-20261223",
+        "decision": "accepted",
+        "counts": {
+          "rows": 17,
+          "findings": 10,
+          "with_consensus_as_of": 0,
+          "with_first_print": 2
+        },
+        "finding": "the consensus survey filed 17 rows in 10 findings; no row carries a pre-release consensus and two carry a first print, so F7 and F25 stay absent rather than zero"
+      },
+      {
+        "task_id": "DQ-14",
+        "lane": "usd-25f-rights",
+        "factors": [
+          "F1",
+          "F6",
+          "F22"
+        ],
+        "submission_id": "usd-25f-collection-002-dq14-rights-20261223",
+        "decision": "accepted",
+        "counts": {
+          "quotations": 28,
+          "documents_quoted": 9,
+          "rights_records": 3
+        },
+        "finding": "the rights survey quoted 28 passages from nine documents and filed three rights records; no rights conclusion is approved and the terms stay open for the owner"
+      }
+    ],
+    "open_after_acceptance": [
+      "DQ-01: the seven DXY head sessions 2024-12-02..2024-12-10 and the tape limits (a licensed ICE DXY or same-source intraday path, or accept the recorded gaps)",
+      "DQ-03: model approval and PA-1",
+      "DQ-05: research binding, partially resolved",
+      "DQ-06: a licensed pre-release consensus archive for F7 and F25; DQ-13 filed the survey and found no free archive, so the choice stays with the owner",
+      "DQ-10: the seven gold absences stay absent under the filed rule and the OANDA XAU/USD proxy approved for H1-A03 is not extended to F6",
+      "DQ-11: all 49 calendar sessions CAL-RULE-2 cannot verify stay unknown; the filed clauses clear none of them",
+      "DQ-12: F10 stays NOT_COLLECTED|PERMISSION_UNVERIFIED on all 521 sessions and no equity route is promoted",
+      "DQ-14: the three rights records and 28 quotations need owner decisions; no rights conclusion is approved",
+      "F16: a positioning, skew or flow source, or the decision to drop it",
+      "F22: ICE BofA US HY OAS storage terms",
+      "F21: the role, if reopened",
+      "K-3M-CONVENTION and the remaining gating decisions stay open"
+    ],
+    "coverage_after_filings": {
+      "extended": [
+        "spread",
+        "broad"
+      ],
+      "carried_byte_for_byte": [
+        "vix",
+        "front",
+        "real",
+        "ice",
+        "gold",
+        "qqq",
+        "calendar"
+      ],
+      "note": "seven bundles are the v9 bytes with no byte changed; spread and broad are the v9 records with the 35 staged tail records appended"
+    },
+    "note": "the six tasks this table issued were filed under assignment usd-25f-collection-002 and accepted on 2026-12-24 into dataset version 10; the tasks, the per-factor coverage rows, the dataset_v9 block and the blockers list above stay as issued against version 9 and are not rewritten, so this block is where the coverage after the acceptance is read from; only DQ-09 staged values and only spread and broad moved, and a factor that reads them is no more ready than it was"
   },
   "calendar_sessions": {
     "sessions": 521,
@@ -323,7 +583,7 @@
         "access_word": "Partially collected",
         "storage_state": "stored_identity_match",
         "identity_established": null,
-        "blocker": "Compare ten closes including a holiday and an early close, record when each close became available, and record the Cboe storage and derived-reuse terms; the change lookback stays a model decision."
+        "blocker": "Ask the publisher the no-cost licensing question authorised on 2026-12-24 (OD-20261224-4, data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json) for research and backtesting use only (OD-20261224-5); no enquiry has been sent, no right is held and no value is stored."
       },
       "coverage": {
         "sessions_requested": 521,
@@ -734,7 +994,7 @@
         "access_word": "Collecting",
         "storage_state": "stored_identity_match",
         "identity_established": null,
-        "blocker": "The per-session age question is now measured and filed: of 521 scored sessions, 309 carry an H.10 print 2-4 business days old at the 05:00 London cutoff and are usable, and 212 carry one 5-7 business days old and expire by age (ages 2:101, 3:104, 4:104, 5:104, 6:105, 7:3, and no session sits on both sides). What stays open is the label itself: no entitlement to the official ICE DXY cash index is held, no enquiry is authorised, and a broad trade-weighted index is a substitute the register excludes and may not be relabelled as DXY."
+        "blocker": "Collect nothing yet: F5 reads the Federal Reserve Board's broad dollar index, labelled DTWEXBGS and never called DXY, as the owner approved on 2026-12-24 (OD-20261224-1, data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json); D5 stays open for the storage and derived-reuse terms of the Board's H.10 series, and the T-1 join still stands because no stored session carries a verified publication instant."
       },
       "coverage": {
         "sessions_requested": 521,
@@ -835,7 +1095,7 @@
         "access_word": "Access tested, instrument not accepted",
         "storage_state": "stored_substitute_only",
         "identity_established": null,
-        "blocker": "Decide D7: whether F6 consumes the LBMA/IBA benchmark or an exchange contract, and which redistribution licence applies. XAU_USD is access-verified but a broker METAL quote is not the benchmark, the LBMA and CME instruments are different things, and ten LBMA sessions were filed as attempts with zero priced values because the publisher's terms condition retention on written permission."
+        "blocker": "Ask the LBMA/IBA the no-cost licence question authorised on 2026-12-24 (OD-20261224-4, data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json): the instrument is decided as the LBMA Gold Price PM USD auction the supplied contract names, with no broker substitute (OD-20261224-3), and the seven gold absences stay absent until a right is held."
       },
       "coverage": {
         "sessions_requested": 521,
@@ -947,7 +1207,7 @@
         "access_word": "Access tested, calendar and consensus not verified",
         "storage_state": "absent",
         "identity_established": null,
-        "blocker": "Decide between a licensed consensus archive and a scheduled-actuals-only restatement, then register the exact series and their clocks. The restatement is a model change, not completion: an actual series does not record what was known before the release, so F7 stays unmet under its shipped wording, and the dated capture in hand proves schedule knowledge without supplying a consensus."
+        "blocker": "The Phase 10 filing DQ-13 records that no free consensus archive covers the window; the no-cost enquiry authorised on 2026-12-24 (OD-20261224-4, data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json) can ask a commercial publisher for terms, and which instrument the factor reads is still the owner's choice."
       },
       "coverage": {
         "sessions_requested": 521,
@@ -1177,7 +1437,7 @@
         "access_word": "Route rejected on evidence",
         "storage_state": "stored_partial",
         "identity_established": null,
-        "blocker": "Name a licensed official-close route for the exact equity leg and decide whether that leg is the Nasdaq-100 index or QQQ; the tested Alpha Vantage route is rejected on evidence (100 raw rows only, adjusted endpoints premium) and two instrument identities are on record, so the route question and the instrument question are separate."
+        "blocker": "Collect nothing: D8 is decided on the instrument only. F10's equity leg is the Nasdaq-100 index, subject to confirmed data rights (OD-20261224-2, data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json); no right is confirmed, no index route has answered, and the row stays NOT_COLLECTED|PERMISSION_UNVERIFIED."
       },
       "coverage": {
         "sessions_requested": 521,
@@ -2335,7 +2595,7 @@
         "access_word": "Access not established",
         "storage_state": "absent",
         "identity_established": null,
-        "blocker": "Astra answers F22-ROUTE for an alternative route to the same identifier (FRED BAMLH0A0HYM2) or a licensed ICE end-of-day route with its storage clause quoted, and the owner records under D5 whether this book proceeds under those terms: the four zero-byte GETs are a route failure at this host rather than an absent series, and an owner's approval cannot create a storage right."
+        "blocker": "Ask the internal-use-only publisher the no-cost enquiry authorised on 2026-12-24 (OD-20261224-4, data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json) for research and backtesting only (OD-20261224-5); the terms are open, so nothing beyond the documented access is stored or reused."
       },
       "coverage": {
         "sessions_requested": 521,
@@ -2583,7 +2843,7 @@
         "access_word": "Access tested, calendar and consensus not verified",
         "storage_state": "absent",
         "identity_established": null,
-        "blocker": "Record the first-print rule and a vintage or archive check for each release before any actual is stored as a surprise input."
+        "blocker": "The Phase 10 filing DQ-13 records that no free positioning archive covers the window; the no-cost enquiry authorised on 2026-12-24 (OD-20261224-4, data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json) can ask a commercial publisher for terms, and which instrument the factor reads is still the owner's choice."
       },
       "coverage": {
         "sessions_requested": 521,
@@ -2969,11 +3229,28 @@
       ]
     }
   ],
+  "register_wording_superseded": {
+    "superseded_by": "H1-A04",
+    "read_from": "data/usd-layer1-inputs/usd-25f-factor-resolutions-v1.json",
+    "rows": [
+      {
+        "factor_id": "F23",
+        "wording": "the v1 row's blocker read \"V2 owner: apply CAL-RULE-2 to the H1 calendar contract (max_age_hours 24)\" and was written before amendment H1-A04; the wording is superseded here rather than edited, because the v1 requirements record was issued to the Data Gatherer and is bound by digest"
+      },
+      {
+        "factor_id": "F24",
+        "wording": "shared with F23: the v1 row carried the same pre-amendment wording \"V2 owner: apply CAL-RULE-2 to the H1 calendar contract (max_age_hours 24)\" and is superseded by H1-A04 rather than edited"
+      }
+    ],
+    "note": "the blockers list above is the final requirements record of 2026-12-21 reproduced, and that record is pinned by digest and was issued to the Data Gatherer; its CAL-RULE-2 blocker line was written before amendment H1-A04 and is superseded in the resolutions record rather than edited in either place"
+  },
   "not_claimed": [
     "that any factor is ready, any requirement satisfied or any model approved: every row keeps its own factor_ready false from the requirements record",
     "that a source is accepted: no route reaches source_accepted and every row keeps the requirements record's own access state",
     "that a clock is receipted: every clock stays reconstructed, so a complete input is complete in observations and not in provenance",
     "that an open gap is closed by being assigned: the assignment issues work and records no result",
-    "that a missing value is zero: a session without a print stays absent"
+    "that a missing value is zero: a session without a print stays absent",
+    "that the six tasks have closed a gap because they were accepted: five of the six staged no value at all, and the one that did moved two inputs' coverage without making any factor ready",
+    "that this table reads dataset version 10: the coverage rows are the version 9 coverage the tasks were issued against, and the phase_10 block is the only place the acceptance is read"
   ]
 }

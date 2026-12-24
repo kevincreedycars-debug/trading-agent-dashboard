@@ -132,3 +132,78 @@ test("the record binds the unchanged records, reproduces from its builder, and t
   assert.equal(request.collection_authorised, false);
 });
 
+test("the five approvals of 2026-12-24 are quoted inside the record and move no disposition", () => {
+  const record = builder.buildDocument();
+  const approvals = record.owner_approvals;
+  const source = readJson(resolutions.DOC.ownerDecisions);
+  assert.equal(approvals.recorded_on, "2026-12-24");
+  assert.equal(approvals.record, "data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json");
+  assert.deepEqual(
+    approvals.decisions.map((row) => row.verbatim),
+    source.decisions.map((row) => row.verbatim),
+    "the record quotes the owner's own words, in the order given"
+  );
+  assert.deepEqual(approvals.decisions.map((row) => row.id), [
+    "OD-20261224-1",
+    "OD-20261224-2",
+    "OD-20261224-3",
+    "OD-20261224-4",
+    "OD-20261224-5",
+  ]);
+  assert.deepEqual(approvals.gating_decisions_decided, ["D7", "D8"]);
+  assert.deepEqual(approvals.gating_decisions_touched_not_decided, ["D2", "D5", "D11"]);
+  assert.equal(approvals.purchase_authorised, false);
+  assert.equal(approvals.enquiry_sent, false);
+  assert.equal(approvals.factors_ready_after, 0);
+
+  // Not one disposition moves: the ten states, the ten permitted rows and the five escalations are what they were.
+  assert.equal(record.resolutions.F7.state, "owner_rights_required");
+  assert.equal(record.resolutions.F12.state, "instrument_resolved_source_open");
+  assert.equal(record.resolutions.F16.state, "owner_source_required");
+  assert.equal(record.resolutions.F22.state, "resolved_excluded");
+  assert.equal(record.resolutions.F25.state, "owner_rights_required");
+  assert.equal(record.collection_requirements.collection_permitted_factors.length, 10);
+  assert.equal(record.owner_escalations.length, 5);
+
+  // Each touched disposition carries what the approval did and did not do to it.
+  assert.match(record.resolutions.F12.approval_effect_20261224, /D2 stays open/);
+  assert.match(record.resolutions.F12.approval_effect_20261224, /does not adopt the broker DXY\.cash tape/);
+  assert.match(record.resolutions.F16.approval_effect_20261224, /does not extend the OANDA XAU\/USD proxy to F16/);
+  assert.match(record.resolutions.F16.approval_effect_20261224, /H1-A02 is not approved/);
+  assert.match(record.resolutions.F22.approval_effect_20261224, /no-cost enquiry/);
+  assert.match(record.resolutions.F7.approval_effect_20261224, /unchanged/);
+  assert.match(record.resolutions.F25.approval_effect_20261224, /unchanged/);
+  // F22 stays excluded and no right is held under any of the five.
+  assert.equal(record.resolutions.F22.collection, "not_permitted");
+  assert.equal(record.resolutions.F7.collection, "not_permitted");
+  assert.match(record.binding.owner_decisions_20261224.sha256, /^[a-f0-9]{64}$/);
+});
+
+test("the six accepted Phase 10 filings are carried with the finding each disposition reads from them", () => {
+  const record = builder.buildDocument();
+  const seal = readJson(resolutions.DOC.sealRecordV10);
+  const block = record.phase_10;
+  assert.equal(block.dataset_version, 10);
+  assert.equal(block.accepted_on, "2026-12-24");
+  assert.equal(block.seal_record, resolutions.DOC.sealRecordV10);
+  assert.deepEqual(block.closed_tasks, seal.acceptance.closed_tasks);
+  assert.deepEqual(
+    block.filings.map((row) => row.task_id),
+    seal.acceptance.filings.map((row) => row.task_id),
+    "one row per accepted filing, in the order sealed"
+  );
+  assert.match(block.filings.find((row) => row.task_id === "DQ-11").finding, /472 verified and 49 unknown/);
+  assert.match(block.filings.find((row) => row.task_id === "DQ-13").finding, /absent rather than zero/);
+  // The calendar package the F23 and F24 rows wait on is staged, so the blocker names the 49 unknown sessions.
+  const final = record.collection_requirements.factors.filter((row) => row.changed);
+  for (const id of ["F23", "F24"]) {
+    const row = final.find((entry) => entry.factor_id === id);
+    assert.ok(row.blocked_by.some((line) => /49 calendar sessions CAL-RULE-2 cannot verify/.test(line)), `${id} names the 49 unknown`);
+    assert.ok(row.blocked_by.some((line) => /H1-A04/.test(line)), `${id} still names the amendment`);
+    assert.match(row.register_wording_superseded, /apply CAL-RULE-2 to the H1 calendar contract/, `${id} quotes the pre-amendment wording it supersedes`);
+  }
+  assert.equal(record.effects.enquiry_sent, false);
+  assert.equal(record.effects.purchase_made, false);
+  assert.equal(record.effects.factor_rule_approved, false);
+});
+
