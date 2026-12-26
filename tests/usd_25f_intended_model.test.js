@@ -17,12 +17,13 @@ const { spawnSync } = require("node:child_process");
 const ROOT = path.join(__dirname, "..");
 const RECORD = path.join(ROOT, "data/usd-layer1-inputs/usd-25f-intended-executable-v1.json");
 const BUILDER = path.join(ROOT, "scripts/build_usd_25f_intended_executable.js");
-const GATHERER_SEAL_V10 = "D:/trading-agent-data-gatherer/.local/usd25f/dataset/h1.v10.seal.json";
+const GATHERER_SEAL_V11 = "D:/trading-agent-data-gatherer/.local/usd25f/dataset/h1.v11.seal.json";
 
 const engine = require("../backtester/lib/usd_layer1_backtester/engine_v1");
 const votesModule = require("../backtester/lib/usd_layer1_backtester/intended_25f_votes_v1");
 const executable = require("../backtester/lib/usd_layer1_backtester/intended_25f_v1");
 const adapter = require("../lib/layer1_backtesting/usd_25f_intended_execution");
+const tapeFields = require("../lib/layer1_backtesting/usd_25f_tape_fields");
 
 const DATE = "2026-01-15";
 const CUTOFF = engine.cutoffFor(DATE).session.cutoff_at_utc;
@@ -234,44 +235,92 @@ test("eligibility: three usable signals are below the six-signal floor", () => {
   assert.equal(record.band, null);
 });
 
-test("the adapter maps five sealed inputs and refuses three, by name", () => {
+test("the adapter maps five sealed inputs, derives five book fields off their operands, computes seven off the sealed tapes and refuses three bundles, by name", () => {
   assert.deepEqual(adapter.FIELD_MAPPINGS.map((row) => row.input), ["vix", "front", "spread", "real", "broad"]);
+  assert.deepEqual(adapter.DERIVED_MAPPINGS.map((row) => row.field), [
+    "us_2y_yield",
+    "us_10y_real_yield",
+    "de_2y_yield",
+    "broad_dollar_d1_pct",
+    "vix_d5_chg"
+  ]);
+  assert.deepEqual(adapter.TAPE_INPUTS, ["eurusd_h1_tape", "usdjpy_h1_tape"]);
+  assert.deepEqual(adapter.SERIES_INPUTS, ["usdjpy_d1_pct", "usdchf_d1_pct"]);
+  assert.equal(adapter.LOOKBACK_INPUT, "vix_lookback_prints");
+  assert.deepEqual(adapter.TAPE_MAPPINGS.map((row) => row.field), [
+    "fx_eurusd_momentum_1s_pct",
+    "fx_eurusd_momentum_5s_pct",
+    "fx_eurusd_volatility_120h_pct",
+    "fx_eurusd_volatility_ratio_60s",
+    "fx_overnight_range_pips",
+    "fx_overnight_range_position",
+    "fx_usdjpy_momentum_1s_pct"
+  ]);
+  assert.match(adapter.TAPE_MAPPINGS.find((row) => row.field === adapter.GATE_FIELD).decision, /MD-4/);
   assert.deepEqual(adapter.REFUSED_MAPPINGS.map((row) => row.input), ["ice", "gold", "qqq"]);
   for (const row of adapter.REFUSED_MAPPINGS) assert.match(row.why, /OD-20261224|MD-2/);
+  assert.equal(adapter.GATE_FIELD, "fx_eurusd_volatility_ratio_60s");
+  assert.equal(adapter.F8_EVENT_ROW, "live.f8-fed-bias");
   assert.equal(adapter.businessDaysBetween("2026-11-27", "2026-11-30"), 1);
   assert.equal(adapter.businessDaysBetween("2026-11-28", "2026-11-28"), 0);
   assert.equal(adapter.businessDaysBetween("2026-11-20", "2026-11-30"), 6);
+  // The MD-4 convention the coordinator froze is the sample (n-1) one and the MD-5 window is eight hours.
+  assert.equal(tapeFields.OVERNIGHT_WINDOW_HOURS, 8);
+  assert.equal(tapeFields.stdev([2, 4]), Math.sqrt(2), "sample standard deviation, n-1 in the denominator");
 });
 
-test("the committed executable record satisfies its ten checks and calls no morning", () => {
+test("the committed executable record satisfies its eleven checks over sealed dataset version 11", () => {
   const record = JSON.parse(fs.readFileSync(RECORD, "utf8"));
   assert.equal(record.schema_version, "usd-l1-usd-25f-intended-executable-v1");
   assert.equal(record.ok, true);
-  assert.equal(record.checks.length, 10);
+  assert.equal(record.checks.length, 11);
   for (const check of record.checks) assert.equal(check.holds, true, `${check.id}: ${check.detail}`);
+  assert.equal(record.adapter.dataset_version, 11);
+  assert.equal(record.adapter.seal.seal_id, "h1-v11");
+  assert.equal(record.adapter.seal.bundles_verified, 14);
+  assert.equal(record.adapter.seal.extension_packages, 5);
   assert.equal(record.run.sessions, 521);
-  assert.equal(record.run.outcomes.blocked, 521);
   assert.equal(record.run.outcomes.allowed, 0);
-  assert.equal(record.run.outcomes.abstained, 0);
+  assert.equal(record.run.outcomes.abstained, 106);
+  assert.equal(record.run.outcomes.blocked, 415);
   assert.equal(record.run.trade_answers, 0);
-  assert.equal(record.run.band_counts, null);
-  assert.equal(record.adapter.fields.supplied_by_the_sealed_dataset, 5);
+  assert.equal(record.adapter.fields.supplied_by_the_sealed_dataset, 19);
+  assert.equal(record.adapter.fields.supplied.filter((row) => row.derived === true).length, 5);
+  assert.equal(record.adapter.fields.supplied.filter((row) => row.computed_from_tape === true).length, 7);
+  assert.equal(record.adapter.fields.supplied.find((row) => row.field === "vix_d5_chg").sessions, 520);
+  assert.deepEqual(record.adapter.fields.never_supplied, ["gold_d1_pct", "gold_d5_pct", "nasdaq100_d5_pct"]);
   assert.equal(record.adapter.fields.vocabulary, 24);
+  assert.equal(record.adapter.gate.input, "fx_eurusd_volatility_ratio_60s");
+  assert.deepEqual(record.adapter.gate.states, { open: 205, closed: 312, undefined: 4 });
+  assert.match(record.adapter.gate.estimator, /sample \(n-1\)/);
+  assert.equal(record.adapter.events.sessions_with_a_statement_at_the_cutoff, 521);
+  assert.equal(record.run.failed_checks.E2, 316);
+  assert.equal(record.run.failed_checks.E3, 227);
+  assert.equal(record.run.provenance.sessions_blocked_at_E3, 227);
+  assert.deepEqual(record.run.signals.session_momentum, { usable_sessions: 512, absent_sessions: 9 });
+  assert.deepEqual(record.run.signals.overnight_range, { usable_sessions: 507, absent_sessions: 14 });
+  assert.equal(record.run.signals.vix_change.usable_sessions, 520);
+  assert.deepEqual(record.run.signals.safe_haven, { usable_sessions: 0, absent_sessions: 521 });
+  assert.equal(record.remaining.gate.sessions_blocked, 316);
+  assert.equal(record.remaining.provenance.sessions_blocked, 227);
+  assert.deepEqual(record.remaining.calls.bands, { 1: 11, 2: 37, 3: 16, 4: 0, 5: 0 });
+  assert.equal(record.remaining.calls.mornings_with_a_call, 64);
+  assert.equal(record.remaining.calls.bullish, 35);
+  assert.equal(record.remaining.calls.bearish, 29);
+  assert.equal(record.remaining.calls.deadband_abstentions, 42);
   assert.equal(record.run.calendar.staged_sessions, 472);
   assert.equal(record.model.safeguards.length, 21);
-  assert.equal(record.model.families.length, 6);
-  assert.equal(record.model.bands.length, 5);
   assert.equal(record.per_session.length, 521);
   assert.ok(!("sessions_ready_all_nine_declared_inputs" in record.run), "the nine-input ready count is not quoted");
 });
 
 test(
-  "the executable record reproduces from a fresh build",
-  { skip: !fs.existsSync(GATHERER_SEAL_V10) && "the private sealed dataset is not on this machine" },
+  "the executable record reproduces from a fresh build over the sealed version 11",
+  { skip: !fs.existsSync(GATHERER_SEAL_V11) && "the private sealed dataset is not on this machine" },
   () => {
     const run = spawnSync(process.execPath, [BUILDER, "--check"], { cwd: ROOT, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
-    const fresh = adapter.buildRecord({ version: 10 });
+    const fresh = adapter.buildRecord({ version: 11 });
     const committed = JSON.parse(fs.readFileSync(RECORD, "utf8"));
     assert.deepEqual(fresh, committed);
   }

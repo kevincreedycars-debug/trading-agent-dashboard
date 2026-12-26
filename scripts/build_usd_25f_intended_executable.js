@@ -4,10 +4,11 @@
 /**
  * Build the intended 25-factor executable record: the model definition the frozen decision rules and rulebook
  * give, the twelve votes the accepted decisions MD-1..MD-8 fix, the safeguards bound to code, and the offline
- * execution over sealed dataset version 10.
+ * execution over the sealed dataset version (11 unless --version names another).
  *
  *   node scripts/build_usd_25f_intended_executable.js           write the record
  *   node scripts/build_usd_25f_intended_executable.js --check    fail if the record differs from a fresh build
+ *   node scripts/build_usd_25f_intended_executable.js --version 10   read another sealed version
  *
  * Approves no rule, signs no PA-1, scores no outcome, places no trade and runs no nine-input backtest.
  */
@@ -24,7 +25,7 @@ const OUT_PATH = "data/usd-layer1-inputs/usd-25f-intended-executable-v1.json";
 function main(argv) {
   const check = argv.includes("--check");
   const versionFlag = argv.indexOf("--version");
-  const version = versionFlag >= 0 && argv[versionFlag + 1] ? Number(argv[versionFlag + 1]) : 10;
+  const version = versionFlag >= 0 && argv[versionFlag + 1] ? Number(argv[versionFlag + 1]) : 11;
   const record = buildRecord({ version, root: ROOT });
   const text = JSON.stringify(record, null, 2) + "\n";
   const target = path.join(ROOT, OUT_PATH);

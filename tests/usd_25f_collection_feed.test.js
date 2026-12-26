@@ -101,39 +101,52 @@ test("a candidate in hand is reported as progress, and only an absent candidate 
   }
 });
 
-test("the page's own source-word list paints an evidenced candidate amber and never green", () => {
+test("the card's Source words are the ledger's state table, and a feed candidate is never painted green", () => {
   // Walked rather than addressed by path: the block sits inside the manifest's node tree, and a test that
   // hard-codes its depth would pass while reading nothing.
   const found = [];
   (function walk(node) {
     if (!node || typeof node !== "object") { return; }
-    if (node.source_words && node.source_words.in_progress_states) { found.push(node); return; }
+    if (node.source_words && node.source_words.states) { found.push(node); return; }
     for (const value of Object.values(node)) { walk(value); }
   })(manifest);
-  assert.equal(found.length, 1, `expected one block declaring source words, found ${found.length}`);
+  assert.equal(found.length, 1, `expected one block declaring the Source words, found ${found.length}`);
   const words = found[0].source_words;
-  // A factor with a candidate in hand must reach the amber word by one of the two routes the checklist has: its
-  // stage is listed, or its investigation block names the candidate. Otherwise it would read as unidentified.
-  const candidates = feed.factors.filter((row) => row.investigation.state !== "none");
-  assert.ok(candidates.length > 0);
-  for (const row of candidates) {
-    const byStage = words.in_progress_states.includes(row.access.state);
-    const byCandidate = ["evidenced_candidate", "named_candidate"].includes(row.investigation.state);
-    assert.ok(byStage || byCandidate, `${row.code} would read as unidentified although a candidate is in hand`);
-  }
-  // A rejected or unestablished route is not an amber stage by itself: on its own it is the negative word, and
-  // only the candidate block may lift such a row. That is how the DXY factors keep the negative word.
-  assert.equal(words.in_progress_states.includes("route_rejected"), false);
-  assert.equal(words.in_progress_states.includes("access_not_established"), false);
-  const negative = feed.factors.filter(
-    (row) => !words.in_progress_states.includes(row.access.state) && row.investigation.state === "none"
-  );
-  assert.ok(negative.length > 0, "no factor reaches the negative word, so it is never exercised");
-  for (const code of ["F11", "F12", "F13"]) {
-    assert.ok(negative.some((row) => row.code === code), `${code} no longer reads as unidentified`);
-  }
+  // This card is counted on the ledger, so its words are ledger states: the old amber list of feed access states
+  // is gone from the manifest, and no row can be painted off a route stage or an investigation block.
+  assert.equal(/in_progress_states/.test(JSON.stringify(manifest)), false,
+    "the manifest still carries the feed's access-state amber list");
+  const states = Object.entries(words.states);
+  assert.equal(states.length, 15);
+  assert.deepEqual(states.filter(([, word]) => word === "in_progress").map(([state]) => state).sort(),
+    ["derived_model_binding_open", "specific_positioning_candidate_verified_variable_open"]);
+  assert.deepEqual(states.filter(([, word]) => word === "not_identified").map(([state]) => state).sort(),
+    ["internal_ledger_model_binding_open", "raw_source_variant_conflict"]);
+  // The two overrides are load-bearing: F6 and F7 each stand on a ledger state the table would read as
+  // identified, and the refusal and the missing source are what hold them at the negative word.
+  const ledger = read("data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json");
+  const byCode = Object.fromEntries(ledger.ledger.factors.map((factor) => [factor.factor_id, factor]));
+  assert.equal(words.states[byCode.F6.source_access_state], "identified");
+  assert.equal(words.states[byCode.F7.source_access_state], "identified");
+  assert.equal(words.refused_by_the_executable, "not_identified");
+  assert.equal(words.no_source_at_the_cutoff, "not_identified");
   assert.equal(words.in_progress, "In progress");
   assert.notEqual(words.in_progress, words.identified);
+  // The three DXY labels the feed calls unidentified are the conflict rows here: the ledger records two raw
+  // variants and none chosen, so the negative word is exercised on rows that really exist.
+  for (const code of ["F11", "F12", "F13"]) {
+    assert.equal(words.states[byCode[code].source_access_state], "not_identified", `${code} no longer reads as unidentified`);
+    assert.equal(feed.factors.find((row) => row.code === code).investigation.state, "none");
+  }
+  // The feed's own candidates are still there and still amber on the feed's own card; this card reads their
+  // ledger states instead, so F16 keeps the amber word for its open binding, and no candidate turns an engine
+  // input on.
+  const candidates = feed.factors.filter((row) => row.investigation.state !== "none");
+  assert.ok(candidates.length > 0);
+  assert.equal(words.states[byCode.F16.source_access_state], "in_progress");
+  for (const row of candidates) {
+    assert.equal(row.engine_input.state, "not_loaded", `${row.code} claims an engine input off a candidate`);
+  }
 });
 
 test("DGS2 is stored for 521 of 521 sessions and the engine still has not loaded it", () => {
@@ -337,13 +350,18 @@ test("a green access route never makes a factor ready, and the feed says so", ()
   assert.match(claims, /collection approval for any factor/);
 });
 
-test("the manifest reads the feed only on the USD 25-factor backtest, and names its binding", () => {
+test("the manifest reads the feed only on the USD 25-factor backtest, as the earlier read it is", () => {
   const usd = manifest.build.assets.find((asset) => asset.id === "USD");
   const backtest = usd.backtests.find((entry) => entry.id === "usd-25-factor-research");
   assert.equal(backtest.requirements.artefacts.collection.path, FEED_PATH);
-  assert.equal(backtest.requirements.collection.title, "What is stored, exported and loaded");
-  assert.deepEqual(backtest.requirements.collection.columns, ["Factor", "Access", "Collection", "Engine input", "Owner", "Next action"]);
-  assert.match(backtest.requirements.collection.note, /may turn a row or this card green/);
+  assert.equal(backtest.requirements.artefacts.collection.label, "Collection feed (earlier read, dataset version 6)");
+  // The feed is a quoted earlier read on this card, not its table: no presentation block of the feed's own rows
+  // is left on the manifest, so no row here can be painted from a route stage or an investigation state.
+  assert.equal(backtest.requirements.collection, undefined,
+    "the card still draws the feed's own rows beside the ledger's");
+  assert.deepEqual(backtest.requirements.columns, ["Factor name", "Source", "Engine input", "Responsible agent"]);
+  assert.equal(JSON.stringify(backtest.requirements).includes("What is stored, exported and loaded"), false,
+    "the manifest still names the feed card's title as a block of this model's requirements");
   // No other asset or backtest may name this feed: a selection cannot inherit another model's progress.
   const named = [];
   manifest.build.assets.forEach((asset) => {
@@ -579,21 +597,36 @@ test("the resolved 5Y identity is the column the capture read, and the capture i
   assert.equal(capture.comparisons.coupon_equivalent_vs_bank_discount.b_higher, 521);
 });
 
-test("the manifest carries the sealed storage position beside the binding it leaves on version 3", () => {
+test("the manifest binds sealed version 11 for the engine read, version 10 for the ledger, and quotes the feed's version 6 beside them", () => {
   const usd = manifest.build.assets.find((asset) => asset.id === "USD");
   const spec = usd.backtests.find((entry) => entry.id === "usd-25-factor-research").requirements;
-  // The dataset binding is the identity the published status and the loader name, so a change to it here would
-  // blank the panel; the storage position is carried beside it instead.
-  assert.equal(spec.binding.dataset.version, "3");
-  assert.equal(spec.binding.storage.current.version, "6");
-  assert.equal(spec.binding.storage.current.packages, 521);
-  assert.equal(spec.binding.storage.history[0].version, "3");
-  assert.equal(spec.binding.storage.history[0].reading, "historical");
-  assert.match(spec.binding.storage.note, /never quoted as the current storage position/);
-  assert.match(spec.collection.vocabulary.access_tested, /endpoint returned the requested sample/);
-  assert.equal(spec.identity.h15_dgs2.basis.includes("Six packages are stored"), false);
-  assert.match(spec.identity.h15_dgs2.basis, /521 of 521 requested sessions are stored in dataset version 6/);
+  // Two bases, declared apart and never merged: the engine read is over the seal the executable pins (version
+  // 11), the phase 12 gap ledger counts the nine declared H1 inputs on the version its own record names (10),
+  // and the feed's version 6 is named on the artefact label instead of standing in for either.
+  assert.deepEqual(spec.binding.dataset, { seal: "h1-v11", version: 11 });
+  assert.deepEqual(spec.binding.ledger, { seal: "h1-v10", version: 10 });
+  assert.equal(spec.binding.storage, undefined, "the manifest still carries a storage position beside the binding");
+  assert.equal(spec.identity, undefined, "the manifest still carries the register-era identity block");
+  assert.deepEqual(spec.expected, { sessions: 521, start: "2024-12-01", end: "2026-11-30" });
+  // The ledger the binding names is the one on disk, and its own readback is the reproduction the seal rests on.
+  const ledger = read(spec.artefacts.ledger.path);
+  assert.equal(ledger.ledger.dataset.version, 10);
+  assert.equal(ledger.ledger.dataset.seal_id, "h1-v10");
+  assert.equal(ledger.ledger.dataset.sealed_on, "2026-12-24");
+  assert.equal(ledger.ledger.dataset.readback, "REPRODUCES");
+  assert.equal(ledger.ledger.window.sessions, 521);
+  // The feed artefact keeps its own position honest while it is quoted: version 6 is current there, version 3 is
+  // labelled history, and the rule forbids reporting an earlier package count as the current one.
+  const feedNow = read(spec.artefacts.collection.path);
+  assert.equal(feedNow.dataset.current.version, 6);
+  assert.equal(feedNow.dataset.current.seal_id, "front-v6");
+  assert.equal(feedNow.dataset.current.packages, 521);
+  assert.equal(feedNow.dataset.history[0].version, 3);
+  assert.equal(feedNow.dataset.history[0].reading, "historical");
+  assert.equal(feedNow.dataset.history[0].packages, 6);
+  assert.match(feedNow.dataset.rule, /an earlier version is quoted beside it as historical evidence/);
 });
+
 
 test("the five owner approvals of 2026-12-24 are carried, quoted by id, and settle no factor", () => {
   const record = read("data/usd-layer1-inputs/usd-25f-owner-decisions-20261224-v1.json");

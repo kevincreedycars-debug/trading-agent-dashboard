@@ -4,18 +4,18 @@
   "owner": "Coordinator",
   "owns": "Reconciliation, overall status, the disclosed limits and this board.",
   "updated_at": "2026-12-23",
-  "reconciled_at": "2026-12-23",
+  "reconciled_at": "2026-12-26",
   "subject": {
     "asset": "USD",
     "backtest": "usd-25-factor-research",
     "backtest_label": "USD 25-factor backtest",
-    "model": "usd-layer1-challenger-v1",
+    "model": "usd_candidate_25f_v1",
     "research_model": "USD-L1-25F-H1-v0.1.0",
     "period": "2024-12-02 to 2026-11-30, 521 London sessions",
     "sessions": 521,
-    "dataset_version_engine_reads": 3,
-    "dataset_version_delivered": 9,
-    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10. BT002 stays pending: existing authority covers only the H1 research replay. Version 9 was sealed on 2026-12-23 with nine of nine inputs, version 8 is byte-unchanged, and the published status still names version 3, which is what the engine reads."
+    "dataset_version_engine_reads": 11,
+    "dataset_version_delivered": 11,
+    "note": "The only research backtest registered for any asset. The readiness matrix beside it was measured on 2026-11-23 and the selection was registered on 2026-12-10. BT002 stays pending: existing authority covers only the H1 research replay and PA-1 is unsigned. Version 10 was sealed on 2026-12-24 with nine of nine inputs and stays byte-unchanged; version 11 was sealed on 2026-12-26 over those nine bundles plus five extension packages (the EUR/USD and USD/JPY hourly tapes, the two H.10 memo-row series and the VIX lookback prints), and it is what the intended 25-factor executable now reads: 0 allowed, 106 abstained and 415 blocked of 521 sessions, 64 research calls, 0 trades. No factor is ready, no rule is approved and no source is licensed."
   },
   "limits": [
     {
@@ -48,7 +48,11 @@
       "id": "BT-901",
       "title": "Publish this task board",
       "workstream": "docs",
-      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
       "owner": "Coordinator",
       "priority": "P1",
       "status": "ready_to_verify",
@@ -62,9 +66,18 @@
       ],
       "updated_at": "2026-12-11",
       "evidence": [
-        { "path": "backtest-engine-board.html", "note": "The page itself, generated from the register between marked regions." },
-        { "path": "data/backtest-engine-board/lanes", "note": "The eight lane files the board is built from, one owner each." },
-        { "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html", "note": "The architecture source of truth this board links to and does not repeat." }
+        {
+          "path": "backtest-engine-board.html",
+          "note": "The page itself, generated from the register between marked regions."
+        },
+        {
+          "path": "data/backtest-engine-board/lanes",
+          "note": "The eight lane files the board is built from, one owner each."
+        },
+        {
+          "path": "docs/backtester-architecture/backtest-engine-architecture-v1.0.html",
+          "note": "The architecture source of truth this board links to and does not repeat."
+        }
       ],
       "verification": {
         "what": "The published page shows the same counts and the same cards as the register, and nothing on it claims to save a change.",
@@ -79,7 +92,11 @@
       "id": "BT-902",
       "title": "Decide how the version 8 dataset is published and sealed",
       "workstream": "dataset",
-      "scope": { "kind": "shared", "asset": "USD", "backtest": "usd-25-factor-research" },
+      "scope": {
+        "kind": "shared",
+        "asset": "USD",
+        "backtest": "usd-25-factor-research"
+      },
       "owner": "Coordinator",
       "priority": "P2",
       "status": "ready_to_verify",
@@ -101,11 +118,26 @@
         ]
       },
       "evidence": [
-        { "path": "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json", "note": "The accepted v9 record: seal, read-back, nine of nine inputs and the three accepted filings." },
-        { "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md", "note": "Records dataset version 8, its private seal, eight of nine bundles and the absent calendar." },
-        { "path": "data/usd-layer1-inputs/gatherer-status-v2.json", "note": "The published status the engine reads, which still names version 3 with six rows." },
-        { "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json", "note": "The engine's own loader read version 3: six packages, six of 521 sessions, all blocked." },
-        { "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json", "note": "The committed run whose dataset version the published pages quote." }
+        {
+          "path": "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json",
+          "note": "The accepted v9 record: seal, read-back, nine of nine inputs and the three accepted filings."
+        },
+        {
+          "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/33_BT002_CLOSEOUT_RECEIPT_AND_ACCEPTANCE_20261215.md",
+          "note": "Records dataset version 8, its private seal, eight of nine bundles and the absent calendar."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
+          "note": "The published status the engine reads, which still names version 3 with six rows."
+        },
+        {
+          "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
+          "note": "The engine's own loader read version 3: six packages, six of 521 sessions, all blocked."
+        },
+        {
+          "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+          "note": "The committed run whose dataset version the published pages quote."
+        }
       ]
     }
   ]

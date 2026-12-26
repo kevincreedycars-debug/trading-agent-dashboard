@@ -1,0 +1,1602 @@
+{
+ "schema_version": "usd-25f-model-execution-bindings-v1",
+ "label": "usd-l1-intended-25f-execution-bindings-v1",
+ "title": "Execution bindings for the intended USD 25-factor Layer 1 model (usd-l1-decision-rules-v1.0.0)",
+ "as_of": "2026-12-26",
+ "research_only": true,
+ "status": "bindings resolved against the approved methodology; no rule approved, no PA-1 signed, no factor ready, no dataset sealed, no owner decision reopened",
+ "to": "Coordinator, worker usd-25f-collection, assignment usd-25f-collection-002 (note 39 issues -003; the register row is the Coordinator action recorded as PR-6)",
+ "from": "data-gatherer design lane, worktree D:/trading-agent-data-gatherer.wt/required-inputs, branch design/required-inputs-checklist-20261205",
+ "purpose": "the five execution-specific rule bindings the implementation handoff (model-implementation-handoff-v1.json, 109997 B sha256 36cbfc0e6cd2ee90ca8f2abe650a20f05e20b859bcb8434e32903f4d7e80f5c9) left to execution, resolved against the documents that already froze them: B1 F17 volatility ratio and its G8 research binding (A-14), B2 H.10 freshness rules, B3 F16 three safe-haven components, B4 MD-5 overnight calculation, B5 the staged fields to the intended executable. Each is backed by an executable function and a regression test, not by prose alone.",
+ "binding_ids": [
+  "B1",
+  "B2",
+  "B3",
+  "B4",
+  "B5"
+ ],
+ "binds_to": {
+  "model": {
+   "key": "usd_candidate_25f_v1",
+   "version": "usd-l1-decision-rules-v1.0.0",
+   "frozen_on": "2026-11-14",
+   "rulebook": "usd-l1-factor-rulebook-v1.0.0",
+   "rulebook_frozen_on": "2026-11-15",
+   "research_only": true,
+   "family_count": 6,
+   "signal_count": 12,
+   "field_count": 24,
+   "not_this": "USD-L1-25F-H1-v0.1.0 (the legacy nine-input runner)"
+  },
+  "handoff": {
+   "path": "data/usd-layer1-inputs/model-implementation-handoff-v1.json",
+   "bytes": 109997,
+   "sha256": "36cbfc0e6cd2ee90ca8f2abe650a20f05e20b859bcb8434e32903f4d7e80f5c9"
+  },
+  "documents": [
+   "data/usd-layer1-inputs/model-implementation-handoff-v1.json 109997 B sha256 36cbfc0e6cd2ee90ca8f2abe650a20f05e20b859bcb8434e32903f4d7e80f5c9",
+   "config/usd_l1_factor_rulebook_v1.json 38964 B sha256 31d78a6898c1e30aba4158f04deb29bfe2f50502d784b8a511210cbdbfe7e8e7",
+   "config/usd_l1_decision_rules_v1.json 10481 B sha256 f0f7cb753cdb770e7bb715d71e5475655beaee4a7a9bff596b62b080de30769b",
+   "backtester/lib/usd_layer1_backtester/intended_model_v1.js 24671 B sha256 970b4f254db7015eebbc4e37d3958f3b4df7425f4fc931855685dc256729448e",
+   "backtester/lib/usd_layer1_backtester/rule_wiring.js 13803 B sha256 f64a856bfbb931d8408e0daec29154f43fc0bec523fdb06deceff80200ccc100",
+   "backtester/lib/usd_layer1_backtester/decision_rules_v1.js 7728 B sha256 45f545d39333ed518a73b212791be37ec2825130c4a5d2e566af744efd3fd91f",
+   "lib/layer1_backtesting/gatherer_engine_consumption.js 32031 B sha256 57975b4a5bdba78a596f38121c2f567dbf85a6fc51366a99b216855e5adb9006",
+   "data/usd-layer1-inputs/window-v1.json 115129 B sha256 1e103ac6e9ee7dac02199618b733f450b502a5caadc062c4fc7d8926ca54b90f",
+   "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json 122741 B sha256 58ea71347839d7c01d2d5f6aee87a260b9b7d8f77bf416c82bc1cf4f6863d95b",
+   ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json 526796 B sha256 a9a3e6bfa4ee0a78e17027033153c9baf5b87f9ede16092aafa95a88969b64e9",
+   ".local/usd25f/dataset/oanda-h1-staging-20261226/tapes/oanda_eur_usd_h1.csv 1392065 B sha256 4924e637213ae7ef78e00c55234040b63bb9fa0a9b188f0709f0960e5ea5732a",
+   ".local/usd25f/out/usd-25f-implementation-requirements-20261226-p2.json 48279 B sha256 fb291529753ea383403c26972c429bf9fada34f601f63c61958d7faebb1f5c1c"
+  ]
+ },
+ "executable": {
+  "path": "backtester/lib/usd_layer1_backtester/execution_bindings_v1.js",
+  "bytes": 34344,
+  "sha256": "13f2e7fce052b607341c2154d59947eccc4d89efb4375a94a76e047db18a5f50",
+  "version": "usd-l1-execution-bindings-v1.0.0",
+  "bound_on": "2026-12-26",
+  "exports": [
+   "BOUND_ON",
+   "COHORT",
+   "COHORT_TYPES",
+   "FIELD_CONSUMERS",
+   "FIELD_SERIES",
+   "GATE_FIELD",
+   "H10",
+   "INTEGRITY_STATES",
+   "LEDGER_FIELDS",
+   "MODEL_EFFECT",
+   "OBSERVATION_STATES",
+   "OVERNIGHT",
+   "SAFE_HAVEN_LEGS",
+   "SERIES_CLOCKS",
+   "SEVEN_CLOCKS",
+   "VERSION",
+   "businessDaysAfter",
+   "criticalityOf",
+   "f17Row",
+   "f17Session",
+   "fieldConsumers",
+   "freshnessOf",
+   "h10FieldsAt",
+   "h10ReleaseBefore",
+   "identityStateOf",
+   "maxAgeOf",
+   "overnightFields",
+   "profileOf",
+   "safeHavenComponents"
+  ]
+ },
+ "regression_tests": {
+  "path": "tests/usd_25f_execution_bindings.test.js",
+  "bytes": 24395,
+  "sha256": "c11fbfe3f99c7a32c2e0311efa31ea29a20a435d4c9af4c08c8c223944e6a7bd",
+  "command": "node --test tests/usd_25f_execution_bindings.test.js",
+  "cases": 12
+ },
+ "not_reopened": [
+  "MD-4 (PR-1): the ratio is sigma(60) / sigma(120) and the RG-4 floor is 1.0; only the clock mapping and the criticality declaration A-14 asked for are added here",
+  "MD-5 (PR-2): the overnight window is the eight hours to the cutoff; RG-3 thresholds 0.70 / 0.30 and the 10-pip floor are untouched",
+  "PR-3: one H.10 bound, fred_daily 4 business days; the 192-hour figure is the legacy package own declaration and stays out",
+  "MD-3: safe_haven requires all three one-day changes; RG-5 0.25% and its sign convention are untouched",
+  "MD-1, MD-2, MD-6, MD-7, MD-8: cited where needed and otherwise untouched",
+  "UOD-1 (vix_level direction above 25) and UOD-2 (the register own F16 source requirement) stay open exactly as the handoff recorded them"
+ ],
+ "bindings": {
+  "B1": {
+   "id": "B1",
+   "question": "F17 volatility ratio and its G8 research binding: the seven-clock ledger is a design requirement, but the mapping from clocks to F17 integrity states and to model criticality is not specified (G8 research_binding (A-14 clock mapping and declared criticality); register ambiguity A-14, blocking LED-02 and CH-F17).",
+   "resolved": "an executable three-layer mapping: LED-02 seven clocks -> LED-06 observation state -> integrity state -> model effect by derived criticality. No new threshold and no new input.",
+   "cites": [
+    "requirements.register.json v0.1.2 LED-02 (seven clocks), LED-05 (elapsed time alone does not prove invalidity), LED-06 (status vocabulary), LED-07 (revisions never substitute), LED-09 (cohort RETROSPECTIVE_RECONSTRUCTION), CH-F17 (five ledger fields, required ledger, categorical integrity state)",
+    "config/usd_l1_factor_rulebook_v1.json age_profiles (fred_daily 4, bundesbank_daily 5, intraday_bar 1, derived_spread 5) and input_ages (23 declared fields)",
+    "MD-4 accepted option declare_windowed_transform (the ratio and the RG-4 floor of 1.0); config/usd_l1_decision_rules_v1.json eligibility.volatility_gate",
+    "intended_model_v1.js VOTE_RULES and gateFromRatio; rule_wiring.js RG-4"
+   ],
+   "ledger_fields": [
+    "source_identity_state",
+    "clock_states",
+    "completeness_state",
+    "age_in_seconds",
+    "criticality"
+   ],
+   "ledger_field_source": "CH-F17 fields: source identity state, clock states, completeness state, age in seconds, criticality",
+   "seven_clocks": [
+    "scheduled_at",
+    "schedule_vintage_at",
+    "actual_release_at",
+    "first_public_at",
+    "disseminated_at",
+    "ingested_at",
+    "revision_at"
+   ],
+   "clock_rule": "every clock is a UTC instant with the source-local offset retained, or UNKNOWN; an unavailable clock is unknown, never zero latency (LED-02). Under RETROSPECTIVE_RECONSTRUCTION the receipt clock (ingested_at) may stay UNKNOWN when public first availability is established, and a later ingestion of an earlier-public payload does not break point-in-time validity.",
+   "clock_basis": [
+    "recorded_first_public_at: the ledger carries first_public_at and it is compared with the cutoff instant",
+    "declared_series_clock:<id>: no clock was recorded, so the series row own publication bound is used (clock_id of SERIES_CLOCKS). It is a rule, not a receipt, and clock_basis says so",
+    "none: neither exists; the row is CLOCK_UNVERIFIED"
+   ],
+   "observation_states": [
+    "PUBLISHED_CURRENT",
+    "NOT_YET_PUBLISHED",
+    "PREVIOUS_RELEASE_STILL_CURRENT",
+    "MISSING_AT_SOURCE",
+    "RETRIEVAL_FAILED",
+    "REVISED",
+    "UNKNOWN"
+   ],
+   "clock_to_status": [
+    {
+     "when": "first public time is UNKNOWN",
+     "status": "UNKNOWN",
+     "integrity": "CLOCK_UNVERIFIED"
+    },
+    {
+     "when": "first public time is after the cutoff and a previous release exists",
+     "status": "PREVIOUS_RELEASE_STILL_CURRENT",
+     "integrity": "USABLE only if that earlier print is inside its age bound"
+    },
+    {
+     "when": "first public time is after the cutoff and no previous release exists",
+     "status": "NOT_YET_PUBLISHED",
+     "integrity": "NOT_YET_PUBLISHED"
+    },
+    {
+     "when": "first public time is at or before the cutoff and the record carries a revision identity with a revision clock",
+     "status": "REVISED",
+     "integrity": "NOT_FIRST_PRINT (LED-07)"
+    },
+    {
+     "when": "first public time is at or before the cutoff and there is no revision identity",
+     "status": "PUBLISHED_CURRENT",
+     "integrity": "USABLE, STALE or UNKNOWN by the age verdict and the identity state"
+    }
+   ],
+   "integrity_precedence": [
+    "IDENTITY_MISMATCH: the series is not the one FIELD_SERIES declares, or a declared instrument or unit differs",
+    "UNKNOWN: the identity is unknown, or the print is dated after the session (a later print is never carried back)",
+    "NOT_FIRST_PRINT: the payload is a revision (LED-07)",
+    "MISSING_AT_SOURCE | RETRIEVAL_FAILED | UNKNOWN: no value is present (value_state)",
+    "CLOCK_UNVERIFIED: the observation state is UNKNOWN",
+    "NOT_YET_PUBLISHED: the observation state is NOT_YET_PUBLISHED",
+    "STALE: the business-day age exceeds the profile bound",
+    "USABLE: otherwise; the only state that lets the field vote, every other state books the field absent (null), never zero"
+   ],
+   "integrity_states": [
+    "USABLE",
+    "MISSING_AT_SOURCE",
+    "RETRIEVAL_FAILED",
+    "UNKNOWN",
+    "CLOCK_UNVERIFIED",
+    "NOT_YET_PUBLISHED",
+    "STALE",
+    "IDENTITY_MISMATCH",
+    "NOT_FIRST_PRINT"
+   ],
+   "criticality": {
+    "derived_by": "execution_bindings_v1.criticalityOf: each of the eleven field-reading vote rules is evaluated on one complete morning with the field present and again with it null; a signal cast then absent makes the field a critical_vote input. The gate is RG-4 input. Nothing is listed by hand.",
+    "counts": {
+     "critical_vote": 15,
+     "non_voting_operand": 8,
+     "critical_gate": 1
+    },
+    "classes": [
+     {
+      "criticality": "critical_gate",
+      "fields": [
+       "fx_eurusd_volatility_ratio_60s"
+      ],
+      "effect": "an unusable ratio leaves RG-4 undefined or closed; decision_rules_v1 refuses eligibility and the morning is NO_CALL whatever else is usable"
+     },
+     {
+      "criticality": "critical_vote",
+      "effect": "an unusable field books its signal absent (null, never zero): participation falls by 1/12 and the morning can drop below 6 usable signals or 4 usable families; the trade flag needs all twelve"
+     },
+     {
+      "criticality": "non_voting_operand",
+      "effect": "no vote reads this field; its state is recorded in the ledger and changes no number"
+     }
+    ],
+    "rows": [
+     {
+      "field": "vix_level",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "vix_level"
+      ]
+     },
+     {
+      "field": "vix_d5_chg",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "vix_change"
+      ]
+     },
+     {
+      "field": "us_2y_yield",
+      "criticality": "non_voting_operand",
+      "gate": false,
+      "silences": []
+     },
+     {
+      "field": "us_2y_d5_bps",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "us_2y"
+      ]
+     },
+     {
+      "field": "us_10y_real_yield",
+      "criticality": "non_voting_operand",
+      "gate": false,
+      "silences": []
+     },
+     {
+      "field": "us_10y_real_d5_bps",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "real_yield"
+      ]
+     },
+     {
+      "field": "broad_dollar_d1_pct",
+      "criticality": "non_voting_operand",
+      "gate": false,
+      "silences": []
+     },
+     {
+      "field": "broad_dollar_d5_pct",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "broad_dollar"
+      ]
+     },
+     {
+      "field": "de_2y_yield",
+      "criticality": "non_voting_operand",
+      "gate": false,
+      "silences": []
+     },
+     {
+      "field": "us_de_2y_spread_d5_bps",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "relative_front_end"
+      ]
+     },
+     {
+      "field": "gold_price",
+      "criticality": "non_voting_operand",
+      "gate": false,
+      "silences": []
+     },
+     {
+      "field": "gold_d1_pct",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "safe_haven"
+      ]
+     },
+     {
+      "field": "gold_d5_pct",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "gold"
+      ]
+     },
+     {
+      "field": "nasdaq100_price",
+      "criticality": "non_voting_operand",
+      "gate": false,
+      "silences": []
+     },
+     {
+      "field": "nasdaq100_d5_pct",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "equities"
+      ]
+     },
+     {
+      "field": "usdjpy_d1_pct",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "safe_haven"
+      ]
+     },
+     {
+      "field": "usdchf_d1_pct",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "safe_haven"
+      ]
+     },
+     {
+      "field": "fx_eurusd_momentum_1s_pct",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "session_momentum"
+      ]
+     },
+     {
+      "field": "fx_eurusd_momentum_5s_pct",
+      "criticality": "non_voting_operand",
+      "gate": false,
+      "silences": []
+     },
+     {
+      "field": "fx_overnight_range_position",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "overnight_range"
+      ]
+     },
+     {
+      "field": "fx_overnight_range_pips",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "overnight_range"
+      ]
+     },
+     {
+      "field": "fx_eurusd_volatility_120h_pct",
+      "criticality": "non_voting_operand",
+      "gate": false,
+      "silences": []
+     },
+     {
+      "field": "fx_eurusd_volatility_ratio_60s",
+      "criticality": "critical_gate",
+      "gate": true,
+      "silences": []
+     },
+     {
+      "field": "fx_usdjpy_momentum_1s_pct",
+      "criticality": "critical_vote",
+      "gate": false,
+      "silences": [
+       "session_momentum"
+      ]
+     }
+    ]
+   },
+   "rg4_reading": {
+    "field": "fx_eurusd_volatility_ratio_60s",
+    "ratio": "sigma(60) / sigma(120) of hourly log returns in percent on eurusd_h1_tape (MD-4); undefined when sigma(120) is zero or either window is short",
+    "open_when": "ratio >= 1.0",
+    "fails_closed": "a ratio that is undefined, or whose ledger row is not USABLE, is read as undefined and refuses eligibility (decision_rules_v1)",
+    "session_gate": "execution_bindings_v1.f17Session: only a USABLE ratio opens the gate; anything else is undefined and fails closed"
+   },
+   "worked_examples": [
+    {
+     "field": "fx_eurusd_volatility_ratio_60s",
+     "ratio": 1.2,
+     "observation_date": "2026-11-24",
+     "age_business_days": 0,
+     "integrity_state": "USABLE",
+     "gate_status": "open",
+     "tradeable": true,
+     "decision_effect": "eligible only with six usable signals and four usable families"
+    },
+    {
+     "field": "fx_eurusd_volatility_ratio_60s",
+     "ratio": 0.99,
+     "observation_date": "2026-11-24",
+     "age_business_days": 0,
+     "integrity_state": "USABLE",
+     "gate_status": "closed",
+     "tradeable": false,
+     "decision_effect": "NO_CALL: eligibility refused"
+    },
+    {
+     "field": "fx_eurusd_volatility_ratio_60s",
+     "ratio": 1.2,
+     "observation_date": "2026-11-19",
+     "age_business_days": 3,
+     "integrity_state": "STALE",
+     "gate_status": "undefined",
+     "tradeable": null,
+     "decision_effect": "NO_CALL: eligibility refused"
+    }
+   ],
+   "open": [
+    "the seven clocks are not populated per record for history; the series rows carry declared publication bounds with receipt none, and the register G7 items for the daily families stay open",
+    "the versioned input-age entry MD-4 accepted is still owed (OA-2, U10, E7): RG-4 stays undefined in the rulebook text until it exists"
+   ]
+  },
+  "B2": {
+   "id": "B2",
+   "question": "H.10 freshness rules: how the fred_daily bound of 4 business days is applied to the two H.10 memo rows at a 05:00 Europe/London cutoff.",
+   "settled_by": [
+    "PR-3 of the handoff: one bound, not two; config/usd_l1_factor_rulebook_v1.json age_profiles.fred_daily.max_age_business_days = 4 governs usdjpy_d1_pct and usdchf_d1_pct (input_ages rows)",
+    "series rows h10_usdjpy and h10_usdchf (usd-25f-implementation-requirements-20261226-p2.json): clock h10_weekly_release, Monday 16:15 America/New_York, covering the previous business week, published_lag_days 0, receipt none for history",
+    "lib/layer1_backtesting/gatherer_engine_consumption.businessDaysAfter: weekdays strictly after the print date up to and including the session date, floored at zero"
+   ],
+   "rule": "the newest H.10 print a cutoff can see is the Friday print carried by the last Monday 16:15 ET release at or before the cutoff; the field is fresh when its business-day age at the session date is at most 4, stale when it is greater, and a print dated on or after the session is never used.",
+   "release": {
+    "weekday": "Monday",
+    "local_time": "16:15 America/New_York",
+    "covers": "the previous business week, Monday to Friday",
+    "print_carried": "the Friday on or before (release date - 3 days)",
+    "monday_cutoff": "a Monday 05:00 London cutoff precedes that day 21:15 London (winter) / 22:15 (summer) release, so it sees the Friday of the week before last"
+   },
+   "business_days": "businessDaysAfter(printDate, sessionDate): weekdays strictly after the print up to and including the session, floored at 0; a print dated on the session is age 0 and a later print is never carried back. One rule with gatherer_engine_consumption.businessDaysAfter, pinned equal on a date grid by the suite.",
+   "boundary": "age <= 4 fresh; age > 4 stale; exactly 4 is fresh",
+   "effect_on_the_book": "a STALE H.10 row is booked absent; by MD-3 the three safe-haven legs are required, so safe_haven goes absent on those mornings and the risk family loses one of its three signals. The row is never carried forward from a later release and never turned into a zero.",
+   "executable": "execution_bindings_v1.h10FieldsAt({cutoffUtc, sessionDate}) / h10ReleaseBefore(cutoffUtc) / freshnessOf({field, observationDate, sessionDate})",
+   "worked_examples": [
+    {
+     "session_date": "2026-11-24",
+     "cutoff_at_utc": "2026-11-24T05:00:00.000Z",
+     "release_at_utc": "2026-11-23T21:15:00.000Z",
+     "print_date": "2026-11-20",
+     "age_business_days": 2,
+     "state": "fresh",
+     "integrity_state": "USABLE"
+    },
+    {
+     "session_date": "2026-11-26",
+     "cutoff_at_utc": "2026-11-26T05:00:00.000Z",
+     "release_at_utc": "2026-11-23T21:15:00.000Z",
+     "print_date": "2026-11-20",
+     "age_business_days": 4,
+     "state": "fresh",
+     "integrity_state": "USABLE"
+    },
+    {
+     "session_date": "2026-11-27",
+     "cutoff_at_utc": "2026-11-27T05:00:00.000Z",
+     "release_at_utc": "2026-11-23T21:15:00.000Z",
+     "print_date": "2026-11-20",
+     "age_business_days": 5,
+     "state": "stale",
+     "integrity_state": "STALE"
+    },
+    {
+     "session_date": "2026-11-30",
+     "cutoff_at_utc": "2026-11-30T05:00:00.000Z",
+     "release_at_utc": "2026-11-23T21:15:00.000Z",
+     "print_date": "2026-11-20",
+     "age_business_days": 6,
+     "state": "stale",
+     "integrity_state": "STALE"
+    },
+    {
+     "session_date": "2026-06-02",
+     "cutoff_at_utc": "2026-06-02T04:00:00.000Z",
+     "release_at_utc": "2026-06-01T20:15:00.000Z",
+     "print_date": "2026-05-29",
+     "age_business_days": 2,
+     "state": "fresh",
+     "integrity_state": "USABLE"
+    }
+   ],
+   "measured": "the handoff IT-16 counted 299 of 521 sessions inside the 4-business-day bound; that is the Tuesday-to-Thursday pattern this rule gives, with Monday and Friday outside it",
+   "open": [
+    "U8 / E6: the H.10 acquisition path parses the BROAD memo row only, so neither usdjpy_d1_pct nor usdchf_d1_pct can be built yet (a free endpoint, a code task)",
+    "G7: the H.10 release time is verified on the Fed own page but the receipt for history is none; a holiday-delayed release only makes the print older, which this rule reads as stale rather than inventing a print"
+   ]
+  },
+  "B3": {
+   "id": "B3",
+   "question": "F16 safe-haven components: the three one-day legs the executable reads, their instruments, signs, windows and required-ness.",
+   "settled_by": [
+    "RG-5 frozen text (rule_wiring.js, frozen 2026-11-13): +1 USD when gold and JPY both weaken against USD by more than 0.25%, -1 when both strengthen, otherwise 0; CHF is a confirmation only and never votes alone",
+    "MD-3 accepted option required_leg: safe_haven requires all three one-day changes; the vote is absent on any morning gold, USD/JPY or USD/CHF has no usable one-session change at the cutoff",
+    "config/usd_l1_factor_rulebook_v1.json rows for gold_d1_pct (intraday_bar 1), usdjpy_d1_pct and usdchf_d1_pct (fred_daily 4)"
+   ],
+   "components": [
+    {
+     "field": "gold_d1_pct",
+     "role": "voting_leg",
+     "series": "xauusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "quote": "USD per troy ounce",
+     "usd_side_sign": -1,
+     "form": "simple return over one session, (C[t] / C[t-1] - 1) * 100 over two consecutive boundary-bar closes",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "threshold_pct": 0.25,
+     "accepted_instrument": "LBMA Gold Price PM USD auction (a daily print, IT-12)",
+     "instrument_state": "refused_by_owner_decision: the staged tape is OANDA XAU/USD (OD-20261224-3)"
+    },
+    {
+     "field": "usdjpy_d1_pct",
+     "role": "voting_leg",
+     "series": "h10_usdjpy",
+     "clock_id": "h10_weekly_release",
+     "quote": "JPY per USD",
+     "usd_side_sign": 1,
+     "form": "simple return over one session, (DEXJPUS[t] / DEXJPUS[t-1] - 1) * 100 over two H.10 business-day prints",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "threshold_pct": 0.25,
+     "accepted_instrument": "Federal Reserve H.10 memo row, Japan / USD (DEXJPUS)",
+     "instrument_state": "not_implemented: the H.10 acquisition path parses the BROAD memo row only (U8, E6)"
+    },
+    {
+     "field": "usdchf_d1_pct",
+     "role": "required_confirmation_leg",
+     "series": "h10_usdchf",
+     "clock_id": "h10_weekly_release",
+     "quote": "CHF per USD",
+     "usd_side_sign": 1,
+     "form": "simple return over one session, (DEXSZUS[t] / DEXSZUS[t-1] - 1) * 100 over two H.10 business-day prints",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "threshold_pct": 0.25,
+     "accepted_instrument": "Federal Reserve H.10 memo row, Switzerland / USD (DEXSZUS)",
+     "instrument_state": "not_implemented: as h10_usdjpy (U8, E6)"
+    }
+   ],
+   "vote_rule": {
+    "plus_one": "gold_d1_pct <= -0.25 and usdjpy_d1_pct >= +0.25 (gold falls, USD/JPY rises: both legs weaken against the dollar)",
+    "minus_one": "gold_d1_pct >= +0.25 and usdjpy_d1_pct <= -0.25 (both strengthen against the dollar)",
+    "zero": "any other combination of the two voting legs",
+    "chf": "usdchf_d1_pct sets chf_confirmation only: >= +0.25 confirms a +1, <= -0.25 confirms a -1; it never changes the vote and never votes alone",
+    "required_leg": "any of the three legs absent at the cutoff makes the whole vote absent (null), never zero",
+    "boundary": "rule_wiring compares inclusively at +/-0.25% while the frozen wording says \"more than 0.25%\", so a print exactly at +/-0.25% counts. Recorded, not changed: rule_wiring is the frozen rule"
+   },
+   "executable": "intended_model_v1.VOTE_RULES.safe_haven -> rule_wiring.safeHavenDemand; execution_bindings_v1.safeHavenComponents for the per-leg view",
+   "worked_examples": [
+    {
+     "legs": {
+      "gold_d1_pct": -0.5,
+      "usdjpy_d1_pct": 0.4,
+      "usdchf_d1_pct": 0.3
+     },
+     "vote": 1,
+     "chf_confirmation": true
+    },
+    {
+     "legs": {
+      "gold_d1_pct": -0.5,
+      "usdjpy_d1_pct": 0.4,
+      "usdchf_d1_pct": -0.4
+     },
+     "vote": 1,
+     "chf_confirmation": false
+    },
+    {
+     "legs": {
+      "gold_d1_pct": 0.5,
+      "usdjpy_d1_pct": -0.4,
+      "usdchf_d1_pct": -0.3
+     },
+     "vote": -1,
+     "chf_confirmation": true
+    },
+    {
+     "legs": {
+      "gold_d1_pct": -0.2,
+      "usdjpy_d1_pct": 0.4,
+      "usdchf_d1_pct": 0.3
+     },
+     "vote": 0,
+     "chf_confirmation": null
+    },
+    {
+     "legs": {
+      "gold_d1_pct": -0.25,
+      "usdjpy_d1_pct": 0.25,
+      "usdchf_d1_pct": 0.25
+     },
+     "vote": 1,
+     "chf_confirmation": true
+    },
+    {
+     "legs": {
+      "gold_d1_pct": -0.5,
+      "usdjpy_d1_pct": 0.4,
+      "usdchf_d1_pct": null
+     },
+     "vote": null,
+     "chf_confirmation": null
+    }
+   ],
+   "open": [
+    "the staged gold leg is the OANDA XAU/USD tape and OD-20261224-3 keeps that proxy out of the book; the accepted LBMA Gold Price PM USD auction returns http_403 (OA-3, DQ-16)",
+    "the two H.10 legs have no parser (U8, E6)",
+    "PR-4 option (b): the register own F16 requirement (a funding basis, an option-skew series or timestamped positioning flow) stands as written and F16 stays recorded unready; this binding does not restate it"
+   ]
+  },
+  "B4": {
+   "id": "B4",
+   "question": "MD-5 overnight calculation: the exact window, bar selection, formulas, rounding and undefined cases for fx_overnight_range_position and fx_overnight_range_pips.",
+   "settled_by": [
+    "MD-5 accepted option declare_in_versioned_rulebook: the window runs from 21:00 Europe/London the previous day to the 05:00 cutoff, an eight-hour window of hourly bars ending at the cutoff; RG-3 thresholds are unchanged",
+    "RG-3 frozen text (rule_wiring.js): position >= 0.70 votes +1 USD, <= 0.30 votes -1, otherwise 0; a range below 10 pips is undefined",
+    "eurusd_h1_tape series row: clock intraday_bar_at_cutoff, the hourly bar that opens at or before the cutoff and no more than 60 minutes old"
+   ],
+   "window": {
+    "hours": 8,
+    "start": "cutoff - 8 h, which is 21:00 Europe/London on the previous local date on every registered session (handoff IT-6: 0 exceptions over the 521 cutoffs)",
+    "end": "the 05:00 Europe/London cutoff, open end",
+    "day_before_change": "the elapsed eight hours are what the rule fixes; on a night whose clocks move the London wall start reads 20:00 or 22:00 and the rule reports that instead of pretending otherwise"
+   },
+   "bar_selection": {
+    "tape": "eurusd_h1_tape (staged: .local/usd25f/dataset/oanda-h1-staging-20261226/tapes/oanda_eur_usd_h1.csv)",
+    "stamp": "the open timestamp of the H1 bar on eurusd_h1_tape, in UTC",
+    "filter": "[cutoff - 8 h, cutoff) by open timestamp: eight bars on an unbroken tape, the last of which closes at the cutoff",
+    "boundary_bar": "the bar whose open is cutoff - 1 h; its close is C[t]",
+    "high_low": "max(high) and min(low) over the selected bars"
+   },
+   "formulas": {
+    "position": "(C[t] - min(low)) / (max(high) - min(low)); undefined when the span is non-positive",
+    "pips": "(max(high) - min(low)) / 0.0001, rounded to 0.1 pip",
+    "rounding": "0.1 pip, Math.round(pips * 10) / 10",
+    "pip_size": 0.0001,
+    "floor": 10
+   },
+   "undefined_cases": [
+    "no boundary bar opens at cutoff - 1 h: there is no close at the cutoff, so both fields are null",
+    "no bar opens inside the eight-hour window: both fields are null",
+    "the range span is zero or negative: the position is undefined and both fields are null",
+    "the range is under 10 pips: RG-3 is undefined and the vote is absent, never neutral"
+   ],
+   "superseded": "recovered_inputs.js WINDOWS.overnight_hours = 12 and the candidate's [cutoff - 24 h, cutoff) values",
+   "executable": "execution_bindings_v1.overnightFields({bars, cutoffUtc}) reads intended_model_v1.overnightWindow(cutoffUtc); rule_wiring.overnightRangePosition reads the two fields back",
+   "measured_on_the_staged_tape": {
+    "tape": {
+     "path": ".local/usd25f/dataset/oanda-h1-staging-20261226/tapes/oanda_eur_usd_h1.csv",
+     "bytes": 1392065,
+     "sha256": "4924e637213ae7ef78e00c55234040b63bb9fa0a9b188f0709f0960e5ea5732a",
+     "bars": 13341
+    },
+    "sessions": 521,
+    "boundary_bar_present": 517,
+    "boundary_bar_missing_dates": [
+     "2024-12-25",
+     "2025-01-01",
+     "2025-12-25",
+     "2026-01-01"
+    ],
+    "window_empty": 0,
+    "defined_above_the_floor": 507,
+    "below_the_10_pip_floor": 10,
+    "flat_span_sessions": 0,
+    "median_pips": 22.9,
+    "candidate_24h_values_compared": 517,
+    "candidate_24h_values_differing": 407,
+    "examples": [
+     {
+      "session_date": "2024-12-02",
+      "cutoff_at_utc": "2024-12-02T05:00:00.000Z",
+      "window_start_at_utc": "2024-12-01T21:00:00.000Z",
+      "start_london_wall": "21:00 Europe/London",
+      "bars_in_window": 7,
+      "boundary_bar_ts": "2024-12-02T04:00:00.000Z",
+      "pips": 51.6,
+      "position": 0.0852713178294557,
+      "defined": true,
+      "candidate_24h_pips": 51.6,
+      "candidate_24h_position": 0.0852713178294557
+     },
+     {
+      "session_date": "2025-06-02",
+      "cutoff_at_utc": "2025-06-02T04:00:00.000Z",
+      "window_start_at_utc": "2025-06-01T20:00:00.000Z",
+      "start_london_wall": "21:00 Europe/London",
+      "bars_in_window": 7,
+      "boundary_bar_ts": "2025-06-02T03:00:00.000Z",
+      "pips": 35.2,
+      "position": 0.4261363636363837,
+      "defined": true,
+      "candidate_24h_pips": 35.2,
+      "candidate_24h_position": 0.4261363636363837
+     },
+     {
+      "session_date": "2026-11-30",
+      "cutoff_at_utc": "2026-11-30T05:00:00.000Z",
+      "window_start_at_utc": "2026-11-29T21:00:00.000Z",
+      "start_london_wall": "21:00 Europe/London",
+      "bars_in_window": 7,
+      "boundary_bar_ts": "2026-11-30T04:00:00.000Z",
+      "pips": 38.5,
+      "position": 0.5402597402597166,
+      "defined": true,
+      "candidate_24h_pips": 38.5,
+      "candidate_24h_position": 0.5402597402597166
+     }
+    ]
+   },
+   "note": "the candidate book-fields file carries the 24-hour window (517 records); those values are superseded and are not bound. Recomputing and re-staging the series is a gatherer action and is not done here: this artefact measures the rule on the staged tape and reports the difference.",
+   "open": [
+    "the versioned input-age entry MD-5 accepted is still owed (OA-2, U10, E7)"
+   ]
+  },
+  "B5": {
+   "id": "B5",
+   "question": "Exact mapping of the remaining staged fields to the intended executable.",
+   "resolved": "one executable row per declared field: series, series clock, age profile and bound, derived criticality and the signals it feeds, the staged value that can supply it today with its binding state, and the function that reads it.",
+   "count": 24,
+   "binding_states": {
+    "derivable_not_materialised": 2,
+    "bound": 5,
+    "absent_from_the_dataset": 1,
+    "candidate_only": 5,
+    "superseded_by_md_5": 2,
+    "refused_by_owner_decision": 3,
+    "permission_unverified": 2,
+    "carried_in_operands": 2,
+    "not_implemented": 2
+   },
+   "how_a_field_reaches_the_decision": [
+    "the ledger row of B1 turns the stored print and its clocks into an integrity state; only USABLE puts the value into the fields object",
+    "the fields object is asserted against the 24 declared keys (intended_model_v1.assertFields), so a legacy nine-input key throws",
+    "VOTE_RULES turns each signal from its own fields; a missing field gives a null vote, never zero",
+    "the RG-4 gate is read from fx_eurusd_volatility_ratio_60s; decision_rules_v1 then applies eligibility, bands, caps and the trade rule"
+   ],
+   "rows": [
+    {
+     "field": "vix_level",
+     "series": "cboe_vix_close",
+     "clock_id": "cboe_eod_close",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "vix_level"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.vix_level.vote",
+     "unit": "index points",
+     "form": "level",
+     "staged": {
+      "state": "bound",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/vix.json",
+      "pointer": "records[].value",
+      "records": 521,
+      "why": null
+     }
+    },
+    {
+     "field": "vix_d5_chg",
+     "series": "cboe_vix_close",
+     "clock_id": "cboe_eod_close",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "vix_change"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.vix_change.vote",
+     "unit": "index points",
+     "form": "change over five sessions",
+     "staged": {
+      "state": "derivable_not_materialised",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/vix.json",
+      "pointer": "records[].value over six consecutive sessions",
+      "records": 521,
+      "why": "the bundle carries the level only (one operand per record); the five-session change is a derived field and no file carries it as a field yet"
+     }
+    },
+    {
+     "field": "us_2y_yield",
+     "series": "h15_dgs2",
+     "clock_id": "h15_same_day",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "non_voting_operand",
+     "gate": false,
+     "silences": [],
+     "executable_consumer": "declared operand: no vote rule reads it (ledger only)",
+     "unit": "percent per annum",
+     "form": "level",
+     "staged": {
+      "state": "carried_in_operands",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/front.json",
+      "pointer": "records[].operands[].value (the six DGS2 levels; the last is the level at the cutoff)",
+      "records": 521,
+      "why": null
+     }
+    },
+    {
+     "field": "us_2y_d5_bps",
+     "series": "h15_dgs2",
+     "clock_id": "h15_same_day",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "us_2y"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.us_2y.vote",
+     "unit": "percent per annum",
+     "form": "change over five sessions, basis points",
+     "staged": {
+      "state": "bound",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/front.json",
+      "pointer": "records[].value",
+      "records": 521,
+      "why": null
+     }
+    },
+    {
+     "field": "us_10y_real_yield",
+     "series": "treasury_real_yield_10y",
+     "clock_id": "treasury_eod_close",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "non_voting_operand",
+     "gate": false,
+     "silences": [],
+     "executable_consumer": "declared operand: no vote rule reads it (ledger only)",
+     "unit": "percent per annum",
+     "form": "level",
+     "staged": {
+      "state": "carried_in_operands",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/real.json",
+      "pointer": "records[].operands[].value (the six DFII10 levels)",
+      "records": 521,
+      "why": null
+     }
+    },
+    {
+     "field": "us_10y_real_d5_bps",
+     "series": "treasury_real_yield_10y",
+     "clock_id": "treasury_eod_close",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "real_yield"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.real_yield.vote",
+     "unit": "percent per annum",
+     "form": "change over five sessions, basis points",
+     "staged": {
+      "state": "bound",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/real.json",
+      "pointer": "records[].value",
+      "records": 521,
+      "why": null
+     }
+    },
+    {
+     "field": "broad_dollar_d1_pct",
+     "series": "h10_broad_dollar",
+     "clock_id": "h10_weekly_release",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "non_voting_operand",
+     "gate": false,
+     "silences": [],
+     "executable_consumer": "declared operand: no vote rule reads it (ledger only)",
+     "unit": "index points",
+     "form": "simple return, one session",
+     "staged": {
+      "state": "derivable_not_materialised",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/broad.json",
+      "pointer": "records[].operands[].value (the six DTWEXBGS levels; adjacent ones give the one-session return)",
+      "records": 521,
+      "why": null
+     }
+    },
+    {
+     "field": "broad_dollar_d5_pct",
+     "series": "h10_broad_dollar",
+     "clock_id": "h10_weekly_release",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "broad_dollar"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.broad_dollar.vote",
+     "unit": "index points",
+     "form": "simple return, five sessions",
+     "staged": {
+      "state": "bound",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/broad.json",
+      "pointer": "records[].value",
+      "records": 521,
+      "why": null
+     }
+    },
+    {
+     "field": "de_2y_yield",
+     "series": "bundesbank_bbsis_2y",
+     "clock_id": "bundesbank_end_of_next_day_bound",
+     "age_profile": "bundesbank_daily",
+     "max_age_business_days": 5,
+     "criticality": "non_voting_operand",
+     "gate": false,
+     "silences": [],
+     "executable_consumer": "declared operand: no vote rule reads it (ledger only)",
+     "unit": "percent per annum",
+     "form": "level",
+     "staged": {
+      "state": "absent_from_the_dataset",
+      "file": null,
+      "pointer": null,
+      "records": null,
+      "why": "the spread bundle carries the spread level, not the German leg; no file in the candidate directory materialises de_2y_yield"
+     }
+    },
+    {
+     "field": "us_de_2y_spread_d5_bps",
+     "series": "derived_us_de_2y_spread",
+     "clock_id": "bundesbank_end_of_next_day_bound",
+     "age_profile": "derived_spread",
+     "max_age_business_days": 5,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "relative_front_end"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.relative_front_end.vote",
+     "unit": "basis points, change over five common observation dates",
+     "form": "change of the differential over five common dates, basis points",
+     "staged": {
+      "state": "bound",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/spread.json",
+      "pointer": "records[].value",
+      "records": 521,
+      "why": null
+     }
+    },
+    {
+     "field": "gold_price",
+     "series": "xauusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "non_voting_operand",
+     "gate": false,
+     "silences": [],
+     "executable_consumer": "declared operand: no vote rule reads it (ledger only)",
+     "unit": "USD per troy ounce",
+     "form": "bar close at the cutoff",
+     "staged": {
+      "state": "refused_by_owner_decision",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.gold_price.values[]",
+      "records": 515,
+      "why": "OD-20261224-3: the OANDA XAU/USD proxy is not approved for the 25-factor book and is not an approved safe-haven source; the candidate tape is XAU/USD"
+     }
+    },
+    {
+     "field": "gold_d1_pct",
+     "series": "xauusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "safe_haven"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.safe_haven.vote",
+     "unit": "USD per troy ounce",
+     "form": "simple return, one session",
+     "staged": {
+      "state": "refused_by_owner_decision",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.gold_d1_pct.values[]",
+      "records": 509,
+      "why": "OD-20261224-3, as gold_price; the H1 gold.json bundle is the same OANDA XAU/USD proxy"
+     }
+    },
+    {
+     "field": "gold_d5_pct",
+     "series": "xauusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "gold"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.gold.vote",
+     "unit": "USD per troy ounce",
+     "form": "simple return, five sessions",
+     "staged": {
+      "state": "refused_by_owner_decision",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.gold_d5_pct.values[]",
+      "records": 511,
+      "why": "OD-20261224-3, as gold_price; the approved instrument is the LBMA Gold Price PM USD auction (http_403)"
+     }
+    },
+    {
+     "field": "nasdaq100_price",
+     "series": "nasdaq100_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "non_voting_operand",
+     "gate": false,
+     "silences": [],
+     "executable_consumer": "declared operand: no vote rule reads it (ledger only)",
+     "unit": "index points",
+     "form": "bar close at the cutoff",
+     "staged": {
+      "state": "permission_unverified",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/nasdaq100_daily_close.json",
+      "pointer": "records[].nasdaq100_price",
+      "records": 521,
+      "why": "OD-20261224-2 names the Nasdaq-100 index subject to confirmed data rights; no right or route is confirmed"
+     }
+    },
+    {
+     "field": "nasdaq100_d5_pct",
+     "series": "nasdaq100_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "equities"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.equities.vote",
+     "unit": "index points",
+     "form": "simple return, five sessions",
+     "staged": {
+      "state": "permission_unverified",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/nasdaq100_daily_close.json",
+      "pointer": "records[].nasdaq100_d5_pct",
+      "records": 521,
+      "why": "OD-20261224-2, as nasdaq100_price"
+     }
+    },
+    {
+     "field": "usdjpy_d1_pct",
+     "series": "h10_usdjpy",
+     "clock_id": "h10_weekly_release",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "safe_haven"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.safe_haven.vote",
+     "unit": "JPY per USD",
+     "form": "simple return, one session",
+     "staged": {
+      "state": "not_implemented",
+      "file": null,
+      "pointer": null,
+      "records": null,
+      "why": "U8: the H.10 acquisition path parses the BROAD memo row only; the USD/JPY row has no parser"
+     }
+    },
+    {
+     "field": "usdchf_d1_pct",
+     "series": "h10_usdchf",
+     "clock_id": "h10_weekly_release",
+     "age_profile": "fred_daily",
+     "max_age_business_days": 4,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "safe_haven"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.safe_haven.vote",
+     "unit": "CHF per USD",
+     "form": "simple return, one session",
+     "staged": {
+      "state": "not_implemented",
+      "file": null,
+      "pointer": null,
+      "records": null,
+      "why": "U8: same gap; MD-3 makes this leg a required leg of the safe-haven vote"
+     }
+    },
+    {
+     "field": "fx_eurusd_momentum_1s_pct",
+     "series": "eurusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "session_momentum"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.session_momentum.vote",
+     "unit": "USD per EUR",
+     "form": "simple return over one session",
+     "staged": {
+      "state": "candidate_only",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_eurusd_momentum_1s_pct.values[]",
+      "records": 513,
+      "why": "computed from the staged OANDA EUR/USD tape; the tape acceptance (DQ-19) is open and the OANDA licence is internal-use only"
+     }
+    },
+    {
+     "field": "fx_eurusd_momentum_5s_pct",
+     "series": "eurusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "non_voting_operand",
+     "gate": false,
+     "silences": [],
+     "executable_consumer": "declared operand: no vote rule reads it (ledger only)",
+     "unit": "USD per EUR",
+     "form": "simple return over five sessions",
+     "staged": {
+      "state": "candidate_only",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_eurusd_momentum_5s_pct.values[]",
+      "records": 515,
+      "why": "as fx_eurusd_momentum_1s_pct"
+     }
+    },
+    {
+     "field": "fx_overnight_range_position",
+     "series": "eurusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "overnight_range"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.overnight_range.vote",
+     "unit": "USD per EUR",
+     "form": "position in the overnight range, 0 to 1",
+     "staged": {
+      "state": "superseded_by_md_5",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_overnight_range_position.values[]",
+      "records": 517,
+      "why": "as fx_overnight_range_pips"
+     }
+    },
+    {
+     "field": "fx_overnight_range_pips",
+     "series": "eurusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "overnight_range"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.overnight_range.vote",
+     "unit": "USD per EUR",
+     "form": "range width, pips",
+     "staged": {
+      "state": "superseded_by_md_5",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_overnight_range_pips.values[]",
+      "records": 517,
+      "why": "computed over [cutoff - 24 h, cutoff) (24 bars); MD-5's window is the eight hours to the cutoff, so the field must be recomputed and the candidate values are not bound"
+     }
+    },
+    {
+     "field": "fx_eurusd_volatility_120h_pct",
+     "series": "eurusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "non_voting_operand",
+     "gate": false,
+     "silences": [],
+     "executable_consumer": "declared operand: no vote rule reads it (ledger only)",
+     "unit": "USD per EUR",
+     "form": "standard deviation of 120 hourly returns",
+     "staged": {
+      "state": "candidate_only",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_eurusd_volatility_120h_pct.values[]",
+      "records": 517,
+      "why": "as fx_eurusd_momentum_1s_pct; F13 is INACTIVE so nothing votes on it"
+     }
+    },
+    {
+     "field": "fx_eurusd_volatility_ratio_60s",
+     "series": "eurusd_h1_tape",
+     "clock_id": "intraday_bar_at_cutoff",
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "critical_gate",
+     "gate": true,
+     "silences": [],
+     "executable_consumer": "intended_model_v1.gateFromRatio -> decision_rules_v1.evaluateMorning gateOpen",
+     "unit": "USD per EUR",
+     "form": "ratio of a short to a long volatility window",
+     "staged": {
+      "state": "candidate_only",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_eurusd_volatility_ratio_60s.values[]",
+      "records": 517,
+      "why": "as fx_eurusd_momentum_1s_pct; the candidate's sigma_60 / sigma_120 is the MD-4 estimator; RG-4 still fails closed until the versioned entry exists"
+     }
+    },
+    {
+     "field": "fx_usdjpy_momentum_1s_pct",
+     "series": "usdjpy_h1_tape",
+     "clock_id": null,
+     "age_profile": "intraday_bar",
+     "max_age_business_days": 1,
+     "criticality": "critical_vote",
+     "gate": false,
+     "silences": [
+      "session_momentum"
+     ],
+     "executable_consumer": "intended_model_v1.VOTE_RULES.session_momentum.vote",
+     "unit": "JPY per USD",
+     "form": "simple return over one session, mirror of fx_eurusd_momentum_1s_pct",
+     "staged": {
+      "state": "candidate_only",
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_usdjpy_momentum_1s_pct.values[]",
+      "records": 513,
+      "why": "the field MD-2 added; computed from the staged OANDA USD/JPY tape, acceptance open (DQ-19); it has no series block in the contract and the manifest's series row carries no clock or estimator"
+     }
+    }
+   ],
+   "remaining_staged": [
+    {
+     "field": "vix_d5_chg",
+     "state": "derivable_not_materialised",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/vix.json",
+      "pointer": "records[].value over six consecutive sessions",
+      "records": 521
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.vix_change.vote",
+     "criticality": "critical_vote",
+     "action": "compute the field from the stored operands with the operand definition in calculation_definitions.field_operands and stage it; no new source is needed"
+    },
+    {
+     "field": "us_2y_yield",
+     "state": "carried_in_operands",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/front.json",
+      "pointer": "records[].operands[].value (the six DGS2 levels; the last is the level at the cutoff)",
+      "records": 521
+     },
+     "read_by": "declared operand: no vote rule reads it (ledger only)",
+     "criticality": "non_voting_operand",
+     "action": "the field is inside the stored operands array; lift the operand to a named field (no new source) so the ledger can carry its own identity, age and criticality row"
+    },
+    {
+     "field": "us_10y_real_yield",
+     "state": "carried_in_operands",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/real.json",
+      "pointer": "records[].operands[].value (the six DFII10 levels)",
+      "records": 521
+     },
+     "read_by": "declared operand: no vote rule reads it (ledger only)",
+     "criticality": "non_voting_operand",
+     "action": "the field is inside the stored operands array; lift the operand to a named field (no new source) so the ledger can carry its own identity, age and criticality row"
+    },
+    {
+     "field": "broad_dollar_d1_pct",
+     "state": "derivable_not_materialised",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/broad.json",
+      "pointer": "records[].operands[].value (the six DTWEXBGS levels; adjacent ones give the one-session return)",
+      "records": 521
+     },
+     "read_by": "declared operand: no vote rule reads it (ledger only)",
+     "criticality": "non_voting_operand",
+     "action": "compute the field from the stored operands with the operand definition in calculation_definitions.field_operands and stage it; no new source is needed"
+    },
+    {
+     "field": "de_2y_yield",
+     "state": "absent_from_the_dataset",
+     "staged": {
+      "file": null,
+      "pointer": null,
+      "records": null
+     },
+     "read_by": "declared operand: no vote rule reads it (ledger only)",
+     "criticality": "non_voting_operand",
+     "action": "no file carries this field; it must be created with the declared series before any morning can read it"
+    },
+    {
+     "field": "gold_price",
+     "state": "refused_by_owner_decision",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.gold_price.values[]",
+      "records": 515
+     },
+     "read_by": "declared operand: no vote rule reads it (ledger only)",
+     "criticality": "non_voting_operand",
+     "action": "the staged value comes from an instrument the owner kept out of the book (OD-20261224-3); the field waits for the accepted instrument"
+    },
+    {
+     "field": "gold_d1_pct",
+     "state": "refused_by_owner_decision",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.gold_d1_pct.values[]",
+      "records": 509
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.safe_haven.vote",
+     "criticality": "critical_vote",
+     "action": "the staged value comes from an instrument the owner kept out of the book (OD-20261224-3); the field waits for the accepted instrument"
+    },
+    {
+     "field": "gold_d5_pct",
+     "state": "refused_by_owner_decision",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.gold_d5_pct.values[]",
+      "records": 511
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.gold.vote",
+     "criticality": "critical_vote",
+     "action": "the staged value comes from an instrument the owner kept out of the book (OD-20261224-3); the field waits for the accepted instrument"
+    },
+    {
+     "field": "nasdaq100_price",
+     "state": "permission_unverified",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/nasdaq100_daily_close.json",
+      "pointer": "records[].nasdaq100_price",
+      "records": 521
+     },
+     "read_by": "declared operand: no vote rule reads it (ledger only)",
+     "criticality": "non_voting_operand",
+     "action": "a staged value exists but the instrument rights are unconfirmed (OD-20261224-2, OA-3); the field is not bound while PERMISSION_UNVERIFIED stands"
+    },
+    {
+     "field": "nasdaq100_d5_pct",
+     "state": "permission_unverified",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/nasdaq100_daily_close.json",
+      "pointer": "records[].nasdaq100_d5_pct",
+      "records": 521
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.equities.vote",
+     "criticality": "critical_vote",
+     "action": "a staged value exists but the instrument rights are unconfirmed (OD-20261224-2, OA-3); the field is not bound while PERMISSION_UNVERIFIED stands"
+    },
+    {
+     "field": "usdjpy_d1_pct",
+     "state": "not_implemented",
+     "staged": {
+      "file": null,
+      "pointer": null,
+      "records": null
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.safe_haven.vote",
+     "criticality": "critical_vote",
+     "action": "the series is named but no parser builds the field; write the parser for the named public row (U8, E6)"
+    },
+    {
+     "field": "usdchf_d1_pct",
+     "state": "not_implemented",
+     "staged": {
+      "file": null,
+      "pointer": null,
+      "records": null
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.safe_haven.vote",
+     "criticality": "critical_vote",
+     "action": "the series is named but no parser builds the field; write the parser for the named public row (U8, E6)"
+    },
+    {
+     "field": "fx_eurusd_momentum_1s_pct",
+     "state": "candidate_only",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_eurusd_momentum_1s_pct.values[]",
+      "records": 513
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.session_momentum.vote",
+     "criticality": "critical_vote",
+     "action": "a candidate value exists in the staged directory, computed from an unaccepted tape (DQ-19 open); the executable reads the field as soon as the tape is accepted and the series is sealed"
+    },
+    {
+     "field": "fx_eurusd_momentum_5s_pct",
+     "state": "candidate_only",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_eurusd_momentum_5s_pct.values[]",
+      "records": 515
+     },
+     "read_by": "declared operand: no vote rule reads it (ledger only)",
+     "criticality": "non_voting_operand",
+     "action": "a candidate value exists in the staged directory, computed from an unaccepted tape (DQ-19 open); the executable reads the field as soon as the tape is accepted and the series is sealed"
+    },
+    {
+     "field": "fx_overnight_range_position",
+     "state": "superseded_by_md_5",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_overnight_range_position.values[]",
+      "records": 517
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.overnight_range.vote",
+     "criticality": "critical_vote",
+     "action": "the staged value uses the superseded 24-hour window; recompute both fields with execution_bindings_v1.overnightFields (eight hours) and re-stage before binding"
+    },
+    {
+     "field": "fx_overnight_range_pips",
+     "state": "superseded_by_md_5",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_overnight_range_pips.values[]",
+      "records": 517
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.overnight_range.vote",
+     "criticality": "critical_vote",
+     "action": "the staged value uses the superseded 24-hour window; recompute both fields with execution_bindings_v1.overnightFields (eight hours) and re-stage before binding"
+    },
+    {
+     "field": "fx_eurusd_volatility_120h_pct",
+     "state": "candidate_only",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_eurusd_volatility_120h_pct.values[]",
+      "records": 517
+     },
+     "read_by": "declared operand: no vote rule reads it (ledger only)",
+     "criticality": "non_voting_operand",
+     "action": "a candidate value exists in the staged directory, computed from an unaccepted tape (DQ-19 open); the executable reads the field as soon as the tape is accepted and the series is sealed"
+    },
+    {
+     "field": "fx_eurusd_volatility_ratio_60s",
+     "state": "candidate_only",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_eurusd_volatility_ratio_60s.values[]",
+      "records": 517
+     },
+     "read_by": "intended_model_v1.gateFromRatio -> decision_rules_v1.evaluateMorning gateOpen",
+     "criticality": "critical_gate",
+     "action": "a candidate value exists in the staged directory, computed from an unaccepted tape (DQ-19 open); the executable reads the field as soon as the tape is accepted and the series is sealed"
+    },
+    {
+     "field": "fx_usdjpy_momentum_1s_pct",
+     "state": "candidate_only",
+     "staged": {
+      "file": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+      "pointer": "fields.fx_usdjpy_momentum_1s_pct.values[]",
+      "records": 513
+     },
+     "read_by": "intended_model_v1.VOTE_RULES.session_momentum.vote",
+     "criticality": "critical_vote",
+     "action": "a candidate value exists in the staged directory, computed from an unaccepted tape (DQ-19 open); the executable reads the field as soon as the tape is accepted and the series is sealed"
+    }
+   ],
+   "staged_but_never_bound": {
+    "nasdaq100_cfd_reference": {
+     "nasdaq100_price": {
+      "records_of_521": 510
+     },
+     "nasdaq100_d5_pct": {
+      "records_of_521": 501
+     },
+     "tape": ".local/usd25f/dataset/oanda-h1-staging-20261226/tapes/oanda_nas100_usd_h1.csv",
+     "tape_sha256": "a6f8f023325c23fbaee3d8a29b479978bfd07b9fbc44f55ad6a097fe8d91fbce"
+    },
+    "why": "the NAS100_USD CFD tape is computed separately and never substituted for the Nasdaq-100 index close (candidate definitions.nasdaq100_fields)"
+   }
+  }
+ },
+ "checks": {
+  "handoff_is_the_fixed_point_it_cites": true,
+  "executable_digest_pinned": true,
+  "regression_test_digest_pinned": true,
+  "criticality_counts_are_gate_1_vote_15_operand_8": true,
+  "every_declared_field_has_series_clock_and_profile": true,
+  "field_rows_match_the_handoff_one_to_one": true,
+  "binding_states_sum_to_24": true,
+  "h10_tuesday_fresh_2": true,
+  "h10_thursday_fresh_4": true,
+  "h10_friday_stale_5": true,
+  "h10_monday_stale_6": true,
+  "h10_summer_tuesday_release_20_15_utc": true,
+  "md5_synthetic_eight_bars_11_8_pips": true,
+  "md5_boundary_bar_present_on_517_of_521_sessions": true,
+  "md5_candidate_24h_values_are_not_the_8h_values": true,
+  "settled_thresholds_unchanged": true,
+  "md3_md4_md5_record_texts_unchanged": true,
+  "no_undefined_nan_or_object_values": true
+ },
+ "sources": [
+  {
+   "path": "data/usd-layer1-inputs/model-implementation-handoff-v1.json",
+   "bytes": 109997,
+   "sha256": "36cbfc0e6cd2ee90ca8f2abe650a20f05e20b859bcb8434e32903f4d7e80f5c9"
+  },
+  {
+   "path": "config/usd_l1_factor_rulebook_v1.json",
+   "bytes": 38964,
+   "sha256": "31d78a6898c1e30aba4158f04deb29bfe2f50502d784b8a511210cbdbfe7e8e7"
+  },
+  {
+   "path": "config/usd_l1_decision_rules_v1.json",
+   "bytes": 10481,
+   "sha256": "f0f7cb753cdb770e7bb715d71e5475655beaee4a7a9bff596b62b080de30769b"
+  },
+  {
+   "path": "backtester/lib/usd_layer1_backtester/intended_model_v1.js",
+   "bytes": 24671,
+   "sha256": "970b4f254db7015eebbc4e37d3958f3b4df7425f4fc931855685dc256729448e"
+  },
+  {
+   "path": "backtester/lib/usd_layer1_backtester/rule_wiring.js",
+   "bytes": 13803,
+   "sha256": "f64a856bfbb931d8408e0daec29154f43fc0bec523fdb06deceff80200ccc100"
+  },
+  {
+   "path": "backtester/lib/usd_layer1_backtester/decision_rules_v1.js",
+   "bytes": 7728,
+   "sha256": "45f545d39333ed518a73b212791be37ec2825130c4a5d2e566af744efd3fd91f"
+  },
+  {
+   "path": "lib/layer1_backtesting/gatherer_engine_consumption.js",
+   "bytes": 32031,
+   "sha256": "57975b4a5bdba78a596f38121c2f567dbf85a6fc51366a99b216855e5adb9006"
+  },
+  {
+   "path": "data/usd-layer1-inputs/window-v1.json",
+   "bytes": 115129,
+   "sha256": "1e103ac6e9ee7dac02199618b733f450b502a5caadc062c4fc7d8926ca54b90f"
+  },
+  {
+   "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
+   "bytes": 122741,
+   "sha256": "58ea71347839d7c01d2d5f6aee87a260b9b7d8f77bf416c82bc1cf4f6863d95b"
+  },
+  {
+   "path": ".local/usd25f/dataset/h1-v11-candidate-20261226/book-fields-12-candidate.json",
+   "bytes": 526796,
+   "sha256": "a9a3e6bfa4ee0a78e17027033153c9baf5b87f9ede16092aafa95a88969b64e9"
+  },
+  {
+   "path": ".local/usd25f/dataset/oanda-h1-staging-20261226/tapes/oanda_eur_usd_h1.csv",
+   "bytes": 1392065,
+   "sha256": "4924e637213ae7ef78e00c55234040b63bb9fa0a9b188f0709f0960e5ea5732a"
+  },
+  {
+   "path": ".local/usd25f/out/usd-25f-implementation-requirements-20261226-p2.json",
+   "bytes": 48279,
+   "sha256": "fb291529753ea383403c26972c429bf9fada34f601f63c61958d7faebb1f5c1c"
+  }
+ ]
+}
