@@ -504,6 +504,62 @@ stand: v9 byte-unchanged, and v10 (`data/usd-layer1-inputs/usd-25f-dataset-v10-s
 `6c6dc2b6...fa27bb2`, seal id `h1-v10`, sealed 2026-12-24, `set_sha256` `6a6f6db6...ad2cac3`) built on v9: nine
 packages, 4,554 input sessions, readback reproduced.
 
+## 16. Phase 12 accepted, the intended executable built, and six tasks issued (2026-12-26)
+
+- **The gap ledger at dataset v10 is accepted.** `data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json`
+  (139,209 B, sha256 `d485a135515303d982b34a5cd64a8ec9f3d0bab8816b5a5df136f17b57f03fa5`) carries the gatherer's
+  ledger whole and re-reads it: 4,554 of 4,689 records present, 135 absent; `ice` 44, `gold` 7, `qqq` 35,
+  `calendar` 49; stale `spread` 20 and `broad` 115 under each input's own bound; the calendar 472 verified and 49
+  unknown under CAL-RULE-2; eleven collection-open factors (F1, F3, F5, F6, F7, F10, F19, F22, F23, F24, F25).
+  Ten of ten checks hold, including A9: every per-input eligible count the ledger implies equals the committed v10
+  engine connection record (521 / 521 / 501 / 521 / 406 / 477 / 514 / 486 / 472).
+- **The final implementation requirements are incorporated, with the eight MD answers.**
+  `data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json` (125,935 B, sha256 `84063da0...2cc686`)
+  binds the five parts by bytes and sha256 (424,077 B, manifest `ee329651...`, filing receipt re-read: inbox bytes
+  identical to local on all five), and records MD-1..MD-8 accepted as recommended: `rulebook_sign_only_for_changes`,
+  `eurusd_usdjpy_1s`, `required_leg`, `declare_windowed_transform`, `declare_in_versioned_rulebook`,
+  `vintage_ship_capped`, `recorded_for_v1`, `book_23_fields_headline`. Thirteen of thirteen checks hold, including
+  the 24-field vocabulary (23 plus MD-2's `fx_usdjpy_momentum_1s_pct`), 18 series, 25 factor rows, 12
+  reconciliations, 11 escalations and the closing counts (0 approved model mappings, 0 approved definitions).
+- **The intended 25-factor executable exists.** `backtester/lib/usd_layer1_backtester/intended_25f_votes_v1.js`
+  computes the twelve votes from the declared fields under MD-1..MD-8;
+  `backtester/lib/usd_layer1_backtester/intended_25f_v1.js` binds them to the frozen rules through `engine_v1`
+  and `decision_rules_v1` (six families, 0.20 deadband, five bands, two caps, 6-signal / 4-family eligibility, the
+  band-3 trade test) and binds S-01..S-21 to the code that enforces them;
+  `lib/layer1_backtesting/usd_25f_intended_execution.js` is the offline adapter over the sealed dataset and
+  `scripts/build_usd_25f_intended_executable.js` writes
+  `data/usd-layer1-inputs/usd-25f-intended-executable-v1.json` (133,697 B, sha256 `aa290483...ab5cea`).
+- **What the offline run over sealed v10 says.** 521 sessions run, 0 allowed, 521 blocked: the sealed dataset
+  supplies 5 of the 24 model fields (`vix_level`, `us_2y_d5_bps`, `us_de_2y_spread_d5_bps`, `us_10y_real_d5_bps`,
+  `broad_dollar_d5_pct` + 6 signals usable every session: us_2y, real_yield, relative_front_end, vix_level,
+  broad_dollar, fed_bias), refuses `ice`, `gold` and `qqq` as model fields by name (MD-2, OD-20261224-3,
+  OD-20261224-2) and has no RG-4 ratio on any session, so E2 blocks every morning (S-13 fails closed). No
+  direction, no band and no trade answer is produced, no outcome is scored, and the nine-input run's ready-morning
+  count is neither produced nor quoted here. Ten of ten checks hold.
+- **One genuine rule detail is recorded, not resolved silently.** MD-1 took challenger v0's 25 / 16 thresholds for
+  `vix_level` and the rulebook's sign direction (`rulebook_sign_only_for_changes`): above 25 votes -1 USD, below 16
+  +1. Challenger v0's own vote spec and v1's `vix_momentum` carry the opposite sign (+1 above 25, +1 on a rise).
+  The executable follows the rulebook's direction and records the conflict in `VIX_SIGN` and in the record; the
+  owner is asked only this one question, under item 7 below.
+- **Six tasks are issued: DQ-15 to DQ-20 under assignment `usd-25f-collection-003`.** The instruction note is
+  written in the gatherer checkout (`docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/39_COLLECTION_PHASE12_ASSIGNMENT_20261226.md`)
+  and the dashboard receipt is `docs/orchestration/assignments/usd-25f-collection-003.json`: DQ-15 the 135 stale
+  sessions; DQ-16 a no-cost LBMA/IBA enquiry for F6; DQ-17 the H.10 clock per stale session and the DTWEXBGS
+  label; DQ-18 a no-cost Nasdaq-100 route enquiry for F10; DQ-19 the H.10 USD/JPY and USD/CHF memo rows and the
+  two one-hour tapes MD-2..MD-5 name; DQ-20 the versioned input-age entries MD-4 and MD-5 owe.
+- **Reconciled against what the owner has already answered.** Not re-asked: D7 and D8 (decided on the instrument by
+  OD-20261224-3 and OD-20261224-2); the F5 instrument and label, the retained official DXY and research gold
+  instrument, the no-cost enquiry authorisation and the research-only scope (OD-20261224-1..5); MD-1..MD-8
+  (accepted as recommended on 2026-12-26). Still open with the owner and escalated nowhere else: D1, D2 (the terms
+  and the seven DXY head sessions), D3 (consensus rights for F7 and F25), D4, D9, D10, D11 (storage and
+  derived-reuse terms), K-3M-CONVENTION, plus the single VIX sign question above. F7, F10, F22 and F25 stay
+  NOT_PERMITTED for collection.
+- **What it does not move.** No factor is collected and none is ready; no requirement is satisfied; no rule,
+  coefficient, threshold, weight or gate floor is approved; no PA-1 is signed; no entitlement or licence is
+  confirmed; no enquiry has been sent; no value is stored; dataset versions 9 and 10 are byte-unchanged; no
+  backtest was scored and no nine-input run was executed.
+
+
 - **What the seal adds.** `spread` and `broad` each carry their 35-session tail appended (70 records staged); the
   other seven packages are the v9 bytes with no byte changed. Five inputs cover every session (`vix`, `front`,
   `spread`, `real`, `broad`); the four short ones are `ice` 44, `gold` 7, `qqq` 35 and `calendar` 49 — the 135 of

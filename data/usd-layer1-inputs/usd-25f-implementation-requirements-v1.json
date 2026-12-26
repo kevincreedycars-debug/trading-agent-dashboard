@@ -1,0 +1,2689 @@
+{
+  "schema_version": "usd-l1-usd-25f-implementation-requirements-v1",
+  "built_on": "2026-12-26",
+  "research_only": true,
+  "builder": "scripts/build_usd_25f_phase12_intake.js [--check]",
+  "purpose": "the final implementation requirements for the intended 25-factor USD Layer 1 model: the model definition the frozen decision rules and rulebook give, the eight MD answers the owner accepted on 2026-12-26, the 24-field vocabulary, the 18 series, 25 factor rows, 12 reconciliations, 11 escalations and the closing counts, each bound to the sha256 of the part it came from",
+  "authority": "incorporated_no_rule_approved_no_pa1_signed_no_factor_ready_no_value_collected",
+  "label": "usd-l1-intended-25f-implementation-requirements-v1",
+  "as_of": "2026-12-26",
+  "submission": {
+    "worker_id": "usd-25f-collection",
+    "assignment_id": "usd-25f-collection-002",
+    "transport": "file mailbox: node scripts/coordination.js submit --file <abs envelope>. Submissions are immutable and each JSON file must stay at or below 128 KiB, so the record is filed in ordered parts, each part one submission envelope under its own submission_id.",
+    "canonical_root": "D:/trading-agent-data-gatherer",
+    "branch": "workers/usd-25f-521-run-20261210",
+    "base_and_head": "e450740fb9b227305011fad465d075fd388a938d"
+  },
+  "envelope_order": "file the parts in part order 1..5; each part is one submission envelope with its own submission_id (usd-25f-collection-002-impl-req-20261226-pN) and its own digest, and part 1 carries the sibling parts with their bytes and sha256",
+  "parts": [
+    {
+      "part": 1,
+      "file": "usd-25f-implementation-requirements-20261226-p1.json",
+      "bytes": 109975,
+      "sha256": "573d534f988fd9ff776bb3fdb0559ed39d83a7544a07a89255e14216d0bb7315",
+      "submission_id": "usd-25f-collection-002-impl-req-20261226-p1",
+      "contains": [
+        "front",
+        "sources",
+        "dataset_v10",
+        "model",
+        "window",
+        "acceptance",
+        "owner_decisions",
+        "field_vocabulary"
+      ]
+    },
+    {
+      "part": 2,
+      "file": "usd-25f-implementation-requirements-20261226-p2.json",
+      "bytes": 48279,
+      "sha256": "fb291529753ea383403c26972c429bf9fada34f601f63c61958d7faebb1f5c1c",
+      "submission_id": "usd-25f-collection-002-impl-req-20261226-p2",
+      "contains": [
+        "series_requirements",
+        "calendar"
+      ]
+    },
+    {
+      "part": 3,
+      "file": "usd-25f-implementation-requirements-20261226-p3.json",
+      "bytes": 83663,
+      "sha256": "ac7da927580370d6e54c0239293050b9413b2cebbc1fcb4ca8369a55c3eb1d96",
+      "submission_id": "usd-25f-collection-002-impl-req-20261226-p3",
+      "contains": [
+        "factors"
+      ]
+    },
+    {
+      "part": 4,
+      "file": "usd-25f-implementation-requirements-20261226-p4.json",
+      "bytes": 85923,
+      "sha256": "77589d3c9442587f4b5de3b73c55db10d5f36535af0b154005bd2401b94044e8",
+      "submission_id": "usd-25f-collection-002-impl-req-20261226-p4",
+      "contains": [
+        "factors"
+      ]
+    },
+    {
+      "part": 5,
+      "file": "usd-25f-implementation-requirements-20261226-p5.json",
+      "bytes": 96237,
+      "sha256": "3e09bbd00cdd49e70bcafcd2a02b99528d7e6afdf6c40a33fdb6d3e8c6393c90",
+      "submission_id": "usd-25f-collection-002-impl-req-20261226-p5",
+      "contains": [
+        "factors",
+        "observations_register",
+        "reconciliations",
+        "escalations",
+        "closing"
+      ]
+    }
+  ],
+  "total_bytes": 424077,
+  "manifest_checks": {
+    "every_part_read_back": true,
+    "every_part_is_a_valid_submission_envelope": true,
+    "submission_ids_unique": true,
+    "submission_ids": "usd-25f-collection-002-impl-req-20261226-p1 usd-25f-collection-002-impl-req-20261226-p2 usd-25f-collection-002-impl-req-20261226-p3 usd-25f-collection-002-impl-req-20261226-p4 usd-25f-collection-002-impl-req-20261226-p5",
+    "blockers_per_part": "1:4 2:7 3:9 4:7 5:11",
+    "every_part_under_128k": true,
+    "every_part_under_115k": true,
+    "factors_25_in_register_order": true,
+    "chains_25": true,
+    "no_factor_approved_or_ready": true,
+    "no_factor_row_missing_a_model_row": true,
+    "observations_attached": 43,
+    "md_rows_8_all_accepted_as_recommended": true,
+    "accepted_decisions_attached": 21,
+    "accepted_decisions_ids": "MD-1,MD-2,MD-3,MD-4,MD-5,MD-6,MD-7",
+    "reconciliations_12": true,
+    "observations_register_80": true,
+    "contract_unresolved_12_all_addressed": true,
+    "escalations_11": true,
+    "fields_24": true,
+    "series_18": true,
+    "sources_present": 13,
+    "sources_missing": []
+  },
+  "model": {
+    "identity": {
+      "label": "Proposed model definition - intended model",
+      "title": "USD 25-factor Layer 1 model definition - the intended model (usd-l1-decision-rules-v1.0.0)",
+      "status": "PROPOSED",
+      "proposed_on": "2026-12-24",
+      "documents": {
+        "decision_rules": {
+          "id": "usd-l1-decision-rules-v1.0.0",
+          "frozen_on": "2026-11-14"
+        },
+        "rulebook": {
+          "id": "usd-l1-factor-rulebook-v1.0.0",
+          "frozen_on": "2026-11-15"
+        },
+        "model_key": "usd_candidate_25f_v1",
+        "status": "FROZEN_EXPERIMENTAL",
+        "not_the_h1_fixture": "model-definition-v1.json carries the six-vote experiment USD-L1-25F-H1-v0.1.0 and is a different artefact that must stay byte-identical; this model is the 25-row intended book"
+      },
+      "proposes": {
+        "decision_rule": "usd-l1-decision-rules-v1.0.0, frozen 2026-11-14, over the 25 rows of usd-l1-factor-rulebook-v1.0.0, frozen 2026-11-15",
+        "not_this": "the six-vote, three-family arithmetic executed in USD-L1-25F-H1-v0.1.0 and restated in model-definition-v1.json",
+        "answers": "nothing: the eight decisions that block implementation are returned open under outstanding_decisions",
+        "changes_contract": false
+      },
+      "why_this_file_exists": "The earlier proposal restated the arithmetic that was executed; that is not the intended model. This file restates the intended model the frozen rulebook and decision rules define: twelve voting signals in six families, the event family among them, five bands and two caps, over all 25 rows. It adds no rule, number or data claim of its own: every value is quoted from a frozen file whose digest is pinned under reads."
+    },
+    "key": "usd_candidate_25f_v1",
+    "version": "usd-l1-decision-rules-v1.0.0",
+    "status": "FROZEN_EXPERIMENTAL",
+    "frozen_on": "2026-11-14",
+    "rulebook": {
+      "version": "usd-l1-factor-rulebook-v1.0.0",
+      "status": "FROZEN_EXPERIMENTAL",
+      "frozen_on": "2026-11-15"
+    },
+    "cutoff": "05:00 Europe/London. A print released after the cutoff cannot vote in that morning.",
+    "shape": "12 voting signals in 6 families of 3, 3, 3, 1, 1 and 1; one unit of say per family; net score is the sum of the usable family votes; 5 bands; 2 caps; 1 non-voting gate",
+    "what_it_is_not": "Not the arithmetic executed in USD-L1-25F-H1-v0.1.0 (six counted votes in three families, no event family, no band caps), and not a fitted model: no coefficient, weight or threshold is estimated from an outcome.",
+    "where_it_runs_today": "The frozen rules were applied to the replayed morning votes once (data/usd-layer1-backtester/decision-rules-v1.json). No gatherer adapter reads the book's 23 fields and no code binds the rulebook's 25 rows into a call.",
+    "families": [
+      {
+        "id": "rates",
+        "label": "Rates",
+        "weight": 1,
+        "signals": [
+          {
+            "id": "us_2y",
+            "label": "US 2Y yield, five-session change",
+            "factor_id": "live.f2-us-2y-delta",
+            "source": "FRED DGS2",
+            "vote_rule": "sign of the five-session change in bps: higher votes +1 USD, lower -1, unchanged 0",
+            "threshold_state": "settled",
+            "decision": null
+          },
+          {
+            "id": "real_yield",
+            "label": "US 10Y real yield, five-session change",
+            "factor_id": "live.f4-real-yield-delta",
+            "source": "FRED DFII10",
+            "vote_rule": "sign of the five-session change in bps: higher votes +1 USD, lower -1, unchanged 0",
+            "threshold_state": "settled",
+            "decision": null
+          },
+          {
+            "id": "relative_front_end",
+            "label": "US minus Germany 2Y spread, five-session change",
+            "factor_id": "rates.relative-front-end-delta",
+            "source": "FRED DGS2 and Bundesbank BBSIS 2Y",
+            "vote_rule": "sign of the five-session change in bps: widening votes +1 USD, narrowing -1, unchanged 0; F3 and the shared front-end row are the same print and never vote twice",
+            "threshold_state": "settled",
+            "decision": null
+          }
+        ]
+      },
+      {
+        "id": "risk",
+        "label": "Risk and volatility",
+        "weight": 1,
+        "signals": [
+          {
+            "id": "vix_level",
+            "label": "VIX level and risk regime",
+            "factor_id": "live.f1-vix-level",
+            "source": "FRED VIXCLS",
+            "vote_rule": "the nine-input book's frozen VIX regime vote: high and rising volatility votes -1 USD, low and falling +1",
+            "threshold_state": "deferred",
+            "decision": "MD-1"
+          },
+          {
+            "id": "vix_change",
+            "label": "VIX five-session change",
+            "factor_id": "risk.vix-level-and-change-at-cutoff",
+            "source": "FRED VIXCLS",
+            "vote_rule": "the nine-input book's frozen VIX momentum vote: a rising five-session change votes -1 USD, a falling change +1",
+            "threshold_state": "deferred",
+            "decision": "MD-1"
+          },
+          {
+            "id": "safe_haven",
+            "label": "Safe-haven demand",
+            "factor_id": "risk.usd-safe-haven-demand",
+            "source": "Cached gold H1 and H.10 USD/JPY; CHF confirmation only",
+            "vote_rule": "RG-5: gold and JPY both weaken by more than 0.25% votes +1 USD, both strengthen -1, otherwise 0; CHF never votes alone",
+            "threshold_state": "settled",
+            "decision": "MD-3"
+          }
+        ]
+      },
+      {
+        "id": "usd",
+        "label": "USD level and momentum",
+        "weight": 1,
+        "signals": [
+          {
+            "id": "broad_dollar",
+            "label": "Broad dollar momentum",
+            "factor_id": "live.f5-dxy-delta",
+            "source": "FRED DTWEXBGS, a declared stand-in for ICE DXY",
+            "vote_rule": "the nine-input book's frozen broad-dollar vote: a five-session rise votes +1 USD, a fall -1",
+            "threshold_state": "conflicting",
+            "decision": "MD-1"
+          },
+          {
+            "id": "session_momentum",
+            "label": "USD session momentum",
+            "factor_id": "fx.usd-session-momentum",
+            "source": "EUR/USD and USD/JPY cached H1 tape, declared proxies for the DXY path",
+            "vote_rule": "the mean of the two mirror votes; the pair is one factor and votes once, not twice",
+            "threshold_state": "deferred",
+            "decision": "MD-2"
+          },
+          {
+            "id": "overnight_range",
+            "label": "Overnight range position",
+            "factor_id": "fx.usd-overnight-range-position",
+            "source": "Cached EUR/USD H1 tape",
+            "vote_rule": "RG-3: range position at least 0.70 votes +1 USD, at most 0.30 -1, otherwise 0; a range below 10 pips is undefined",
+            "threshold_state": "settled",
+            "decision": "MD-5"
+          }
+        ]
+      },
+      {
+        "id": "commodities",
+        "label": "Gold and commodities",
+        "weight": 1,
+        "signals": [
+          {
+            "id": "gold",
+            "label": "Gold five-session change",
+            "factor_id": "live.f6-gold-delta",
+            "source": "Cached XAU/USD H1, labelled as the Coinbase quote",
+            "vote_rule": "the nine-input book's frozen gold vote: a five-session fall votes +1 USD, a rise -1",
+            "threshold_state": "conflicting",
+            "decision": "MD-1"
+          }
+        ]
+      },
+      {
+        "id": "cross_asset",
+        "label": "Cross-asset",
+        "weight": 1,
+        "signals": [
+          {
+            "id": "equities",
+            "label": "Equity versus USD",
+            "factor_id": "live.f10-equity-versus-usd",
+            "source": "Cached NAS100 H1, labelled where the rule names QQQ",
+            "vote_rule": "the nine-input book's frozen equity vote: a five-session fall votes +1 USD, a rise -1",
+            "threshold_state": "conflicting",
+            "decision": "MD-1"
+          }
+        ]
+      },
+      {
+        "id": "event",
+        "label": "Events and calendar",
+        "weight": 1,
+        "signals": [
+          {
+            "id": "fed_bias",
+            "label": "F8 Fed bias",
+            "factor_id": "live.f8-fed-bias",
+            "source": "23 archived FOMC policy statements, release-clocked",
+            "vote_rule": "RG-2: a hawkish statement shift votes +1 USD, dovish -1, neutral 0; a statement released after the cutoff cannot vote that morning",
+            "threshold_state": "settled",
+            "decision": null
+          }
+        ]
+      }
+    ],
+    "direction": {
+      "family_vote": "arithmetic mean of the usable signal votes in the family, capped to [-1, +1] by construction",
+      "net_score": "sum of the usable family votes",
+      "agreement": "absolute net score divided by the number of usable families",
+      "participation": "usable voting signals divided by twelve",
+      "bullish": "net score greater than zero",
+      "bearish": "net score less than zero",
+      "deadband": "no call when agreement is below 0.20, which is the frozen RG-8 deadband"
+    },
+    "eligibility": {
+      "min_usable_signals": 6,
+      "min_usable_families": 4,
+      "volatility_gate": "RG-4 must be defined and open",
+      "note": "Six is RG-8's frozen minimum, carried unchanged. Four families is the smallest count at which a family-balanced vote can still disagree with itself."
+    },
+    "gate": {
+      "rule": "RG-4",
+      "name": "session volatility gate",
+      "input": "fx_eurusd_volatility_ratio_60s",
+      "ratio_declared_as": "ratio of a short to a long volatility window (120 hourly observations required)",
+      "frozen_text": "the morning is tradeable only when the 60-session volatility ratio is at least 1.0",
+      "floor": 1,
+      "gate_row": "data.quality-gate-for-abstention",
+      "inputs_row": "fx.usd-session-volatility-regime",
+      "when_closed": "not eligible: no direction and no band, the morning is blocked",
+      "when_undefined": "not eligible: RG-4 is undefined at the cutoff, and the gate fails closed",
+      "votes": false,
+      "open_question": "MD-4",
+      "where": "backtester/lib/usd_layer1_backtester/rule_wiring.js#RULES.RG4; config/usd_l1_decision_rules_v1.json#eligibility.volatility_gate"
+    },
+    "bands": [
+      {
+        "band": 1,
+        "label": "Watch",
+        "min_agreement": 0.2,
+        "min_participation": 0.3,
+        "meaning": "A direction exists, but the book is close to its deadband or mostly absent."
+      },
+      {
+        "band": 2,
+        "label": "Weak",
+        "min_agreement": 0.25,
+        "min_participation": 0.4,
+        "meaning": "The inherited band-2 threshold: a weak directional read, not a trade."
+      },
+      {
+        "band": 3,
+        "label": "Provisional trade",
+        "min_agreement": 0.45,
+        "min_participation": 0.6,
+        "meaning": "The inherited provisional trade threshold. It is a floor for study, not evidence of edge."
+      },
+      {
+        "band": 4,
+        "label": "Strong",
+        "min_agreement": 0.65,
+        "min_participation": 0.75,
+        "meaning": "Broad agreement across most families and most signals."
+      },
+      {
+        "band": 5,
+        "label": "Full book",
+        "min_agreement": 0.85,
+        "min_participation": 0.9,
+        "meaning": "Near-unanimous agreement with the event calendar staged. The calendar is not staged, so this band is defined but unreachable in version 1."
+      }
+    ],
+    "caps": [
+      {
+        "when": "fewer than six families are usable",
+        "max_band": 3,
+        "why": "A missing family cannot be read as neutral; it caps conviction at the provisional trade band."
+      },
+      {
+        "when": "the event calendar is not staged (F7 and both calendar factors)",
+        "max_band": 4,
+        "why": "The direction may still be read from F8, but a full-book band 5 needs the known-release window."
+      }
+    ],
+    "trade_rule": {
+      "min_band": 3,
+      "requires": [
+        "the RG-4 volatility gate is defined and open",
+        "the event family is usable (F8 has a release before the cutoff)",
+        "all twelve voting signals are usable",
+        "the band is at least 3"
+      ],
+      "sizing": null,
+      "note": "Provisional and research-only. No sizing, entry, stop or live execution is defined here, and no accuracy result is claimed."
+    },
+    "non_voting_gate": {
+      "id": "quality",
+      "label": "Data-quality gate",
+      "factor_id": "data.quality-gate-for-abstention",
+      "rule": "A morning needs at least six usable voting signals, at least four usable families, and an open RG-4 volatility gate before a direction may be issued. The gate never adds or subtracts a vote."
+    },
+    "event_family": {
+      "family": "event",
+      "signal": "fed_bias",
+      "factor_id": "live.f8-fed-bias",
+      "rule": "RG-2",
+      "clock": "a statement released at or before the cutoff votes that morning; a later statement reaches the next morning and never rewrites the current one",
+      "carried": "the most recent statement is carried forward until a newer one is released, with its age recorded; it never expires by age",
+      "absent": "no statement released before the cutoff: the signal is absent, not neutral (OJ-2)",
+      "calendar": {
+        "staged": false,
+        "effect": "cap 2 holds the band at 4 or below while the release calendar is not staged; band 5 needs it",
+        "open_question": "MD-6"
+      }
+    },
+    "safeguards": [
+      {
+        "id": "S-01",
+        "rule": "05:00 Europe/London on the session date. A print released after the cutoff cannot vote in that morning; nothing is back-filled from a later print."
+      },
+      {
+        "id": "S-02",
+        "rule": "One VIX print, one pair of votes: only vix_level and vix_change may vote; the cutoff row, F9 and the risk-on/off state are named and silent."
+      },
+      {
+        "id": "S-03",
+        "rule": "One front-end differential, one vote: F2, F3 and the two rates front-end rows contribute exactly one vote from the DGS2 and spread prints."
+      },
+      {
+        "id": "S-04",
+        "rule": "One real-yield series, one vote: only F4 votes on DFII10."
+      },
+      {
+        "id": "S-05",
+        "rule": "Events vote only through F8, and only when their clock is staged; the release-surprise rule has no consensus staged."
+      },
+      {
+        "id": "S-06",
+        "rule": "A statement released after the cutoff cannot vote that morning and never rewrites the current book."
+      },
+      {
+        "id": "S-07",
+        "rule": "A blocked morning is abstention, not a neutral call: no direction and no band, never a zero vote or a hold."
+      },
+      {
+        "id": "S-08",
+        "rule": "The FX family votes through its two staged signals only; GBP/USD and USD/CHF are scored, not counted."
+      },
+      {
+        "id": "S-09",
+        "rule": "A vote inside a family is one unit of say however many rows share it; a family with two usable signals averages them, and a family with none is absent and is not reweighted into the others."
+      },
+      {
+        "id": "S-10",
+        "rule": "An inactive or uncounted row cannot be switched on by a good morning: usability is not permission."
+      },
+      {
+        "id": "S-11",
+        "rule": "Missing data is recorded, never imputed: a factor with no usable reading at the cutoff is booked absent with its reason, and no family is topped up to reach a band."
+      },
+      {
+        "id": "S-12",
+        "rule": "The data-quality gate never adds or subtracts a vote: at least six usable voting signals, at least four usable families and an open RG-4 gate before a direction may be issued."
+      },
+      {
+        "id": "S-13",
+        "rule": "The gate fails closed: a morning it cannot clear is abstained, and an undefined RG-4 ratio blocks the morning rather than passing it."
+      },
+      {
+        "id": "S-14",
+        "rule": "Six usable signals is RG-8's frozen minimum; four usable families is the smallest count at which a family-balanced vote can still disagree with itself."
+      },
+      {
+        "id": "S-15",
+        "rule": "Deadband: no call when agreement is below 0.20, or when the family vote nets exactly zero."
+      },
+      {
+        "id": "S-16",
+        "rule": "Cap 1: with fewer than six usable families the band is capped at 3, because a missing family cannot be read as neutral."
+      },
+      {
+        "id": "S-17",
+        "rule": "Cap 2: while the event calendar is not staged the band is capped at 4, so band 5 needs the known-release window."
+      },
+      {
+        "id": "S-18",
+        "rule": "A trade needs band 3 or above, an open RG-4 gate, a usable event family (F8 has a statement released at or before the cutoff) and all twelve voting signals usable."
+      },
+      {
+        "id": "S-19",
+        "rule": "No sizing, entry, stop or live execution is defined, and no accuracy result is claimed."
+      },
+      {
+        "id": "S-20",
+        "rule": "The most recent FOMC statement is carried forward until a newer one is released, with its age recorded; it never expires by age and is never back-filled from the next statement."
+      },
+      {
+        "id": "S-21",
+        "rule": "RG-5 needs two legs to agree before it votes; CHF never votes alone and is recorded as confirmation where present."
+      }
+    ],
+    "roles": {
+      "counts": {
+        "direction": 11,
+        "counted_elsewhere": 6,
+        "excluded": 2,
+        "event_missing": 2,
+        "inactive": 1,
+        "calendar_window": 2,
+        "gate": 1
+      }
+    },
+    "series_summary": {
+      "total": 17,
+      "named_by_a_row": 13,
+      "not_named_by_a_row": [
+        "nasdaq_qqq_official_close",
+        "lbma_gold_pm_usd",
+        "ice_dxy_0500_fixing",
+        "us_economic_surprise"
+      ],
+      "by_state": {
+        "fetchable": 7,
+        "not_implemented": 2,
+        "cached_absent": 3,
+        "licensed": 2,
+        "partial": 1,
+        "archived": 1,
+        "absent": 1
+      }
+    }
+  },
+  "decisions_accepted": [
+    {
+      "id": "MD-1",
+      "question": "Which numbers turn the six remaining votes into -1, 0 or +1?",
+      "signals": [
+        "vix_level",
+        "vix_change",
+        "broad_dollar",
+        "gold",
+        "equities",
+        "session_momentum"
+      ],
+      "recommended_option": "rulebook_sign_only_for_changes",
+      "accepted_option": "rulebook_sign_only_for_changes",
+      "accepted_is_recommended": true,
+      "source_status": "open",
+      "record_text": "Rulebook note (thresholds). The five change votes - broad_dollar, gold, equities, vix_change and session_momentum - vote the sign of their change and carry no deadband. vix_level keeps the 25 / 16 level thresholds of usd-layer1-challenger-v0, the only thresholds any frozen document states for a level vote. The decision rules' attribution of these six votes to \"the nine-input book's frozen vote\" is read as naming the vote, not its threshold.",
+      "changes": [
+        "five of the twelve votes become sign rules with no free parameter; the accepted answer, not the deferred row text, is what an implementation reads",
+        "vix_level keeps 25 / 16, so vix_level and vix_change do not vote the same print on the same change",
+        "no number, weight or coefficient is fitted and nothing is relaxed"
+      ]
+    },
+    {
+      "id": "MD-2",
+      "question": "Which two mirrors does session_momentum average, and on which fields?",
+      "signals": [
+        "session_momentum"
+      ],
+      "recommended_option": "eurusd_usdjpy_1s",
+      "accepted_option": "eurusd_usdjpy_1s",
+      "accepted_is_recommended": true,
+      "source_status": "open",
+      "record_text": "session_momentum averages two one-session mirrors: fx_eurusd_momentum_1s_pct and fx_usdjpy_momentum_1s_pct. fx_usdjpy_momentum_1s_pct is added to the field vocabulary and the USD/JPY hourly tape to the series list; the threshold follows MD-1.",
+      "changes": [
+        "one new declared field, fx_usdjpy_momentum_1s_pct, so the field vocabulary is 24 and not 23",
+        "one new series, the USD/JPY hourly tape, so 14 series are named by a row and not 13",
+        "the registered observation for F11 stays the ICE DXY 05:00 fixing: MD-2 changes the vocabulary, not a collection permission"
+      ]
+    },
+    {
+      "id": "MD-3",
+      "question": "Is the USD/CHF leg of safe_haven required, or confirmation only?",
+      "signals": [
+        "safe_haven"
+      ],
+      "recommended_option": "required_leg",
+      "accepted_option": "required_leg",
+      "accepted_is_recommended": true,
+      "source_status": "open",
+      "record_text": "safe_haven requires all three one-day changes. The vote is absent on any morning on which gold, USD/JPY or USD/CHF has no usable one-session change at the cutoff; the USD/CHF H.10 parser (U8) is therefore a prerequisite for the risk family's third vote, and nothing is imputed for a missing leg.",
+      "changes": [
+        "the vote is absent on every morning without an H.10 USD/CHF print, and that series is not_implemented",
+        "the USD/CHF H.10 parser becomes a prerequisite of one of the twelve signals the trade test requires",
+        "RG-5's \"confirmation only\" wording and rule_wiring.js stay as they are: the row contract binds"
+      ]
+    },
+    {
+      "id": "MD-4",
+      "question": "Which two windows and which estimator make fx_eurusd_volatility_ratio_60s, the RG-4 gate?",
+      "signals": [],
+      "recommended_option": "declare_windowed_transform",
+      "accepted_option": "declare_windowed_transform",
+      "accepted_is_recommended": true,
+      "source_status": "open",
+      "record_text": "fx_eurusd_volatility_ratio_60s is the standard deviation of the last 60 hourly returns divided by the standard deviation of the last 120 hourly returns on the EUR/USD tape; the RG-4 gate is open when the ratio is at least 1.0 and fails closed when the ratio is undefined. The windows, the return interval and the estimator are recorded in a versioned input-age entry, taking 60 over 120 as the value unless the owner names another.",
+      "changes": [
+        "the gate becomes reproducible only once the versioned entry exists; until then RG-4 is undefined and every morning is blocked",
+        "the short window sits inside the long one: the two windows are not disjoint",
+        "one versioned rulebook change is owed (U10); no threshold moves"
+      ]
+    },
+    {
+      "id": "MD-5",
+      "question": "Where does the overnight window behind the RG-3 range position start?",
+      "signals": [
+        "overnight_range"
+      ],
+      "recommended_option": "declare_in_versioned_rulebook",
+      "accepted_option": "declare_in_versioned_rulebook",
+      "accepted_is_recommended": true,
+      "source_status": "open",
+      "record_text": "The overnight window behind fx_overnight_range_position and fx_overnight_range_pips runs from 21:00 Europe/London on the previous day to the 05:00 cutoff: an eight-hour window of hourly bars ending at the cutoff. RG-3 thresholds are unchanged - 0.70 or above votes +1, 0.30 or below votes -1, a range under 10 pips is undefined. The bounds are recorded in a versioned input-age entry; no bar after the cutoff enters.",
+      "changes": [
+        "the vote becomes reproducible; without the bounds the position, the pip width and the 10-pip floor all move",
+        "one versioned rulebook change is owed (U10)"
+      ]
+    },
+    {
+      "id": "MD-6",
+      "question": "How is a release schedule proved to have been known at 05:00, and does the model ship with band 5 defined and unreachable?",
+      "signals": [],
+      "recommended_option": "vintage_ship_capped",
+      "accepted_option": "vintage_ship_capped",
+      "accepted_is_recommended": true,
+      "source_status": "open",
+      "record_text": "A release schedule is eligible at a session when an archived pre-cutoff capture proves the schedule version in force at that cutoff and the capture describes the window being read - CAL-RULE-2, amended into the calendar contract by H1-A04 on 2026-12-22. Where no such capture exists the session stays unknown and the count is missing, never zero. Band 5 stays defined and unreachable while the second cap holds every call at band 4 or below.",
+      "changes": [
+        "the rule question is already answered in the calendar contract: H1-A04 replaced the 24 h capture-age bound with CAL-RULE-2, applied 2026-12-22",
+        "472 of 521 sessions are verified under CAL-RULE-2 and 49 are unknown; band 5 is defined and capped at 4 until captures exist",
+        "the source question is not answered: only FOMC schedules are archived, BLS and BEA schedules are not"
+      ]
+    },
+    {
+      "id": "MD-7",
+      "question": "What is the disposition of the seven rows that name no prepared field?",
+      "signals": [],
+      "recommended_option": "recorded_for_v1",
+      "accepted_option": "recorded_for_v1",
+      "accepted_is_recommended": true,
+      "source_status": "open",
+      "record_text": "All 25 rows stay in the book with their roles. rates.term-premium-and-curve and rates.credit-spread-delta are excluded: they never vote and never block. live.f7-economic-surprise and macro.release-surprise-at-first-print are event_missing and are booked absent. The two calendar rows read the schedule once MD-6 supplies one. data.quality-gate-for-abstention reads fx_eurusd_volatility_ratio_60s, the same field as fx.usd-session-volatility-regime, and never votes. live.f8-fed-bias casts the event vote from the 23-statement FOMC archive and names no prepared field.",
+      "changes": [
+        "\"all 25 rows implemented\" now reads: 11 direction rows casting 12 votes, 6 rows counted elsewhere, 2 excluded, 2 absent event rows, 2 calendar rows, 1 inactive row and 1 gate row",
+        "no weight moves and no rulebook version is bumped by the disposition itself"
+      ]
+    },
+    {
+      "id": "MD-8",
+      "question": "Which field vocabulary is this model collected and counted against?",
+      "signals": [],
+      "recommended_option": "book_23_fields_headline",
+      "accepted_option": "book_23_fields_headline",
+      "accepted_is_recommended": true,
+      "source_status": "open",
+      "record_text": "Readiness and collection for this model are measured against the fields the model reads: the book's 23 prepared fields plus the FOMC statement archive and the release schedule. The H1 nine-series count stays published beside it as the other contract and is not lost.",
+      "changes": [
+        "the headline denominator changes from the H1 nine-series contract (0 of 725 ready) to this model's fields",
+        "with MD-2 accepted the prepared-field count reads 24, not 23: the headline must say 24, or 23 plus the MD-2 field",
+        "the H1 contract and its published count are unchanged"
+      ]
+    }
+  ],
+  "field_vocabulary": {
+    "declared_in_the_book": 23,
+    "added_by_md_2": 1,
+    "total_after_md_2": 24,
+    "counted_against": "MD-8 accepted (book_23_fields_headline): readiness and collection for this model are measured against the fields the model reads, 24 with the MD-2 field; the H1 nine-series count stays published beside it as the other contract",
+    "note": "the book declares 23 prepared fields; MD-2 adds one, so an implementation reads 24. The H1 candidate contract declares 9 source series instead (U1) and is not the vocabulary of this model.",
+    "rows": [
+      {
+        "id": "broad_dollar_d1_pct",
+        "series": "h10_broad_dollar",
+        "unit": "index points",
+        "form": "simple return, one session",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f5-dxy-delta"
+        ]
+      },
+      {
+        "id": "broad_dollar_d5_pct",
+        "series": "h10_broad_dollar",
+        "unit": "index points",
+        "form": "simple return, five sessions",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f5-dxy-delta"
+        ]
+      },
+      {
+        "id": "de_2y_yield",
+        "series": "bundesbank_bbsis_2y",
+        "unit": "percent per annum",
+        "form": "level",
+        "observations_required": 1,
+        "age_profile": "bundesbank_daily",
+        "max_age_business_days": 5,
+        "required_by": [
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ]
+      },
+      {
+        "id": "fx_eurusd_momentum_1s_pct",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "simple return over one session",
+        "observations_required": 2,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ]
+      },
+      {
+        "id": "fx_eurusd_momentum_5s_pct",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "simple return over five sessions",
+        "observations_required": 6,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ]
+      },
+      {
+        "id": "fx_eurusd_volatility_120h_pct",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "standard deviation of 120 hourly returns",
+        "observations_required": 120,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-volatility-regime"
+        ]
+      },
+      {
+        "id": "fx_eurusd_volatility_ratio_60s",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "ratio of a short to a long volatility window",
+        "observations_required": 120,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-volatility-regime",
+          "data.quality-gate-for-abstention"
+        ]
+      },
+      {
+        "id": "fx_overnight_range_pips",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "range width, pips",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-overnight-range-position"
+        ]
+      },
+      {
+        "id": "fx_overnight_range_position",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "position in the overnight range, 0 to 1",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-overnight-range-position"
+        ]
+      },
+      {
+        "id": "gold_d1_pct",
+        "series": "xauusd_h1_tape",
+        "unit": "USD per troy ounce",
+        "form": "simple return, one session",
+        "observations_required": 2,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "risk.usd-safe-haven-demand"
+        ]
+      },
+      {
+        "id": "gold_d5_pct",
+        "series": "xauusd_h1_tape",
+        "unit": "USD per troy ounce",
+        "form": "simple return, five sessions",
+        "observations_required": 6,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f6-gold-delta",
+          "risk.risk-on-off-cross-asset-state"
+        ]
+      },
+      {
+        "id": "gold_price",
+        "series": "xauusd_h1_tape",
+        "unit": "USD per troy ounce",
+        "form": "bar close at the cutoff",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f6-gold-delta"
+        ]
+      },
+      {
+        "id": "nasdaq100_d5_pct",
+        "series": "nasdaq100_h1_tape",
+        "unit": "index points",
+        "form": "simple return, five sessions",
+        "observations_required": 6,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f10-equity-versus-usd",
+          "risk.risk-on-off-cross-asset-state"
+        ]
+      },
+      {
+        "id": "nasdaq100_price",
+        "series": "nasdaq100_h1_tape",
+        "unit": "index points",
+        "form": "bar close at the cutoff",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f10-equity-versus-usd"
+        ]
+      },
+      {
+        "id": "us_10y_real_d5_bps",
+        "series": "treasury_real_yield_10y",
+        "unit": "percent per annum",
+        "form": "change over five sessions, basis points",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f4-real-yield-delta",
+          "rates.real-yield-delta"
+        ]
+      },
+      {
+        "id": "us_10y_real_yield",
+        "series": "treasury_real_yield_10y",
+        "unit": "percent per annum",
+        "form": "level",
+        "observations_required": 1,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f4-real-yield-delta"
+        ]
+      },
+      {
+        "id": "us_2y_d5_bps",
+        "series": "h15_dgs2",
+        "unit": "percent per annum",
+        "form": "change over five sessions, basis points",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f2-us-2y-delta",
+          "rates.us-front-end-delta"
+        ]
+      },
+      {
+        "id": "us_2y_yield",
+        "series": "h15_dgs2",
+        "unit": "percent per annum",
+        "form": "level",
+        "observations_required": 1,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f2-us-2y-delta",
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ]
+      },
+      {
+        "id": "us_de_2y_spread_d5_bps",
+        "series": "derived_us_de_2y_spread",
+        "unit": "basis points, change over five common observation dates",
+        "form": "change of the differential over five common dates, basis points",
+        "observations_required": 6,
+        "age_profile": "derived_spread",
+        "max_age_business_days": 5,
+        "required_by": [
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ]
+      },
+      {
+        "id": "usdchf_d1_pct",
+        "series": "h10_usdchf",
+        "unit": "CHF per USD",
+        "form": "simple return, one session",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "risk.usd-safe-haven-demand"
+        ]
+      },
+      {
+        "id": "usdjpy_d1_pct",
+        "series": "h10_usdjpy",
+        "unit": "JPY per USD",
+        "form": "simple return, one session",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "risk.usd-safe-haven-demand"
+        ]
+      },
+      {
+        "id": "vix_d5_chg",
+        "series": "cboe_vix_close",
+        "unit": "index points",
+        "form": "change over five sessions",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f1-vix-level",
+          "risk.vix-level-and-change-at-cutoff",
+          "live.f9-dollar-smile"
+        ]
+      },
+      {
+        "id": "vix_level",
+        "series": "cboe_vix_close",
+        "unit": "index points",
+        "form": "level",
+        "observations_required": 1,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f1-vix-level",
+          "risk.vix-level-and-change-at-cutoff",
+          "live.f9-dollar-smile",
+          "risk.risk-on-off-cross-asset-state"
+        ]
+      },
+      {
+        "id": "fx_usdjpy_momentum_1s_pct",
+        "series": "usdjpy_h1_tape",
+        "unit": "JPY per USD",
+        "form": "simple return over one session, mirror of fx_eurusd_momentum_1s_pct",
+        "observations_required": 2,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ]
+      }
+    ]
+  },
+  "series": {
+    "count": 17,
+    "added_by_md_2": 1,
+    "note": "the 17 series of the contract, each resolved to one instrument; MD-2 adds an eighteenth (the USD/JPY hourly tape) that exists nowhere yet. No series may stand in for another (gold, Nasdaq, ICE DXY).",
+    "ids": [
+      "cboe_vix_close",
+      "h15_dgs2",
+      "treasury_real_yield_10y",
+      "bundesbank_bbsis_2y",
+      "derived_us_de_2y_spread",
+      "h10_broad_dollar",
+      "h10_usdjpy",
+      "h10_usdchf",
+      "nasdaq_qqq_official_close",
+      "nasdaq100_h1_tape",
+      "xauusd_h1_tape",
+      "lbma_gold_pm_usd",
+      "ice_dxy_0500_fixing",
+      "eurusd_h1_tape",
+      "us_release_schedule",
+      "fomc_statement_archive",
+      "us_economic_surprise",
+      "usdjpy_h1_tape"
+    ],
+    "named_by_a_row": 14,
+    "calendar_amendment": {
+      "amendment": {
+        "id": "H1-A04",
+        "kind": "freshness_rule",
+        "version": "v0.1.4",
+        "input": "calendar",
+        "title": "Replace the calendar's 24 h capture-age bound with the CAL-RULE-2 schedule-currency requirement",
+        "decided_on": "2026-12-22",
+        "decided_by": "V2 owner with the coordinator (task DQ-08); the owner resolved the freshness-rule decision (BT-102) from the D1 historical evidence, without weakening the accuracy requirements",
+        "status": "applied",
+        "preserves": "USD-L1-25F-H1-v0.1.0",
+        "replaces": {
+          "source": "BLS + BEA + Federal Reserve",
+          "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+          "transform": "scheduled release count in [cutoff,endpoint), complete archived schedules required",
+          "hours": 24
+        },
+        "with": {
+          "source": "BLS + BEA + Federal Reserve",
+          "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+          "transform": "scheduled release count in [cutoff,endpoint) over the five declared families, every family's schedule version in force at the cutoff proven by a pre-cutoff archived capture",
+          "hours": null,
+          "freshness_rule": {
+            "rule_id": "CAL-RULE-2",
+            "requirement": "schedule_currency",
+            "implementation": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js#evaluateSession",
+            "applied_at": "lib/layer1_backtesting/input_validation.js#evaluateCell: the fresh rung when contract.freshness_rule names CAL-RULE-2",
+            "clauses": [
+              "CAPTURE_NOT_BEFORE_CUTOFF",
+              "DIGEST_UNVERIFIED",
+              "EMPTY_OR_UNREADABLE_PAGE",
+              "STATED_SCHEDULE_DOES_NOT_COVER_SESSION",
+              "PUBLICATION_BOUND_MISSING",
+              "RESCHEDULE_NOT_RECORDED"
+            ]
+          }
+        },
+        "clears": "rule_defect_freshness",
+        "not_a_model_approval": true,
+        "package": {
+          "preserves": "USD-L1-25F-H1-v0.1.0",
+          "inputs_sha256": "144ae500af5c9d4d1f37a7be2b34b5074f8a85c89269ff699895155f2db4a77f",
+          "sums_sha256": "01c6c15bfd52fd4c6f1681d608f8c00753d4a582a8bc002d140146d54c850fc0",
+          "verify": "passed"
+        }
+      },
+      "resolves": {
+        "task_dq08": {
+          "task_id": "DQ-08",
+          "lane": "calendar_contract_amendment",
+          "gap": "G11 (rule side)",
+          "owner": "V2 owner with the coordinator",
+          "factors": [
+            "F23",
+            "F24"
+          ],
+          "status_before": "issued_to_v2_owner",
+          "status_after": "applied",
+          "work": [
+            "apply CAL-RULE-2 to the H1 package's calendar input: replace calendar.max_age_hours (24) with the schedule-currency requirement",
+            "re-validate the candidate bundle under the amended requirement and record the overall eligible and ready counts"
+          ],
+          "acceptance": [
+            "the package verify still passes after the amendment",
+            "the validator reproduces 472 verified and 49 unknown on the D1 rows",
+            "no rule is approved and no PA-1 is signed by the amendment"
+          ],
+          "acceptance_status": {
+            "the package verify still passes after the amendment": "passed: backtester/packages/USD-L1-25F-H1-v0.1.0/verify.js ran unchanged against the frozen package",
+            "the validator reproduces 472 verified and 49 unknown on the D1 rows": "reproduced on 2026-12-22 with the rule's own evaluateSession over the D1 receipt (0a46dd5a...)",
+            "no rule is approved and no PA-1 is signed by the amendment": "it is a freshness rule for a context input, not a factor rule: approved_model_mappings 0, pa1_signed false"
+          },
+          "was_required_contract_change": {
+            "file": "backtester/packages/USD-L1-25F-H1-v0.1.0/inputs.json",
+            "field": "calendar.max_age_hours",
+            "from": 24,
+            "to": "the CAL-RULE-2 schedule-currency requirement",
+            "owner": "V2 owner with the coordinator (task DQ-08)",
+            "applied": false,
+            "why_not_applied_here": "the H1 package is the declared engine contract; amending it is a contract change, not a rotation on the collection lane, and it is recorded as a task rather than made silently"
+          }
+        },
+        "owner_decision_bt102": {
+          "card": "BT-102",
+          "title": "Decide the rule that judges a schedule input",
+          "proposed_rule": "a schedule counts only if it was published before that morning's cutoff, with the publication date stored beside every release",
+          "answer": "adopted and made executable as CAL-RULE-2: clause C1 requires a capture strictly before the cutoff, clause C5 stores the publication bound beside every release and refuses a bound that postdates the capture, and the validator refuses a schedule that fails and names the clause",
+          "acceptance_met": {
+            "one written rule names what makes a release schedule usable": "CAL-RULE-2, six clauses, lib/layer1_backtesting/usd_25f_calendar_currency_rule.js",
+            "the rule can be tested against a stored publication date": "clause C5 reads page_stated_last_modified where the publisher prints one (BEA, Fed) and otherwise stores the capture instant as the bound; clause C5 refuses a bound after the capture",
+            "the engine refuses a schedule that fails the rule and says which part failed": "input_validation.evaluateCell returns the cell code schedule_unproven with freshness_rule, schedule_state and the failed clause codes on schedule_codes"
+          },
+          "card_title_in_the_register": "Decide the rule that judges a schedule input",
+          "status_before": "waiting_on_you",
+          "status_after": "done",
+          "decided_on": "2026-12-22"
+        },
+        "contract_item_u6": {
+          "id": "U6",
+          "scope": "rule",
+          "was": "The H1 calendar freshness rule is measured on the observation clock, and a release schedule is published weeks before the window it describes, so a correct calendar cannot pass `fresh` as written. Only FOMC schedules are archived; CPI, Employment Situation, advance GDP and Personal Income and Outlays are absent.",
+          "next_action_was": "Version a candidate that measures calendar freshness on the schedule vintage (published at or before the cutoff), then acquire the complete BLS and BEA schedules. A rule decision, recorded here and not taken.",
+          "resolved_by": "H1-A04 and CAL-RULE-2; the calendar freshness question is no longer an open rule item"
+        }
+      },
+      "rule": {
+        "id": "CAL-RULE-2",
+        "title": "A schedule counts when the official schedule version in force at the morning's cutoff is proven by an archived capture",
+        "decided_at": "2026-12-21",
+        "decided_by": "owner instruction of 2026-12-21 to resolve the calendar validation requirements using historical evidence without weakening the accuracy requirements",
+        "source": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js",
+        "clauses": [
+          {
+            "id": "C1",
+            "code": "CAPTURE_NOT_BEFORE_CUTOFF",
+            "text": "the family's schedule page carries an archived HTTP-200 capture whose instant is strictly before the session's cutoff; a capture at or after the cutoff cannot prove what was known at the cutoff"
+          },
+          {
+            "id": "C2",
+            "code": "DIGEST_UNVERIFIED",
+            "text": "the captured body hashes to the archive digest recorded for that capture; an unverified body is not evidence"
+          },
+          {
+            "id": "C3",
+            "code": "EMPTY_OR_UNREADABLE_PAGE",
+            "text": "the capture decodes to a page with visible text; an empty or unreadable page is not evidence that no release was due"
+          },
+          {
+            "id": "C4",
+            "code": "STATED_SCHEDULE_DOES_NOT_COVER_SESSION",
+            "text": "the captured page states the schedule that covers the session date: a release table whose first stated date is at or before the session date and whose last stated date is at or after it, or a year section for the session's year"
+          },
+          {
+            "id": "C5",
+            "code": "PUBLICATION_BOUND_MISSING",
+            "text": "a publication bound is stored beside the release: the page's own printed last-modified date where the publisher prints one, otherwise the capture instant as the upper bound, and in both cases the bound is at or before the capture instant"
+          },
+          {
+            "id": "C6",
+            "code": "RESCHEDULE_NOT_RECORDED",
+            "text": "a release whose stated instant differs between two captures is recorded under both the original and the replacing schedule; an overwritten date hides which instant was known at the cutoff"
+          }
+        ],
+        "keeps": [
+          "the schedule must have been published before the cutoff and be the version in force at the cutoff; no later schedule and no present-day query is admissible",
+          "every family that speaks to the session must be verified, or the session stays unknown rather than empty",
+          "an unverified family is preserved as unverified and counted as missing_value, never filled, defaulted or carried forward",
+          "the count is of scheduled releases in [cutoff, endpoint) over the five declared families and nothing else",
+          "no value, print, forecast, first print or revision is read here: a schedule states where a release sits, not what it printed"
+        ]
+      },
+      "revalidation": {
+        "candidate_bundle": "data/usd-layer1-backtester/input-status-v1.json",
+        "before": {
+          "sessions": 521,
+          "ready": 0,
+          "blocked": 521,
+          "cells": 4689,
+          "eligible_cells": 3759,
+          "calendar_eligible": 0,
+          "calendar_code": "missing_value",
+          "calendar_bundle_present": false
+        },
+        "calendar_under_cal_rule_2": {
+          "verified": 472,
+          "unknown": 49
+        },
+        "other_inputs_all_eligible_sessions": 336,
+        "after_with_the_calendar_staged": {
+          "sessions": 521,
+          "ready": 306,
+          "blocked": 215,
+          "cells": 4689,
+          "eligible_cells": 4231,
+          "calendar_eligible": 472
+        },
+        "unknown_with_other_inputs_eligible": 30,
+        "reconciles": true,
+        "projection": "the calendar bundle is not staged: task DQ-07 is issued to the Data Gatherer. The after figures attach the D1 evidence as the calendar rows and judge them with CAL-RULE-2; they are not a readiness claim and no factor becomes usable"
+      },
+      "staging_status_at_v10": {
+        "bundle_sha256": "82a241d60ca35cb081bb53468c208b8aac0b62bd6ca382cb3d3e74fd2271bbcf",
+        "bytes": 5926957,
+        "records": 472,
+        "sessions_without_record": 49,
+        "note": "the amendment record of 2026-12-22 records the calendar bundle as not yet staged (DQ-07); by the seal of 2026-12-24 the bundle 82a241d6... is part of the v10 evidence set, the v9 bytes unchanged, 472 verified sessions and the same 49 unknown. The revalidation figures above are still a projection and the committed input status still publishes ready 0 of 521."
+      },
+      "effects": {
+        "rule_defect_freshness_cleared_on_the_calendar_contract": true,
+        "f23_f24_contract_blocker_removed": true,
+        "h1_package_bytes_changed": false,
+        "dataset_v8_edited": false,
+        "factor_rule_approved": false,
+        "pa1_signed": false,
+        "backtest_run": false,
+        "purchase_made": false,
+        "live_trading_touched": false
+      },
+      "what_this_does_not_establish": [
+        "It approves no factor rule and no model mapping: approved_model_mappings stays 0, F23 and F24 stay calendar context read beside the call and never cast a vote, and PA-1 is unsigned.",
+        "It does not stage the calendar: task DQ-07 is issued to the Data Gatherer and the after figures are a projection with the D1 evidence attached, not a readiness claim.",
+        "It does not turn the 49 unknown sessions into zero releases or into a filled value; they stay unknown with the clause that blocked them.",
+        "It does not establish a publisher publication time earlier than the capture: the capture instant is a conservative upper bound and a printed last-modified date is the publisher's own statement.",
+        "It does not edit the frozen H1 package, the request, the dispatch, the final requirements, the contract record or any dataset: the amendment is a separate dated record."
+      ]
+    }
+  },
+  "factors": [
+    {
+      "factor_id": "F1",
+      "chain_id": "live.f1-vix-level",
+      "name": "VIX level and risk regime",
+      "role": "direction",
+      "casts_signal": "vix_level",
+      "family": "risk",
+      "shares_print_with": [],
+      "book_fields": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "h1_input": "vix",
+      "series": [
+        "cboe_vix_close"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-1",
+          "accepted_option": "rulebook_sign_only_for_changes"
+        }
+      ],
+      "open_judgement": "OJ-1",
+      "interactions": [
+        "IR-1",
+        "IR-6"
+      ],
+      "vote": {
+        "signal": "vix_level",
+        "rule": "the nine-input book's frozen VIX regime vote: high and rising volatility votes -1 USD, low and falling +1",
+        "threshold": {
+          "threshold_state": "deferred",
+          "frozen_now": "the frozen VIX regime vote: high and rising volatility votes -1 USD, low and falling +1 (no number stated)",
+          "rulebook_wording": "The regime vote is carried from the nine-input book unchanged.",
+          "nine_input_book": "vix_level above 25 votes +1, below 16 votes -1 (challenger v0/v1 vix_regime)",
+          "decision": "MD-1"
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED",
+      "next_action": "verify and keep collecting input:vix; record the Cboe terms and the publication clock beside it; no rule approval is needed to hold the observation",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F2",
+      "chain_id": "live.f2-us-2y-delta",
+      "name": "US 2Y yield delta",
+      "role": "direction",
+      "casts_signal": "us_2y",
+      "family": "rates",
+      "shares_print_with": [],
+      "book_fields": [
+        "us_2y_d5_bps",
+        "us_2y_yield"
+      ],
+      "h1_input": "front",
+      "series": [
+        "h15_dgs2"
+      ],
+      "accepted_decisions": [],
+      "open_judgement": null,
+      "interactions": [
+        "IR-2",
+        "IR-8"
+      ],
+      "vote": {
+        "signal": "us_2y",
+        "rule": "sign of the five-session change in bps: higher votes +1 USD, lower -1, unchanged 0",
+        "threshold": {
+          "threshold_state": "settled",
+          "frozen_now": "sign of the five-session change in basis points; higher votes +1 USD, lower -1, unchanged 0",
+          "rulebook_wording": "Sign only, frozen by RG-1. No magnitude weight and no threshold is fitted to the replayed mornings.",
+          "nine_input_book": "us_2y_d5_bps above 5 or below -5 (challenger v0) - not the frozen book wording",
+          "decision": null
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED",
+      "next_action": "input:front is complete for the window; record the H.15 publication clock and the ALFRED vintage row",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F3",
+      "chain_id": "live.f3-us-de-2y-spread-delta",
+      "name": "US-DE 2Y spread delta",
+      "role": "direction_counted_once",
+      "casts_signal": null,
+      "family": "rates",
+      "shares_print_with": [
+        "relative_front_end"
+      ],
+      "book_fields": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "h1_input": "spread",
+      "series": [
+        "derived_us_de_2y_spread",
+        "h15_dgs2",
+        "bundesbank_bbsis_2y"
+      ],
+      "accepted_decisions": [],
+      "open_judgement": null,
+      "interactions": [
+        "IR-2"
+      ],
+      "vote": null,
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED",
+      "next_action": "collect the missing spread dates once for F3 and F19; 33 of the 35 tail sessions can be computed from the stored US and German legs; no second series is requested",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F4",
+      "chain_id": "live.f4-real-yield-delta",
+      "name": "US 10Y real yield delta",
+      "role": "direction",
+      "casts_signal": "real_yield",
+      "family": "rates",
+      "shares_print_with": [],
+      "book_fields": [
+        "us_10y_real_d5_bps",
+        "us_10y_real_yield"
+      ],
+      "h1_input": "real",
+      "series": [
+        "treasury_real_yield_10y"
+      ],
+      "accepted_decisions": [],
+      "open_judgement": null,
+      "interactions": [
+        "IR-3",
+        "IR-8"
+      ],
+      "vote": {
+        "signal": "real_yield",
+        "rule": "sign of the five-session change in bps: higher votes +1 USD, lower -1, unchanged 0",
+        "threshold": {
+          "threshold_state": "settled",
+          "frozen_now": "sign of the five-session change in basis points; higher votes +1 USD, lower -1, unchanged 0",
+          "rulebook_wording": "One vote from DFII10, sign only.",
+          "nine_input_book": "us_10y_real_d5_bps above 5 or below -5 (challenger v0) - not the frozen book wording",
+          "decision": null
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED",
+      "next_action": "input:real is complete for the window; record the Treasury real-yield clock and vintage",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F5",
+      "chain_id": "live.f5-dxy-delta",
+      "name": "DXY / broad dollar delta",
+      "role": "direction",
+      "casts_signal": "broad_dollar",
+      "family": "usd",
+      "shares_print_with": [],
+      "book_fields": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d1_pct"
+      ],
+      "h1_input": "broad",
+      "series": [
+        "h10_broad_dollar"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-1",
+          "accepted_option": "rulebook_sign_only_for_changes"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-8"
+      ],
+      "vote": {
+        "signal": "broad_dollar",
+        "rule": "the nine-input book's frozen broad-dollar vote: a five-session rise votes +1 USD, a fall -1",
+        "threshold": {
+          "threshold_state": "conflicting",
+          "frozen_now": "sign of the five-session broad-dollar change; up +1 USD, down -1, unchanged 0 (rulebook row)",
+          "rulebook_wording": "Sign of the five-session broad-dollar change.",
+          "nine_input_book": "the decision rules instead say 'the nine-input book's frozen broad-dollar vote': broad_dollar_d5_pct beyond +/-0.15% (challenger v0/v1)",
+          "decision": "MD-1"
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED",
+      "next_action": "collect input:broad (DTWEXBGS as a broad dollar index, explicitly not DXY per CH-F5); 33 of the 35 tail sessions come from the stored series and the 107 stale sessions stay stale under the H.10 weekly cadence",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F6",
+      "chain_id": "live.f6-gold-delta",
+      "name": "Gold delta",
+      "role": "direction",
+      "casts_signal": "gold",
+      "family": "commodities",
+      "shares_print_with": [],
+      "book_fields": [
+        "gold_d5_pct",
+        "gold_price"
+      ],
+      "h1_input": "gold",
+      "series": [
+        "xauusd_h1_tape"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-1",
+          "accepted_option": "rulebook_sign_only_for_changes"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-8"
+      ],
+      "vote": {
+        "signal": "gold",
+        "rule": "the nine-input book's frozen gold vote: a five-session fall votes +1 USD, a rise -1",
+        "threshold": {
+          "threshold_state": "conflicting",
+          "frozen_now": "sign of the five-session gold change, inverted for USD: a fall +1, a rise -1 (rulebook row)",
+          "rulebook_wording": "Sign of the five-session gold change, inverted for USD.",
+          "nine_input_book": "the decision rules instead say 'the nine-input book's frozen gold vote': gold_d5_pct above 0.5% votes -1, below -0.5% votes +1 (challenger v0/v1)",
+          "decision": "MD-1"
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED",
+      "next_action": "input:gold under amendment H1-A03 (OANDA XAU/USD one-hour proxy, NOT ACCEPTED as gold); collect the 7 venue-closure sessions only if a bar exists at the cutoff, else record the absence",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F7",
+      "chain_id": "live.f7-economic-surprise",
+      "name": "US economic surprise",
+      "role": "event_missing",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [],
+      "h1_input": null,
+      "series": [],
+      "accepted_decisions": [
+        {
+          "decision": "MD-7",
+          "accepted_option": "recorded_for_v1"
+        }
+      ],
+      "open_judgement": "OJ-3",
+      "interactions": [
+        "IR-4",
+        "IR-10"
+      ],
+      "vote": null,
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "next_action": "owner: authorise or refuse a licensed historical consensus archive; keep the five requirement observations open; the factor stays absent, not zero",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F8",
+      "chain_id": "live.f8-fed-bias",
+      "name": "Fed bias text",
+      "role": "direction_archive_staged",
+      "casts_signal": "fed_bias",
+      "family": "event",
+      "shares_print_with": [],
+      "book_fields": [],
+      "h1_input": null,
+      "series": [
+        "fomc_statement_archive"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-7",
+          "accepted_option": "recorded_for_v1"
+        }
+      ],
+      "open_judgement": "OJ-2",
+      "interactions": [
+        "IR-4",
+        "IR-5",
+        "IR-10"
+      ],
+      "vote": {
+        "signal": "fed_bias",
+        "rule": "RG-2: a hawkish statement shift votes +1 USD, dovish -1, neutral 0; a statement released after the cutoff cannot vote that morning",
+        "threshold": {
+          "threshold_state": "settled",
+          "frozen_now": "RG-2: a hawkish statement shift votes +1 USD, a dovish shift -1, neutral 0; a statement released after the cutoff cannot vote that morning",
+          "rulebook_wording": "A statement released after the cutoff cannot vote that morning, and no value is back-filled from the next statement.",
+          "labelling": "The staged archive scores each statement from the policy action and a frozen phrase lexicon and calls a change of 2 points or more against the previous statement a shift (f8-fed-bias-labeller-v1, development assumption).",
+          "nine_input_book": null,
+          "decision": null
+        }
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "next_action": "the 23-statement FOMC archive with release clocks is staged; the extractor and prior comparator are a research question; the archive itself needs no new collection",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F9",
+      "chain_id": "live.f9-dollar-smile",
+      "name": "Dollar smile regime",
+      "role": "counted_elsewhere",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "h1_input": null,
+      "series": [
+        "cboe_vix_close"
+      ],
+      "accepted_decisions": [],
+      "open_judgement": null,
+      "interactions": [
+        "IR-1",
+        "IR-9"
+      ],
+      "vote": null,
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "next_action": "read inside F1's VIX mechanisms; no independent series and no separate collection",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F10",
+      "chain_id": "live.f10-equity-versus-usd",
+      "name": "Equity versus USD",
+      "role": "direction",
+      "casts_signal": "equities",
+      "family": "cross_asset",
+      "shares_print_with": [],
+      "book_fields": [
+        "nasdaq100_d5_pct",
+        "nasdaq100_price"
+      ],
+      "h1_input": "qqq",
+      "series": [
+        "nasdaq100_h1_tape"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-1",
+          "accepted_option": "rulebook_sign_only_for_changes"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-8"
+      ],
+      "vote": {
+        "signal": "equities",
+        "rule": "the nine-input book's frozen equity vote: a five-session fall votes +1 USD, a rise -1",
+        "threshold": {
+          "threshold_state": "conflicting",
+          "frozen_now": "sign of the five-session equity change, inverted for USD: a fall +1, a rise -1 (rulebook row)",
+          "rulebook_wording": "Sign of the five-session equity change, inverted for USD.",
+          "nine_input_book": "the decision rules instead say 'the nine-input book's frozen equity vote': nasdaq100_d5_pct above 0.5% votes -1, below -0.5% votes +1 (challenger v0/v1)",
+          "decision": "MD-1"
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "next_action": "keep input:qqq quarantined; no proxy (NAS100, NQ futures, broker quote) may be substituted; no collection under the unresolved instrument",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F11",
+      "chain_id": "fx.usd-session-momentum",
+      "name": "USD session momentum",
+      "role": "direction",
+      "casts_signal": "session_momentum",
+      "family": "usd",
+      "shares_print_with": [],
+      "book_fields": [
+        "fx_eurusd_momentum_1s_pct",
+        "fx_eurusd_momentum_5s_pct"
+      ],
+      "h1_input": "ice",
+      "series": [
+        "eurusd_h1_tape"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-1",
+          "accepted_option": "rulebook_sign_only_for_changes"
+        },
+        {
+          "decision": "MD-2",
+          "accepted_option": "eurusd_usdjpy_1s"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-7"
+      ],
+      "vote": {
+        "signal": "session_momentum",
+        "rule": "the mean of the two mirror votes; the pair is one factor and votes once, not twice",
+        "threshold": {
+          "threshold_state": "deferred",
+          "frozen_now": "the mean of the two mirror votes; a weaker USD on either leg votes -1 USD, a stronger one +1",
+          "rulebook_wording": "The decision file averages the EURUSD and USDJPY mirrors into a single vote rather than two.",
+          "declared_fields": "fx_eurusd_momentum_1s_pct and fx_eurusd_momentum_5s_pct only: no USD/JPY momentum field is declared (MD-2).",
+          "nine_input_book": "EUR/USD five-session +/-0.15% inverted and USD/JPY five-session +/-0.15% (challenger v0/v1)",
+          "decision": "MD-2"
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "next_action": "the declared candidate is the official DXY path; the EUR/USD and USD/JPY mirrors are declared proxies and are not evidence for this factor; collect nothing until the source question is answered",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F12",
+      "chain_id": "fx.usd-overnight-range-position",
+      "name": "USD overnight range position",
+      "role": "direction_instrument_missing",
+      "casts_signal": "overnight_range",
+      "family": "usd",
+      "shares_print_with": [],
+      "book_fields": [
+        "fx_overnight_range_position",
+        "fx_overnight_range_pips"
+      ],
+      "h1_input": null,
+      "series": [
+        "eurusd_h1_tape"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-5",
+          "accepted_option": "declare_in_versioned_rulebook"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-7",
+        "IR-9"
+      ],
+      "vote": {
+        "signal": "overnight_range",
+        "rule": "RG-3: range position at least 0.70 votes +1 USD, at most 0.30 -1, otherwise 0; a range below 10 pips is undefined",
+        "threshold": {
+          "threshold_state": "settled",
+          "frozen_now": "RG-3: range position at least 0.70 votes +1 USD, at most 0.30 -1, otherwise 0; a range below 10 pips is undefined",
+          "rulebook_wording": "Half-range position with no band, no threshold and no size weighting. The cutoff defines the window.",
+          "window_status": "The overnight window ends at the 05:00 cutoff; its start is not stated (MD-5).",
+          "nine_input_book": null,
+          "decision": "MD-5"
+        }
+      },
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "next_action": "keep the requirement as DXY intraday observations and a cutoff quote; the EUR/USD tape is not substituted; the threshold contradiction is a PA-1 rule question and does not block collection once a DXY path exists",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F13",
+      "chain_id": "fx.usd-session-volatility-regime",
+      "name": "USD session volatility regime",
+      "role": "inactive_diagnostic_only",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [
+        "fx_eurusd_volatility_ratio_60s",
+        "fx_eurusd_volatility_120h_pct"
+      ],
+      "h1_input": null,
+      "series": [
+        "eurusd_h1_tape"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-4",
+          "accepted_option": "declare_windowed_transform"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-9"
+      ],
+      "vote": null,
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "requirement_state": "INACTIVE",
+      "next_action": "the row stays inactive; the EUR/USD volatility diagnostics are monitoring-only; no acquisition for a vote or a gate floor",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F14",
+      "chain_id": "risk.vix-level-and-change-at-cutoff",
+      "name": "VIX level and change at the cutoff",
+      "role": "counted_elsewhere",
+      "casts_signal": "vix_change",
+      "family": "risk",
+      "shares_print_with": [],
+      "book_fields": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "h1_input": "vix",
+      "series": [
+        "cboe_vix_close"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-1",
+          "accepted_option": "rulebook_sign_only_for_changes"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-1"
+      ],
+      "vote": {
+        "signal": "vix_change",
+        "rule": "the nine-input book's frozen VIX momentum vote: a rising five-session change votes -1 USD, a falling change +1",
+        "threshold": {
+          "threshold_state": "deferred",
+          "frozen_now": "the frozen VIX momentum vote: a rising five-session change votes -1 USD, a falling change +1 (no number stated)",
+          "rulebook_wording": "A rising five-session change votes -1, a falling change +1.",
+          "nine_input_book": "vix_d5_chg above +1 votes +1, below -1 votes -1 (index points, challenger v0/v1 vix_momentum)",
+          "decision": "MD-1"
+        }
+      },
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "next_action": "no independent series: read through F1's input:vix; do not collect a second VIX observation",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F15",
+      "chain_id": "risk.risk-on-off-cross-asset-state",
+      "name": "Risk-on/off cross-asset state",
+      "role": "counted_elsewhere",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [
+        "vix_level",
+        "nasdaq100_d5_pct",
+        "gold_d5_pct"
+      ],
+      "h1_input": "vix",
+      "series": [
+        "cboe_vix_close",
+        "nasdaq100_h1_tape",
+        "xauusd_h1_tape"
+      ],
+      "accepted_decisions": [],
+      "open_judgement": null,
+      "interactions": [
+        "IR-1",
+        "IR-6",
+        "IR-9"
+      ],
+      "vote": null,
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "next_action": "read through the retained vix, equity and gold mechanisms; the credit coordinate is excluded with F22; no separate observation",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F16",
+      "chain_id": "risk.usd-safe-haven-demand",
+      "name": "USD safe-haven demand",
+      "role": "direction",
+      "casts_signal": "safe_haven",
+      "family": "risk",
+      "shares_print_with": [],
+      "book_fields": [
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "h1_input": null,
+      "series": [
+        "xauusd_h1_tape",
+        "h10_usdjpy",
+        "h10_usdchf"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-3",
+          "accepted_option": "required_leg"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-6"
+      ],
+      "vote": {
+        "signal": "safe_haven",
+        "rule": "RG-5: gold and JPY both weaken by more than 0.25% votes +1 USD, both strengthen -1, otherwise 0; CHF never votes alone",
+        "threshold": {
+          "threshold_state": "settled",
+          "frozen_now": "RG-5: gold and USD/JPY both weaken by more than 0.25% votes +1 USD, both strengthen -1, otherwise 0; CHF never votes alone",
+          "rulebook_wording": "The composite is the rule's own statement, so the rulebook does not re-derive it.",
+          "leg_status": "The rulebook row requires all three one-day changes; RG-5 and rule_wiring.js treat CHF as confirmation only (MD-3).",
+          "nine_input_book": null,
+          "decision": "MD-3"
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "next_action": "name a permitted source or record F16 as dropped or as a declared proxy; the CFTC positioning route is conditional and unpermitted; collect nothing under the open source",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F17",
+      "chain_id": "data.quality-gate-for-abstention",
+      "name": "Data quality gate for abstention",
+      "role": "gate",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [
+        "fx_eurusd_volatility_ratio_60s"
+      ],
+      "h1_input": null,
+      "series": [
+        "eurusd_h1_tape"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-4",
+          "accepted_option": "declare_windowed_transform"
+        },
+        {
+          "decision": "MD-7",
+          "accepted_option": "recorded_for_v1"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-6",
+        "IR-10"
+      ],
+      "vote": null,
+      "definition_state": "GATE_CERTIFIED_AS_REQUIRED_NOT_APPROVED",
+      "requirement_state": "NO_FEED_MODEL_RULE",
+      "next_action": "build the per-source timing, identity and completeness ledger as code; it reads the inputs the other chains already collect and adds no feed",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F18",
+      "chain_id": "rates.us-front-end-delta",
+      "name": "US front-end delta (2Y and 3M)",
+      "role": "counted_elsewhere",
+      "casts_signal": null,
+      "family": "rates",
+      "shares_print_with": [
+        "relative_front_end"
+      ],
+      "book_fields": [
+        "us_2y_d5_bps"
+      ],
+      "h1_input": "front",
+      "series": [
+        "h15_dgs2"
+      ],
+      "accepted_decisions": [],
+      "open_judgement": null,
+      "interactions": [
+        "IR-2"
+      ],
+      "vote": null,
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "next_action": "read through F2's us_2y_yield; the 3M bill leg adds no established information at this horizon and creates no separate observation",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F19",
+      "chain_id": "rates.relative-front-end-delta",
+      "name": "Relative front-end delta",
+      "role": "direction",
+      "casts_signal": "relative_front_end",
+      "family": "rates",
+      "shares_print_with": [],
+      "book_fields": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "h1_input": "spread",
+      "series": [
+        "derived_us_de_2y_spread",
+        "h15_dgs2",
+        "bundesbank_bbsis_2y"
+      ],
+      "accepted_decisions": [],
+      "open_judgement": null,
+      "interactions": [
+        "IR-2",
+        "IR-8"
+      ],
+      "vote": {
+        "signal": "relative_front_end",
+        "rule": "sign of the five-session change in bps: widening votes +1 USD, narrowing -1, unchanged 0; F3 and the shared front-end row are the same print and never vote twice",
+        "threshold": {
+          "threshold_state": "settled",
+          "frozen_now": "RG-1: sign of the five-session change in the US minus Germany 2Y spread in basis points; widening votes +1 USD, narrowing -1, unchanged 0",
+          "rulebook_wording": "Sign only, frozen by RG-1 on 2026-11-13; one differential, one vote.",
+          "nine_input_book": null,
+          "decision": null
+        }
+      },
+      "definition_state": "DIRECTIONAL_CANDIDATE_SIGN_UNRESOLVED",
+      "requirement_state": "REQUIRED",
+      "next_action": "read the one input:spread observation shared with F3; no separate collection",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F20",
+      "chain_id": "rates.real-yield-delta",
+      "name": "Real yield delta (10Y and 5Y)",
+      "role": "counted_elsewhere",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [
+        "us_10y_real_d5_bps"
+      ],
+      "h1_input": "real",
+      "series": [
+        "treasury_real_yield_10y"
+      ],
+      "accepted_decisions": [],
+      "open_judgement": null,
+      "interactions": [
+        "IR-3"
+      ],
+      "vote": null,
+      "definition_state": "NO_INDEPENDENT_VOTE_READ_INSIDE_ANOTHER_FACTOR",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "next_action": "read through F4's input:real; the optional 5Y leg is a conditional addition, not an acquisition default",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F21",
+      "chain_id": "rates.term-premium-and-curve",
+      "name": "Term premium and curve",
+      "role": "excluded",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [],
+      "h1_input": null,
+      "series": [],
+      "accepted_decisions": [
+        {
+          "decision": "MD-7",
+          "accepted_option": "recorded_for_v1"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-9"
+      ],
+      "vote": null,
+      "definition_state": "EXCLUDED_FROM_THE_BOOK",
+      "requirement_state": "EXCLUDED",
+      "next_action": "excluded from the book: the slope is its two legs, which F2 and F4 already read, and a term premium cannot be backdated with full-sample estimates; nothing is collected under the exclusion",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F22",
+      "chain_id": "rates.credit-spread-delta",
+      "name": "Credit spread delta",
+      "role": "excluded",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [],
+      "h1_input": null,
+      "series": [],
+      "accepted_decisions": [
+        {
+          "decision": "MD-7",
+          "accepted_option": "recorded_for_v1"
+        }
+      ],
+      "open_judgement": null,
+      "interactions": [
+        "IR-9"
+      ],
+      "vote": null,
+      "definition_state": "EXCLUDED_FROM_THE_BOOK",
+      "requirement_state": "EXCLUDED",
+      "next_action": "excluded from the book on the adjudication's sign-unresolved finding; no value is stored while the entitlement is open; a permission request is drafted, not sent",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F23",
+      "chain_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "name": "Known releases inside the window",
+      "role": "calendar_context",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [],
+      "h1_input": "calendar",
+      "series": [
+        "us_release_schedule"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-6",
+          "accepted_option": "vintage_ship_capped"
+        },
+        {
+          "decision": "MD-7",
+          "accepted_option": "recorded_for_v1"
+        }
+      ],
+      "open_judgement": "OJ-3",
+      "interactions": [
+        "IR-4",
+        "IR-10"
+      ],
+      "vote": null,
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "requirement_state": "REQUIRED_CONTEXT",
+      "next_action": "stage calendar.json from the D1 pre-cutoff archive under CAL-RULE-2; 472 sessions verified, 49 unknown; the window is context beside the call and never a vote",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F24",
+      "chain_id": "calendar.days-since-and-until-high-impact-events",
+      "name": "Distance from high-impact events",
+      "role": "calendar_context",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [],
+      "h1_input": "calendar",
+      "series": [
+        "us_release_schedule"
+      ],
+      "accepted_decisions": [
+        {
+          "decision": "MD-6",
+          "accepted_option": "vintage_ship_capped"
+        },
+        {
+          "decision": "MD-7",
+          "accepted_option": "recorded_for_v1"
+        }
+      ],
+      "open_judgement": "OJ-3",
+      "interactions": [
+        "IR-4"
+      ],
+      "vote": null,
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "requirement_state": "REQUIRED_CONTEXT",
+      "next_action": "read the same calendar.json as F23 with an explicit unknown state; no zero or infinity fill; the distance tie-break is a PA-1 rule detail",
+      "factor_ready": false,
+      "approved": false
+    },
+    {
+      "factor_id": "F25",
+      "chain_id": "macro.release-surprise-at-first-print",
+      "name": "Release surprise at first print",
+      "role": "event_missing",
+      "casts_signal": null,
+      "family": null,
+      "shares_print_with": [],
+      "book_fields": [],
+      "h1_input": null,
+      "series": [],
+      "accepted_decisions": [
+        {
+          "decision": "MD-7",
+          "accepted_option": "recorded_for_v1"
+        }
+      ],
+      "open_judgement": "OJ-3",
+      "interactions": [
+        "IR-4"
+      ],
+      "vote": null,
+      "definition_state": "NO_SOURCE_AT_THE_CUTOFF_CANDIDATE_ONLY",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "next_action": "same missing archive as F7 and not a second dataset; keep first print distinct from a restatement; the factor stays absent, not zero",
+      "factor_ready": false,
+      "approved": false
+    }
+  ],
+  "reconciliations": [
+    {
+      "id": "R1",
+      "factor_ids": [
+        "F5"
+      ],
+      "rows": [
+        "live.f5-dxy-delta"
+      ],
+      "title": "F5 broad dollar label: DTWEXBGS, published in H.10, never called DXY",
+      "model_says": "row id live.f5-dxy-delta; series h10_broad_dollar, state fetchable; fields broad_dollar_d5_pct and broad_dollar_d1_pct; family source \"FRED DTWEXBGS, a declared stand-in for ICE DXY\"",
+      "register_says": "input:broad - source Federal Reserve H.10, instrument DTWEXBGS, transform \"5 observation intervals, simple return in percent\", v8_missing_sessions 142, collection_permitted true, REQUIRED",
+      "owner_decision": "OD-20261224-1 verbatim: \"F5: Use the Federal Reserve broad dollar index, correctly labelled as DTWEXBGS.\"",
+      "settled_by": "OD-20261224-1",
+      "implementation_reading": "The F5 leg reads the Federal Reserve Board broad dollar index, instrument label DTWEXBGS, published in H.10 and retrieved through FRED. The frozen row id keeps the characters dxy; the printed label and any stored field must say DTWEXBGS and must not say DXY. The ICE DXY 05:00 fixing belongs to the H1 contract (series ice_dxy_0500_fixing) and is not read here. D5 - the storage basis for the remaining FRED series and the Board's H.10 storage and derived-reuse terms - stays open: OD-20261224-1 does not settle it.",
+      "behaviour": "usable_once_the_clock_and_the_storage_question_are_recorded"
+    },
+    {
+      "id": "R2",
+      "factor_ids": [
+        "F6"
+      ],
+      "rows": [
+        "live.f6-gold-delta"
+      ],
+      "title": "F6 gold instrument: the LBMA Gold Price PM USD auction, not the cached XAU/USD tape",
+      "model_says": "series xauusd_h1_tape, state cached_absent, acquisition_state blocked; fields gold_d5_pct and gold_price; family source \"Cached XAU/USD H1, labelled as the Coinbase quote\"",
+      "register_says": "input:gold - source LBMA, instrument LBMA Gold Price PM USD, transform \"5 completed fixing intervals, simple return in percent\", v8_missing_sessions 7, collection_permitted true, REQUIRED; next_action: \"input:gold under amendment H1-A03 (OANDA XAU/USD one-hour proxy, NOT ACCEPTED as gold)\"",
+      "owner_decision": "OD-20261224-3 verbatim: \"Retain official DXY and the research-specified gold instrument, without unapproved broker substitutes.\"; not_approved: \"The OANDA XAU/USD gold proxy is not approved for the 25-factor book: the proxy approved for H1 under H1-A03 is not extended to F6 and is not an approved safe-haven source for F16.\"",
+      "settled_by": "OD-20261224-3",
+      "implementation_reading": "F6's gold leg is the LBMA Gold Price PM USD auction: the price in USD per troy ounce and its change over five completed fixing intervals in percent. The cached XAU/USD hourly tape is not the F6 gold instrument and no broker substitute is admitted. The row id, the family and the field names stay. The series is licensed with an http_403 block: no collection and no storage until the LBMA / ICE Benchmark Administration licence and its redistribution terms exist. Seven venue-closure sessions are filed absences and stay absent (DQ-10); no proxy is adopted for them.",
+      "behaviour": "blocked_on_licence_seven_sessions_absent"
+    },
+    {
+      "id": "R3",
+      "factor_ids": [
+        "F10"
+      ],
+      "rows": [
+        "live.f10-equity-versus-usd"
+      ],
+      "title": "F10 equity instrument: the Nasdaq-100 index on a route with confirmed rights; input:qqq stays quarantined",
+      "model_says": "series nasdaq100_h1_tape, state cached_absent, acquisition_state blocked; fields nasdaq100_d5_pct and nasdaq100_price; family source \"Cached NAS100 H1, labelled where the rule names QQQ\"",
+      "register_says": "input:qqq - source Nasdaq, instrument QQQ official close, transform \"5 completed close intervals, split-adjusted as known at cutoff, simple return in percent\", v8_missing_sessions 35, collection_permitted false, REQUIRED_SOURCE_OWNER_DECISION; blocked by G6 instrument decision and G2 input:qqq quarantined; \"no proxy (NAS100, NQ futures, broker quote) may be substituted\"",
+      "owner_decision": "OD-20261224-2 verbatim: \"F10: Use the Nasdaq-100 index, subject to confirmed data rights.\"",
+      "settled_by": "OD-20261224-2",
+      "implementation_reading": "The instrument is the Nasdaq-100 index - not QQQ and not a cached NAS100 hourly tape - and it may only be used once a route with confirmed data rights exists. No such route is named: collection is not permitted, input:qqq stays quarantined and F10 stays NOT_COLLECTED | PERMISSION_UNVERIFIED. The register requirement row (QQQ official close) and the model row (cached NAS100 tape) both need restating to the decision; neither is edited here.",
+      "behaviour": "blocked_on_data_rights_no_route_named"
+    },
+    {
+      "id": "R4",
+      "factor_ids": [
+        "F16"
+      ],
+      "rows": [
+        "risk.usd-safe-haven-demand"
+      ],
+      "title": "F16 safe haven: three one-day changes per MD-3, against a register row that requires a basis, skew or flow source",
+      "model_says": "fields gold_d1_pct, usdjpy_d1_pct, usdchf_d1_pct on series xauusd_h1_tape + h10_usdjpy + h10_usdchf; \"every morning on which all three one-day changes exist\"; the role expires when any leg expires",
+      "register_says": "requirement observations req:basis-source-and-tenor-convention, req:skew-source-pair-tenor-delta-orientation, req:or-timestamped-flow-positioning; REQUIRED_SOURCE_OWNER_DECISION, collection_permitted false; \"the CFTC positioning route is conditional and unpermitted; collect nothing under the open source\"",
+      "owner_decision": "MD-3 accepted (all three legs required); OD-20261224-3 not_approved: the OANDA XAU/USD proxy \"is not an approved safe-haven source for F16\"",
+      "settled_by": "MD-3 with OD-20261224-3",
+      "implementation_reading": "The vote the book casts is the three one-day changes: gold from the LBMA Gold Price PM USD auction (R2), USD/JPY and USD/CHF from H.10, whose parsers are not implemented (U8). The register's requirement - a funding basis, an option-skew series or timestamped positioning flow - is a different quantity from the three prints and is met by none of them: it stays unmet and unnamed. The two H.10 parsers and a named source for the register's own requirement are both open; this record does not choose between them.",
+      "behaviour": "blocked_two_of_three_legs_not_implemented_and_register_requirement_unmet"
+    },
+    {
+      "id": "R5",
+      "factor_ids": [
+        "F11"
+      ],
+      "rows": [
+        "fx.usd-session-momentum"
+      ],
+      "title": "F11 session momentum: MD-2 adds a field and a tape; the registered observation is still the ICE DXY 05:00 fixing",
+      "model_says": "series eurusd_h1_tape, state cached_absent, acquisition_state blocked; fields fx_eurusd_momentum_1s_pct and fx_eurusd_momentum_5s_pct; family source \"EUR/USD and USD/JPY cached H1 tape, declared proxies\"",
+      "register_says": "input:ice - source ICE, instrument US Dollar Index spot, transform \"previous eligible London 05:00 fixing to current 05:00, simple return in percent\", v8_missing_sessions 44, collection_permitted false, REQUIRED_SOURCE_OWNER_DECISION; \"the EUR/USD and USD/JPY mirrors are declared proxies and are not evidence for this factor; collect nothing until the source question is answered\"",
+      "owner_decision": "MD-2 accepted (EUR/USD and USD/JPY one-session mirrors; fx_usdjpy_momentum_1s_pct added to the vocabulary, the USD/JPY hourly tape to the series list); OD-20261224-3 retains the official DXY and declines broker substitutes",
+      "settled_by": "MD-2",
+      "implementation_reading": "MD-2 makes the vote computable in principle and changes the vocabulary, not a permission: the registered observation stays the ICE DXY 05:00 fixing, which is licensed and unpermitted, and the two hourly tapes are cached_absent. Both roads to this vote are closed today, and the register's statement that the FX mirrors are not evidence for F11 is unanswered. The USD/JPY hourly tape added by MD-2 has no series block in the contract or in the series list of this file and must be specified before it is read.",
+      "behaviour": "blocked_on_two_roads"
+    },
+    {
+      "id": "R6",
+      "factor_ids": [
+        "F12"
+      ],
+      "rows": [
+        "fx.usd-overnight-range-position"
+      ],
+      "title": "F12 overnight range: MD-5 fixes the window on the EUR/USD tape; the register requires DXY intraday observations and a cutoff quote",
+      "model_says": "series eurusd_h1_tape, state cached_absent, acquisition_state blocked; fields fx_overnight_range_position and fx_overnight_range_pips; a tape that \"covers the overnight window ending at the cutoff\"",
+      "register_says": "req:dxy-observations-in-the-frozen-window and req:cutoff-quote-c; REQUIRED_SOURCE_OWNER_DECISION, collection_permitted false; blocked by G6 same-source DXY intraday path and cutoff quote (no licensed route) and G10 rule detail; \"keep the requirement as DXY intraday observations and a cutoff quote; the EUR/USD tape is not substituted\"",
+      "owner_decision": "MD-5 accepted (window 21:00 to 05:00 Europe/London, RG-3 thresholds unchanged); OD-20261224-3 retains the official DXY",
+      "settled_by": "MD-5",
+      "implementation_reading": "MD-5 gives the vote a start it did not have, on the EUR/USD tape the model row names. The register forbids substituting that tape for the DXY intraday path it requires, so the vote stays uncollectable. The RG-3 threshold against a \"no band, no threshold\" reading is a PA-1 rule question and does not block collection once a DXY path exists.",
+      "behaviour": "blocked_on_two_roads"
+    },
+    {
+      "id": "R7",
+      "factor_ids": [
+        "F13",
+        "F17"
+      ],
+      "rows": [
+        "fx.usd-session-volatility-regime",
+        "data.quality-gate-for-abstention"
+      ],
+      "title": "F13 and the RG-4 gate: MD-4 declares the estimator; the register row stays INACTIVE and collects nothing",
+      "model_says": "field fx_eurusd_volatility_ratio_60s on eurusd_h1_tape, \"ratio of a short to a long volatility window (120 hourly observations required)\"; gate: \"the morning is tradeable only when the 60-session volatility ratio is at least 1.0\"; when undefined: \"RG-4 is undefined at the cutoff, and the gate fails closed\"",
+      "register_says": "F13 state INACTIVE, collection_permitted false, \"the row stays inactive; the EUR/USD volatility diagnostics are monitoring-only; no acquisition for a vote or a gate floor\"; F17 state NO_FEED_MODEL_RULE with register_status FIXED",
+      "owner_decision": "MD-4 accepted (60 over 120 hourly returns, two standard deviations, recorded in a versioned input-age entry)",
+      "settled_by": "MD-4",
+      "implementation_reading": "Until the versioned entry MD-4 owes exists (U10), RG-4 is undefined and the gate fails closed, so every morning is ineligible whatever else is collected. The gate is not a vote and never adds or subtracts one. The register's F13 row stays INACTIVE and permits no acquisition.",
+      "behaviour": "gate_blocked_until_the_transform_is_recorded"
+    },
+    {
+      "id": "R8",
+      "factor_ids": [
+        "F23",
+        "F24"
+      ],
+      "rows": [
+        "calendar.known-releases-between-cutoff-and-endpoint",
+        "calendar.days-since-and-until-high-impact-events"
+      ],
+      "title": "Calendar rows: the register's blocker is answered by H1-A04; the source is still partial",
+      "model_says": "series us_release_schedule, state partial, blocked_code rule_defect_freshness; no prepared field; required context, never a vote",
+      "register_says": "input:calendar - BLS + BEA + Federal Reserve, \"scheduled release count in [cutoff,endpoint), complete archived schedules required\", v8_missing_sessions 0, collection_permitted true, REQUIRED_CONTEXT; blocked by \"V2 owner: apply CAL-RULE-2 to the H1 calendar contract (max_age_hours 24)\"; next_action: \"stage calendar.json from the D1 pre-cutoff archive under CAL-RULE-2; 472 sessions verified, 49 unknown\"",
+      "owner_decision": "MD-6 accepted (vintage rule, band 5 capped at 4 until captures exist)",
+      "settled_by": "H1-A04 on 2026-12-22, with MD-6 accepted",
+      "implementation_reading": "H1-A04 replaced the 24 h capture-age bound with CAL-RULE-2 and recorded rule_defect_freshness cleared on the calendar contract, so the register's blocker and the model's blocked_code both read stale. The calendar bundle holds 472 verified sessions and 49 sessions with no record (5,926,957 B, sha256 82a241d6...); a session with an unverified family stays unknown and is counted missing, never filled, defaulted or carried forward. Band 5 stays unreachable while the second cap holds calls at band 4 or below, and only FOMC schedules are archived.",
+      "behaviour": "context_readable_on_472_sessions_49_unknown"
+    },
+    {
+      "id": "R9",
+      "factor_ids": [
+        "F8",
+        "F7",
+        "F25"
+      ],
+      "rows": [
+        "live.f8-fed-bias",
+        "live.f7-economic-surprise",
+        "macro.release-surprise-at-first-print"
+      ],
+      "title": "Event rows: F8 reads the archived statements; F7 and F25 have no source at the cutoff",
+      "model_says": "F8 series fomc_statement_archive, state archived, 23 archived FOMC policy statements, release-clocked, casts the event vote, names no prepared field; F7 and F25 series empty, acquisition_state unmeasurable, event_missing",
+      "register_says": "F8 REQUIRED_SOURCE_OWNER_DECISION, collection_permitted true, 0 of 521 v8-eligible sessions, reason MODEL_BINDING_MISSING; F7 REQUIRED_SOURCE_OWNER_DECISION, collection_permitted false, 0 of 521; F25 REQUIRED_SOURCE_OWNER_DECISION, collection_permitted false, 0 of 521",
+      "owner_decision": "MD-7 accepted (F7 and F25 booked absent; F8 reads the archive); MD-6 accepted for the calendar",
+      "settled_by": "MD-7",
+      "implementation_reading": "F8 casts the event family's only vote from the 23-statement FOMC archive and is blocked only by the model binding, which is PENDING_COORDINATOR_SELECTION; with no binding it has 0 of 521 eligible sessions. F7 and F25 have no first-print consensus source at the 05:00 cutoff (research item U7) and are booked absent on every session; the event family is then carried by F8 alone, which is the binding condition of the trade test.",
+      "behaviour": "f8_blocked_on_model_binding_f7_f25_absent"
+    },
+    {
+      "id": "R10",
+      "factor_ids": [],
+      "rows": [],
+      "title": "Register missing-session counts are the v8 reading; sealed dataset v10 supersedes them for the nine inputs",
+      "model_says": "the model carries no per-series session counts",
+      "register_says": "v8: spread 54 missing (F3, F19), broad 142 (F5), gold 7 (F6), qqq 35 (F10), ice 44 (F11), calendar 49 sessions without record (F23, F24), vix 0 (F1), front 0 (F2, F18), real 0 (F4)",
+      "owner_decision": "none - a state of the dataset, not a decision",
+      "settled_by": "usd-25f-dataset-v10-seal-record-v1.json, sealed 2026-12-24 on acceptance of the six phase 10 filings",
+      "implementation_reading": "In sealed dataset v10 the nine H1 inputs are all present and all reproduce (4,554 input-sessions); vix, front, spread, real and broad cover every session (the spread and broad tails were merged from DQ-09, with 1 of 35 spread and 8 of 35 broad tail sessions stale, not missing); ice is short 44 sessions (last record 2026-11-11), gold 7 (DQ-10 filed absences), qqq 35 (last record 2026-10-12) and calendar 49. The committed input status still reads the older version and publishes 0 ready, 521 blocked, 3,759 eligible cells: nothing here makes a factor ready.",
+      "behaviour": "measured_not_approved"
+    },
+    {
+      "id": "R11",
+      "factor_ids": [],
+      "rows": [],
+      "title": "CAL-RULE-2 source digest: the amendment pin does not match the committed rule file",
+      "model_says": "not applicable",
+      "register_says": "the amendment H1-A04 binds the currency rule at lib/layer1_backtesting/usd_25f_calendar_currency_rule.js, 10,884 B, sha256 e105a5cd912fa6b89c42ba2aca28a42bcd228eff6ee3dd6beaff0bc720ef6063",
+      "owner_decision": "none - a file digest, for the owner of the amendment to re-pin",
+      "settled_by": "not settled: reported here",
+      "implementation_reading": "The file committed at dashboard HEAD 0383b65ae is 11,104 B, sha256 34a13eeae6bd9712...; the sibling validator lib/layer1_backtesting/input_validation.js matches its pin exactly (13,987 B, 89163ed4...). All six clause codes and the module export remain present in the 11,104 B file and the file has not changed since commit f01dac007, but the 220-byte difference is not certified here as semantically neutral: the amendment needs a re-pin by its owner before a reader binds CAL-RULE-2 by digest.",
+      "behaviour": "digest_drift_reported"
+    },
+    {
+      "id": "R12",
+      "factor_ids": [],
+      "rows": [],
+      "title": "No factor is approved, no requirement satisfied, no model bound",
+      "model_says": "every rulebook row is FROZEN_EXPERIMENTAL; \"no gatherer adapter reads the book's 23 fields and no code binds the rulebook's 25 rows into a call\"",
+      "register_says": "approved false and factor_ready false on all 25 rows; register_status UNRESOLVED on 24 and FIXED on 1; collection request status PENDING_MODEL_APPROVAL",
+      "owner_decision": "OD-20261224-4 and OD-20261224-5 authorise no-cost enquiries and restrict the phase to research and backtesting; not_approved: no rule, threshold, weight, gate floor, labelling rule or membership is approved and no data right is confirmed",
+      "settled_by": "carried unchanged",
+      "implementation_reading": "This record is a requirement record. It approves no rule, signs no PA-1, authorises no collection beyond the register's own collection_permitted flags and records no stored value. The dataset seal says binding_status remains PENDING_COORDINATOR_SELECTION and the engine's loader reads its own committed evidence, not version 10.",
+      "behaviour": "no_approval_follows_from_this_file"
+    }
+  ],
+  "escalations": [
+    {
+      "id": "E1",
+      "topic": "the calendar currency rule on disk does not match the digest H1-A04 pins",
+      "factor_ids": [
+        "F23",
+        "F24"
+      ],
+      "what": "lib/layer1_backtesting/usd_25f_calendar_currency_rule.js at dashboard HEAD 11104 B sha256 34a13eeae6bd9712e179b5d7b51a399d2e06e2eaa63640030b9f621c5f66db30; H1-A04 pins 10884 B sha256 e105a5cd912fa6b89c42ba2aca28a42bcd228eff6ee3dd6beaff0bc720ef6063. The validator matches its own pin (13987 B 89163ed421f4bd530a0dfe663e17a21d6c0dcfd4450ee41b2db82c64cfe0a95a).",
+      "why_it_blocks": "the amendment is applied against a file whose bytes are not the bytes it names; an implementation cannot say which of the two is the applied rule",
+      "ask": "re-pin the currency rule or restore the pinned bytes, then re-state H1-A04 binding. Recorded here as R11 and unresolved.",
+      "status": "open, owner"
+    },
+    {
+      "id": "E2",
+      "topic": "D5 storage basis for the remaining FRED series and the Board H.10 terms",
+      "factor_ids": [
+        "F5"
+      ],
+      "what": "D5 stays open: the storage basis for the remaining FRED series, and the storage and derived-reuse terms of the Board's H.10 series, are not answered by naming the instrument",
+      "why_it_blocks": "OD-20261224-1 names the instrument and settles nothing about storage or derived reuse, so the F5 leg may be read but not yet stored under a settled basis",
+      "ask": "owner decision on the storage basis and the derived-reuse terms",
+      "status": "open, owner"
+    },
+    {
+      "id": "E3",
+      "topic": "the F5 release clock",
+      "factor_ids": [
+        "F5"
+      ],
+      "what": "the F5 release clock: no stored session carries a verified publication instant, so the register's T-1 join is what the leg is measured with",
+      "why_it_blocks": "no stored session carries a verified publication instant, so the leg is measured on the register T-1 join and cannot pass a publication-clock rung",
+      "ask": "record the H.10 publication clock and the vintage basis, or accept the T-1 join in writing",
+      "status": "open, owner"
+    },
+    {
+      "id": "E4",
+      "topic": "U5 the hourly tapes exist only as ignored caches",
+      "factor_ids": [
+        "F11",
+        "F12",
+        "F13",
+        "F6",
+        "F10"
+      ],
+      "what": "The NAS100, XAU/USD and EUR/USD hourly tapes exist only as ignored caches under backtester/tmp, and the EURUSD volatility and range features need 120 bars.",
+      "why_it_blocks": "A clean checkout cannot build seven of the book's fields, which block the gold, equity, session-momentum, overnight-range and volatility rows.",
+      "ask": "Re-acquire the tapes from the provider used for the run (scripts/acquire_oanda_h1_series.js) into historical_price_series with retrieval clocks, before any package is called ready.",
+      "status": "open, owner"
+    },
+    {
+      "id": "E5",
+      "topic": "U7 US economic surprise at first print has no source at the cutoff",
+      "factor_ids": [
+        "F7",
+        "F25"
+      ],
+      "what": "US economic surprise at first print has no source reaching the 05:00 cutoff.",
+      "why_it_blocks": "Book rows live.f7-economic-surprise and macro.release-surprise-at-first-print declare no inputs; they must stay absent rather than be estimated.",
+      "ask": "Identify a first-print archive with release clocks, or record those rows as permanently unmeasurable for this backtest.",
+      "status": "open, owner"
+    },
+    {
+      "id": "E6",
+      "topic": "U8 the H.10 parser handles only the BROAD memo row",
+      "factor_ids": [
+        "F16",
+        "F11"
+      ],
+      "what": "The H.10 parser handles only the BROAD memo row, so usdjpy_d1_pct and usdchf_d1_pct cannot be built.",
+      "why_it_blocks": "The safe-haven row (risk.usd-safe-haven-demand) needs both, and the endpoint is free and already reachable. MD-3 makes the USD/CHF leg a required leg of the safe-haven vote and MD-2 adds a USD/JPY mirror, so two of the twelve signals now wait on this parser",
+      "ask": "Add USD/JPY and USD/CHF row parsers to the H.10 acquisition path, with the same first-published-page rule as the broad index.",
+      "status": "open, owner"
+    },
+    {
+      "id": "E7",
+      "topic": "U10 no unit and no operand depth per field; MD-4 and MD-5 owe versioned entries",
+      "factor_ids": [
+        "F13",
+        "F17"
+      ],
+      "what": "The book declares an age profile per input but no unit per input, and no operand depth for the transforms.",
+      "why_it_blocks": "Units and operand depth are what the checker needs to reject a wrong-instrument or short-lookback record; H1 declares both, the book declares neither. MD-4 (the 60 / 120 standard-deviation ratio) and MD-5 (the 21:00 to 05:00 window) are owner answers that must be written into a versioned rulebook before code may read them, and no such version exists",
+      "ask": "Add `unit` and `operand_depth` to config/usd_l1_factor_rulebook_v1.json in a versioned change; inferring them from a field name is recorded here as a stopgap, not as a declaration.",
+      "status": "open, owner"
+    },
+    {
+      "id": "E8",
+      "topic": "U12 no publication or retrieval clock columns in the two series tables",
+      "factor_ids": [],
+      "what": "historical_macro_series and historical_price_series store an observation but no publication clock and no retrieval clock of their own (created_at is insert time, not a receipt).",
+      "why_it_blocks": "Without publication and retrieval columns a stored row cannot answer the 05:00 question the checker asks, so collection would succeed while every package stayed unclocked.",
+      "ask": "Apply the additive migration supabase/migrations/20261124_usd_l1_input_observations.sql before the first collection run; it adds published_at_utc, received_at_utc, publication_basis and source_reference.",
+      "status": "open, migration"
+    },
+    {
+      "id": "E9",
+      "topic": "source terms and rights: Cboe, OANDA, ICE, LBMA",
+      "factor_ids": [
+        "F1",
+        "F14",
+        "F6",
+        "F11",
+        "F12",
+        "F22"
+      ],
+      "what": "DQ-14 filed three rights records (R-14-CBOE for F1 and F14, R-14-OANDA for F6, R-14-ICE for F22), 28 quotations and 9 documents quoted; the coordinator reply of 2026-12-24 admitted the filing and recorded that the records change no state by themselves: F1 and F6 stay REQUIRED with storage unresolved. Two contract items stay open: U2, gold is two instruments and the LBMA endpoint returned 403 with an IBA licence required; U3, the ICE US Dollar Index 05:00 London fixing is licensed and not in this checkout.",
+      "why_it_blocks": "no data right is confirmed and no written permission for storage and derived reuse is held, so a collected value could not be stored under a settled basis",
+      "ask": "owner to confirm terms or send the no-cost enquiry; the ICE request stays a draft the owner alone may send",
+      "status": "open, owner"
+    },
+    {
+      "id": "E10",
+      "topic": "no confirmed rights route for the Nasdaq-100 index",
+      "factor_ids": [
+        "F10"
+      ],
+      "what": "OD-20261224-2 does_not_establish, quoted: \"any data right: no licence, entitlement or written permission for the Nasdaq-100 index is held or confirmed\"; \"any route: no official-close, index or fund route is named, tested or promoted, and the rejected S6b route is not revived\".",
+      "why_it_blocks": "the F10 equity leg is the Nasdaq-100 index by owner decision, and no licence, entitlement or route to that index is held or confirmed",
+      "ask": "confirm the data rights and name the route; the quarantined input:qqq stays quarantined and is never a substitute",
+      "status": "open, owner"
+    },
+    {
+      "id": "E11",
+      "topic": "the acceptance of MD-1 to MD-8 is carried here and in no versioned record",
+      "factor_ids": [],
+      "what": "the eight rows of model-definition-intended-v1.json#outstanding_decisions still read status \"open\"; no dashboard artefact, register row or mailbox message records the acceptance outside this artefact",
+      "why_it_blocks": "an implementer reading the rulebook alone still reads a question, not the accepted answer",
+      "ask": "write the eight accepted options and the rulebook notes into a versioned record; MD-4 and MD-5 need a rulebook version bump",
+      "status": "open, bookkeeping"
+    }
+  ],
+  "closing": {
+    "counts": {
+      "factors": 25,
+      "role_agreed": 19,
+      "role_resolved_from_research": 6,
+      "requirement_states": {
+        "REQUIRED": 7,
+        "REQUIRED_SOURCE_OWNER_DECISION": 7,
+        "NO_SEPARATE_OBSERVATION": 5,
+        "INACTIVE": 1,
+        "NO_FEED_MODEL_RULE": 1,
+        "EXCLUDED": 2,
+        "REQUIRED_CONTEXT": 2
+      },
+      "collection_permitted_factors": 10,
+      "collection_owner_decision_factors": 7,
+      "observations": 80,
+      "observations_shared": 10,
+      "observations_collection_permitted": 39,
+      "exclusions_preserved": 8,
+      "difficult_but_retained": 7,
+      "model_inputs_distinct": 24,
+      "model_inputs_shared": 10,
+      "approved_model_mappings": 0,
+      "approved_definitions": 0
+    },
+    "contract_unresolved_addressed": {
+      "note": "the twelve items contract-v1.json leaves unresolved, each with the place this record answers it; none of the twelve is answered by an approval",
+      "rows": [
+        {
+          "id": "U1",
+          "scope": "contract",
+          "what": "The intended book declares 23 prepared fields across 25 rows; the H1 candidate declares 9 source series. The vocabularies overlap but neither contains the other, and they disagree on individual rows: the book reads fx.usd-session-momentum from the EUR/USD tape, while the H1 package names the ICE fixing for the same row.",
+          "addressed_by": "MD-8 accepted: readiness is counted against the fields this model reads (23 plus the MD-2 field); the H1 nine-series count stays published beside it"
+        },
+        {
+          "id": "U2",
+          "scope": "series",
+          "what": "Gold is two different instruments: the book reads a cached XAU/USD hourly bar, H1 requires the LBMA Gold Price PM auction.",
+          "addressed_by": "R2 and E9: F6 reads the LBMA Gold Price PM USD auction; the endpoint returned 403 and the licence is open"
+        },
+        {
+          "id": "U3",
+          "scope": "series",
+          "what": "The ICE US Dollar Index 05:00 London fixing is not in this checkout and is licensed.",
+          "addressed_by": "E9: the ICE DXY 05:00 fixing is licensed and not in this checkout; H1 series ice_dxy_0500_fixing"
+        },
+        {
+          "id": "U4",
+          "scope": "series",
+          "what": "The book reads the Nasdaq-100 index; H1 requires the QQQ official close.",
+          "addressed_by": "R3 and E10: OD-20261224-2 names the Nasdaq-100 index, subject to confirmed rights, no route named"
+        },
+        {
+          "id": "U5",
+          "scope": "collection",
+          "what": "The NAS100, XAU/USD and EUR/USD hourly tapes exist only as ignored caches under backtester/tmp, and the EURUSD volatility and range features need 120 bars.",
+          "addressed_by": "E4"
+        },
+        {
+          "id": "U6",
+          "scope": "rule",
+          "what": "The H1 calendar freshness rule is measured on the observation clock, and a release schedule is published weeks before the window it describes, so a correct calendar cannot pass `fresh` as written. Only FOMC schedules are archived; CPI, Employment Situation, advance GDP and Personal Income and Outlays are absent.",
+          "addressed_by": "H1-A04 applied 2026-12-22 (CAL-RULE-2), MD-6 accepted, R8 and the calendar section"
+        },
+        {
+          "id": "U7",
+          "scope": "source",
+          "what": "US economic surprise at first print has no source reaching the 05:00 cutoff.",
+          "addressed_by": "E5, with MD-7 booking F7 and F25 absent"
+        },
+        {
+          "id": "U8",
+          "scope": "code",
+          "what": "The H.10 parser handles only the BROAD memo row, so usdjpy_d1_pct and usdchf_d1_pct cannot be built.",
+          "addressed_by": "E6; prerequisite for F16 by MD-3 and for the F11 USD/JPY mirror by MD-2"
+        },
+        {
+          "id": "U9",
+          "scope": "calendar",
+          "what": "The session contract treats every weekday as eligible and applies no US or UK market holiday exclusion, so the 521-session window contains days on which some series legitimately print nothing.",
+          "addressed_by": "WINDOW: no holiday exclusion, the declared contract applies none; holiday_exclusions 0"
+        },
+        {
+          "id": "U10",
+          "scope": "contract",
+          "what": "The book declares an age profile per input but no unit per input, and no operand depth for the transforms.",
+          "addressed_by": "E7 and R7: MD-4 and MD-5 owe versioned entries before code may read either transform"
+        },
+        {
+          "id": "U11",
+          "scope": "window",
+          "what": "The 30-day collection lead before the window start is derived from the deepest lookback and the H.10 weekly cadence, not copied from a committed contract.",
+          "addressed_by": "WINDOW: collection lead 30 days from 2024-11-04, ratified in window-v1.json"
+        },
+        {
+          "id": "U12",
+          "scope": "storage",
+          "what": "historical_macro_series and historical_price_series store an observation but no publication clock and no retrieval clock of their own (created_at is insert time, not a receipt).",
+          "addressed_by": "E8: the additive migration before the first collection run"
+        }
+      ]
+    },
+    "what_this_does_not_establish": [
+      "It approves no factor rule, no definition and no model mapping: approved_model_mappings is 0, every rulebook row stays unapproved and PA-1 is unsigned (G10 is pending_not_signed).",
+      "It is not a readiness claim: 0 of 25 factors are ready, the published reader stays NO_APPROVED_READER and a collected observation may not vote until a rule is approved.",
+      "It does not change the collection request: usd-25f-collection-request v1 keeps its fingerprint 4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f and its PENDING_MODEL_APPROVAL status.",
+      "It does not edit the register, the rulebook or any dataset: it records what the research supports and what the collection lane may verify and collect.",
+      "It does not drop a factor because its data is hard to obtain: the seven hard requirements (F6, F7, F10, F11, F12, F16, F25) are retained with their owner decisions named.",
+      "It does not turn a proxy into a mapping: F5 stays a labelled broad-dollar proxy, F6 stays NOT ACCEPTED under H1-A03, and the NAS100 quote is never QQQ.",
+      "It does not re-open an exclusion the adjudication made: F21 and F22 stay excluded from the book, and F9, F14, F15, F18 and F20 carry no independent observation."
+    ]
+  },
+  "md_acceptance_note": "it fixes the option id each row took, so an implementation reads the accepted answer instead of the deferred question; it approves no rule (STATUS.rule_approved stays 0) and signs no PA-1",
+  "filing_receipt": {
+    "kind": "usd-25f-implementation-requirements-filing-receipt",
+    "filed_by": "usd-25f-collection",
+    "assignment_id": "usd-25f-collection-002",
+    "transport": "node scripts/coordination.js submit --file <abs path>, run from D:/trading-agent-data-gatherer; the mailbox republishes each envelope as JSON.stringify(data, null, 2) + newline, so the published bytes are the local bytes",
+    "order": "parts 1..5 filed in part order in one pass; each part is one envelope with its own submission_id and its own digest",
+    "manifest": {
+      "path": "D:/trading-agent-data-gatherer/.local/usd25f/out/usd-25f-implementation-requirements-20261226-manifest.json",
+      "bytes": 4636,
+      "sha256": "ee3296517ca17e6b72055936ce8e348e4ba77fc7df4e72e0122aa8f49617d716",
+      "note": "the manifest is the local index and is not an envelope, so it is not in the mailbox"
+    },
+    "all_parts_byte_identical_in_inbox": true,
+    "parts": [
+      {
+        "part": 1,
+        "submission_id": "usd-25f-collection-002-impl-req-20261226-p1",
+        "local_bytes": 109975,
+        "local_sha256": "573d534f988fd9ff776bb3fdb0559ed39d83a7544a07a89255e14216d0bb7315",
+        "inbox_bytes": 109975,
+        "inbox_sha256": "573d534f988fd9ff776bb3fdb0559ed39d83a7544a07a89255e14216d0bb7315"
+      },
+      {
+        "part": 2,
+        "submission_id": "usd-25f-collection-002-impl-req-20261226-p2",
+        "local_bytes": 48279,
+        "local_sha256": "fb291529753ea383403c26972c429bf9fada34f601f63c61958d7faebb1f5c1c",
+        "inbox_bytes": 48279,
+        "inbox_sha256": "fb291529753ea383403c26972c429bf9fada34f601f63c61958d7faebb1f5c1c"
+      },
+      {
+        "part": 3,
+        "submission_id": "usd-25f-collection-002-impl-req-20261226-p3",
+        "local_bytes": 83663,
+        "local_sha256": "ac7da927580370d6e54c0239293050b9413b2cebbc1fcb4ca8369a55c3eb1d96",
+        "inbox_bytes": 83663,
+        "inbox_sha256": "ac7da927580370d6e54c0239293050b9413b2cebbc1fcb4ca8369a55c3eb1d96"
+      },
+      {
+        "part": 4,
+        "submission_id": "usd-25f-collection-002-impl-req-20261226-p4",
+        "local_bytes": 85923,
+        "local_sha256": "77589d3c9442587f4b5de3b73c55db10d5f36535af0b154005bd2401b94044e8",
+        "inbox_bytes": 85923,
+        "inbox_sha256": "77589d3c9442587f4b5de3b73c55db10d5f36535af0b154005bd2401b94044e8"
+      },
+      {
+        "part": 5,
+        "submission_id": "usd-25f-collection-002-impl-req-20261226-p5",
+        "local_bytes": 96237,
+        "local_sha256": "3e09bbd00cdd49e70bcafcd2a02b99528d7e6afdf6c40a33fdb6d3e8c6393c90",
+        "inbox_bytes": 96237,
+        "inbox_sha256": "3e09bbd00cdd49e70bcafcd2a02b99528d7e6afdf6c40a33fdb6d3e8c6393c90"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "B1",
+      "holds": true,
+      "detail": "all 5 parts read back: bytes and sha256 equal the manifest on every part"
+    },
+    {
+      "id": "B2",
+      "holds": true,
+      "detail": "every part is a submission envelope carrying its own submission_id and part number"
+    },
+    {
+      "id": "B3",
+      "holds": true,
+      "detail": "25 factor rows in register order"
+    },
+    {
+      "id": "B4",
+      "holds": true,
+      "detail": "8 decisions MD-1..MD-8, every one accepted as its recommended option"
+    },
+    {
+      "id": "B5",
+      "holds": true,
+      "detail": "23 declared fields plus 1 added by MD-2 = 24"
+    },
+    {
+      "id": "B6",
+      "holds": true,
+      "detail": "17 series plus 1 added by MD-2 = 18; 14 are named by a row"
+    },
+    {
+      "id": "B7",
+      "holds": true,
+      "detail": "12 reconciliations and 11 escalations carried"
+    },
+    {
+      "id": "B8",
+      "holds": true,
+      "detail": "the filing's 6 families and their 12 signals equal config/usd_l1_decision_rules_v1.json"
+    },
+    {
+      "id": "B9",
+      "holds": true,
+      "detail": "bands (5), caps (2) and eligibility (6 signals, 4 families) equal the committed decision rules"
+    },
+    {
+      "id": "B10",
+      "holds": true,
+      "detail": "12 distinct signals, each naming one of the 25 factor rows as its owner"
+    },
+    {
+      "id": "B11",
+      "holds": true,
+      "detail": "the dataset version 10 the filing reads is the committed seal record's: seal b0c3d487f0cc8901d057065ec3bd710ee98964926cdd393856bf92ca2a13be24, set 6a6f6db6869650a698b4e047367189b36927b27d5dc31e0918e20c393ad2cac3"
+    },
+    {
+      "id": "B12",
+      "holds": true,
+      "detail": "25 factors, 80 observations, 0 approved model mappings, 0 approved definitions"
+    },
+    {
+      "id": "B13",
+      "holds": true,
+      "detail": "the gatherer's filing receipt records the five parts filed in part order with inbox bytes identical to the local bytes and matching the manifest on all 5 parts"
+    }
+  ],
+  "ok": true,
+  "not_claimed": "no rule approved, no PA-1 signed, no factor ready, no requirement satisfied, no source accepted, no value collected, no model bound: every factor row keeps factor_ready false and approved false"
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": "usd-l1-published-assignment-receipt-v1",
+  "recorded_at": "2026-12-26",
+  "canonical_register": "D:/trading-agent-data-gatherer/docs/orchestration/projects.json",
+  "note": "the Phase 12 assignment issued to the one existing window, usd-25f-collection, as assignment id usd-25f-collection-003, recorded here as the dashboard's receipt of what was issued; the instruction document is written in the gatherer checkout (docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/39_COLLECTION_PHASE12_ASSIGNMENT_20261226.md) and the canonical register row is left for the coordinator to publish from this receipt. Nothing here approves a rule, signs a PA-1, collects a value or starts a worker.",
+  "worker": {
+    "id": "usd-25f-collection",
+    "path": "D:/trading-agent-data-gatherer",
+    "branch": "workers/usd-25f-521-run-20261210",
+    "assignment_id": "usd-25f-collection-003",
+    "assignment": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/39_COLLECTION_PHASE12_ASSIGNMENT_20261226.md",
+    "status": "instructions_published_awaiting_worker",
+    "last_verified": "2026-12-26: the Phase 12 gap ledger (120,090 B sha256 977d3f5fbaab945d7d299a6da5bc6d345fecf993c8c76c394a6ed27da7897f3b) and the final implementation requirements (five parts, 424,077 B, manifest sha256 ee3296517ca17e6b72055936ce8e348e4ba77fc7df4e72e0122aa8f49617d716) were accepted into the dashboard as usd-25f-phase12-gap-ledger-v1.json and usd-25f-implementation-requirements-v1.json, each on its own checks (10 of 10 and 13 of 13). Six tasks DQ-15 to DQ-20 are issued on that basis.",
+    "baseline": "git rev-parse HEAD in the worktree at start; the worker records it as base_commit",
+    "tasks": [
+      {
+        "task_id": "DQ-15",
+        "factors": ["F3", "F19", "F5"],
+        "lane": "usd-25f-tail",
+        "collects_values": false,
+        "subject": "the 20 spread and 115 broad sessions that are present but stale at dataset v10"
+      },
+      {
+        "task_id": "DQ-16",
+        "factors": ["F6"],
+        "lane": "usd-25f-gold",
+        "collects_values": false,
+        "subject": "a no-cost LBMA/IBA enquiry under OD-20261224-4; nothing stored, the 7 absences stand"
+      },
+      {
+        "task_id": "DQ-17",
+        "factors": ["F5"],
+        "lane": "usd-25f-tail",
+        "collects_values": false,
+        "subject": "the H.10 publication bound per stale session and the DTWEXBGS label OD-20261224-1 fixes"
+      },
+      {
+        "task_id": "DQ-18",
+        "factors": ["F10"],
+        "lane": "usd-25f-equity",
+        "collects_values": false,
+        "subject": "a no-cost enquiry for a Nasdaq-100 index route with confirmed rights; input:qqq stays quarantined"
+      },
+      {
+        "task_id": "DQ-19",
+        "factors": ["F11", "F12", "F16", "F13"],
+        "lane": "usd-25f-gap-ledger (new row requested)",
+        "collects_values": true,
+        "subject": "the H.10 USD/JPY and USD/CHF memo rows (U8) and the two one-hour tapes MD-2 to MD-5 name"
+      },
+      {
+        "task_id": "DQ-20",
+        "factors": ["F13", "F17", "F11", "F12"],
+        "lane": "usd-25f-gap-ledger (new row requested)",
+        "collects_values": false,
+        "subject": "the versioned input-age entries MD-4 and MD-5 owe (U10)"
+      }
+    ],
+    "not_assigned": [
+      "F7 and F25: no licensed pre-release consensus archive; collection not permitted, D3 stays open with the owner",
+      "F22: entitlement open, the row stays excluded",
+      "ice: collection not permitted and the fixing is not a field of this model"
+    ],
+    "open_with_the_owner": ["D1", "D2", "D3", "D4", "D9", "D10", "D11", "K-3M-CONVENTION"],
+    "next": "Open on this lane: six tasks DQ-15..DQ-20 under assignment usd-25f-collection-003 await a filing from this window. The engine's side now runs: the intended 25-factor executable exists (data/usd-layer1-inputs/usd-25f-intended-executable-v1.json) and blocks all 521 sessions at E2 because the RG-4 gate field is not a field of the sealed dataset. No factor is ready, no source is accepted and no clock is receipted."
+  }
+}

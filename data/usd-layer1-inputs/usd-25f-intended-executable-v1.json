@@ -1,0 +1,6756 @@
+{
+  "schema_version": "usd-l1-usd-25f-intended-executable-v1",
+  "built_on": "2026-12-26",
+  "research_only": true,
+  "builder": "scripts/build_usd_25f_intended_executable.js [--check]",
+  "purpose": "the intended 25-factor executable and its offline execution over sealed dataset version 10: the twelve votes, six families, five bands, two caps, eligibility rule, safeguards and trade test the frozen decision rules and rulebook define, run on the fields the sealed evidence may supply and on no others",
+  "authority": "research_only_no_rule_approved_no_pa1_signed_no_backtest_scored_no_trade_placed; the eight MD answers are the owner acceptances carried by usd-25f-implementation-requirements-v1.json",
+  "model": {
+    "key": "usd_candidate_25f_v1",
+    "version": "usd-l1-decision-rules-v1.0.0",
+    "rulebook_version": "usd-l1-factor-rulebook-v1.0.0",
+    "research_only": true,
+    "status": "FROZEN_EXPERIMENTAL",
+    "cutoff": "05:00 Europe/London. A print released after the cutoff cannot vote in that morning.",
+    "families": [
+      {
+        "id": "rates",
+        "label": "Rates",
+        "weight": 1,
+        "signals": [
+          "us_2y",
+          "real_yield",
+          "relative_front_end"
+        ]
+      },
+      {
+        "id": "risk",
+        "label": "Risk and volatility",
+        "weight": 1,
+        "signals": [
+          "vix_level",
+          "vix_change",
+          "safe_haven"
+        ]
+      },
+      {
+        "id": "usd",
+        "label": "USD level and momentum",
+        "weight": 1,
+        "signals": [
+          "broad_dollar",
+          "session_momentum",
+          "overnight_range"
+        ]
+      },
+      {
+        "id": "commodities",
+        "label": "Gold and commodities",
+        "weight": 1,
+        "signals": [
+          "gold"
+        ]
+      },
+      {
+        "id": "cross_asset",
+        "label": "Cross-asset",
+        "weight": 1,
+        "signals": [
+          "equities"
+        ]
+      },
+      {
+        "id": "event",
+        "label": "Events and calendar",
+        "weight": 1,
+        "signals": [
+          "fed_bias"
+        ]
+      }
+    ],
+    "direction": {
+      "family_vote": "arithmetic mean of the usable signal votes in the family, capped to [-1, +1] by construction",
+      "net_score": "sum of the usable family votes",
+      "agreement": "absolute net score divided by the number of usable families",
+      "participation": "usable voting signals divided by twelve",
+      "bullish": "net score greater than zero",
+      "bearish": "net score less than zero",
+      "deadband": "no call when agreement is below 0.20, which is the frozen RG-8 deadband"
+    },
+    "eligibility": {
+      "min_usable_signals": 6,
+      "min_usable_families": 4,
+      "volatility_gate": "RG-4 must be defined and open",
+      "note": "Six is RG-8's frozen minimum, carried unchanged. Four families is the smallest count at which a family-balanced vote can still disagree with itself."
+    },
+    "bands": [
+      {
+        "band": 1,
+        "label": "Watch",
+        "min_agreement": 0.2,
+        "min_participation": 0.3,
+        "meaning": "A direction exists, but the book is close to its deadband or mostly absent."
+      },
+      {
+        "band": 2,
+        "label": "Weak",
+        "min_agreement": 0.25,
+        "min_participation": 0.4,
+        "meaning": "The inherited band-2 threshold: a weak directional read, not a trade."
+      },
+      {
+        "band": 3,
+        "label": "Provisional trade",
+        "min_agreement": 0.45,
+        "min_participation": 0.6,
+        "meaning": "The inherited provisional trade threshold. It is a floor for study, not evidence of edge."
+      },
+      {
+        "band": 4,
+        "label": "Strong",
+        "min_agreement": 0.65,
+        "min_participation": 0.75,
+        "meaning": "Broad agreement across most families and most signals."
+      },
+      {
+        "band": 5,
+        "label": "Full book",
+        "min_agreement": 0.85,
+        "min_participation": 0.9,
+        "meaning": "Near-unanimous agreement with the event calendar staged. The calendar is not staged, so this band is defined but unreachable in version 1."
+      }
+    ],
+    "caps": [
+      {
+        "when": "fewer than six families are usable",
+        "max_band": 3,
+        "why": "A missing family cannot be read as neutral; it caps conviction at the provisional trade band."
+      },
+      {
+        "when": "the event calendar is not staged (F7 and both calendar factors)",
+        "max_band": 4,
+        "why": "The direction may still be read from F8, but a full-book band 5 needs the known-release window."
+      }
+    ],
+    "trade_rule": {
+      "min_band": 3,
+      "requires": [
+        "the RG-4 volatility gate is defined and open",
+        "the event family is usable (F8 has a release before the cutoff)",
+        "all twelve voting signals are usable",
+        "the band is at least 3"
+      ],
+      "sizing": null
+    },
+    "non_voting_gate": {
+      "id": "quality",
+      "label": "Data-quality gate",
+      "factor_id": "data.quality-gate-for-abstention",
+      "rule": "A morning needs at least six usable voting signals, at least four usable families, and an open RG-4 volatility gate before a direction may be issued. The gate never adds or subtracts a vote."
+    },
+    "signal_count": 12,
+    "md_binding": {
+      "MD_1": "rulebook_sign_only_for_changes",
+      "MD_2": "eurusd_usdjpy_1s",
+      "MD_3": "required_leg",
+      "MD_4": "declare_windowed_transform",
+      "MD_5": "declare_in_versioned_rulebook",
+      "MD_6": "vintage_ship_capped",
+      "MD_7": "recorded_for_v1",
+      "MD_8": "book_23_fields_headline"
+    },
+    "safeguards": [
+      {
+        "id": "S-01",
+        "how": "the 05:00 Europe/London cutoff is resolved from the session contract and no reading after it is accepted",
+        "enforced_by": "engine_v1#decide E1 + intended_25f_votes_v1#fedBiasVote"
+      },
+      {
+        "id": "S-02",
+        "how": "one VIX print casts exactly two votes, vix_level and vix_change, and no row adds a third",
+        "enforced_by": "intended_25f_votes_v1#SIGNALS"
+      },
+      {
+        "id": "S-03",
+        "how": "one front-end differential casts one vote; F2, F3 and the two rates front-end rows share it",
+        "enforced_by": "intended_25f_votes_v1#SIGNALS + decision_rules_v1#SIGNALS"
+      },
+      {
+        "id": "S-04",
+        "how": "only F4 votes on the real-yield series",
+        "enforced_by": "decision_rules_v1#SIGNALS"
+      },
+      {
+        "id": "S-05",
+        "how": "events vote only through F8 and only from a statement released at or before the cutoff",
+        "enforced_by": "intended_25f_votes_v1#fedBiasVote"
+      },
+      {
+        "id": "S-06",
+        "how": "a statement released after the cutoff cannot vote and is never back-filled from the next one",
+        "enforced_by": "f8_fed_bias#labelAsOf + intended_25f_votes_v1#fedBiasVote"
+      },
+      {
+        "id": "S-07",
+        "how": "a blocked morning carries no direction and no band, never a zero vote or a hold",
+        "enforced_by": "engine_v1#decide (E1-E4 block; direction NO_CALL, band null)"
+      },
+      {
+        "id": "S-08",
+        "how": "the FX family votes through session_momentum and overnight_range only",
+        "enforced_by": "intended_25f_votes_v1#sessionMomentumVote, #overnightRangeVote"
+      },
+      {
+        "id": "S-09",
+        "how": "a family averages its usable votes and a family with none is absent, never reweighted into the others",
+        "enforced_by": "decision_rules_v1#familyVotes"
+      },
+      {
+        "id": "S-10",
+        "how": "only the twelve signal ids the decision file names can vote; an unknown id fails provenance",
+        "enforced_by": "engine_v1#provenanceOffenders (E3)"
+      },
+      {
+        "id": "S-11",
+        "how": "an absent field returns a null vote with the field named; no family is topped up",
+        "enforced_by": "intended_25f_votes_v1#votesFromFields"
+      },
+      {
+        "id": "S-12",
+        "how": "the gate adds and subtracts nothing: six usable signals, four usable families and an open RG-4 gate",
+        "enforced_by": "decision_rules_v1#evaluateMorning + engine_v1 E4"
+      },
+      {
+        "id": "S-13",
+        "how": "the gate fails closed: an undefined RG-4 ratio blocks the morning",
+        "enforced_by": "intended_25f_votes_v1#volatilityGateFromFields + engine_v1 E2"
+      },
+      {
+        "id": "S-14",
+        "how": "six usable signals and four usable families are the frozen eligibility floors",
+        "enforced_by": "decision_rules_v1#CONFIG.eligibility"
+      },
+      {
+        "id": "S-15",
+        "how": "no call below the 0.20 deadband or when the family vote nets exactly zero",
+        "enforced_by": "decision_rules_v1#evaluateMorning"
+      },
+      {
+        "id": "S-16",
+        "how": "fewer than six usable families caps the band at 3",
+        "enforced_by": "decision_rules_v1#evaluateMorning (cap 1)"
+      },
+      {
+        "id": "S-17",
+        "how": "an unstaged event calendar caps the band at 4",
+        "enforced_by": "decision_rules_v1#evaluateMorning (cap 2)"
+      },
+      {
+        "id": "S-18",
+        "how": "a trade needs band 3 or above, an open gate, a usable event family and all twelve signals",
+        "enforced_by": "decision_rules_v1#evaluateMorning trade test"
+      },
+      {
+        "id": "S-19",
+        "how": "no size, entry, stop or live execution is defined and no accuracy is claimed",
+        "enforced_by": "this module (trade_executed false, sizing null)"
+      },
+      {
+        "id": "S-20",
+        "how": "the most recent statement is carried forward with its age and never expires by age",
+        "enforced_by": "f8_fed_bias#labelAsOf"
+      },
+      {
+        "id": "S-21",
+        "how": "RG-5 needs two legs to agree; under MD-3 the third leg must be present and is recorded as confirmation",
+        "enforced_by": "intended_25f_votes_v1#safeHavenVote"
+      }
+    ]
+  },
+  "adapter": {
+    "version": "usd-l1-intended-25f-offline-adapter-v1",
+    "dataset_version": 10,
+    "seal": {
+      "seal_id": "h1-v10",
+      "set_sha256": "6a6f6db6869650a698b4e047367189b36927b27d5dc31e0918e20c393ad2cac3",
+      "seal_sha256": "b0c3d487f0cc8901d057065ec3bd710ee98964926cdd393856bf92ca2a13be24",
+      "bundles_verified": 9,
+      "bundles_refused": 0
+    },
+    "fields": {
+      "vocabulary": 24,
+      "supplied_by_the_sealed_dataset": 5,
+      "supplied": [
+        {
+          "input": "vix",
+          "field": "vix_level",
+          "how": "the bundle carries the VIX close level",
+          "decision": "F1 reads the VIX close",
+          "sessions": 521
+        },
+        {
+          "input": "front",
+          "field": "us_2y_d5_bps",
+          "how": "five completed H.15 DGS2 observation intervals, basis points",
+          "decision": "F2 and F19 read DGS2",
+          "sessions": 521
+        },
+        {
+          "input": "spread",
+          "field": "us_de_2y_spread_d5_bps",
+          "how": "five common observation intervals, change of spread in basis points",
+          "decision": "RG-1 front-end differential",
+          "sessions": 521
+        },
+        {
+          "input": "real",
+          "field": "us_10y_real_d5_bps",
+          "how": "five completed DFII10 observation intervals, basis points",
+          "decision": "F4 reads DFII10",
+          "sessions": 521
+        },
+        {
+          "input": "broad",
+          "field": "broad_dollar_d5_pct",
+          "how": "five observation intervals, simple return in percent",
+          "decision": "OD-20261224-1: FRED DTWEXBGS, labelled DTWEXBGS",
+          "sessions": 521
+        }
+      ],
+      "refused": [
+        {
+          "input": "ice",
+          "field": null,
+          "why": "the book's session momentum reads the EUR/USD and USD/JPY one-session mirrors (MD-2), not the ICE DXY 05:00 fixing; the fixing is the register's F11 observation and never a field of this model"
+        },
+        {
+          "input": "gold",
+          "field": "gold_d5_pct",
+          "why": "OD-20261224-3 keeps the LBMA Gold Price PM USD auction for F6 and states the OANDA XAU/USD one-hour proxy approved for H1 under H1-A03 is not extended to the 25-factor book; the sealed gold bundle is that OANDA tape"
+        },
+        {
+          "input": "qqq",
+          "field": "nasdaq100_d5_pct",
+          "why": "OD-20261224-2 names the Nasdaq-100 index, not the QQQ fund, and input:qqq stays quarantined; the sealed qqq bundle is the QQQ official close"
+        }
+      ],
+      "never_supplied": [
+        "vix_d5_chg",
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct",
+        "fx_eurusd_momentum_1s_pct",
+        "fx_usdjpy_momentum_1s_pct",
+        "fx_overnight_range_position",
+        "fx_overnight_range_pips",
+        "gold_d5_pct",
+        "nasdaq100_d5_pct"
+      ],
+      "never_supplied_note": "every field the twelve votes read that the sealed dataset does not supply, including gold_d5_pct and nasdaq100_d5_pct whose bundles were refused above"
+    },
+    "gate": {
+      "input": "fx_eurusd_volatility_ratio_60s",
+      "states": {
+        "open": 0,
+        "closed": 0,
+        "undefined": 521
+      },
+      "note": "the RG-4 ratio is not a field of the sealed dataset, so the gate is undefined on every session and fails closed"
+    }
+  },
+  "run": {
+    "sessions": 521,
+    "first_session": "2024-12-02",
+    "last_session": "2026-11-30",
+    "outcomes": {
+      "allowed": 0,
+      "blocked": 521,
+      "abstained": 0
+    },
+    "failed_checks": {
+      "E2": 521,
+      "E3": 521,
+      "E5": 521
+    },
+    "signals": {
+      "us_2y": {
+        "usable_sessions": 521,
+        "absent_sessions": 0
+      },
+      "real_yield": {
+        "usable_sessions": 521,
+        "absent_sessions": 0
+      },
+      "relative_front_end": {
+        "usable_sessions": 521,
+        "absent_sessions": 0
+      },
+      "vix_level": {
+        "usable_sessions": 521,
+        "absent_sessions": 0
+      },
+      "vix_change": {
+        "usable_sessions": 0,
+        "absent_sessions": 521
+      },
+      "safe_haven": {
+        "usable_sessions": 0,
+        "absent_sessions": 521
+      },
+      "broad_dollar": {
+        "usable_sessions": 521,
+        "absent_sessions": 0
+      },
+      "session_momentum": {
+        "usable_sessions": 0,
+        "absent_sessions": 521
+      },
+      "overnight_range": {
+        "usable_sessions": 0,
+        "absent_sessions": 521
+      },
+      "gold": {
+        "usable_sessions": 0,
+        "absent_sessions": 521
+      },
+      "equities": {
+        "usable_sessions": 0,
+        "absent_sessions": 521
+      },
+      "fed_bias": {
+        "usable_sessions": 521,
+        "absent_sessions": 0
+      }
+    },
+    "calendar": {
+      "staged_sessions": 472,
+      "note": "a session is staged when its sealed calendar record is verified under CAL-RULE-2 (MD-6)"
+    },
+    "band_counts": null,
+    "trade_answers": 0
+  },
+  "per_session": [
+    {
+      "date": "2024-12-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2024-12-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2024-12-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-01-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-01-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-01-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-01-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-01-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-01-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-01-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-02-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-03-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-03-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-03-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-04-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-05-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-06-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-07-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-08-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-09-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-10-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-11-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2025-12-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-12-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2025-12-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-01-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-01-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-01-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-01-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-01-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-01-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-01-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-01-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-02-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-02-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-03-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-04-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-05-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-06-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-07-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-08-31",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-09-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-09-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-09-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-10-01",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": false
+    },
+    {
+      "date": "2026-10-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-07",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-08",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-14",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-15",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-21",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-22",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-28",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-29",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-10-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-02",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-03",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-04",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-05",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-06",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-09",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-10",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-11",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-12",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-13",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-16",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-17",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-18",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-19",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-20",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-23",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-24",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-25",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-26",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-27",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    },
+    {
+      "date": "2026-11-30",
+      "outcome": "blocked",
+      "failed_checks": [
+        "E2",
+        "E3",
+        "E5"
+      ],
+      "usable_signals": 6,
+      "gate": null,
+      "calendar_staged": true
+    }
+  ],
+  "headline": "521 sessions run, 0 allowed, 521 blocked: the RG-4 gate field is absent from the sealed dataset on every session, so the gate fails closed (S-13) and no morning can be called, banded or traded",
+  "checks": [
+    {
+      "id": "X1",
+      "holds": true,
+      "detail": "9 of 9 sealed bundles verified against seal h1-v10, 0 refused"
+    },
+    {
+      "id": "X2",
+      "holds": true,
+      "detail": "521 sessions, 2024-12-02..2026-11-30"
+    },
+    {
+      "id": "X3",
+      "holds": true,
+      "detail": "5 of the 15 fields the twelve votes read are supplied by the sealed dataset, 10 are not, and 3 of its bundles are refused as model fields by name"
+    },
+    {
+      "id": "X4",
+      "holds": true,
+      "detail": "RG-4 undefined on 521 of 521 sessions and E2 blocked 521"
+    },
+    {
+      "id": "X5",
+      "holds": true,
+      "detail": "allowed 0, abstained 0, blocked 521 of 521; trade answers 0"
+    },
+    {
+      "id": "X6",
+      "holds": true,
+      "detail": "calendar staged on 472 of 521 sessions under CAL-RULE-2; no band exists because no morning was allowed"
+    },
+    {
+      "id": "X7",
+      "holds": true,
+      "detail": "6 families, 12 signals, 5 bands, 2 caps, eligibility 6 signals / 4 families"
+    },
+    {
+      "id": "X8",
+      "holds": true,
+      "detail": "21 safeguards bound to code; 8 accepted decisions bound"
+    },
+    {
+      "id": "X9",
+      "holds": true,
+      "detail": "usable on every session: us_2y, real_yield, relative_front_end, vix_level, broad_dollar, fed_bias"
+    },
+    {
+      "id": "X10",
+      "holds": true,
+      "detail": "the run supplies 5 fields, calls no morning and answers no trade; the nine-input run's ready-morning count is not produced or quoted"
+    }
+  ],
+  "ok": true,
+  "what_this_proves": [
+    "the intended book's arithmetic exists as executable code: 12 votes from the declared fields under MD-1..MD-8, 6 family means, the 0.20 deadband, 5 conviction bands, 2 caps, the 6-signal / 4-family eligibility rule and the band-3 trade test",
+    "the offline adapter reads sealed dataset version 10 through the engine's own reader and verifies 9 of 9 bundles against the seal before reading a value",
+    "the sealed dataset supplies 5 of the 24 model fields; 3 of its bundles are refused as model fields by name (ice, gold, qqq) and 19 fields have no sealed bundle",
+    "every one of the 521 sessions is blocked at E2 because the RG-4 volatility ratio is not a field of the sealed dataset; no direction, no band and no trade answer is produced",
+    "the safeguards S-01..S-21 are bound to the code that enforces them",
+    "the run is deterministic: the same seal and the same mapping produce the same record byte for byte"
+  ],
+  "not_claimed": [
+    "that any factor is ready, any requirement satisfied or any rule approved: no rule is approved and PA-1 is unsigned",
+    "any accuracy, edge or outcome result: no outcome was scored and no return was computed",
+    "any trade: the trade answer is the frozen rule's research answer and no size, price, stop or order exists",
+    "that the sealed dataset can call a morning: the RG-4 gate field and 19 of the 24 fields are not in it",
+    "the legacy nine-input run or its counts: this is the intended 25-factor book, and the nine-input ready-morning figure is neither produced nor quoted here",
+    "that a refused bundle is a substitute: ice, gold and qqq may not stand in for the fields the owner decision names"
+  ]
+}
