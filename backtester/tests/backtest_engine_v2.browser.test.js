@@ -176,22 +176,23 @@ test("the required-inputs sidebar draws the intended 25 factor rows and counts o
     })));
     const byRequirement = Object.fromEntries(rows.map(row => [row.requirement, row]));
     const wordCount = word => rows.filter(row => row.word === word).length;
-    assert.equal(wordCount("Identified"), 9);
+    assert.equal(wordCount("Identified"), 11);
     assert.equal(wordCount("In progress"), 1);
-    assert.equal(wordCount("Not identified"), 7);
+    assert.equal(wordCount("Not identified"), 5);
     assert.equal(wordCount("Not asked"), 8);
-    assert.equal(rows.length, 9 + 1 + 7 + 8);
+    assert.equal(rows.length, 11 + 1 + 5 + 8);
     assert.equal(rows.every(row => row.engine === "Not ready"), true,
-      "no row is engine-ready while the offline run allows 0 of 521 sessions");
+      "no row is engine-ready while the offline run allows 17 of 521 sessions");
     assert.equal(wordCount("Not asked"), rows.filter(row => row.state === null).length,
       "a factor that is not asked for has no state word of its own");
     assert.equal(byRequirement.F1.state, "identified");
     assert.equal(byRequirement.F16.state, "in_progress");
     assert.equal(byRequirement.F16.tone, "part");
-    // The bundles the executable refuses - gold for F6, qqq for F10 and ice for F11 - are in the book, and none
-    // of them reads Identified; F6 and F10 are recorded in states the ledger reads as Identified, so the refusal
-    // is what decides their word.
-    ["F6", "F10", "F11"].forEach(factor => assert.equal(byRequirement[factor].word, "Not identified"));
+    // The one bundle the executable still refuses - ice for F11 - is in the book and does not read Identified.
+    // F6 (gold) and F10 (equities) left that list when the sealed gold and qqq bundles were read under the labels
+    // the frozen rulebook puts on them, so both now read Identified with their labels printed beside the row.
+    ["F11"].forEach(factor => assert.equal(byRequirement[factor].word, "Not identified"));
+    ["F6", "F10"].forEach(factor => assert.equal(byRequirement[factor].word, "Identified"));
 
     // The blocker sentence is printed under the word only where work is under way, attributed to the ledger.
     assert.deepEqual(rows.filter(row => row.blocker).map(row => row.requirement), ["F16"]);
@@ -233,8 +234,8 @@ test("the required-inputs sidebar draws the intended 25 factor rows and counts o
     await foot.locator("> summary").click();
     assert.equal(await foot.evaluate(node => node.open), true);
     const evidence = await foot.innerText();
-    assert.match(evidence, /Summary: 0 of 25 ready \u00b7 9 identified, not ready \u00b7 8 without an established identity \u00b7 8 not asked/);
-    assert.match(evidence, /0 of 521 sessions, carried 64 research calls and 0 trades over sealed dataset version 11 \(h1-v11\)/);
+    assert.match(evidence, /Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked/);
+    assert.match(evidence, /17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 \(h1-v11\)/);
 
     ["COVERAGE, COUNTED IN LAYERS", "THE EVIDENCE READ, AND THE EARLIER READ IT IS NOT",
       "DATASET VERSION 10, INPUT BY INPUT", "WHAT THE OFFLINE ADAPTER READ FROM THE SEALED DATASET",
@@ -245,8 +246,8 @@ test("the required-inputs sidebar draws the intended 25 factor rows and counts o
     // inputs, layer three the engine run. Each is named and none is added to another.
     assert.match(evidence, /4554 of 4689 requested input-sessions present, 135 absent \(2\.88%\) and 135 stale/);
     assert.match(evidence, /7 of 25 rows have every declared input present and fresh on all 521 sessions/);
-    assert.match(evidence, /0 of 521 sessions allowed by the offline run; the adapter supplied 19 of the 24 model fields/);
-    assert.match(evidence, /No row is engine-ready: the offline run allowed 0 of 521 sessions/);
+    assert.match(evidence, /17 of 521 sessions allowed by the offline run; the adapter supplied 24 of the 24 model fields/);
+    assert.match(evidence, /No row is engine-ready: the offline run allowed 17 of 521 sessions/);
     // The version 6 collection feed is named as the earlier read and nothing above counts it.
     assert.match(evidence, /Earlier read, quoted by no row above: the collection feed/);
     assert.match(evidence, /names dataset version 6/);
@@ -343,9 +344,9 @@ test("a ledger state the manifest does not list is never read as Identified", as
     }));
     const count = key => states.filter(row => row.state === key).length;
     assert.deepEqual(states.map(row => row.row), Array.from({ length: 25 }, (unused, index) => `F${index + 1}`));
-    assert.equal(count("identified"), 7);
+    assert.equal(count("identified"), 9);
     assert.equal(count("in_progress"), 1);
-    assert.equal(count("not_identified"), 9);
+    assert.equal(count("not_identified"), 7);
     assert.equal(count("not_asked"), 8);
     for (const id of ["F1", "F2"]) {
       const row = states.find(entry => entry.row === id);
@@ -353,13 +354,13 @@ test("a ledger state the manifest does not list is never read as Identified", as
       assert.equal(row.label, "Not identified");
       assert.equal(row.status, "blocked");
     }
-    assert.equal(await page.locator('.ri-row[data-status="partial"]').count(), 7);
+    assert.equal(await page.locator('.ri-row[data-status="partial"]').count(), 9);
     assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
     // The one summary sentence moves by exactly those two rows and counts nothing from the collection feed.
     assert.equal(
       await page.locator(".ri-summary-line").evaluate(node => node.textContent),
-      "Summary: 0 of 25 ready \u00b7 7 identified, not ready \u00b7 10 without an established identity \u00b7 8 not asked" +
-      " \u00b7 the offline run allowed 0 of 521 sessions, carried 64 research calls and 0 trades over sealed dataset version 11 (h1-v11)."
+      "Summary: 0 of 25 ready \u00b7 9 identified, not ready \u00b7 8 without an established identity \u00b7 8 not asked" +
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 (h1-v11)."
     );
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
@@ -465,19 +466,19 @@ test("the collection feed is quoted and never counted, even when it claims every
     assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
     assert.equal(await page.locator('[data-engine-state="ready"]').count(), 0);
     const words = await page.locator(".ri-row .ri-cell-source .ri-word").evaluateAll(nodes => nodes.map(node => node.dataset.sourceState || "not_asked"));
-    assert.equal(words.filter(key => key === "identified").length, 9, "the feed's collection does not identify a row");
+    assert.equal(words.filter(key => key === "identified").length, 11, "the feed's collection does not identify a row");
     assert.equal(words.filter(key => key === "in_progress").length, 1);
-    assert.equal(words.filter(key => key === "not_identified").length, 7);
+    assert.equal(words.filter(key => key === "not_identified").length, 5);
     assert.equal(words.filter(key => key === "not_asked").length, 8);
 
     // The count the page prints is the offline run's, which allowed none of the 521 sessions.
     await page.locator("#crChecklist > .ri-technical > summary").click();
     assert.equal(
       await page.locator(".ri-summary-line").evaluate(node => node.textContent),
-      "Summary: 0 of 25 ready \u00b7 9 identified, not ready \u00b7 8 without an established identity \u00b7 8 not asked" +
-      " \u00b7 the offline run allowed 0 of 521 sessions, carried 64 research calls and 0 trades over sealed dataset version 11 (h1-v11)."
+      "Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked" +
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 (h1-v11)."
     );
-    assert.match(await page.locator('.ri-layer[data-layer="ready"]').innerText(), /0 of 521 sessions allowed/);
+    assert.match(await page.locator('.ri-layer[data-layer="ready"]').innerText(), /17 of 521 sessions allowed/);
 
     // The feed's claim is printed as the earlier read, in the feed's own numbers, and explicitly not as the count.
     const evidence = await page.locator("#crChecklist > .ri-technical").innerText();
@@ -753,7 +754,7 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
     assert.match(complete, /7 of 25 rows have every declared input present and fresh on all 521 sessions/);
     const ready = await page.locator('.ri-layer[data-layer="ready"]').evaluate(node => node.textContent);
     assert.match(ready, /Engine input ready/);
-    assert.match(ready, /0 of 521 sessions allowed by the offline run; the adapter supplied 19 of the 24 model fields, so no row is ready/);
+    assert.match(ready, /17 of 521 sessions allowed by the offline run; the adapter supplied 24 of the 24 model fields, so no row is ready/);
     const layerText = await page.locator(".ri-layer").evaluateAll(nodes => nodes.map(node => node.textContent).join(" "));
     assert.equal(/version 6/.test(layerText), false, "no stored count on the card is version 6's");
     assert.equal(/answered an access test/.test(layerText), false, "nor the feed's route count");
@@ -761,8 +762,8 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
     // The one summary sentence carries the same position, so the page cannot print two answers.
     assert.equal(
       await page.locator(".ri-summary-line").evaluate(node => node.textContent),
-      "Summary: 0 of 25 ready \u00b7 9 identified, not ready \u00b7 8 without an established identity \u00b7 8 not asked" +
-      " \u00b7 the offline run allowed 0 of 521 sessions, carried 64 research calls and 0 trades over sealed dataset version 11 (h1-v11)."
+      "Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked" +
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 (h1-v11)."
     );
     // Closed again, so the factor rows are measured at each width without an open foot in the way.
     await technical.locator("> summary").click();

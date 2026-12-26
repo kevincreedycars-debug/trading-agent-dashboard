@@ -53,9 +53,9 @@ test("the mailbox is clear, the three evidence filings carried bytes, and the no
   const mailbox = record.acceptance.mailbox;
   assert.equal(mailbox.pending, 0);
   assert.deepEqual(mailbox.errors, []);
-  assert.equal(mailbox.total, 35);
+  assert.equal(mailbox.total, 36);
   assert.equal(mailbox.worker.assignment_id, "usd-25f-collection-003");
-  assert.deepEqual(mailbox.states, { accepted: 30, changes_requested: 3, acknowledged: 2 });
+  assert.deepEqual(mailbox.states, { accepted: 31, changes_requested: 3, acknowledged: 2 });
   for (const filing of mailbox.filings) {
     assert.match(filing.inbox.sha256, /^[0-9a-f]{64}$/);
     assert.ok(filing.reply && filing.reply.sha256, `${filing.submission_id} carries no reply`);

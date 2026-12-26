@@ -219,9 +219,22 @@
     return arr(fields.supplied).filter(function (entry) { return text(entry.input) === input; })[0] || null;
   }
 
+  function suppliedRowsFor(input, loaded) {
+    var fields = obj(adapterOf(loaded).fields);
+    return arr(fields.supplied).filter(function (entry) { return text(entry.input) === input; });
+  }
+
   function refusalFor(input, loaded) {
     var fields = obj(adapterOf(loaded).fields);
     return arr(fields.refused).filter(function (entry) { return text(entry.input) === input; })[0] || null;
+  }
+
+  // The label the frozen rulebook puts on a reading the executable takes from a held bundle that is not the
+  // benchmark the field is named after. It travels with the reading: gold is the OANDA XAU/USD quote, not the
+  // LBMA Gold Price PM auction, and nasdaq100_* is the Nasdaq official QQQ close, not the Nasdaq-100 index.
+  function labelledFor(input, loaded) {
+    var fields = obj(adapterOf(loaded).fields);
+    return arr(fields.labelled).filter(function (entry) { return text(entry.input) === input; })[0] || null;
   }
 
   // A factor that is not asked for has no Source word at all: "Not asked" is not one of the three, it is the
@@ -242,12 +255,15 @@
     var input = obj(obj(ledger.inputs)[key]);
     var rule = obj(input.freshness_rule);
     var supplied = suppliedFor(key, loaded);
+    var suppliedFields = suppliedRowsFor(key, loaded).map(function (entry) { return text(entry.field); }).filter(Boolean);
     var refused = refusalFor(key, loaded);
     var records = typeof input.records === "number" ? input.records : null;
     return {
       id: "input:" + key,
       verdict: refused || !supplied ? "not_named" : "named",
-      verdictWord: refused ? "Refused as a model field" : (supplied ? "One field, supplied by the sealed dataset"
+      verdictWord: refused ? "Refused as a model field" : (suppliedFields.length
+        ? (suppliedFields.length === 1 ? "One field, supplied by the sealed dataset"
+          : int(suppliedFields.length) + " fields, supplied by the sealed dataset")
         : "No sealed bundle read for this model"),
       provider: text(input.source),
       instrument: text(input.instrument),
@@ -258,7 +274,8 @@
       packagedEarlier: null,
       access: text(lf.source_access_state_word) + ": " + int(records) + " of " +
         int(input.sessions_requested) + " requested sessions carry a record in dataset v" + version +
-        (supplied ? "; the adapter reads " + text(supplied.field) + " from it" : "") +
+        (suppliedFields.length ? "; the adapter reads " + suppliedFields.join(", ") + " from it" : "") +
+        (supplied && text(supplied.identity) ? " under the label: " + text(supplied.identity) : "") +
         (refused ? "; the adapter refuses it as a model field" : ""),
       collection: (lf.collection_permitted === true ? "Collection permitted" : "Collection not permitted") +
         (text(lf.stored_series) ? "; " + text(lf.stored_series) + " is the packaged series" : "; no series packaged"),
@@ -295,6 +312,10 @@
     }
     row.refusals.forEach(function (refusal) {
       parts.push("The executable's adapter refuses " + text(refusal.input) + " as a model field: " + text(refusal.why) + ".");
+    });
+    row.labelled.forEach(function (entry) {
+      parts.push("The executable reads " + arr(entry.fields).map(text).filter(Boolean).join(", ") + " from the sealed " +
+        text(entry.input) + " bundle under its declared label: " + text(entry.identity) + ".");
     });
     if (arr(lf.gap_reason_codes).length) {
       parts.push("Gaps on record: " + arr(lf.gap_reason_codes).join(", ") + ".");
@@ -367,6 +388,7 @@
       sharedDeps: [],
       identityGap: null,
       refusals: declared.map(function (key) { return refusalFor(key, loaded); }).filter(Boolean),
+      labelled: declared.map(function (key) { return labelledFor(key, loaded); }).filter(Boolean),
       note: null,
       fixture: false
     };
@@ -384,7 +406,7 @@
     }] : [];
     row.sourceKey = sourceKeyFor(row, table);
     row.identified = row.sourceKey === "identified";
-    // No row is engine-ready: the offline run allowed 0 of 521 sessions, and readiness is the run's record and
+    // No row is engine-ready: the offline run allowed 17 of 521 sessions, and readiness is the run's record and
     // not something a stored observation can imply.
     row.engineReady = false;
     row.status = !row.included ? "excluded" : (row.identified ? "partial" : "blocked");
@@ -608,6 +630,9 @@
           return text(entry.input) + " as " + text(entry.field) + (entry.derived === true ? " (derived)" : "");
         }).join("; ") || "none"],
         ["Refused", arr(fields.refused).map(function (entry) { return text(entry.input); }).join(", ") || "none"],
+        ["Labelled readings", arr(fields.labelled).map(function (entry) {
+          return text(entry.input) + " as " + arr(entry.fields).join(", ") + ": " + text(entry.identity);
+        }).join("; ") || "none"],
         ["Never supplied", arr(fields.never_supplied).join(", ") || "none"],
         ["Gate", text(obj(adapter.gate).input) + ": open " + int(obj(obj(adapter.gate).states).open) +
           ", closed " + int(obj(obj(adapter.gate).states).closed) + ", undefined " +
@@ -618,14 +643,35 @@
       })
     });
 
+    // The outcome scoring, in the record's own words: two declared benchmarks, each with its own denominator, its
+    // own frozen flat band and a Wilson lower bound. Research arithmetic, never an edge claim.
+    function scoringLine(executableRecord) {
+      var scoring = obj(obj(executableRecord).scoring);
+      var benchmarks = arr(scoring.benchmarks);
+      if (!benchmarks.length) { return null; }
+      return "Outcome scoring is research arithmetic on the declared benchmarks the seal already holds, in " +
+        text(scoring.version) + ": " + benchmarks.map(function (benchmark) {
+          return text(benchmark.label) + " (frozen flat band " + int(benchmark.flat_band_pct) + "%, " +
+            (text(benchmark.usd_bullish_predicts) === "DOWN"
+              ? "a USD-bullish call predicts it falls"
+              : "a USD-bullish call predicts it rises") + "): " + int(benchmark.calls) + " calls, " +
+            int(benchmark.scored) + " scored, " + int(benchmark.hit) + " hits and " + int(benchmark.miss) +
+            " misses, " + int(benchmark.flat) + " flat and " + int(benchmark.no_outcome) +
+            " with no outcome; accuracy " + int(benchmark.accuracy_pct) + "% with a Wilson 95% lower bound of " +
+            int(benchmark.wilson_lower_95_pct) + "%";
+        }).join(". ") + ". A blocked morning never enters a denominator, an abstention is neither a hit nor a " +
+        "miss, and no figure is an edge claim or an approval.";
+    }
+
     sections.push({
       title: "What the offline run returned",
       lines: [
         text(exe.headline),
         "Sessions run: " + int(run.sessions) + " from " + text(run.first_session) + " to " + text(run.last_session) +
           "; allowed " + int(outcomes.allowed) + ", blocked " + int(outcomes.blocked) + ", abstained " +
-          int(outcomes.abstained) + "."
-      ],
+          int(outcomes.abstained) + ".",
+        scoringLine(exe)
+      ].filter(Boolean),
       pairs: [
         ["Failed checks", Object.keys(obj(run.failed_checks)).map(function (key) {
           return key + " on " + int(obj(run.failed_checks)[key]) + " sessions";
@@ -633,7 +679,15 @@
         ["Signals", Object.keys(obj(run.signals)).map(function (key) {
           var signal = obj(run.signals)[key];
           return key + " usable " + int(signal.usable_sessions) + " / absent " + int(signal.absent_sessions);
-        }).join("; ")]
+        }).join("; ")],
+        ["Scored", arr(obj(exe.scoring).benchmarks).map(function (benchmark) {
+          return text(benchmark.label) + ": " + int(benchmark.scored) + " scored (" + int(benchmark.hit) +
+            " hit, " + int(benchmark.miss) + " miss), " + int(benchmark.flat) + " flat, " +
+            int(benchmark.no_outcome) + " with no outcome; accuracy " +
+            (benchmark.accuracy_pct === null ? "none" : int(benchmark.accuracy_pct) + "%") +
+            ", Wilson lower bound " + (benchmark.wilson_lower_95_pct === null ? "none"
+              : int(benchmark.wilson_lower_95_pct) + "%");
+        }).join("; ") || "none"]
       ]
     });
 

@@ -78,16 +78,16 @@ test("the real artefacts name that selection, so its 25 factor rows are drawn an
     "dataset h1-v10 version 10, which is the basis it names and not a second reading of the engine's own.");
   assert.equal(result.rows.length, 25);
   assert.deepEqual(result.rows.map(row => row.factorId), Array.from({ length: 25 }, (unused, index) => `F${index + 1}`));
-  // The identity is a match and nothing is ready: 9 rows read Identified, 8 are blocked without one and 8 ask for
+  // The identity is a match and nothing is ready: 11 rows read Identified, 6 are blocked without one and 8 ask for
   // nothing at all.
-  assert.equal(result.rows.filter(row => row.status === "partial").length, 9);
-  assert.equal(result.rows.filter(row => row.status === "blocked").length, 8);
+  assert.equal(result.rows.filter(row => row.status === "partial").length, 11);
+  assert.equal(result.rows.filter(row => row.status === "blocked").length, 6);
   assert.equal(result.rows.filter(row => row.status === "excluded").length, 8);
   assert.equal(result.rows.filter(row => row.engineReady).length, 0);
   assert.equal(result.rows.filter(row => row.status === "ready").length, 0);
   assert.equal(result.sentence,
-    "Summary: 0 of 25 ready \u00b7 9 identified, not ready \u00b7 8 without an established identity \u00b7 " +
-    "8 not asked \u00b7 the offline run allowed 0 of 521 sessions, carried 64 research calls and 0 trades over " +
+    "Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 " +
+    "8 not asked \u00b7 the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over " +
     "sealed dataset version 11 (h1-v11)");
 });
 

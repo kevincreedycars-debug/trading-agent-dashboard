@@ -63,12 +63,13 @@ test("the word table covers every ledger state, and each state prints its own wo
     assert.equal(state.tone, tone[expected], `${entry.numberLabel} is painted as another word`);
     assert.equal(state.attribution, "ledger", "the word is the ledger's, and the row says so");
   });
-  // Four rows are recorded in states the table reads as Identified and still print Not identified: gold for F6
-  // and qqq for F10 are refused bundles, and F7 and F25 name no source at the cutoff.
+  // Two rows are recorded in states the table reads as Identified and still print Not identified: F7 and F25 name
+  // no source at the cutoff. F6 and F10 used to sit here as refused bundles; their bundles are read now, under
+  // the labels the frozen rulebook puts on the readings.
   const overridden = result.rows
     .filter((entry) => entry.included && table[entry.lf.source_access_state] === "identified" && entry.sourceKey !== "identified")
     .map((entry) => entry.numberLabel);
-  assert.deepEqual(overridden, ["F6", "F7", "F10", "F25"]);
+  assert.deepEqual(overridden, ["F7", "F25"]);
 });
 
 test("a ledger state the manifest does not list falls to the negative word, never to Identified", () => {
@@ -89,10 +90,10 @@ test("a ledger state the manifest does not list falls to the negative word, neve
     assert.equal(state.tone, "none");
     assert.equal(state.blocker, null);
   });
-  assert.equal(built.sum.identified, 7);
-  assert.equal(built.sum.notIdentified, 10);
-  assert.match(built.sentence, /7 identified, not ready/);
-  assert.match(built.sentence, /10 without an established identity/);
+  assert.equal(built.sum.identified, 9);
+  assert.equal(built.sum.notIdentified, 8);
+  assert.match(built.sentence, /9 identified, not ready/);
+  assert.match(built.sentence, /8 without an established identity/);
   // No row anywhere reads a word the manifest does not declare.
   const declared = [words.identified, words.in_progress, words.not_identified];
   built.rows.filter((entry) => entry.included).forEach((entry) => {
@@ -102,7 +103,7 @@ test("a ledger state the manifest does not list falls to the negative word, neve
 
 test("a bundle the executable refuses is never called Identified, whatever the ledger records", () => {
   const refused = result.rows.filter((entry) => entry.refusals.length).map((entry) => entry.numberLabel);
-  assert.deepEqual(refused, ["F6", "F10", "F11"], "the refused bundles the ledger names are gold, qqq and ice");
+  assert.deepEqual(refused, ["F11"], "ice is the one bundle the adapter still refuses as a model field");
   refused.forEach((code) => {
     const entry = row(code);
     const state = checklist.sourceState(entry, spec);
@@ -112,13 +113,15 @@ test("a bundle the executable refuses is never called Identified, whatever the l
     assert.match(entry.reason,
       new RegExp("The executable's adapter refuses " + entry.refusals[0].input + " as a model field"));
   });
-  // F6 and F10 are recorded in states the table maps to Identified, so the refusal is what decides their word:
-  // the table alone would have printed Identified for both.
-  assert.equal(words.states[row("F6").lf.source_access_state], "identified");
-  assert.equal(words.states[row("F10").lf.source_access_state], "identified");
-  assert.match(row("F6").reason, /refuses gold as a model field/);
-  assert.match(row("F10").reason, /refuses qqq as a model field/);
+  // F11's own ledger state (raw_source_variant_conflict) already maps to Not identified; the refusal is stated
+  // beside it rather than being what decides the word.
+  assert.equal(words.states[row("F11").lf.source_access_state], "not_identified");
   assert.match(row("F11").reason, /refuses ice as a model field/);
+  // The gold and qqq rows are read now, each carrying the label the frozen rulebook puts on its reading.
+  assert.deepEqual(row("F6").refusals, []);
+  assert.deepEqual(row("F10").refusals, []);
+  assert.match(row("F6").reason, /OANDA|XAU\/USD/i);
+  assert.match(row("F10").reason, /QQQ/);
 });
 
 test("only work under way prints a blocker, and the sentence is the ledger's", () => {

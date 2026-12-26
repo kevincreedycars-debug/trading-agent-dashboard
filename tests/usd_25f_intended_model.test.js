@@ -257,8 +257,23 @@ test("the adapter maps five sealed inputs, derives five book fields off their op
     "fx_usdjpy_momentum_1s_pct"
   ]);
   assert.match(adapter.TAPE_MAPPINGS.find((row) => row.field === adapter.GATE_FIELD).decision, /MD-4/);
-  assert.deepEqual(adapter.REFUSED_MAPPINGS.map((row) => row.input), ["ice", "gold", "qqq"]);
-  for (const row of adapter.REFUSED_MAPPINGS) assert.match(row.why, /OD-20261224|MD-2/);
+  assert.deepEqual(adapter.REFUSED_MAPPINGS.map((row) => row.input), ["ice"]);
+  for (const row of adapter.REFUSED_MAPPINGS) assert.match(row.why, /MD-2/);
+  // gold and qqq are read under the label the frozen rulebook puts on each reading, and ice alone stays refused.
+  assert.deepEqual(adapter.LABELLED_MAPPINGS.map((row) => row.input), ["gold", "qqq"]);
+  assert.deepEqual(adapter.LABELLED_MAPPINGS.find((row) => row.input === "gold").fields.slice().sort(), [
+    "gold_d1_pct",
+    "gold_d5_pct",
+    "gold_price"
+  ]);
+  assert.deepEqual(adapter.LABELLED_MAPPINGS.find((row) => row.input === "qqq").fields.slice().sort(), [
+    "nasdaq100_d5_pct",
+    "nasdaq100_price"
+  ]);
+  for (const row of adapter.LABELLED_MAPPINGS) {
+    assert.match(row.identity, /not the (LBMA Gold Price PM auction|Nasdaq-100 index)/);
+    assert.equal(row.is_official_benchmark, false, "neither held bundle is called a benchmark it is not");
+  }
   assert.equal(adapter.GATE_FIELD, "fx_eurusd_volatility_ratio_60s");
   assert.equal(adapter.F8_EVENT_ROW, "live.f8-fed-bias");
   assert.equal(adapter.businessDaysBetween("2026-11-27", "2026-11-30"), 1);
@@ -269,49 +284,160 @@ test("the adapter maps five sealed inputs, derives five book fields off their op
   assert.equal(tapeFields.stdev([2, 4]), Math.sqrt(2), "sample standard deviation, n-1 in the denominator");
 });
 
-test("the committed executable record satisfies its eleven checks over sealed dataset version 11", () => {
+test("the committed executable record satisfies its twelve checks over sealed dataset version 11", () => {
   const record = JSON.parse(fs.readFileSync(RECORD, "utf8"));
   assert.equal(record.schema_version, "usd-l1-usd-25f-intended-executable-v1");
   assert.equal(record.ok, true);
-  assert.equal(record.checks.length, 11);
+  assert.equal(record.checks.length, 12);
   for (const check of record.checks) assert.equal(check.holds, true, `${check.id}: ${check.detail}`);
   assert.equal(record.adapter.dataset_version, 11);
   assert.equal(record.adapter.seal.seal_id, "h1-v11");
   assert.equal(record.adapter.seal.bundles_verified, 14);
   assert.equal(record.adapter.seal.extension_packages, 5);
   assert.equal(record.run.sessions, 521);
-  assert.equal(record.run.outcomes.allowed, 0);
-  assert.equal(record.run.outcomes.abstained, 106);
-  assert.equal(record.run.outcomes.blocked, 415);
-  assert.equal(record.run.trade_answers, 0);
-  assert.equal(record.adapter.fields.supplied_by_the_sealed_dataset, 19);
+  assert.equal(record.run.outcomes.allowed, 17);
+  assert.equal(record.run.outcomes.abstained, 186);
+  assert.equal(record.run.outcomes.blocked, 318);
+  assert.equal(record.run.trade_answers, 17);
+  assert.equal(record.adapter.fields.supplied_by_the_sealed_dataset, 24);
   assert.equal(record.adapter.fields.supplied.filter((row) => row.derived === true).length, 5);
   assert.equal(record.adapter.fields.supplied.filter((row) => row.computed_from_tape === true).length, 7);
+  assert.equal(record.adapter.fields.supplied.filter((row) => row.labelled_proxy === true).length, 5);
+  for (const row of record.adapter.fields.supplied.filter((entry) => entry.labelled_proxy === true)) {
+    assert.match(row.identity, /not the (LBMA Gold Price PM auction|Nasdaq-100 index)/);
+    assert.equal(row.is_official_benchmark, false);
+  }
   assert.equal(record.adapter.fields.supplied.find((row) => row.field === "vix_d5_chg").sessions, 520);
-  assert.deepEqual(record.adapter.fields.never_supplied, ["gold_d1_pct", "gold_d5_pct", "nasdaq100_d5_pct"]);
+  assert.equal(record.adapter.fields.supplied.find((row) => row.field === "gold_d5_pct").sessions, 514);
+  assert.equal(record.adapter.fields.supplied.find((row) => row.field === "nasdaq100_d5_pct").sessions, 466);
+  assert.equal(record.adapter.fields.supplied.find((row) => row.field === "broad_dollar_d5_pct").sessions, 299);
+  assert.deepEqual(record.adapter.fields.never_supplied, []);
   assert.equal(record.adapter.fields.vocabulary, 24);
+  assert.deepEqual(record.adapter.fields.refused.map((row) => row.input), ["ice"]);
+  assert.deepEqual(record.adapter.fields.labelled.map((row) => row.input), ["gold", "qqq"]);
+  // The age screen: the four H.10 fields lose 222 readings each and the two QQQ fields 20 each.
+  const withheld = Object.fromEntries(record.adapter.fields.withheld_by_age.map((row) => [row.field, row.sessions_withheld]));
+  assert.deepEqual(withheld, {
+    broad_dollar_d1_pct: 222,
+    broad_dollar_d5_pct: 222,
+    usdchf_d1_pct: 222,
+    usdjpy_d1_pct: 222,
+    nasdaq100_d5_pct: 20,
+    nasdaq100_price: 20
+  });
   assert.equal(record.adapter.gate.input, "fx_eurusd_volatility_ratio_60s");
   assert.deepEqual(record.adapter.gate.states, { open: 205, closed: 312, undefined: 4 });
   assert.match(record.adapter.gate.estimator, /sample \(n-1\)/);
+  // MD-4 verification: 121 closes for 120 returns, and the sample convention corrected to the looser of the two.
+  assert.equal(tapeFields.VOLATILITY_BARS, 120);
+  assert.equal(tapeFields.VOLATILITY_CLOSES, 121);
+  assert.equal(record.adapter.gate.verification.depth.closes_required, 121);
+  assert.equal(record.adapter.gate.verification.depth.returns_required, 120);
+  assert.match(record.adapter.gate.verification.convention.correction, /LOOSER/);
+  assert.match(record.adapter.gate.verification.convention.measured, /2026-03-09/);
   assert.equal(record.adapter.events.sessions_with_a_statement_at_the_cutoff, 521);
   assert.equal(record.run.failed_checks.E2, 316);
-  assert.equal(record.run.failed_checks.E3, 227);
-  assert.equal(record.run.provenance.sessions_blocked_at_E3, 227);
+  assert.equal(record.run.failed_checks.E3, 6);
+  assert.equal(record.run.provenance.sessions_blocked_at_E3, 6);
   assert.deepEqual(record.run.signals.session_momentum, { usable_sessions: 512, absent_sessions: 9 });
   assert.deepEqual(record.run.signals.overnight_range, { usable_sessions: 507, absent_sessions: 14 });
   assert.equal(record.run.signals.vix_change.usable_sessions, 520);
-  assert.deepEqual(record.run.signals.safe_haven, { usable_sessions: 0, absent_sessions: 521 });
+  assert.deepEqual(record.run.signals.safe_haven, { usable_sessions: 295, absent_sessions: 226 });
+  assert.deepEqual(record.run.signals.broad_dollar, { usable_sessions: 299, absent_sessions: 222 });
+  assert.deepEqual(record.run.signals.gold, { usable_sessions: 514, absent_sessions: 7 });
+  assert.deepEqual(record.run.signals.equities, { usable_sessions: 466, absent_sessions: 55 });
   assert.equal(record.remaining.gate.sessions_blocked, 316);
-  assert.equal(record.remaining.provenance.sessions_blocked, 227);
-  assert.deepEqual(record.remaining.calls.bands, { 1: 11, 2: 37, 3: 16, 4: 0, 5: 0 });
-  assert.equal(record.remaining.calls.mornings_with_a_call, 64);
-  assert.equal(record.remaining.calls.bullish, 35);
-  assert.equal(record.remaining.calls.bearish, 29);
-  assert.equal(record.remaining.calls.deadband_abstentions, 42);
+  assert.equal(record.remaining.provenance.sessions_blocked, 6);
+  assert.deepEqual(record.remaining.calls.bands, { 1: 15, 2: 69, 3: 25, 4: 5, 5: 0 });
+  assert.equal(record.remaining.calls.mornings_with_a_call, 114);
+  assert.equal(record.remaining.calls.bullish, 55);
+  assert.equal(record.remaining.calls.bearish, 59);
+  assert.equal(record.remaining.calls.deadband_abstentions, 89);
   assert.equal(record.run.calendar.staged_sessions, 472);
   assert.equal(record.model.safeguards.length, 21);
   assert.equal(record.per_session.length, 521);
   assert.ok(!("sessions_ready_all_nine_declared_inputs" in record.run), "the nine-input ready count is not quoted");
+  // The outcome scoring: two declared benchmarks, each with its own denominator and lower bound.
+  assert.equal(record.scoring.benchmarks.length, 2);
+  const eur = record.scoring.benchmarks.find((row) => row.key === "EURUSD");
+  const dxy = record.scoring.benchmarks.find((row) => row.key === "DXY");
+  assert.equal(eur.flat_band_pct, 0.1, "the project's frozen EUR/USD flat band");
+  assert.equal(dxy.flat_band_pct, 0.086, "the broker lane's own frozen flat band");
+  assert.equal(eur.usd_bullish_predicts, "DOWN");
+  assert.equal(dxy.usd_bullish_predicts, "UP");
+  for (const benchmark of [eur, dxy]) {
+    assert.equal(benchmark.scored, benchmark.hit + benchmark.miss);
+    assert.equal(benchmark.calls, 114, "every non-blocked morning with a direction is scored or counted flat/unscored");
+    assert.ok(benchmark.wilson_lower_95 < benchmark.accuracy, "a lower bound is reported beside every accuracy");
+    assert.match(benchmark.denominator, /flat band/);
+  }
+  assert.equal(eur.hit, 35);
+  assert.equal(eur.miss, 38);
+  assert.equal(eur.flat, 20);
+  assert.equal(eur.scored, 73);
+  assert.equal(eur.accuracy_pct, 47.95);
+  assert.equal(eur.wilson_lower_95_pct, 36.88);
+  assert.equal(dxy.hit, 42);
+  assert.equal(dxy.miss, 44);
+  assert.equal(dxy.scored, 86);
+  assert.equal(dxy.accuracy_pct, 48.84);
+  assert.equal(Object.keys(eur.by_split).sort().join(","), "development,holdout,validation");
+  assert.equal(record.scoring.per_session.length, 521);
+});
+
+test("a reading older than its field's declared age bound is booked absent, not voted and not zeroed", () => {
+  const stale = adapter.fieldsOf(
+    {
+      byInput: {
+        broad: {
+          records: [
+            {
+              session_date: "2026-11-30",
+              value: 0.4,
+              observed_at_utc: "2026-11-20T21:00:00.000Z",
+              operands: [
+                { value: 120, observed_at_utc: "2026-11-19T21:00:00.000Z" },
+                { value: 120.5, observed_at_utc: "2026-11-20T21:00:00.000Z" }
+              ]
+            }
+          ]
+        },
+        vix: {
+          records: [{ session_date: "2026-11-30", value: 15.2, observed_at_utc: "2026-11-27T21:15:00.000Z" }]
+        }
+      }
+    },
+    ["2026-11-30"]
+  );
+  const fields = stale.fields.get("2026-11-30") || {};
+  assert.equal(fields.broad_dollar_d5_pct, undefined, "the stale broad-dollar reading is not supplied");
+  assert.equal(fields.broad_dollar_d1_pct, undefined, "nor the one-day change derived from the same operands");
+  assert.equal(fields.vix_level, 15.2, "a fresh reading of the same morning is supplied");
+  const withheld = Object.fromEntries(stale.withheld.map((row) => [row.field, row]));
+  assert.equal(withheld.broad_dollar_d5_pct.sessions, 1);
+  assert.equal(withheld.broad_dollar_d5_pct.bound, 4, "the rulebook's fred_daily bound for the field");
+  assert.deepEqual(withheld.broad_dollar_d5_pct.ages, { 6: 1 });
+});
+
+test("the scoring helpers read a frozen band, a USD direction and the declared split", () => {
+  const scoring = require("../lib/layer1_backtesting/usd_25f_intended_scoring");
+  assert.equal(scoring.classify(0.05, 0.1), "FLAT");
+  assert.equal(scoring.classify(0.1001, 0.1), "UP");
+  assert.equal(scoring.classify(-0.4, 0.1), "DOWN");
+  assert.equal(scoring.resultOf("BULLISH", "DOWN", "DOWN"), "hit", "a USD-bullish call predicts EUR/USD down");
+  assert.equal(scoring.resultOf("BULLISH", "UP", "DOWN"), "miss");
+  assert.equal(scoring.resultOf("BEARISH", "DOWN", "DOWN"), "miss");
+  assert.equal(scoring.resultOf("BULLISH", "UP", "UP"), "hit", "the broker index rises on a USD-bullish call");
+  assert.equal(scoring.resultOf("NO_CALL", "UP", "UP"), "unscored");
+  assert.equal(scoring.resultOf("BULLISH", "FLAT", "UP"), "flat");
+  const splits = {
+    development: { start: "2024-01-02", end: "2025-03-31" },
+    validation: { start: "2025-04-01", end: "2025-10-31" },
+    holdout: { start: "2025-11-01", end: "2026-12-31" }
+  };
+  assert.equal(scoring.splitOf("2024-12-02", splits), "development");
+  assert.equal(scoring.splitOf("2025-06-02", splits), "validation");
+  assert.equal(scoring.splitOf("2026-11-30", splits), "holdout");
 });
 
 test(

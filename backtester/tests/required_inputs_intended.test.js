@@ -140,18 +140,19 @@ test("the card draws the filing's 25 rows in order, joined on the chain id the f
   assert.equal(Object.values(counts).reduce((sum, value) => sum + value, 0), 25);
 });
 
-test("the card counts 9 partial, 8 blocked and 8 excluded rows, and no row is ready", () => {
+test("the card counts 11 partial, 6 blocked and 8 excluded rows, and no row is ready", () => {
   assert.deepEqual([RESULT.sum.total, RESULT.sum.counted, RESULT.sum.ready], [25, 25, 0]);
-  assert.deepEqual([RESULT.sum.partial, RESULT.sum.blocked, RESULT.sum.excluded], [9, 8, 8]);
+  assert.deepEqual([RESULT.sum.partial, RESULT.sum.blocked, RESULT.sum.excluded], [11, 6, 8]);
   assert.equal(RESULT.sum.partial + RESULT.sum.blocked + RESULT.sum.excluded, RESULT.sum.counted);
-  assert.deepEqual([RESULT.sum.identified, RESULT.sum.notIdentified, RESULT.sum.unknown], [9, 8, 0]);
+  assert.deepEqual([RESULT.sum.identified, RESULT.sum.notIdentified, RESULT.sum.unknown], [11, 6, 0]);
   assert.deepEqual([RESULT.sum.fixtures, RESULT.sum.fixtureReady, RESULT.sum.cardReady], [0, 0, false]);
   ROWS.forEach((entry) => {
     assert.equal(entry.engineReady, false, `${entry.numberLabel} is reported ready`);
     assert.ok(["partial", "blocked", "excluded"].includes(entry.status), `${entry.numberLabel} has no status`);
   });
+  // F6 (gold) and F10 (equities) left the blocked list when the gold and qqq bundles were read under their labels.
   assert.deepEqual(ROWS.filter((entry) => entry.status === "blocked").map((entry) => entry.numberLabel),
-    ["F6", "F7", "F10", "F11", "F12", "F16", "F17", "F25"]);
+    ["F7", "F11", "F12", "F16", "F17", "F25"]);
   assert.deepEqual(ROWS.filter((entry) => entry.status === "excluded").map((entry) => entry.numberLabel),
     ["F9", "F13", "F14", "F15", "F18", "F20", "F21", "F22"]);
 });
@@ -179,11 +180,11 @@ test("a ledger state the manifest's table does not list falls to Not identified,
   assert.equal(changed.sourceKey, "not_identified");
   assert.deepEqual(CHECKLIST.sourceState(changed, SPEC, null).label, "Not identified");
   assert.equal(CHECKLIST.sourceState(changed, SPEC, null).key, "not_identified");
-  // One row's unlisted state does not touch any other row, and it does not reach readiness either: 7 rows read
-  // Not identified over the real ledger, and this one makes 8 while identified falls to 8.
-  assert.equal(result.rows.filter((entry) => entry.sourceKey === "not_identified").length, 8);
-  assert.equal(result.sum.identified, 8);
-  assert.equal(result.sum.notIdentified, 9);
+  // One row's unlisted state does not touch any other row, and it does not reach readiness either: 5 rows read
+  // Not identified over the real ledger, and this one makes 6 while identified falls to 10.
+  assert.equal(result.rows.filter((entry) => entry.sourceKey === "not_identified").length, 6);
+  assert.equal(result.sum.identified, 10);
+  assert.equal(result.sum.notIdentified, 7);
   assert.equal(result.sum.ready, 0);
   // A state the manifest does list, mapped to progress, prints the progress word from the table itself.
   const second = clone(read(SPEC.artefacts.ledger.path));
@@ -214,23 +215,23 @@ test("the evidence is printed in six sections, in this order, under these titles
   // The second section is the ledger's own nine inputs, one row per input, and the fourth is the run's record.
   assert.equal(RESULT.evidence[1].table.rows.length, 9);
   assert.equal(RESULT.evidence[1].table.head.length, 6);
-  assert.deepEqual(RESULT.evidence[3].pairs.map((pair) => pair[0]), ["Failed checks", "Signals"],
-    "the fourth section prints the run's failed checks and its per-signal availability");
+  assert.deepEqual(RESULT.evidence[3].pairs.map((pair) => pair[0]), ["Failed checks", "Signals", "Scored"],
+    "the fourth section prints the run's failed checks, its per-signal availability and its scored outcomes");
   assert.match(RESULT.evidence[3].lines[0],
-    /^521 sessions run over sealed dataset version 11 \(h1-v11\): 0 allowed, 106 abstained, 415 blocked\./);
+    /^521 sessions run over sealed dataset version 11 \(h1-v11\): 17 allowed, 186 abstained, 318 blocked\./);
   assert.equal(RESULT.evidence[3].lines[1],
-    "Sessions run: 521 from 2024-12-02 to 2026-11-30; allowed 0, blocked 415, abstained 106.");
+    "Sessions run: 521 from 2024-12-02 to 2026-11-30; allowed 17, blocked 318, abstained 186.");
   // The last two sections are lists only: what the evidence proves, and what it does not claim.
   assert.deepEqual(Object.keys(RESULT.evidence[4]), ["title", "list"]);
   assert.deepEqual(Object.keys(RESULT.evidence[5]), ["title", "list"]);
-  assert.equal(RESULT.evidence[4].list.length, 8);
+  assert.equal(RESULT.evidence[4].list.length, 9);
   assert.equal(RESULT.evidence[5].list.length, 10);
 });
 
 test("the summary sentence is the same four counts in the same order, and it is not a readiness claim", () => {
   assert.equal(RESULT.sentence,
-    "Summary: 0 of 25 ready · 9 identified, not ready · 8 without an established identity · 8 not asked · " +
-    "the offline run allowed 0 of 521 sessions, carried 64 research calls and 0 trades over sealed dataset version 11 (h1-v11)");
+    "Summary: 0 of 25 ready · 11 identified, not ready · 6 without an established identity · 8 not asked · " +
+    "the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 (h1-v11)");
   assert.equal(RESULT.sum.sentence, RESULT.sentence);
   assert.equal(RESULT.sentence.startsWith("Summary: 0 of 25 ready"), true);
   // Each word in the sentence is the manifest's own word, not one written into the module.
@@ -244,7 +245,7 @@ test("the three layers are carried on the card's foot and no layer is summed wit
   assert.deepEqual(Object.keys(RESULT.sum.layers), ["values", "packaged", "ready"]);
   assert.match(RESULT.sum.layers.values.word, /^4554 of 4689 requested input-sessions present, 135 absent/);
   assert.match(RESULT.sum.layers.packaged.word, /^7 of 25 rows have every declared input present and fresh/);
-  assert.match(RESULT.sum.layers.ready.word, /^0 of 521 sessions allowed by the offline run/);
+  assert.match(RESULT.sum.layers.ready.word, /^17 of 521 sessions allowed by the offline run/);
   // None of the three words quotes another layer's total, and the card never prints one percentage of readiness.
   assert.equal(/ready/.test(RESULT.sum.layers.values.word), false);
   assert.equal(/ready/.test(RESULT.sum.layers.packaged.word), false);

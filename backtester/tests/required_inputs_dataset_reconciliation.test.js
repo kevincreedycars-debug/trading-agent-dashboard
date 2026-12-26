@@ -50,7 +50,7 @@ test("the three layers are counted apart and none of them is added to another", 
     "7 of 25 rows have every declared input present and fresh on all 521 sessions");
   assert.equal(layers.ready.label, "Engine input ready");
   assert.equal(layers.ready.word,
-    "0 of 521 sessions allowed by the offline run; the adapter supplied 19 of the 24 model fields, so no row is ready");
+    "17 of 521 sessions allowed by the offline run; the adapter supplied 24 of the 24 model fields, so no row is ready");
   // Each word carries its own denominator and no other layer's: the input-sessions are not rows, the rows are not
   // sessions, and the sessions are not rows either.
   assert.match(layers.values.word, /4689 requested input-sessions/);
@@ -64,7 +64,7 @@ test("the three layers are counted apart and none of them is added to another", 
   assert.equal(result.sum.total, 25);
   assert.match(result.sentence, /0 of 25 ready/);
   assert.match(result.sentence,
-    /the offline run allowed 0 of 521 sessions, carried 64 research calls and 0 trades over sealed dataset version 11 \(h1-v11\)$/);
+    /the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 \(h1-v11\)$/);
 });
 
 test("the stored layer reconciles with the ledger's own totals and names the inputs that are short", () => {
@@ -195,7 +195,7 @@ test("the collection feed is quoted as the earlier read, with its own denominato
   // Nothing in the feed's record reaches readiness in the panel: 0 of 521 sessions, 0 of 25 rows, 0 packaged
   // components turned into a collected factor.
   assert.equal(result.sum.ready, 0);
-  assert.equal(result.sum.layers.ready.word.startsWith("0 of 521 sessions allowed"), true);
+  assert.equal(result.sum.layers.ready.word.startsWith("17 of 521 sessions allowed"), true);
   assert.equal(rows.some((entry) => entry.engineReady === true), false);
   assert.equal(feed.summary.factors.with_packaged_component > 0 && feed.summary.factors.collected === 0, true,
     "the feed still packages five components and still collects none of them");
