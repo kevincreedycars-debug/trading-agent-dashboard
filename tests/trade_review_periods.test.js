@@ -36,6 +36,25 @@ const account = (over = {}) => ({
   ...over
 });
 
+test("one rate, one wording: the percent alone and the percent with its counts come from the same rounding", () => {
+  // Seven from twelve is 58.33...: one decimal where the rate is not whole. Both forms the document prints - the table's
+  // column and the per-pair appendix's cell - are built here, so the two cannot drift apart in the pages.
+  assert.equal(periods.winRatePercent(7, 12), "58.3%");
+  assert.equal(periods.winRateText(7, 12), "58.3% (7/12)", "the counts travel with the rate where there is room for them");
+  assert.equal(periods.winRatePercent(19, 51), "37.3%", "a rate that neither rounds to a whole number nor to a half");
+  assert.equal(periods.winRateText(19, 51), "37.3% (19/51)");
+  // A whole rate carries no decimal point at all, and a set with nothing closed has no rate: the word, not a nought.
+  assert.equal(periods.winRatePercent(8, 16), "50%");
+  assert.equal(periods.winRatePercent(2, 2), "100%");
+  assert.equal(periods.winRateText(0, 1), "0% (0/1)");
+  assert.equal(periods.winRatePercent(0, 0), "Unavailable");
+  assert.equal(periods.winRateText(0, 0), "Unavailable");
+  // The text form is the percent form and its counts, never a second rounding of the same fraction.
+  for (const [wins, closed] of [[1, 3], [2, 3], [5, 7], [13, 41], [157, 552]]) {
+    assert.equal(periods.winRateText(wins, closed), `${periods.winRatePercent(wins, closed)} (${wins}/${closed})`);
+  }
+});
+
 test("the four windows are whole spans ending at the review's own 21:00 cutoff", () => {
   const [daily, wtd, mtd, roll30] = windowsFor("2026-12-04");
   assert.deepEqual([daily.key, wtd.key, mtd.key, roll30.key], ["daily", "wtd", "mtd", "roll30"]);
@@ -149,7 +168,7 @@ test("a tally states a total only over the whole set, and names the ticket it ca
   assert.equal(whole.wins, 1);
   assert.equal(whole.losses, 1);
   assert.equal(whole.breakevens, 1);
-  assert.equal(whole.win_rate.text, "33% (1/3)");
+  assert.equal(whole.win_rate.text, "33.3% (1/3)", "one decimal place where the rate is not whole, and the counts beside it");
   assert.deepEqual(whole.complete, { net: true, r: true });
 
   // A set with nothing closed in it is a stated zero for money and R, and no rate at all.
@@ -427,7 +446,7 @@ test("a copy with no evidenced original stop keeps its cash, its count and its w
   assert.equal(week.tally.net, 310, "and its money is in the week's money: a missing denominator is not missing cash");
   assert.equal(week.tally.wins, 2);
   assert.equal(week.tally.losses, 1);
-  assert.equal(week.tally.win_rate.text, "67% (2/3)", "the win rate is divided by every closed ticket, the copy included");
+  assert.equal(week.tally.win_rate.text, "66.7% (2/3)", "the win rate is divided by every closed ticket, the copy included");
   assert.equal(week.tally.r, null, "R is not a figure over every account, so the period states none");
   assert.deepEqual(week.coverage.stated_by, { cash: true, counts: true, r: false, open: true });
   assert.equal(week.coverage.r.stated, false);
@@ -462,6 +481,86 @@ test("an account that is genuinely short of the period is not rescued by its cas
 });
 
 
+
+// The report's own instrument vocabulary, which is what a per-pair table's rows are named and ordered by: the pair the
+// appendix prints and the pair the trade pages beneath it print are one pair, spelled once.
+const KEYS = { keyOf: review.instrumentKey, labelOf: review.instrumentLabel, orderOf: review.instrumentOrder };
+
+test("the lifetime is the fifth period, placed on the earliest record and offered only where a record reaches past the night", () => {
+  const reach = Date.parse("2026-11-20T06:30:00Z");
+  const five = periods.periodWindows({ day: "2026-12-04", londonInstant: review.londonInstant, cutoffHour: 21, recordFromMs: reach });
+  assert.deepEqual(five.map(period => period.key), ["daily", "wtd", "mtd", "roll30", "lifetime"]);
+  const lifetime = five[4];
+  // It opens at the instant the record begins and not at a 21:00 boundary: rounding the start to one would claim a window
+  // beginning before any record does.
+  assert.equal(lifetime.from_ms, reach);
+  assert.equal(lifetime.from_utc, "2026-11-20T06:30:00.000Z");
+  assert.equal(lifetime.from_day, "2026-11-20");
+  assert.equal(lifetime.record_from_utc, lifetime.from_utc);
+  assert.equal(lifetime.to_ms, five[0].to_ms, "and it runs to the same cutoff as the night");
+  assert.equal(lifetime.hours, Math.round(((five[0].to_ms - reach) / 3600000) * 100) / 100, "a window placed on a record is not a whole number of days");
+  // The four calendar periods come out of the same arithmetic unchanged by the fifth's presence.
+  assert.deepEqual(five.slice(0, 4), windowsFor("2026-12-04"));
+  // A reach inside the night's own window leaves nothing for a fifth period to state: its rows would be the night's rows
+  // under another name. A caller with no reach to state gets the four - a lifetime nobody can date is not a period.
+  const inside = periods.periodWindows({ day: "2026-12-04", londonInstant: review.londonInstant, cutoffHour: 21, recordFromMs: Date.parse("2026-12-04T09:00:00Z") });
+  assert.deepEqual(inside.map(period => period.key), ["daily", "wtd", "mtd", "roll30"]);
+  assert.deepEqual(windowsFor("2026-12-04").map(period => period.key), ["daily", "wtd", "mtd", "roll30"]);
+  // The builder's own entry point carries the reach through to the same five.
+  assert.deepEqual(review.periodsForDay("2026-12-04", reach).map(period => period.key), ["daily", "wtd", "mtd", "roll30", "lifetime"]);
+});
+
+test("the per-pair table is the union of the pairs over the periods, a dash where a pair made no close and Unavailable where one cannot be rated", () => {
+  const [daily, wtd] = windowsFor("2026-12-04");
+  const rows = [
+    row({ ticket: "1", closed_ms: Date.parse("2026-12-04T10:00:00Z"), net: 100, r: 1 }),
+    row({ ticket: "2", closed_ms: Date.parse("2026-12-04T11:00:00Z"), net: -50, r: -0.5 }),
+    row({ ticket: "3", symbol: "EURUSD", closed_ms: Date.parse("2026-12-02T10:00:00Z"), net: 60, r: 0.6 }),
+    row({ ticket: "4", symbol: "US100.cash", closed_ms: Date.parse("2026-12-04T12:00:00Z"), net: null, r: null })
+  ];
+  const table = periods.pairRateTable(rows, { periods: [daily, wtd], keys: KEYS });
+  assert.deepEqual(table.periods, [{ key: "daily", label: "Daily" }, { key: "wtd", label: "WTD" }]);
+  // The pairs are the union over the periods and not the day's own: EURUSD closed nothing today and is still a row, or
+  // the table would drop every pair the week, the month or the lifetime was made on.
+  const pairs = [...new Set(rows.map(entry => entry.symbol))]
+    .sort((a, b) => (review.instrumentOrder(a) - review.instrumentOrder(b)) || review.instrumentLabel(a).localeCompare(review.instrumentLabel(b)));
+  assert.deepEqual(table.rows.map(entry => entry.key), pairs.map(review.instrumentKey), "in the report's own instrument order");
+  assert.deepEqual(table.rows.map(entry => entry.label), pairs.map(review.instrumentLabel), "and in its own words");
+  const cell = (symbol, column) => table.rows.find(entry => entry.key === review.instrumentKey(symbol)).cells[column];
+  const gold = cell("XAUUSD", 0);
+  assert.deepEqual([gold.text, gold.closed, gold.wins, gold.losses, gold.rated, gold.stated, gold.period], ["50% (1/2)", 2, 1, 1, true, true, "daily"]);
+  // A dash is an absence - this pair made no close in this period - and is never Unavailable, which is a figure withheld.
+  const euro = cell("EURUSD", 0);
+  assert.deepEqual([euro.text, euro.closed, euro.rated, euro.stated], ["\u2014", 0, false, true]);
+  assert.equal(cell("EURUSD", 1).text, "100% (1/1)", "the week reaches back past the close");
+  // A close that states no money cannot be rated: the cell says Unavailable rather than counting it as a loss.
+  const nasdaq = cell("US100.cash", 0);
+  assert.deepEqual([nasdaq.text, nasdaq.closed, nasdaq.rated, nasdaq.stated], ["Unavailable", 1, true, false]);
+});
+
+test("the per-pair grid over the bundle is the pair table built from the rows, and each column is the period's own closes", () => {
+  const five = periods.periodWindows({ day: "2026-12-04", londonInstant: review.londonInstant, cutoffHour: 21, recordFromMs: Date.parse("2026-11-20T06:30:00Z") });
+  const rows = [
+    row({ ticket: "1", closed_ms: Date.parse("2026-12-04T10:00:00Z"), net: 100, r: 1 }),
+    row({ ticket: "2", closed_ms: Date.parse("2026-12-04T11:00:00Z"), net: -50, r: -0.5 }),
+    row({ ticket: "3", symbol: "EURUSD", closed_ms: Date.parse("2026-12-02T10:00:00Z"), net: 60, r: 0.6 }),
+    row({ ticket: "4", symbol: "EURUSD", closed_ms: Date.parse("2026-11-24T10:00:00Z"), net: -30, r: -0.3 })
+  ];
+  const bundle = periods.periodBundle({ periods: five, accounts: [account({ rows, history_from_ms: Date.parse("2026-11-24T10:00:00Z") })], keys: KEYS });
+  assert.deepEqual(bundle.periods.map(period => period.key), ["daily", "wtd", "mtd", "roll30", "lifetime"]);
+  // One arithmetic from either end: the grid reads the period's own instrument tallies, the table counts the rows, and a
+  // page that showed one over the other would be a second count of the same trades.
+  assert.deepEqual(periods.pairRateGrid(bundle.periods, { keys: KEYS }), periods.pairRateTable(rows, { periods: five, keys: KEYS }));
+  // A column's closes are the period's own, so the instrument table above the pair table and the pair table are one count.
+  for (const period of bundle.periods) {
+    const counted = period.instruments.reduce((total, group) => total + group.tally.closed, 0);
+    assert.equal(counted, period.tally.closed, `${period.key} closes`);
+    assert.equal(periods.reconciles(period).ok, true, `${period.key} reconciles`);
+  }
+  // EURUSD's November close is in the lifetime and the rolling 30 days and in neither the week nor the month.
+  const euro = periods.pairRateGrid(bundle.periods, { keys: KEYS }).rows.find(entry => entry.key === review.instrumentKey("EURUSD"));
+  assert.deepEqual(euro.cells.map(entry => entry.text), ["\u2014", "100% (1/1)", "100% (1/1)", "50% (1/2)", "50% (1/2)"]);
+});
 
 function round3(value) {
   return Math.round(value * 1000) / 1000;

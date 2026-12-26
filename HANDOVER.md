@@ -80,6 +80,7 @@ node scripts/build-trade-review-pdf.js --date 2026-12-02 --send
 | `--copier <path>` | the cTrader relay's document, for each page's destination position |
 | `--send`, `--dry-run`, `--mail-key` | email it; open the route without delivering; the duplicate-protection slot |
 | `--missed-days <list>` | days whose review was never delivered, stated on the cover |
+| `--connections <path>` | the sampled publication archive `scripts/recover-connection-history.js` writes: one read per published commit, from which the cover states every stretch an account was disconnected, its record dark or the relay stalled (default: none, so no stretch is dated) |
 
 Exit codes: `0` built (and sent, if asked), `1` could not be built or sent, `2` the command line was wrong. A window with
 no trade is still a review - the PDF states the window, every lane and what each account did or did not publish.
@@ -87,6 +88,14 @@ no trade is still a review - the PDF states the window, every lane and what each
 The scheduled path is `scripts/run-trade-review-daily.ps1`, which the `TradeReviewDaily` task runs every quarter hour
 and which does the work on the first run after 21:00 London (catch-up until 23:59). It writes `.delivered-<slot>` /
 `.built-<slot>` markers beside the PDF and states any day it never delivered on the next cover.
+
+The wrapper also reads the connection record before it builds: `scripts/recover-connection-history.js` walks the archive's
+published commits back over the period and writes one read per commit, which reaches the builder as `--connections`.
+Where an account was disconnected, its record went unpublished or the relay stalled inside the period, the review says so
+three times - a red banner as the first block of page 1, the same sentences at the top of the mail, and `[CONNECTION
+ALERT]` in front of the subject - and says nothing at all on a night the record calls healthy. `-NoHistoryRecovery` skips
+that history and the recovered snapshot rows together: every terminal is then stated as the snapshot in hand has it and
+no stretch is dated.
 
 
 ## The inputs, and where they are
@@ -420,3 +429,77 @@ affected position, the before/after drawings and the one thing the delivered PDF
 (`chart-94.txt`, `system-verify.txt`, `delivery.txt`, `preserve-guard.txt`, `shots\`). Nothing about `rebuild-r4` changes because
 of it.
 
+
+
+## The 9 December revision r5, on 2026-12-23: the per-pair win rate, model by model, and one rate worded one way
+
+The owner read the revised 9 December presentation and asked for the per-pair win rate, over every period, for the
+accounts together and each alone. `rebuild-r5` adds that as the last page and settles a second thing while it does:
+the rate had been printed two ways in one document - to a decimal in the appendix and the mail, to the whole percent on
+the cover, the model pages, the instrument tables and the account cards. Nothing was re-assessed: the ledger CSV is r4's
+own bytes.
+
+| step | what | proof |
+| --- | --- | --- |
+| the page | page 26 is the appendix, headed `Appendix` and subtitled `the per-pair win rate, model by model` | five tables - the accounts together, then FTMO 1, FTMO 2, FTMO 3 and the cTrader relay - four pairs each (EURUSD, NASDAQ / US100, Gold / XAUUSD, Bitcoin / BTCUSD) across Daily / WTD / MTD / Rolling 30 days / Lifetime; every cell is the rate **with the counts it was counted over** (`37.3% (19/51)`), a dash is a pair that closed nothing, and the foot of each table, `All closed trades`, is the period's own rate - the figure the cover and the model pages print |
+| one rate, one wording | `lib/trade_review_periods.js` now splits the shared formatter in two: `winRatePercent(wins, closed)` for a cell whose own columns already print the counts, `winRateText(wins, closed)` for the rate with them | the four sites that rounded to the whole percent (the cover's period table, the account cards, the mail's account line and account block) are set from `winRatePercent`; the document reads 37.3%, 31.3% and 28.4% on the cover, each model's page, the instrument rate column, the account cards, the appendix and the mail alike, and a whole rate carries no `.0` (50%, 100%, 25%); `50% (8/16)` on the cover as before |
+| lifetime a fifth period | in the cover's table, every account's and every model's own table, the appendix and the mail | 552 closes from 2026-11-09 05:36Z to the cutoff, -161.58 USD, Net R Unavailable (the six relay copies), 28.4% (157/552) - the same 552 the rolling 30 days counts on this window, which the page dates so the two cannot be read as two periods |
+| machine-readable | `summary.pair_tables` in the case JSON | the appendix's own object: five scopes x four pairs plus the five periods, each cell carrying `closed`, `wins`, `losses`, `breakevens`, `stated`, `rated` and `text`; verified present for every scope, with no unstated cell on this window |
+| nothing re-assessed | every ticket, count and sum | `trade-review-2026-12-09-ledger.csv` is r4's own bytes, `b276aca81379...` 218,989 B; 16 closed, 1 open at the cutoff, 0 placed early, 1 incomplete, -28.61 USD, -0.28R, 50% (8/16) |
+| the page fits | the lifetime row and the wider decimal cells made a model's stacked panel taller | the style was trimmed (stacked panel margin, instrument row padding), not the content; inspected page by page, the settled build reads `pages: 26`, its last page is the appendix's and its fit check is `'taller than the page': false`; against r4's 25 pages, the appendix bound last |
+| built | `node scripts/build-trade-review-pdf.js --date 2026-12-09 ... --revised --revision-note "<note>" --subject "Corrected: Trade review 2026-12-09: 16 closed, 1 open at cutoff, 0 placed early, 1 incomplete" --mail-key rebuild-r5 --out reports/trade-review/2026-12-09/rebuild-r5` | exit 0; `annotations: 48 charts, 0 problems`; builder `921635a83d57...` (665,446 B) against head `f536ee7404ff` with the working blob `b3a441aabc2a...` against the commit's `77bafd2353d2...`, both recorded in the annotations file - the builder that drew r5 is the working tree's |
+| tested | the three review suites | `node --test tests/trade_review_periods.test.js tests/trade_review_connections.test.js tests/trade_review_pdf.test.js` **143 pass, 0 fail**; `node -c` exit 0; the new assertions are the two formatters agreeing, the cover's rate equalling the appendix's total row for the same period, the appendix's columns, cells, totals and notes, and the mail's per-pair lines |
+| hashed | `reports\trade-review\2026-12-09\rebuild-r5\SHA256SUMS.txt`, six files with the README | pdf `78e54771127a62bf...` 674,417 B, html `cf1d5916b814...` 973,615 B, json `9bbb25918f18...` 2,839,790 B, ledger `b276aca81379...` 218,989 B, annotations `810760dcc482...` 965 B, README `e03131d73db5...` 13,191 B; all six sums re-read against the files and agreeing |
+| not sent | no mail left this host, from any run | no `TRADE_REVIEW_SMTP_*` and no `TRADE_REVIEW_N8N_*` here, so the send path answers `mail is not configured ... nothing was sent`; `--send --dry-run --out .local\tmp\r5-mail` wrote the exact message it would have carried - `.eml` 979,315 B, `email.html` 34,574 B, the `Corrected:` subject, the revision sentence at its head and the five `Per-pair win rate` blocks (one per scope, a line per period) - and sent nothing |
+| the host must send it, and it cannot yet draw it | the deployed builder is `AF38F2E2D77A...` (627,591 B, 2026-12-10) and `C:\live-trading\runtime\lib\trade_review_periods.js` is `b111c690...`; both predate this revision, and r5's builder also requires `lib/trade_review_connections.js`, which is new and untracked | **nothing was deployed tonight**: a `-Send` run on the host as it stands would rebuild the r4-era document. Two ways, both the owner's: copy the working tree's `scripts/build-trade-review-pdf.js` (`921635a83d57...`, 665,446 B), `lib/trade_review_periods.js` (`87f8a4a1ecb2...`, 44,981 B) and `lib/trade_review_connections.js` (`54e55819cd1f...`, 25,501 B) - and `scripts/run-trade-review-daily.ps1` (`520b412c8f87...`, 40,701 B) unless the host's wrapper already takes `-Revised -Subject -MailKey -Note` - to `C:\live-trading\runtime\`, then `run-trade-review-daily.ps1 -Date 2026-12-09 -Force -Send -Revised -Subject "Corrected: Trade review 2026-12-09: 16 closed, 1 open at cutoff, 0 placed early, 1 incomplete" -MailKey rebuild-r5 -Note "<the r5 note>" -Out <a folder of its own>`; or pull this folder's PDF and mail it under the same subject and slot |
+| what the PDF cannot be | byte-reproducible between runs | four identical builds gave pdf 674,396 / 674,407 / 674,417 / 674,419 B and json 2,801,537 / 2,801,636 / 2,839,790 B; one settled build is the one hashed and recorded above, and it was not re-hashed after a later dry run |
+| where the notes live | `reports\trade-review\2026-12-09\rebuild-r5\README.md` and `SHA256SUMS.txt`; `rebuild-r4` and its evidence untouched | `/reports/` is gitignored, so the folder is the record; the working-tree changes are `lib/trade_review_periods.js`, `scripts/build-trade-review-pdf.js`, `tests/trade_review_periods.test.js`, `tests/trade_review_pdf.test.js`, `scripts/run-trade-review-daily.ps1` and this note - nothing committed, nothing stashed, `package-lock.json` left as it was |
+| still unresolved | the limits are r4's and none is closed by this revision | the six relay copies that state no original risk (no `mappings[].stop_price`, no `source_ticket`), the relay's rolling 30 days 0.06 away for position 61743714 (`coverage.verified` false, commission revised at 21:10), and one FTMO 3 placement the ring buffer rolled away (201 events against 200 rows) with no fill of its own |
+
+Two things a reader should not have to infer. **The last page cannot disagree with the pages before it, because it is
+the same arithmetic:** every cell is built once, in `lib/trade_review_periods.js`, from the instrument tallies the
+model pages already print, the foot of each table is its own rows added up, and a test asserts the cover's rate equals
+the appendix's total row for the same period, word for word - `50% (8/16)`, `37.3% (19/51)`, `31.3% (72/230)`,
+`28.4% (157/552)`, lifetime the same `28.4% (157/552)`. **And a corrected copy is a second copy:** the file delivered on
+9 December, its marker and its line in `deliveries.jsonl` are untouched, r4 is untouched beside r5, and the corrected
+message is distinguishable by name, subject, slot `rebuild-r5` and its own note.
+
+A third, because it is the one thing left for a hand: **the message is assembled and not sent, and the host cannot yet
+draw it.** r5 was built here from the working tree, nothing has been deployed to `C:\live-trading\runtime`, and the
+builder deployed there (`AF38F2E2D77A...`, 2026-12-10) knows nothing of the appendix, the lifetime row or the unified
+rate. Sending is the owner's call and needs either the three files copied to the host first or this folder's PDF
+mailed under the same `Corrected:` subject and slot.
+
+
+## 2026-12-26: the mail the owner asked for, deployed, and the corrected 9 December review sent once
+
+The owner read the nightly's mail (the 2026-12-25 message) and asked for four things: underlined larger section headings,
+bold key figures, short bullets for the highlights, and `Win rate by pair` immediately below the four figures and before
+the account cards - one row per pair, columns WTD / MTD / rolling 30 days / lifetime, each cell the rate with the wins and
+closes it was counted over, the combined rate from pooled counts. He also asked for the corrected 9 December review to be
+rebuilt and re-sent once if it had never gone out. It had never gone out.
+
+| step | what | proof |
+| --- | --- | --- |
+| the mail body | `emailHtml()`/`emailText()` re-ordered: connection alert first (above the kicker), the four figures, `Highlights`, `Win rate by pair`, the period blocks, `By account`, the cards | `scripts\build-trade-review-pdf.js`; the order is asserted by `indexOf` in the tests |
+| headings and bullets | one `sectionHeading()` at `font:700 13px/1.45`, `text-decoration:underline`, `text-underline-offset:4px` (was a 10 px, 400-weight kicker); six `&bull;` highlights from `emailHighlightItems()` with key figures in `<b style="color:#171612;">` | 4 `text-decoration:underline` in the body, one per heading |
+| the per-pair table | `emailPairScopes()` returns rows of pairs: five scopes in the cover's order, `WTD`, `MTD`, `Rolling 30 days`, `Lifetime`, the rate bold over its counts (`29.6%` / `(8/27)`), `All closed trades` as the foot, an unstated period as a sentence under its table. The day is not a column - it is the `Pairs today:` bullet | `table-layout:fixed`, 31% + 4 x 17.25%; 375 px: `scrollWidth` 375 = 375, 0 clipped cells |
+| the combined rate | the foot of the combined table is the accounts' wins over the accounts' closes (9 Dec: 37.3% (19/51), 31.3% (72/230), 28.4% (157/552)); averaging the four accounts' rates would print 31.1% / 30.4% / 27.9% | a test on a two-account fixture asserts 75% (3/4) pooled against 83.4% averaged |
+| tested | the six review suites | **167 pass, 0 fail**; three mail tests replace the one that asserted the turned table |
+| deployed | five files to `C:\live-trading\runtime\`, hashes checked there | builder `5860661684d9...` (676,309 B), wrapper `520b412c8f87...` (40,701), `scripts\recover-connection-history.js` `5023938c738b...` (15,124), `lib\trade_review_periods.js` `87f8a4a1ecb2...` (44,981), `lib\trade_review_connections.js` `54e55819cd1f...` (25,501); replaced files in `.local\tmp\backup-trade-review-20261226T1200Z\`; `node --check` 0, wrapper parses clean |
+| the nightly | unchanged action, new bytes | `TradeReviewDaily` still runs `run-trade-review-daily.ps1 -Send -Levels ... -Lanes ... -LaneRoot C:\live-trading\publisher -State ... -MailConfig ... -BrowsersPath ...`; a dry-run smoke of that path for the 12-25 window exited 0 at 12:00Z (history recovered, connection history `source history`, 42 charts clean, 67,718-byte body, nothing sent, no marker) |
+| before the change | the latest delivery was 2026-12-25 21:01:51Z, message `1a2af02920e309cb`, builder `af38f2e2...` | its 24,435-byte body: 0 `Per-pair`, 0 `Win rate by pair`, 0 `Highlights`, 0 `text-decoration:underline` |
+| had r5 been sent? | **no** | no `.delivered-rebuild-r5` marker anywhere on the host; `deliveries.jsonl` (25 lines) names no r5 or 9 December correction; the 23 December nightly itself went out once (message `1a2a4b6626b24273`, 21:02:26Z) and was never re-sent |
+| rebuilt and sent | the 9 December review from r5's frozen inputs, on the host, `--send`, slot `rebuild-r5` | message `1a2b23b8c9877f99`, delivered 2026-12-26T12:02:57Z to a17@live.co.uk, PDF 674,956 B sha256 `d029fa6029a7...`, 48 charts `ok: true`, attachment confirmed; 13 input hashes re-verified on the host first (0 problems); figures r5's own - 16 closed, -28.61 USD, -0.28R, 50% (8/16) |
+| the correction's own record | `C:\live-trading\runtime\.local\tmp\trade-review\r5\out\` - files, `deliveries.jsonl` (1 line), `.delivered-rebuild-r5` | pulled back to `reports\trade-review\2026-12-09\rebuild-r5\sent-2026-12-26\` and hashed again: PDF `d029fa6029a7...`, mail body `047319b5c5ff...` (69,780 B - the new layout) |
+| the day's delivery, untouched | `daily\trade-review-2026-12-09.pdf` still 593,830 B (`4e681a003f69555c...`), marker still the 21:01:19Z one, `deliveries.jsonl` still 25 lines | the correction is a second copy under its own folder, slot, subject and note |
+| not added to the correction | a connection alert | r5's inputs carried no connections file; the publisher's archive for that window does show three stretches (`.local\scratch\connections-2026-12-09-failing.json`) - a new claim inside a presentation correction, so not made |
+| screenshots | `reports\trade-review\email-layout-check-2026-12-26\` - desktop 700 px and phone 375 px, with and without the alert | `email-v2-*.png`; the sent body's own bytes are `trade-review-2026-12-09-email-sent-r5.html` (sha256 `047319b5c5ff8557...`, identical to the host's) |
+| not merged | `agent/daily-trade-reports` only | `main` untouched; the host runs copies of this branch's files, as before |
+
+What changed in the builder, for a reader of the diff: `emailHighlightItems()` and `emailHighlightLines()` are new,
+`emailPairScopes()` now returns `columns`/`rows`/`total`/`outs` instead of turned lines, `emailPairLines()` prints the
+same table as padded text columns, `MAIL_PAIR_KEYS` (`wtd`, `mtd`, `roll30`, `lifetime`) and `MAIL_PAIR_NOTE` are new,
+`emailHtml()` gains `sectionHeading()`, `pairCellHtml()`, `pairScopeHtml()`, `highlightsHtml` and the `By account`
+heading, and the child `mailPeriodsHtml` keeps its content under the new heading style. No figure, count, ticket or
+verdict changed.

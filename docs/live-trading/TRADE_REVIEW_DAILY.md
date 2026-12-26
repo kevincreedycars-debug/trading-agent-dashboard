@@ -2290,3 +2290,68 @@ No known bug is left in place, and the production deployment is the corrected co
 replaced at 21:14Z the same evening by the builder that draws a guide's multiple after its marks (`87435103C50E...`), and that
 builder drew and delivered the 10 December review. Nothing on this host is the 08:42Z pair, and nothing is the builder that
 misfiled the chart-94 multiple.
+
+
+## 2026-12-26: the mail re-laid out - underlined headings, highlights and the per-pair table under the figures
+
+The owner read the mail the nightly had been sending (the 2026-12-25 message, built by `AF38F2E2...`) and asked for
+three changes, and for the corrected 9 December review to go out if it had not: it had not. All four are done and
+deployed; the nightly now runs this branch's builder.
+
+**The mail body (`emailHtml()`, `emailText()`).** The order is the one asked for: the connection alert stays first
+(it is the first block whenever there is a failure, above the kicker), then the four headline figures, then
+**Highlights**, then **Win rate by pair**, then the period blocks, then **By account** and the cards.
+
+| asked | what the mail now does |
+| --- | --- |
+| larger, underlined section headings | `Highlights`, `Win rate by pair`, the periods heading and `By account` are `font:700 13px/1.45 Helvetica,Arial,sans-serif; text-decoration:underline; text-underline-offset:4px` - one `sectionHeading()` in `emailHtml`, where the same lines were a 10 px, 400-weight letter-spaced uppercase label with no underline |
+| bold key figures | the four figures stay 23 px bold serif; a highlight sets its own figures (the closed count and win rate, net realised, Net R, the week and the month, each pair's rate, the open value) in `<b style="color:#171612;">`; a pair cell sets its rate bold over its counts |
+| short bullets for the highlights | six `&bull;` rows built by `emailHighlightItems()`: today's closed / wins / losses / win rate; net realised and Net R after costs (and before, where stated); week to date; month to date; `Pairs today:` with the day's own pairs and their counts; and the position open at the cutoff. Each is a figure the cover already prints; a period the review cannot state is left to the period section's own sentence rather than made a bullet of a limit |
+| win rate by pair immediately below the figures, before the cards | `emailPairScopes()` now returns **rows of pairs**, not the turned one-line-per-period form r5 carried: one table per scope, `The accounts together` first and then each account in the cover's order, columns `WTD`, `MTD`, `Rolling 30 days`, `Lifetime`, every cell the rate with the wins and closes it was counted over (`29.6%` over `(8/27)`), `All closed trades` as the foot of each table, and a period a scope cannot state as a sentence under its table rather than a column of dashes. The **day is not a column**: the day's own pairs are the `Pairs today:` bullet, and a fifth column at 375 px turns every cell into a fragment |
+| the combined rate from pooled counts | the combined table is `summary.pair_tables.overall`, built in `lib/trade_review_periods.js` from the same instrument tallies the model pages print, so its foot is the accounts' wins over the accounts' closes - `37.3% (19/51)`, `31.3% (72/230)`, `28.4% (157/552)` on 9 December, where averaging the four accounts' own rates would print 31.1% / 30.4% / 27.9%. The note under the tables says which of the two it is, in words, and a test asserts pooling on a two-account fixture (75% (3/4) pooled against 83.4% averaged) |
+| desktop and mobile | rendered at 700 px and 375 px by `.local\tmp\email-shots\shoot-email-v2.js`: `scrollWidth` 700 = 700 and 375 = 375, 0 clipped table cells at either width; the pair tables are `table-layout:fixed` at 31% + 4 x 17.25%, so `Rolling 30 days` wraps in its header and `NASDAQ / US100` in its row rather than pushing a column off the phone. Screenshots and positions are in `reports\trade-review\email-layout-check-2026-12-26\README.md` |
+
+The plain-text part states the same in the same order: `Highlights` with `- ` bullets, then `Win rate by pair · <scope>`
+with the same columns padded into text columns, then the period lines, then the account blocks.
+
+Tests: `node --test tests/trade_review_pdf.test.js tests/trade_review_periods.test.js
+tests/trade_review_connections.test.js tests/trade_review_capture.test.js tests/trade_review_retention.test.js
+tests/recover_trade_history.test.js` - **167 pass, 0 fail**. Three mail tests replace the one that asserted the turned
+table: the order of the blocks and the underlined headings with the four columns and the day in the highlights; the
+pooled foot against an averaged rate; and a scope's unstated period as a sentence under its table.
+
+**Deployed, 2026-12-26T11:59Z.** Five files to `C:\live-trading\runtime\`: `scripts\build-trade-review-pdf.js`
+(`5860661684d9...`, 676,309 B, was `af38f2e2d77a...` 627,591), `scripts\run-trade-review-daily.ps1` (`520b412c8f87...`,
+40,701, was `15955647a89f...` 34,946), `scripts\recover-connection-history.js` (`5023938c738b...`, 15,124, was absent),
+`lib\trade_review_periods.js` (`87f8a4a1ecb2...`, 44,981, was `b111c69061da...` 32,119) and
+`lib\trade_review_connections.js` (`54e55819cd1f...`, 25,501, was absent). `node --check` 0 on all four JS files, the
+wrapper parses clean, the three files replaced are in `.local\tmp\backup-trade-review-20261226T1200Z\`, and the
+`TradeReviewDaily` task's own action is unchanged - so the nightly draws with the new builder and the new wrapper from
+the 2026-12-26 21:00 London run on. A dry-run smoke of the wrapper's own path (12-25 window, `-Send -DryRun -Force`,
+its own `-Out` and `-MailKey`) exited 0 at 12:00Z: history recovered, connection history read from the publisher's
+commits, 42 charts audited clean, a 67,718-byte mail body written, nothing sent, no marker written.
+
+**The corrected 9 December review, sent once.** r5 (assembled 2026-12-23, never sent - see its own README) was rebuilt
+on the host from its own frozen inputs and delivered under slot `rebuild-r5`: message `1a2b23b8c9877f99`,
+2026-12-26T12:02:57Z, PDF 674,956 B sha256 `d029fa6029a7...`, 48 charts `ok: true`, attachment confirmed by the workflow.
+All 13 input hashes were re-verified on the host first; the figures are r5's to the cent (16 closed, -28.61 USD, -0.28R,
+50% (8/16); WTD -18.72R; MTD -24.44R; rolling 30 days and lifetime 552 closes, -161.58, Net R Unavailable, 28.4%
+(157/552)); the mail body is the new layout, 69,780 B sha256 `047319b5c5ff...`. The wrapper was not used for it because
+it has no `--history-dir` and would have re-recovered the 30 days from the live clone instead of reading r5's frozen
+rows. The day's own delivered files, its `.delivered-2026-12-09` marker and its `deliveries.jsonl` line are untouched;
+the correction has its own folder, line and `.delivered-rebuild-r5` marker. The record and the pulled-back files are in
+`reports\trade-review\2026-12-09\rebuild-r5\sent-2026-12-26\`.
+
+**What the check of the host showed before any of this.** The latest delivery was the 2026-12-25 review (message
+`1a2af02920e309cb`, 21:01:51Z, builder `af38f2e2...`): its 24,435-byte mail body had 0 occurrences of `Per-pair`, 0 of
+`Win rate by pair`, 0 of `Highlights` and 0 of `text-decoration:underline`, so no message after 2026-12-10 carried the
+per-pair block or the newer typography. No `.delivered-rebuild-r5` marker existed anywhere on the host and
+`deliveries.jsonl` had no line naming r5 or a correction of 9 December: it had never been sent. The 23 December nightly
+itself was delivered once (message `1a2a4b6626b24273`, 21:02:26Z) and never re-sent or corrected.
+
+Two things a reader should not have to infer. **A correction sent late is still the day's own figures:** nothing in the
+9 December rebuild re-assesses a ticket, a count or a result, and its ledger CSV is byte-identical to r5's
+(`b276aca81379...`). **And it carries no connection alert**, although the publisher's archive for that window shows three
+stretches worth a look: r5's inputs never included a connections file, and adding one would have been a new claim inside a
+presentation correction. The nightly from tonight on does read that archive, so a night with a failure will carry the
+alert in the mail above the figures, as a red banner on the cover, and `[CONNECTION ALERT]` in the subject.

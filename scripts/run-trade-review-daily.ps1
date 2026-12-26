@@ -314,6 +314,78 @@ if ($NoHistoryRecovery) {
   }
 }
 
+# --- whether each account's terminal was connected over the reporting window -------------------------------------------
+#
+# The window is the reporting day the review's own tables cover: 21:00 London yesterday to 21:00 London today. A night the
+# terminal spent disconnected is a night the published snapshots describe as quiet, so the disconnection has to be read out
+# of the same publisher clone the trade history is read from: every published snapshot states its own `terminal.connected`
+# (a lane) or `connection.connected` beside the copier's heartbeat (the relay), and `scripts/recover-connection-history.js`
+# turns those commits into samples, oldest first. Whether a stretch between two samples is an outage or a publisher falling
+# behind is decided by the builder, where the account's own trades and the copier's last successful poll are in hand.
+#
+# The walk is bounded the same way the trade history is: `--from` is the window's own first instant (the script itself leads
+# back two hours so a stretch straddling 21:00 yesterday keeps the start it had), and `--until` is the cutoff plus two hours
+# when that has passed and now when it has not - a read after the cutoff is what proves the window was read to its end.
+$connectionsPath = $null
+if ($NoHistoryRecovery) {
+  Write-Log ('connection history: not read (-NoHistoryRecovery), so each terminal is stated as the snapshot in hand has it and no stretch is dated')
+} elseif ($Feed) {
+  Write-Log ('connection history: not read, because a single-lane run names its snapshot and no lanes file, so the accounts whose terminals would be read are not named')
+} else {
+  $connLanes = if ($Lanes) { $Lanes } else { Join-Path $repo 'config\live-trading-lanes.json' }
+  $connPublisher = if ($Publisher) { $Publisher } elseif ($LaneRoot) { $LaneRoot } else { Split-Path -Parent (Split-Path -Parent $connLanes) }
+  $connScript = Join-Path $repo 'scripts\recover-connection-history.js'
+  if (-not (Test-Path -LiteralPath $connScript)) {
+    Write-Log ('note: connection history not read: ' + $connScript + ' is not in this checkout, so each terminal is stated as the snapshot in hand has it and no stretch is dated')
+  } elseif (-not (Test-Path -LiteralPath (Join-Path $connPublisher '.git'))) {
+    Write-Log ('note: connection history not read: ' + $connPublisher + ' is not a git clone of the publisher, so there is no record of earlier reads to say a terminal was disconnected' + $(if ($Publisher) { '' } else { ' (name one with -Publisher)' }))
+  } else {
+    $connZone = Get-LondonZone
+    $connCutoffUtc = [System.TimeZoneInfo]::ConvertTimeToUtc([datetime]::ParseExact(($reviewDay + ' 21:00'), 'yyyy-MM-dd HH:mm', $null), $connZone)
+    if ([DateTime]::UtcNow -le $connCutoffUtc) {
+      Write-Log ('connection history: not read, because the cutoff ' + $connCutoffUtc.ToString('yyyy-MM-ddTHH:mm:ssZ') + ' has not happened yet, so no published read can speak for the window it closes')
+    } else {
+      $connFromUtc = $connCutoffUtc.AddDays(-1)
+      $connUntilUtc = if ($connCutoffUtc.AddHours(2) -lt [DateTime]::UtcNow) { $connCutoffUtc.AddHours(2) } else { [DateTime]::UtcNow }
+      $connectionsDir = Join-Path $repo ('.local\tmp\trade-review\connections\' + $reviewDay)
+      New-Item -ItemType Directory -Force -Path $connectionsDir | Out-Null
+      # Emptied for the same reason the history folder is: a rerun must not read the previous attempt's samples as its own.
+      Get-ChildItem -LiteralPath $connectionsDir -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+      $connTarget = Join-Path $connectionsDir 'connections.json'
+      # The relay is read from the publisher's own copy, because that is the file its commits carry. A copier document named
+      # outside the clone has no history inside it, so that is said and the clone's own path is still the one read.
+      $connRelay = 'data/live-ctrader-copier.json'
+      if ($Copier) {
+        $copierFull = [System.IO.Path]::GetFullPath($Copier)
+        $publisherFull = [System.IO.Path]::GetFullPath($connPublisher)
+        if ($copierFull.StartsWith($publisherFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+          $connRelay = $copierFull.Substring($publisherFull.Length).TrimStart('\', '/').Replace('\', '/')
+        } else {
+          Write-Log ('note: the copier document named for this run (' + $Copier + ') is outside the publisher clone ' + $connPublisher + ', so the relay''s connection history is read from the clone''s own ' + $connRelay)
+        }
+      }
+      Write-Log ('connection history: reading ' + $connPublisher + ' from ' + $connFromUtc.ToString('yyyy-MM-ddTHH:mm:ssZ') + ' to the cutoff ' + $connCutoffUtc.ToString('yyyy-MM-ddTHH:mm:ssZ') + ', newest read ' + $connUntilUtc.ToString('yyyy-MM-ddTHH:mm:ssZ'))
+      $connArgs = @($connScript, '--from', $connFromUtc.ToString('yyyy-MM-ddTHH:mm:ssZ'), '--until', $connUntilUtc.ToString('yyyy-MM-ddTHH:mm:ssZ'), '--publisher', $connPublisher, '--lanes', $connLanes, '--relay', $connRelay, '--out', $connTarget)
+      # As with the history, a child that fails is stated and left behind: a review that names each terminal as its snapshot
+      # states it is still worth sending, and one account's unreadable archive must not cost the evening's delivery.
+      $connExit = 1
+      try {
+        & $node @connArgs *>&1 | ForEach-Object { Write-Log ('  ' + [string]$_) }
+        $connExit = $LASTEXITCODE
+      } catch {
+        Write-Log ('  ' + [string]$_.Exception.Message)
+        $connExit = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } else { 1 }
+      }
+      if ($connExit -eq 0 -and (Test-Path -LiteralPath $connTarget)) {
+        $connectionsPath = $connTarget
+        Write-Log ('connection history: written to ' + $connTarget)
+      } else {
+        Write-Log ('FAIL connection history could not be written (exit ' + $connExit + '): the review states each terminal as the snapshot in hand has it, and no stretch or missed trade is dated from the archive')
+      }
+    }
+  }
+}
+
 $arguments = @((Join-Path $repo 'scripts\build-trade-review-pdf.js'), '--date', $reviewDay)
 if ($Feed) {
   # A single-lane run: the snapshot and the magic named here, outside the lanes file.
@@ -336,6 +408,8 @@ if ($Copier) { $arguments += @('--copier', $Copier) }
 if ($CopierLater) { $arguments += @('--copier-later', $CopierLater) }
 # The recovered lane records, when they were read. Absent, the builder reaches exactly as far as the snapshots and says so.
 if ($historyDir) { $arguments += @('--history-dir', $historyDir) }
+# The connection archive, when it was read. Absent, the review states each terminal as its snapshot has it and dates no stretch.
+if ($connectionsPath) { $arguments += @('--connections', $connectionsPath) }
 $statePath = if ($State) { $State } else { Join-Path $repo 'tmp\live-trading-trader-state.json' }
 # Where a lane's own files live: the layout the lanes file means first, then one ancestor at a time. The intended layout is
 # <lane root>/<root>, and on the trading host it is not - the lanes file the task reads sits in C:\live-trading\publisher,

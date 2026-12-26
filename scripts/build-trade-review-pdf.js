@@ -56,7 +56,12 @@ const n8nMail = require("../lib/n8n_mail_client.js");
 // The day, the week to date, the month to date and the rolling 30 days, added up in one place: the cover, every model's
 // summary page and the mail are all set from the same tallies, so the two documents cannot state different figures for one
 // night.
-const { periodWindows, periodBundle, reconciles } = require("../lib/trade_review_periods.js");
+const { periodWindows, periodBundle, reconciles, winRateText, winRatePercent, pairRateTable, pairRateGrid } = require("../lib/trade_review_periods.js");
+// Whether each account's terminal was connected over the reporting period, from the sampled publication archive
+// `scripts/recover-connection-history.js` writes: one place decides what is a failure, and the cover, the mail and this
+// run's log all state the same verdicts.
+const connectionsLib = require("../lib/trade_review_connections.js");
+const { connectionAlerts, connectionStateOf, isAlertKind } = connectionsLib;
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const REVIEW_TIMEZONE = "Europe/London";
@@ -112,6 +117,11 @@ const USAGE = [
   "                        scripts/recover-trade-history.js: the record's own rows, extending the week, the month and the",
   "                        rolling 30 days back past this snapshot's bounded window, and adding no page to the night",
   "  --history-dir <dir>   one <lane>.json in that directory, read the same way",
+  "  --connections <path>  the sampled publication archive scripts/recover-connection-history.js writes: one read per",
+  "                        published commit, from which each account's connection over the period is judged. A period in",
+  "                        which any account's terminal was disconnected, or published nothing at all, raises the red",
+  "                        banner at the top of the cover, the block at the top of the mail and the [CONNECTION ALERT] tag",
+  "                        on the subject; a healthy period raises nothing",
   "  --copier-later <path> the relay's own document as it was read at the cutoff, when the one named by --copier was",
   "                        written before it: used only to prove the relay's record covers the minutes to 21:00, never",
   "                        to restate a copy's money or a position's floating value",
@@ -151,6 +161,7 @@ function parseArgs(argv = []) {
     only: [],
     history: [],
     historyDir: null,
+    connections: null,
     help: false
   };
   const take = (token, next) => {
@@ -242,6 +253,9 @@ function parseArgs(argv = []) {
       }
       case "--history-dir":
         options.historyDir = path.resolve(REPO_ROOT, take(token, next));
+        break;
+      case "--connections":
+        options.connections = path.resolve(REPO_ROOT, take(token, next));
         break;
       case "--only":
         options.only = take(token, next)
@@ -382,11 +396,13 @@ function reviewWindow(day) {
   };
 }
 
-// The review day's four periods: the night itself, the week to date, the month to date and the rolling 30 days, each
-// placed on the London clock with the same cutoff the night uses. The arithmetic is lib/trade_review_periods.js; this only
-// names the day.
-function periodsForDay(day) {
-  return periodWindows({ day, londonInstant, cutoffHour: CUTOFF_HOUR });
+// The review day's periods: the night itself, the week to date, the month to date and the rolling 30 days, each placed on
+// the London clock with the same cutoff the night uses - and, where the builder has read how far back its records reach,
+// the lifetime of those records. The arithmetic is lib/trade_review_periods.js; this only names the day and hands it the
+// reach the lanes reported. `recordFromMs` is null until the lanes are built, so the four calendar periods can be placed
+// and checked against the window before any record is read, and the fifth joins them once a record can date it.
+function periodsForDay(day, recordFromMs = null) {
+  return periodWindows({ day, londonInstant, cutoffHour: CUTOFF_HOUR, recordFromMs });
 }
 
 
@@ -695,7 +711,10 @@ function winRateOf(cases) {
     closed: closed.length,
     value: closed.length ? round(wins / closed.length, 4) : null,
     stated: closed.length > 0,
-    text: closed.length ? `${Math.round((wins / closed.length) * 100)}% (${wins}/${closed.length})` : "Unavailable",
+    // The one wording the periods module prints too: the rate to one decimal place where it is not whole, and the counts
+    // beside it. `winRateText` is that shared formatter, so the cover's overall rate and the per-pair table's cells
+    // cannot state one rate two ways.
+    text: winRateText(wins, closed.length),
     basis: "wins over every closed trade, with a break-even counted in the denominator; an open position has decided nothing"
   };
 }
@@ -1963,6 +1982,11 @@ function relayCoverage({ doc, laterDoc, win }) {
 function relayDocument({ copierPath, win, nowMs = Date.now(), laterDoc = null }) {
   const relay = {
     available: false,
+    // The document's own statement of its link to the destination, for the connection monitor: `connection.connected`
+    // is the copier's own reading of the bridge beside it, and a missing one is null rather than false - an absent
+    // statement is not a disconnection.
+    connected: null,
+
     document: copierPath ? path.basename(copierPath) : null,
     path: copierPath || null,
     source_lane: null,
@@ -2023,6 +2047,7 @@ function relayDocument({ copierPath, win, nowMs = Date.now(), laterDoc = null })
     return relay;
   }
   relay.available = true;
+  relay.connected = doc?.connection && typeof doc.connection.connected === "boolean" ? doc.connection.connected : null;
   const source = doc?.source || {};
   relay.source_lane = source.lane ? String(source.lane) : null;
   relay.label = source.label || null;
@@ -5272,9 +5297,9 @@ const PAGE_CSS = `
   .evidence { margin: 9px 0 0; border-left: 3px solid ${INK.gold}; padding: 2px 0 2px 9px; font-size: 9px; line-height: 1.45; color: ${INK.mid}; }
   .evidence b { color: ${INK.ink}; }
   .evidence .more { color: ${INK.muted}; }
-  /* The four periods: one row each, the window it covers and the five figures a reader takes from it. Column widths are
-     fixed so the day, the week, the month and the rolling 30 days line up under the same headings, and a period that
-     cannot be stated holds one wide cell in words rather than a row of dashes that could be read as zero. */
+  /* The periods: one row each, the window it covers and the five figures a reader takes from it. Column widths are
+     fixed so the day, the week, the month, the rolling 30 days and the lifetime line up under the same headings, and a
+     period that cannot be stated holds one wide cell in words rather than a row of dashes that could be read as zero. */
   .period-block { margin: 12px 0 0; }
   table.periods, table.instruments, table.r-split, table.ledger { width: 100%; border-collapse: collapse; }
   table.periods caption { caption-side: top; text-align: left; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; padding: 0 0 3px; }
@@ -5305,16 +5330,43 @@ const PAGE_CSS = `
   .ledger-panels .lp h3 { margin: 0 0 3px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; font-weight: 400; }
   .open-tag { font-size: 7px; text-transform: uppercase; letter-spacing: 0.08em; color: ${INK.muted}; }
   .period-note { font-size: 9px; line-height: 1.45; color: ${INK.muted}; margin: 5px 0 0; }
-  /* A model's page: the four periods over the account, then the same four over its instruments side by side, because a
+  /* A model's page: the periods over the account, then the same periods over its instruments side by side, because a
      trader reading its week wants every instrument's week at once rather than a table per instrument. */
   .period-instruments { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 12px 0 0; }
-  /* A panel that has the page to itself: the cover's day, and the appendix's three longer periods. */
+  /* A panel that has the page to itself: the cover's day, and the appendix's longer periods. */
   .period-instruments.single { grid-template-columns: 1fr; }
   .period-instruments .pi h3 { margin: 0 0 3px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; font-weight: 400; }
   .period-instruments.stack { display: block; }
-  .period-instruments.stack .pi { margin: 0 0 9px; }
+  /* The stacked panels are the tall half of a model's page: five panels on 9 December (2026-12-09, FTMO 3) ran 49 px past
+     the page at the 0.74 floor once the lifetime joined the periods, which is a cut and not a smaller type. The gap under
+     each panel is 5 px rather than 9 and an instrument row is 2 px of padding rather than 3, which puts that page back
+     inside the floor with room to spare and costs no line of it. */
+  .period-instruments.stack .pi { margin: 0 0 5px; }
+  table.instruments td, table.instruments th { padding-top: 2px; padding-bottom: 2px; }
   .period-instruments.stack .pi:last-child { margin-bottom: 0; }
+  /* The per-pair win rate: one row per pair, one column per period, and the period's own rate under its rows so a reader
+     can add a column up and find the figure the cover states. A dash is a pair that made no close in that period, which
+     is a statement about the pair and not a nought - see pairRateCell in lib/trade_review_periods.js. */
+  table.pairs { width: 100%; border-collapse: collapse; }
+  table.pairs caption { caption-side: top; text-align: left; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; padding: 0 0 3px; }
+  table.pairs th { font-size: 8px; text-transform: uppercase; letter-spacing: 0.08em; color: ${INK.muted}; font-weight: 400; text-align: left; border-bottom: 1.4px solid ${INK.ink}; padding: 3px 4px; }
+  table.pairs td { font-size: 10px; padding: 2.5px 4px; border-bottom: 1px solid #efeae0; vertical-align: baseline; }
+  table.pairs td.pl { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  table.pairs th.n, table.pairs td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.pairs td.dash { color: ${INK.faint}; }
+  table.pairs tr.total td { border-top: 1.4px solid ${INK.ink}; border-bottom: none; font-weight: 700; }
+  .pair-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 10px 0 0; align-items: start; }
+  .pair-tables .pt h3 { margin: 0 0 3px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; font-weight: 400; }
+  .pair-tables .pt.full { grid-column: 1 / -1; }
   p.banner { font-size: 9.5px; line-height: 1.4; border-left: 2.5px solid ${INK.gold}; padding: 1px 0 1px 7px; margin: 6px 0 0; color: ${INK.muted}; }
+  /* A connection failure inside the period: the one block on these pages a reader must not have to look for, so it is
+     the first element of the cover, full width, tinted red and boxed on all four sides - a shape and a colour no other
+     block in the document uses, and still legible in black and white because the heading says what it is in words. */
+  .connection-alert { border: 1px solid ${INK.stop}; border-left: 4px solid ${INK.stop}; background: #fbeeee; padding: 7px 10px 8px; margin: 0 0 9px; }
+  .connection-alert .ca-head { font-size: 9.5px; line-height: 1.35; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 700; color: ${INK.stop}; }
+  .connection-alert ul { margin: 4px 0 0; padding-left: 13px; }
+  .connection-alert li { font-size: 9.5px; line-height: 1.42; color: ${INK.ink}; margin: 0 0 2px; }
+  .connection-alert .ca-note { font-size: 8.5px; line-height: 1.42; color: ${INK.mid}; margin: 5px 0 0; }
   p.open-sentence { font-size: 10px; line-height: 1.4; margin: 4px 0 3px; }
   p.gaps { font-size: 9.5px; line-height: 1.45; color: ${INK.gold}; margin: 3px 0 0; }
   /* The appendix: the same page, set for reading rather than for a glance. Everything the cover leaves out lives here, so
@@ -5676,7 +5728,7 @@ function summaryOf(lanes, meta = {}) {
   // The R limit is asked of the period, not of the store: a copy that closed on 10 November states no hole in the week
   // that opened on 6 December. Reading `r_complete` as one whole-history answer withheld WTD and MTD R on 9 December 2026
   // over copies that had closed a month earlier - a period's multiple withheld by a gap the period never held.
-  const periodProse = key => (key === "wtd" ? "week to date" : key === "mtd" ? "month to date" : key === "roll30" ? "rolling 30 days" : String(key));
+  const periodProse = key => (key === "wtd" ? "week to date" : key === "mtd" ? "month to date" : key === "roll30" ? "rolling 30 days" : key === "lifetime" ? "lifetime of the records" : String(key));
   const periodNameList = list => (list.length <= 1 ? String(list[0] || "") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
   const relayPeriods = (() => {
     const longer = (Array.isArray(meta.periods) ? meta.periods : []).filter(period => period && period.key !== "daily");
@@ -5714,8 +5766,17 @@ function summaryOf(lanes, meta = {}) {
           // four placed before the copier started and two standalone setup tests - so the sentence names the missing
           // field instead of a provenance that does not apply to every row.
           const short = `${count} earlier cop${count === 1 ? "y has" : "ies have"} no evidenced original stop: \`mappings[].stop_price\` - the stop each was accepted with - is absent from the copier's store${example}. The destination's own row states each copy's fill, size and money, and those are counted; only the multiple is not, and no stop is inferred`;
+          // The lifetime's own limit, which is not a period boundary and so is not stated anywhere else: the window opens
+          // at the earliest instant any lane's record reaches, and the copier's store reads its own stated horizon back
+          // from the cutoff. Where that horizon opens after the window does, the relay's lifetime is the whole of the
+          // store and nothing before it, and the note has to say so - otherwise a lifetime read off the relay's card
+          // would be taken for the lanes', which reach further. The cash, the closed count and the win rate are still
+          // stated: they are the store's own, and a record's whole is a fact about that record.
+          const horizonLimit = period.key === "lifetime"
+            ? ` Its lifetime is the store's own reach: the copier reads ${relay.horizon_window_days ? `${relay.horizon_window_days} days` : "a stated horizon"}${Number.isFinite(Number(relayHistory.horizon_from_ms)) ? ` back to ${new Date(Number(relayHistory.horizon_from_ms)).toISOString()}` : ""}, after that window opened at ${period.from_utc} on the earliest lane record, so the relay holds nothing earlier and its lifetime is every copy the store has.`
+            : "";
           notes[period.key] = {
-            text: short,
+            text: `${short}${horizonLimit}`,
             // The money, the closed count and the win rate are stated; only the multiple is not. This is the distinction
             // the note exists for: a missing denominator is not a missing account.
             exclude_r: true,
@@ -5907,21 +5968,32 @@ function summaryOf(lanes, meta = {}) {
         ? `${recorded} of the ${evidenceTotal} position${evidenceTotal === 1 ? "" : "s"} here rest${recorded === 1 ? "s" : ""} on the account's own record alone rather than on a placement row or the level held before a first amendment, because no such row is in this build for ${recorded === 1 ? "it" : "them"}.`
         : null
   };
-  // --- the day, the week, the month and the rolling 30 days, added up once ---------------------------------------------
+  // --- the day, the week, the month, the rolling 30 days and the lifetime, added up once -------------------------------
   //
-  // The cover compares the four periods; every model's summary page makes the same four rows over that model's own
+  // The cover compares the five periods; every model's summary page makes the same five rows over that model's own
   // account; and the mail states them again. All of them are set from `periods` below, which is the only place any of
   // these figures is added - and the per-instrument tables are grouped with this report's own instrument vocabulary, so
-  // an instrument row and the trade pages beneath it can never name different instruments.
+  // an instrument row and the trade pages beneath it can never name different instruments. The fifth is the lifetime of
+  // the records, and it is there only when the lanes' own records state where they begin: `meta.periods` carries it when
+  // the builder placed it, and a build whose records reach no further back than the night has four rows and no fifth.
   //
-  // A preview states the night only. It holds a chosen few of the night's trades, so a week, a month or thirty days summed
-  // over them would be a figure about a shorter period wearing the period's name: every account is put outside all three
-  // longer periods, and each one's note says why in the same words the record itself uses.
+  // A preview states the night only. It holds a chosen few of the night's trades, so a week, a month, thirty days or a
+  // lifetime summed over them would be a figure about a shorter period wearing the period's name: every account is put
+  // outside all four longer periods, and each one's note says why in the same words the record itself uses.
+  // The sentence names exactly the longer periods this build would have stated - four rows, or five - so a preview of a
+  // record that reaches no further back than the night does not tell its reader about a lifetime that is not on the page.
+  const longerNames = (Array.isArray(meta.periods) ? meta.periods : [])
+    .filter(period => period && period.key !== "daily")
+    .map(period => periodRunText([period]))
+    .filter(Boolean);
+  const longerRun = longerNames.length <= 1
+    ? (longerNames[0] || "a longer period")
+    : `${longerNames.slice(0, -1).join(", ")} or ${longerNames[longerNames.length - 1]}`;
   const previewNote = meta.preview
-    ? { text: "this preview holds a chosen few of the night's trades, so it states no week to date, month to date or rolling 30 days", exclude: true }
+    ? { text: `this preview holds a chosen few of the night's trades, so it states none of ${longerRun}`, exclude: true }
     : null;
   if (previewNote) {
-    for (const account of accounts) account.period_notes = { ...(account.period_notes || {}), wtd: previewNote, mtd: previewNote, roll30: previewNote };
+    for (const account of accounts) account.period_notes = { ...(account.period_notes || {}), wtd: previewNote, mtd: previewNote, roll30: previewNote, lifetime: { ...previewNote } };
   }
   const periods = Array.isArray(meta.periods) && meta.periods.length
     ? periodBundle({
@@ -5938,6 +6010,10 @@ function summaryOf(lanes, meta = {}) {
           history_oldest_close_ms: account.history_oldest_close_ms,
           history_truncated: account.history_truncated === true,
           history_window_days: account.history_window_days,
+          // Whether this account's record is a recovered history and how many trades it holds in all: the lifetime row's
+          // own note reads them, so a reader can see the reach behind the figure rather than inferring it from a count.
+          history_recovered: account.history_recovered === true || Boolean(account.history_recovered && account.history_recovered.available),
+          history_trades: account.history_trades === undefined ? null : account.history_trades,
           period_notes: account.period_notes
         })),
         keys: PERIOD_KEYS
@@ -5955,6 +6031,20 @@ function summaryOf(lanes, meta = {}) {
       account.periods = own ? own.periods : [];
     }
   }
+  // The per-pair win rate, once per table: one for the accounts added together and one for each account alone, each over
+  // the periods the review states. They are built from the period instrument tables the summary already holds, so a cell
+  // and the instrument row above it are one count - and a table is built even when a period is unstated for an account,
+  // because the dash and the note say which cell that is rather than the table losing its column.
+  const pairTables = periods
+    ? {
+        overall: pairRateGrid(periods.periods, { keys: PERIOD_KEYS }),
+        accounts: accounts.map(account => ({
+          id: account.id,
+          name: account.name,
+          table: pairRateGrid(account.periods || [], { keys: PERIOD_KEYS })
+        }))
+      }
+    : null;
   // The rows have done their work. The summary keeps one copy of each ticket - its page - and not a second in its totals.
   for (const account of accounts) delete account.period_rows;
   // Every figure below is a sum over the accounts' own figures, so the headline and the cards can never disagree: a
@@ -5985,7 +6075,7 @@ function summaryOf(lanes, meta = {}) {
     value: overallWins + overallLosses + overallBreakevens ? round(overallWins / (overallWins + overallLosses + overallBreakevens), 4) : null,
     stated: overallWins + overallLosses + overallBreakevens > 0,
     text: overallWins + overallLosses + overallBreakevens
-      ? `${Math.round((overallWins / (overallWins + overallLosses + overallBreakevens)) * 100)}% (${overallWins}/${overallWins + overallLosses + overallBreakevens})`
+      ? winRateText(overallWins, overallWins + overallLosses + overallBreakevens)
       : "Unavailable",
     basis: "wins over every closed trade across the accounts on this review, with break-evens counted in the denominator"
   };
@@ -6112,13 +6202,16 @@ function summaryOf(lanes, meta = {}) {
   const windowSentence = win
     ? `Window: ${win.from_london} → ${win.to_london} Europe/London (${stamp(win.from_utc)} → ${stamp(win.to_utc)}), ${win.hours} hours. A trade is on this review when it was opened or closed inside that window, or was still open at its 21:00 cutoff; each trade appears once, inside its own account, and the pages follow account, then instrument, then entry time.`
     : "Window: the 24 hours to 21:00 London.";
+  // Whether the records state a start for a lifetime row to open on: the definitions name the number of periods the
+  // document actually holds, so a review whose records reach no further back than the day says four and not five.
+  const hasLifetime = Boolean(periods && Array.isArray(periods.periods) && periods.periods.some(period => period && period.key === "lifetime"));
   // The method, once, in the place a reader goes to check it: what each figure counts, what it is not, and where it is
   // unavailable. The cover states the numbers and one short warning; this is the long form the rule asks to keep off it.
   const definitionsList = [
     windowSentence,
-    // The four periods, in the words the cover's table and each model's page are read in: what each window is, that a
+    // The periods, in the words the cover's table and each model's page are read in: what each window is, that a
     // trade is in one by the instant it closed, when a period is not stated at all, and which account stands outside one.
-    `The four periods. Daily is this review's own window; week to date opens at the 21:00 close of the Sunday before, month to date at the 21:00 close of the last day of the previous month and the rolling 30 days at the 21:00 close thirty days before this review's, all three running to the same cutoff, and each prints the hours it held. The month to date and the rolling window are different windows and normally open on different days: on 5 December the month opens on 30 November and the rolling 30 days on 5 November. A closed trade is in a period by the instant it closed. A day is always stated, a week, a month or a rolling 30 days only where every account's record reaches back to its first instant, and where one falls short the period is not stated - its reason printed in place of a smaller figure wearing the period's name. The cTrader relay's longer periods are counted from the copier's own store, which holds the destination's closes over the thirty days it reads: each copy is matched by its source ticket to the stop that ticket was accepted with, and where the store does not reach back to a period's first instant the relay is named as not stated beside that period rather than counted for the part it holds.`,
+    `${hasLifetime ? "The five periods" : "The four periods"}. Daily is this review's own window; week to date opens at the 21:00 close of the Sunday before, month to date at the 21:00 close of the last day of the previous month, the rolling 30 days at the 21:00 close thirty days before this review's${hasLifetime ? ", and the lifetime of the records at the earliest instant any account's record in this build reaches" : ""}: each runs to the same cutoff, and each prints the hours it held. The month to date and the rolling window are different windows and normally open on different days: on 5 December the month opens on 30 November and the rolling 30 days on 5 November. A closed trade is in a period by the instant it closed. A day is always stated, and so is the lifetime where a record states a start for it to open on - a week, a month or a rolling 30 days only where every account's record reaches back to its first instant, and where one falls short the period is not stated - its reason printed in place of a smaller figure wearing the period's name.${hasLifetime ? " Lifetime is the reach of the records in this build and not an account's whole trading life: the day each account's record begins, whether that record is a bounded export and how many trades it holds in all are stated on the per-pair appendix page and in the case JSON beside this PDF. Where no record states a start, there is no lifetime row at all rather than one that opened where this build's reads happen to begin." : ""} The cTrader relay's longer periods are counted from the copier's own store, which holds the destination's closes over the thirty days it reads: each copy is matched by its source ticket to the stop that ticket was accepted with, and where the store does not reach back to a period's first instant the relay is named as not stated beside that period rather than counted for the part it holds.`,
     `The four accounts. The overall figures add the three FTMO lanes and the cTrader account the first lane is copied into - four accounts, each with its own money, its own executions and its own costs. A lane's trade and the copy it became are two accounts' results and both count; a copy recorded twice, a retried copy or a snapshot that lists one position twice counts once, and a position closed in parts is one trade.`,
     `Net realised P/L is the sum of every closed trade's net result on the account that held it, after commission, swap and the account's other recorded charges. Each account's money is kept in the currency its own record states${currency ? ` - all four declare ${currency}` : " - and unlike currencies are never added together"}; a conversion would be a new claim about the rate, and none is made here.`,
     `Net R is the sum of every closed trade's signed R, winners added and losers subtracted, after costs. It is summed position R: each position's own original risk is its denominator, whatever the position's size, so a five-R win on a small risk and a five-R win on a large one each add five - never a total profit over a total risk, an average risk, an account's balance or an account percentage return. One trade's R is its net result over the money it was placed at risk with: the distance from the stop it was accepted with to the price it actually filled at, times the instrument's contract size and the lot size, in the account's own money. Never a moved stop, never the current stop and never a target; each re-entry carries its own risk; a partial close counts once, its whole net over the risk it opened with. A copy's R is the copy's own - its own fill, its own size, its own commission and swap - over the risk it was placed at, which is the stop its source ticket was accepted with, evidenced by the copier's own store. Where any input is missing the trade's R is Unavailable and the overall Net R is Unavailable with it: a total over part of the night is not the night's result. Missing costs are not zero. Each model's page splits its Net R into the winners' R, the losers' R and what the charges took, and the appendix's ledger prints every position's fill, accepted stop, risk, money and R.`,
@@ -6178,14 +6271,20 @@ function summaryOf(lanes, meta = {}) {
     lanes: laneRows,
     relay: relayRow,
     accounts,
-    // The four periods, once: the cover's comparison, each model's own rows and the mail's lines are all set from this
+    // The periods, once: the cover's comparison, each model's own rows and the mail's lines are all set from this
     // and from nothing else. `currency` is the one money the table is kept in, or null where the accounts do not share it.
     periods,
+    // The per-pair win rates: the same periods, the pair as the row, one table for the accounts together and one each.
+    pair_tables: pairTables,
     period_currency: periods ? periods.currency : null,
     period_currencies: periods ? periods.currencies : [],
     overall,
     figures,
     warning,
+    // Whether any account's connection failed inside this window, as `lib/trade_review_connections.js` judged it: the
+    // cover sets its banner and the mail its block from this one object, so a report of a night with a failure carries
+    // the same sentences as its case JSON. Null where the build was given no connection history at all.
+    connections: meta.connections || null,
     totals,
     r,
     r_headline: rHeadline,
@@ -6321,7 +6420,7 @@ function evidenceGaps(lanes, totals, relay) {
   return gaps;
 }
 
-// --- the four periods as a page prints them ---------------------------------------------------------------------------
+// --- the periods as a page prints them -------------------------------------------------------------------------------
 //
 // Every figure here is read from `summary.periods`, which is added up once in `summaryOf`. Nothing on a page counts a row,
 // so the cover, each model's summary page and the mail cannot state different arithmetics of one night.
@@ -6340,9 +6439,12 @@ function periodWlb(tally) {
   return `${tally.wins}W · ${tally.losses}L${tally.breakevens ? ` · ${tally.breakevens}BE` : ""}`;
 }
 
+// The rate in a table's own column, where the wins and the closes already stand in columns of their own: the shared
+// rounding of lib/trade_review_periods.js, without the counts repeated, so the cover's WTD cell and the per-pair page's
+// WTD cell for the same set of trades read `37.3%` and not `37%` against `37.3% (19/51)`.
 function periodRateText(tally) {
   return tally.win_rate.stated && Number.isFinite(Number(tally.win_rate.value))
-    ? `${Math.round(Number(tally.win_rate.value) * 100)}%`
+    ? winRatePercent(tally.win_rate.wins, tally.win_rate.closed)
     : "—";
 }
 
@@ -6484,8 +6586,8 @@ function periodOutsText(periods) {
   }).join(" ");
 }
 
-// The four periods as one table. `rows` are the period objects themselves - the overall four from
-// `summary.periods.periods`, or one account's own four from `account.periods` - so one function prints the cover and
+// The periods as one table. `rows` are the period objects themselves - the review's own from
+// `summary.periods.periods`, or one account's own from `account.periods` - so one function prints the cover and
 // every model's page, and both are read off the same numbers.
 function periodTableHtml(periods, { caption = null, overall = true } = {}) {
   const list = Array.isArray(periods) ? periods.filter(Boolean) : [];
@@ -6521,8 +6623,8 @@ function periodTableHtml(periods, { caption = null, overall = true } = {}) {
 // from its printed Net R; the page says that in one line, and the ledger carries the unrounded figures the columns came
 // from, where the three parts add exactly.
 //
-// The table states the day, the week, the month and the rolling 30 days for one account - it is the same four periods as
-// the table above it, over the same rows - so a model's page answers "why is that the Net R?" in one line per period and no
+// The table states the day, the week, the month, the rolling 30 days - and the lifetime where the record dates one - for
+// one account: it is the same periods as the table above it, over the same rows - so a model's page answers "why is that the Net R?" in one line per period and no
 // prose.
 function rSplitTableHtml(periods, { caption = "How Net R adds up" } = {}) {
   const list = Array.isArray(periods) ? periods.filter(period => period && period.tally) : [];
@@ -6603,7 +6705,114 @@ function instrumentGridHtml(periods, { stacked = false, wide = false, overall = 
   return `<div class="period-instruments${stacked ? " stack" : ""}${list.length === 1 ? " single" : ""}">${panels}</div>`;
 }
 
-// One model's own page: the same four periods as the cover, over this account alone, and its instruments period by
+// What a block of period rows is called, in one phrase: the five where the lifetime of the records is one of them, and
+// the four where the records state no reach for a fifth to open on. One function, so the cover's caption, each model's
+// caption, the appendix's heading and the mail's own line cannot name different numbers of periods for one review.
+function periodRunText(periods) {
+  // The prose name of each window, by way of its key: a table's column heading is short enough to sit over a column
+  // ("Daily", "WTD") and too short to read as prose, and the two windows that are initialisms in a heading are whole
+  // phrases in a sentence. "Lifetime" alone reads as the account's whole life rather than as the reach of its record,
+  // which is the one way this period can be over-read; everywhere it is named in a sentence it is named in full.
+  const PROSE = {
+    daily: "the day",
+    wtd: "the week to date",
+    mtd: "the month to date",
+    roll30: "the rolling 30 days",
+    lifetime: "the lifetime of the records"
+  };
+  const names = (Array.isArray(periods) ? periods : [])
+    .filter(Boolean)
+    .map(period => {
+      if (period.key && PROSE[period.key]) return PROSE[period.key];
+      const label = String(period.label || "").trim();
+      return label ? `the ${label.toLowerCase()}` : null;
+    })
+    .filter(Boolean);
+  if (!names.length) return "";
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+function periodsHeading(periods) {
+  const run = periodRunText(periods);
+  return run ? run.charAt(0).toUpperCase() + run.slice(1) : "";
+}
+
+// Which columns of a per-pair table are printed, and which are not stated for this scope. A period a scope cannot state
+// is named in a sentence under the table rather than printed as a column of dashes: in this table a dash already means
+// something else - that this pair made no close in that period - and one mark for two statements is how a quiet period
+// comes to be read as a withheld one, or the other way round.
+function pairRateColumnsOf(table, periods) {
+  const columns = table && Array.isArray(table.periods) ? table.periods : [];
+  const list = Array.isArray(periods) ? periods.filter(Boolean) : [];
+  const stated = [];
+  const out = [];
+  columns.forEach((column, index) => {
+    const period = list.find(entry => entry.key === column.key) || null;
+    if (period && period.coverage && period.coverage.stated === false) {
+      out.push({
+        key: column.key,
+        label: column.label,
+        reason: periodLimitText(period) || (period.coverage && period.coverage.reason) || "not stated"
+      });
+    } else {
+      stated.push({ key: column.key, label: column.label, index });
+    }
+  });
+  return { stated, out };
+}
+
+// One per-pair win-rate table: the pairs as rows, the periods as columns, and the period's own rate beneath its rows.
+//
+// The cells are the pair's own rate over that period's closed trades, in the vocabulary `pairRateCell` states: the rate
+// with the wins and the closes it came from, or a dash where the pair made no close. The row under them is the period's
+// own rate - the figure the cover and every model's page print for that period - so a reader adding a column up finds
+// the total waiting rather than having to take it on trust.
+function pairRateTableHtml(table, periods, { overall = true } = {}) {
+  const rows = table && Array.isArray(table.rows) ? table.rows : [];
+  const columns = pairRateColumnsOf(table, periods);
+  if (!rows.length || !columns.stated.length) return "";
+  const list = Array.isArray(periods) ? periods.filter(Boolean) : [];
+  const head = `<tr><th>Pair</th>${columns.stated.map(column => `<th class="n">${esc(column.label)}</th>`).join("")}</tr>`;
+  const body = rows.map(row => `<tr><td class="pl">${esc(row.label)}</td>${columns.stated.map(column => {
+    const cell = row.cells[column.index] || { rated: false, text: "\u2014" };
+    return `<td class="n${cell.rated ? "" : " dash"}">${esc(cell.text)}</td>`;
+  }).join("")}</tr>`).join("");
+  const total = `<tr class="total"><td>All closed trades</td>${columns.stated.map(column => {
+    const period = list.find(entry => entry.key === column.key) || null;
+    const text = period && period.tally && period.tally.win_rate ? period.tally.win_rate.text : "\u2014";
+    return `<td class="n">${esc(text)}</td>`;
+  }).join("")}</tr>`;
+  const notes = columns.out.map(column => `${column.label} is not stated${overall ? " for the review" : " for this account"}: ${column.reason}`);
+  return `<table class="pairs"><thead>${head}</thead><tbody>${body}${total}</tbody></table>${
+    notes.length ? `<p class="period-note">${esc(sentencesOf(notes))}</p>` : ""}`;
+}
+
+// The lifetime's own sentence, from the period's `records`: where the window opened and how far back each account's
+// record reaches behind it. A lifetime read as "since the accounts began" is the one way this row can mislead, so the
+// page states the reach beside the figures rather than leaving it to be inferred from a count.
+function lifetimeReachText(period, { accounts = [] } = {}) {
+  const records = period && period.records ? period.records : null;
+  if (!records) return "";
+  const rows = Array.isArray(records.accounts) ? records.accounts : [];
+  const reach = rows
+    .filter(entry => entry && entry.from_utc)
+    .map(entry => {
+      const account = accounts.find(item => item && item.id === entry.id) || null;
+      const name = account ? account.name : entry.name || entry.id;
+      const trades = entry.trades === null || entry.trades === undefined ? null : `${entry.trades} trade${Number(entry.trades) === 1 ? "" : "s"}`;
+      const limit = entry.truncated && entry.window_days
+        ? ` (a ${entry.window_days}-day export)`
+        : entry.truncated
+          ? " (a bounded export)"
+          : "";
+      const parts = [trades, entry.recovered ? "recovered history" : null].filter(Boolean).join(", ");
+      return `${name} from ${dayMonth(entry.from_utc)}${limit}${parts ? ` (${parts})` : ""}`;
+    });
+  const opened = records.earliest_from_utc ? ` The lifetime opens on ${stamp(records.earliest_from_utc)}, the earliest instant any record in this build reaches, and runs to this review's cutoff.` : "";
+  return opened && reach.length ? `${opened} Each account's lifetime is its own record to that cutoff: ${reach.join("; ")}.` : opened;
+}
+
+// One model's own page: the same periods as the cover, over this account alone, and its instruments period by
 // period. It sits immediately before the account's trade pages, so a reader who wants to know what the model did this
 // week reads it here and then turns through the trades it is made of - and every figure on it is the figure the cover's
 // period rows already carry for that account.
@@ -6656,14 +6865,14 @@ function modelSummaryHtml(account, { summary, meta, index, total }) {
       </div>
     </header>
     <div class="cover-body" style="display:block">
-      ${periodTableHtml(periods, { caption: `${account.name}, over the day, the week, the month to date and the rolling 30 days`, overall: false })}
+      ${periodTableHtml(periods, { caption: `${account.name}, over ${periodRunText(periods) || "the periods this account states"}`, overall: false })}
       <p class="period-note">${esc(dayLine)}</p>
       ${split}
       ${limits.length ? `<p class="evidence">${esc(sentencesOf(limits))}</p>` : ""}
       ${instruments}
       ${quiet.length ? `<p class="note">${esc(sentencesOf(quiet))}</p>` : ""}
       ${notes.length ? `<p class="note">${esc(sentencesOf(notes))}</p>` : ""}
-      <p class="note">The trades behind these periods follow on the next pages; the cover's own three rows are these four accounts added together.</p>
+      <p class="note">The trades behind these periods follow on the next pages; the cover's own rows are these four accounts added together.</p>
     </div>
     <footer>
       <span>${esc(`read-only · built ${stamp(generatedAt)}`)}</span>
@@ -6695,6 +6904,150 @@ function revisionSentence(day, note = null) {
   return `This is the ${day} window again: the same tickets and the same money, rebuilt. Where a figure reads differently from the first copy, the page it is on says why, and no trade was re-assessed.`;
 }
 
+// --- the connection banner ------------------------------------------------------------------------------------------
+//
+// One failure reads the same in three places: the red block at the top of the cover, the block at the top of the mail,
+// and the line this run logs. The words are made once, here, out of the verdict the lib states, so one outage is never
+// described two ways and the account, the span, the duration and the missed trades cannot drift apart between them. A
+// period the verdict calls healthy raises nothing at all: no banner, no block, no tag on the subject.
+
+// A stretch's length in the units a reader thinks in: minutes under an hour, hours and minutes above it. Stated to the
+// rounded minute, because an outage's start and end are true to the second and its length to the second is noise.
+function connectionDuration(ms) {
+  const minutes = Math.round(Number(ms) / 60000);
+  if (!Number.isFinite(minutes)) return null;
+  if (minutes < 1) return "under a minute";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours ? `${hours} h ${String(rest).padStart(2, "0")} min` : `${minutes} min`;
+}
+
+// What is known about the trades the stretch cost: a count the record proves, or the word unverified with the reason the
+// lib reached it - a store that keeps only its newest rows cannot say a stretch held none, and zero printed there would
+// be a claim the record does not make.
+function connectionMissedText(alert) {
+  if (alert.missed_trades === "unverified") return `Trades missed: unverified${alert.missed_basis ? ` - ${alert.missed_basis}.` : "."}`;
+  if (alert.missed_trades === null || alert.missed_trades === undefined) return "";
+  if (Number(alert.missed_trades) === 0) return "Trades missed: none confirmed - the trader's own placement rows show no unanswered signal and no refusal for a disconnected terminal inside it.";
+  const n = Number(alert.missed_trades);
+  return `Trades confirmed missed: ${n}${Array.isArray(alert.missed_rows) && alert.missed_rows.length ? ` (${alert.missed_rows.map(row => `${row.symbol || "a signal"} ${stamp(row.at_utc)}`).join("; ")})` : ""}.`;
+}
+
+// One alert as a sentence: the account, what the evidence called it, when it began and whether it was restored, how long
+// it lasted, and what is confirmed about the trades inside it.
+function connectionAlertSentence(alert) {
+  const name = alert.account_name || alert.account || "the account";
+  const label = String(alert.kind_label || alert.kind || "connection failure").toLowerCase();
+  const open = alert.still_down === true || alert.still_dark === true;
+  const duration = connectionDuration(alert.duration_ms);
+  const span = alert.from_utc
+    ? open
+      ? `from ${stamp(alert.from_utc)}${duration ? ` for ${duration}` : ""}, not restored by the report's cutoff`
+      : `from ${stamp(alert.from_utc)} to ${stamp(alert.to_utc)}${duration ? ` (${duration})` : ""}, restored`
+    : `${alert.last_down_utc ? `its read at ${stamp(alert.last_down_utc)} states it is not connected` : "it states it is not connected"}, and no archived read dates the start`;
+  const before = alert.began_before_period ? ", already down when the period opened" : "";
+  const head = `${name}: ${label}, ${span}${before}.`;
+  const missed = connectionMissedText(alert);
+  return `${head}${missed ? ` ${missed}` : ""}`;
+}
+
+function connectionAlertLines(report) {
+  const alerts = report && Array.isArray(report.alerts) ? report.alerts : [];
+  return alerts.map(connectionAlertSentence);
+}
+
+// The heading, and the one sentence that says why a reader is being told: these figures cannot speak for the minutes a
+// stretch covers, so they are stated beside them rather than left for the reader to notice.
+function connectionAlertHeadline(report) {
+  const n = report && Number.isFinite(Number(report.count)) ? Number(report.count) : 0;
+  return `Connection alert - ${n} connection failure${n === 1 ? "" : "s"} in this reporting period`;
+}
+
+function connectionAlertNote(report) {
+  const source = report && report.source === "history"
+    ? "Read from the publisher's own archive: one sample per published commit, the stretches with no read judged against the account's publication cadence and its own trades."
+    : "No archived read was supplied for this build, so only the snapshots in hand were read and no stretch is dated.";
+  return `The figures on these pages cannot speak for the minutes a stretch covers: a signal that came while the terminal was disconnected left no trade here, and the trades missed are counted only where the record can prove them. ${source}`;
+}
+
+// The cover's form of it: the first element of the body, full width, boxed and tinted red. Returns "" when the period
+// was healthy, which is what keeps the block off the page entirely rather than printing it empty.
+function connectionAlertHtml(report) {
+  const alerts = report && Array.isArray(report.alerts) ? report.alerts : [];
+  if (!alerts.length) return "";
+  const items = connectionAlertLines(report).map(line => `<li>${esc(line)}</li>`).join("");
+  return `<div class="connection-alert">
+        <div class="ca-head">${esc(connectionAlertHeadline(report))}</div>
+        <ul>${items}</ul>
+        <div class="ca-note">${esc(connectionAlertNote(report))}</div>
+      </div>`;
+}
+
+// The mail's form of it, in inline styles because several clients drop a <style> block: the same heading, the same
+// sentences, the same note, and a row of its own above the header so the first thing on a phone's screen is the failure.
+function connectionAlertEmailHtml(report, { ink, mid, stop, sans }) {
+  const alerts = report && Array.isArray(report.alerts) ? report.alerts : [];
+  if (!alerts.length) return "";
+  const items = connectionAlertLines(report)
+    .map(line => `<div style="font:400 12px/1.45 ${sans};color:${ink};padding-top:4px;">&bull;&nbsp;${esc(line)}</div>`)
+    .join("");
+  return `<tr><td style="padding:18px 20px 0;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;background:#fbeeee;border:1px solid ${stop};border-left:4px solid ${stop};">
+            <tr><td style="padding:9px 11px 10px;">
+              <div style="font:700 11px/1.4 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${stop};">${esc(connectionAlertHeadline(report))}</div>
+              ${items}
+              <div style="font:400 11px/1.45 ${sans};color:${mid};padding-top:6px;">${esc(connectionAlertNote(report))}</div>
+            </td></tr>
+          </table>
+        </td></tr>`;
+}
+
+// The accounts the connection monitor reads and the verdict over them, in the order the cover states its accounts: every
+// enabled lane, then the relay. A parked lane publishes nothing, so it has no archive to read and no stretch to state -
+// the same rule the recovery script applies to the archive, so the two sides agree on which accounts can fail. The
+// lanes' own record is what makes a stretch a verdict: the snapshot's statement of its terminal, every fill and close
+// instant it holds, and the trader state's placement rows, which are the only count of the signals an outage cost.
+function connectionReportOf({ lanes, relay, history = null, win, nowMs = Date.now(), log = () => {} }) {
+  const accounts = [];
+  for (const lane of Array.isArray(lanes) ? lanes : []) {
+    if (!lane || !lane.id || lane.enabled === false) continue;
+    const match = /^ftmo-(\d+)$/i.exec(String(lane.id));
+    accounts.push({
+      id: lane.id,
+      name: match ? `FTMO ${match[1]}` : String(lane.id),
+      kind: "lane",
+      connected: typeof lane.connected === "boolean" ? lane.connected : null,
+      snapshot_utc: lane.snapshot_utc || null,
+      trade_instants: Array.isArray(lane.trade_instants) ? lane.trade_instants : [],
+      state: lane.connection_state || { supplied: false, store_from_ms: null, missed: [] }
+    });
+  }
+  if (relay) {
+    // The relay's stretches are decided by the copier's own heartbeat and its last successful poll, not by trades, so no
+    // instants are handed over: a gap in its polls is the copier's own statement about itself.
+    accounts.push({
+      id: "relay",
+      name: "cTrader relay",
+      kind: "relay",
+      connected: typeof relay.connected === "boolean" ? relay.connected : null,
+      snapshot_utc: relay.generated_utc || null,
+      trade_instants: [],
+      state: { supplied: false, store_from_ms: null, missed: [] }
+    });
+  }
+  const report = connectionAlerts({
+    history: history || null,
+    accounts,
+    period: { from_ms: Number(win.from_ms), to_ms: Number(win.to_ms) },
+    nowMs
+  });
+  log(report.count
+    ? `connection monitor: ${report.count} failure${report.count === 1 ? "" : "s"} in this period, from ${report.source === "history" ? `the archive (${accounts.filter(account => account.kind === "lane").length + 1} accounts walked)` : "the snapshots in hand"}`
+    : `connection monitor: no failure in this period across ${report.accounts.length} account${report.accounts.length === 1 ? "" : "s"} (${report.source === "history" ? "archive walked" : report.source === "current" ? "snapshots in hand" : "nothing to read"})`);
+  for (const alert of report.alerts) log(`  ! ${connectionAlertSentence(alert)}`);
+  return report;
+}
+
 function coverHtml(lanes, meta) {
   const summary = meta.summary || summaryOf(lanes, meta);
   const { window: win, overall, accounts } = summary;
@@ -6709,7 +7062,7 @@ function coverHtml(lanes, meta) {
     const rate = account.win_rate;
     const parts = [`${rate.wins}W`, `${rate.losses}L`];
     if (rate.breakevens) parts.push(`${rate.breakevens}BE`);
-    parts.push(rate.stated ? `${Math.round((rate.wins / rate.closed) * 100)}%` : "—");
+    parts.push(rate.stated ? winRatePercent(rate.wins, rate.closed) : "—");
     return parts.join(" · ");
   };
   const cards = accounts.map(account => {
@@ -6761,8 +7114,9 @@ function coverHtml(lanes, meta) {
     : "";
   // Where the long form is. The page number is the appendix's own, so a reader can turn to it rather than be told that
   // definitions exist somewhere.
-  // The four periods, stated on the page a reader opens first: the day is the night's own window, and the week, the month
-  // and the rolling 30 days are the same four accounts over longer windows. Every figure in the table is read from
+  // The periods, stated on the page a reader opens first: the day is the night's own window, and the week, the month,
+  // the rolling 30 days - and the lifetime where the records date one - are the same four accounts over longer windows.
+  // Every figure in the table is read from
   // `summary.periods`, and a period that cannot be stated is printed in words with its reason rather than as whatever the
   // rows happen to make, so the table never says less than it knows.
   const periodRows = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
@@ -6775,22 +7129,27 @@ function coverHtml(lanes, meta) {
   // multiple - and the note says which, so the subtotal is never read as the period's own figure.
   periodNotes.push(...periodRCoverageNotes(periodRows));
   // The day's own instruments, at the width a seven-column table needs: which pair, what it closed, how it went, what it
-  // made, the rate and what the cutoff caught. The week, the month and the rolling 30 days, instrument by instrument, are on
-  // the appendix's own page - one table each, over the same four accounts - because four tables this wide are not what a
-  // page whose job is the day is for.
+  // made, the rate and what the cutoff caught. The longer periods, instrument by instrument, are on the appendix's own
+  // page - one table each, over the same accounts - because a table this wide per period is not what a page whose job is
+  // the day is for; the per-pair win rate over every period is on the appendix's last page.
   const dailyRow = periodRows.find(period => period.key === "daily") || null;
   const longerRows = periodRows.filter(period => period.key !== "daily");
   const periodAppendix = meta.periodAppendixPage || null;
+  const rateAppendix = meta.rateAppendixPage || null;
   const dayInstruments = dailyRow ? instrumentGridHtml([dailyRow], { wide: true }) : "";
-  const longerNote = longerRows.length && periodAppendix
-    ? ` The week to date, the month to date and the rolling 30 days, instrument by instrument, are on the appendix's own page ${periodAppendix}.`
+  const longerNames = periodRunText(longerRows);
+  const longerNote = longerRows.length && periodAppendix && longerNames
+    ? ` ${longerNames.charAt(0).toUpperCase() + longerNames.slice(1)}, instrument by instrument, are on the appendix's own page ${periodAppendix}.`
+    : "";
+  const rateNote = rateAppendix
+    ? ` The per-pair win rate - the accounts together and each account alone - over ${longerRows.length ? "every period this review states" : "the day"} is on page ${rateAppendix}.`
     : "";
   const periodBlock = periodRows.length
     ? `<div class="period-block">
-        ${periodTableHtml(periodRows, { caption: "The day, the week to date, the month to date and the rolling 30 days — the review's accounts together" })}
+        ${periodTableHtml(periodRows, { caption: `${periodsHeading(periodRows)} — the review's accounts together` })}
         ${periodNotes.length ? `<p class="period-note">${periodNotes.map(text => esc(text)).join(" ")}</p>` : ""}
         ${dayInstruments}
-        <p class="period-note">These are the same rows each model's summary page prints for itself: the four accounts added together, period by period, so the day's column adds to the figures above.${esc(longerNote)}</p>
+        <p class="period-note">These are the same rows each model's summary page prints for itself: the accounts added together, period by period, so the day's column adds to the figures above.${esc(longerNote)}${esc(rateNote)}</p>
       </div>`
     : "";
   const more = `Full method, definitions and limits: appendix, page ${meta.appendixPage || 2}.${meta.evidencePage ? ` What evidences each position's original stop, with counts by account and the hash of every file the denominators were read from: page ${meta.evidencePage}.` : ""}${meta.ledgerPage ? ` Every position's ledger, with the risk its R was divided by: page ${meta.ledgerPage}.` : ""} The case JSON beside this PDF carries every figure and every caveat in full.`;
@@ -6804,7 +7163,7 @@ function coverHtml(lanes, meta) {
       <div class="built">Built ${esc(stamp(generatedAt))}${revised ? "<br/>a revised presentation of a window already delivered" : ""}</div>
     </header>
     <div class="cover-body" style="display:block">
-      ${previewLine}${revisedLine}${provisionalLine}${missedLine}
+      ${connectionAlertHtml(meta.connections || summary.connections || null)}${previewLine}${revisedLine}${provisionalLine}${missedLine}
       <div class="figures">${figures}</div>
       ${periodBlock}
       <div class="cards">${cards}</div>
@@ -7120,7 +7479,7 @@ function relaySummaryHtml(account, { summary, meta, index, total, copies = [], t
       </div>
     </header>
     <div class="cover-body" style="display:block">
-      ${periodTableHtml(periods, { caption: `${account.name}, over the day, the week, the month to date and the rolling 30 days`, overall: false })}
+      ${periodTableHtml(periods, { caption: `${account.name}, over ${periodRunText(periods) || "the periods this account states"}`, overall: false })}
       <p class="period-note">${esc(dayLine)}</p>
       ${split}
       ${limits.length ? `<p class="evidence">${esc(sentencesOf(limits))}</p>` : ""}
@@ -7167,19 +7526,70 @@ function appendixPeriodsHtml(summary, meta) {
   return `<section class="page appendix">
     <header class="top">
       <div>
-        <h1>Appendix · the week, the month and the rolling 30 days, instrument by instrument</h1>
+        <h1>Appendix · ${esc(longer.some(period => period.key === "lifetime") ? "the week to date, the month to date, the rolling 30 days and the lifetime of the records" : "the week, the month and the rolling 30 days")}, instrument by instrument</h1>
         <div class="cover-period">${esc(`${summary.day_label} · ${summary.period_line}`)}</div>
       </div>
       <div class="built">Built ${esc(stamp(generatedAt))}</div>
     </header>
     <div class="cover-body" style="display:block">
-      <p>The day's own instrument table is on the cover, page 1. What follows is the same four accounts over the three longer windows, one table each: every instrument's closed trades, how they went, what they realised, the rate they came to and the Net R they were worth. An instrument is named in the report's own vocabulary - one row per instrument, whatever the venue called it - so a row here and the trade pages this page sums can never name different instruments.</p>
+      <p>The day's own instrument table is on the cover, page 1. What follows is the same four accounts over ${longer.length === 3 ? "the three longer windows" : `the ${longer.length} longer windows`}, one table each: every instrument's closed trades, how they went, what they realised, the rate they came to and the Net R they were worth. An instrument is named in the report's own vocabulary - one row per instrument, whatever the venue called it - so a row here and the trade pages this page sums can never name different instruments.</p>
       ${instrumentGridHtml(longer, { stacked: true })}
       <h2>Do the rows add up?</h2>
       ${statements.map(text => `<p>${esc(text)}</p>`).join("")}
       <div class="source">
         <div>A period's instrument rows are grouped and tallied once, in lib/trade_review_periods.js, from the same rows its own figures are counted from: the two cannot be computed differently, and the check above is that arithmetic reading itself back.</div>
-        <div>The week opens at the 21:00 close of the sixth day before the review's day, the month at the 21:00 close of the day before the first of its month, and the rolling 30 days at the 21:00 close thirty days before the review's; an account whose record does not reach that far back makes the period unstated rather than contributing the part it holds, and the period says which account and why.</div>
+        <div>The week opens at the 21:00 close of the sixth day before the review's day, the month at the 21:00 close of the day before the first of its month, and the rolling 30 days at the 21:00 close thirty days before the review's${longer.some(period => period.key === "lifetime") ? "; the lifetime opens at the earliest instant any record in this build reaches, and each account's own lifetime is its record to the same cutoff" : ""}; an account whose record does not reach that far back makes the period unstated rather than contributing the part it holds, and the period says which account and why.</div>
+      </div>
+    </div>
+    <footer>
+      <span>${esc(`${overall.counts.accounts} accounts · ${overall.counts.closed} closed · ${overall.counts.open} open at the cutoff · read-only`)}</span>
+      <span>${esc(index && total ? `page ${index} of ${total}` : "")}</span>
+    </footer>
+  </section>`;
+}
+
+// The last page of the appendix: the per-pair win rate over every period the review states - the accounts together
+// first, then each account alone.
+//
+// It is the instrument tables on the previous page read the other way round: those answer "what did this instrument
+// make", this one "how often did this pair win", and both are counted from the same rows, so a pair's count here and
+// its count there are the same count. The row under each table is the period's own rate, which is the figure the cover
+// and every model's page print, so the columns can be added up rather than taken on trust.
+function appendixPairRatesHtml(summary, meta) {
+  const tables = summary.pair_tables || null;
+  const overallHtml = tables ? pairRateTableHtml(tables.overall, summary.periods && summary.periods.periods, { overall: true }) : "";
+  const accounts = tables && Array.isArray(tables.accounts) ? tables.accounts : [];
+  const panels = accounts.map(entry => {
+    const account = (summary.accounts || []).find(item => item && item.id === entry.id) || null;
+    const html = pairRateTableHtml(entry.table, account && account.periods, { overall: false });
+    return html ? `<div class="pt"><h3>${esc(entry.name)}</h3>${html}</div>` : "";
+  }).filter(Boolean);
+  if (!overallHtml && !panels.length) return "";
+  const periods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods.filter(Boolean) : [];
+  const lifetime = periods.find(period => period.key === "lifetime") || null;
+  const reach = lifetimeReachText(lifetime, { accounts: summary.accounts || [] });
+  const generatedAt = meta.generatedAt || summary.generated_utc;
+  const index = meta.index || null;
+  const total = meta.total || null;
+  const { overall } = summary;
+  return `<section class="page appendix">
+    <header class="top">
+      <div>
+        <h1>Appendix · the per-pair win rate, model by model</h1>
+        <div class="cover-period">${esc(`${summary.day_label} · ${summary.period_line}`)}</div>
+      </div>
+      <div class="built">Built ${esc(stamp(generatedAt))}</div>
+    </header>
+    <div class="cover-body" style="display:block">
+      <p>One row per pair, one column per period: the rate that pair's closed trades came to in that period, with the wins and the closes it was counted over beside it, so that one win from one close cannot be read as the same rate as forty from forty. The same pairs are counted in the instrument tables on the previous page - a pair's closes here and its closes there are the same closes - and the row at the foot of each table is the period's own rate, the figure the cover and every model's page print for it.</p>
+      <div class="pair-tables">
+        <div class="pt full"><h3>The accounts together</h3>${overallHtml}</div>
+        ${panels.join("")}
+      </div>
+      ${reach ? `<p class="period-note">${esc(reach.trim())}</p>` : ""}
+      <div class="source">
+        <div>A dash is a pair that closed nothing in that period - an absence, and never a nought. Break-even trades are counted in the denominator exactly as they are in the period's own rate, and a period an account cannot state is named under its table rather than printed as a column of marks that could be read as either.</div>
+        <div>Every cell is built once, in lib/trade_review_periods.js, from the same instrument tallies the previous page prints: the per-pair tables and the instrument tables cannot be computed differently, and the foot of each column is that arithmetic reading itself back.</div>
       </div>
     </div>
     <footer>
@@ -7207,7 +7617,7 @@ function costsOf(netValue, grossValue) {
 // the page states. `agrees` is that comparison: a row whose own arithmetic and the report's figure differ says so, and a
 // row with no evidenced risk states that rather than being left out.
 //
-// The four periods are attributed by the instant a position closed, and a position still open at the cutoff is in the
+// The periods are attributed by the instant a position closed, and a position still open at the cutoff is in the
 // day's pages and in no period at all - it has not closed, so no period has it. A position closed in parts is one row:
 // its realised result is the whole position's, counted once over the risk it opened with, and `partial.deals` says how
 // many deals made it.
@@ -7521,7 +7931,7 @@ function ledgerTotals(rows) {
 //
 // It prints the day - the positions the pages above it are about - and nothing more, because the week's and the month's
 // rows are the same arithmetic over more positions and would double the page count for figures the period tables already
-// state. The whole ledger, all three periods, is in the case JSON and the CSV beside the PDF.
+// state. The whole ledger, every period the review states, is in the case JSON and the CSV beside the PDF.
 function ledgerHtml(ledger, { summary, meta, index = null, total = null }) {
   const entries = (ledger && Array.isArray(ledger.entries) ? ledger.entries : []).filter(entry => entry.page === true);
   if (!entries.length) return "";
@@ -7615,12 +8025,20 @@ function documentHtml(lanes, meta) {
   // The evidence page sits between the definitions and the ledger: one table of what establishes each denominator and one
   // of the files those denominators were read from, so the paper trail is inside the document a reader is holding.
   const evidencePages = summary.evidence && Array.isArray(summary.evidence.accounts) && summary.evidence.accounts.length ? 1 : 0;
-  const appendixPages = 1 + evidencePages + ledgerPages + periodPages;
+  // The per-pair win rate is the appendix's last page, and only where the review states more than the day: on a
+  // day-only document the cover's own instrument table already answers for the day, and a second table of the same rows
+  // would be a page that says nothing the cover has not said.
+  const pairRows = summary.pair_tables && summary.pair_tables.overall && Array.isArray(summary.pair_tables.overall.rows)
+    ? summary.pair_tables.overall.rows.length
+    : 0;
+  const pairPages = periodPages && pairRows ? 1 : 0;
+  const appendixPages = 1 + evidencePages + ledgerPages + periodPages + pairPages;
   const total = 1 + modelPages + caseCount + relayPages + appendixPages;
-  const appendixPage = total - periodPages - ledgerPages - evidencePages;
+  const appendixPage = total - periodPages - pairPages - ledgerPages - evidencePages;
   const evidencePage = evidencePages ? appendixPage + 1 : null;
   const ledgerPage = ledgerPages ? appendixPage + evidencePages + 1 : null;
-  const periodAppendixPage = periodPages ? total : null;
+  const periodAppendixPage = periodPages ? appendixPage + evidencePages + ledgerPages + 1 : null;
+  const rateAppendixPage = pairPages ? total : null;
   // The recovered history, as the appendix states it: which file supplied the closes the night's own snapshot no longer
   // held, how many of them it added, the span the reads cover and whether that span is continuous. Read off the lanes, so
   // a build with no recovered history names none and a build whose reads left a hole says so in the same sentence.
@@ -7666,7 +8084,7 @@ function documentHtml(lanes, meta) {
       }
     : null;
   let page = 1;
-  const pages = [coverHtml(lanes, { ...meta, summary, appendixPage, evidencePage, ledgerPage, periodAppendixPage, total })];
+  const pages = [coverHtml(lanes, { ...meta, summary, appendixPage, evidencePage, ledgerPage, periodAppendixPage, rateAppendixPage, total })];
   // The ticket a copy names is drawn on exactly one page; the map is built while the pages are, so the relay's rows state
   // where to look rather than asking a reader to find the ticket in a hundred pages.
   const ticketPages = new Map();
@@ -7711,6 +8129,10 @@ function documentHtml(lanes, meta) {
     page += 1;
     pages.push(appendixPeriodsHtml(summary, { ...meta, summary, index: page, total }));
   }
+  if (pairPages) {
+    page += 1;
+    pages.push(appendixPairRatesHtml(summary, { ...meta, summary, index: page, total }));
+  }
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>${esc(`Trade review ${meta.window.day}`)}</title><style>${PAGE_CSS}</style></head><body>${pages.join("")}</body></html>`;
 }
 
@@ -7727,6 +8149,13 @@ function documentHtml(lanes, meta) {
 //
 // The statement below is inserted at the TOP of the block, because a paragraph appended under a block that is already
 // too tall is a statement printed off the page.
+//
+// A cover that has to state a connection failure is allowed past 0.74, to 0.66: the red banner is the one block on
+// these pages a reader must not be able to miss, and the choice at the bottom of this loop is between printing the
+// last line of the alert off the page and giving up a few more per cent of the cover's type. Measured on the 2026-12-09
+// failing fixture: a cover that fits at 0.76 with no banner fits at 0.70 with three failures on it. The floor is still a
+// floor, and a cover that cannot fit at it says so in words, under the banner rather than above it so that the first
+// thing on a page stating a failure remains the failure.
 async function fitFactsColumns(page) {
   return page.evaluate(() => {
     const problems = [];
@@ -7736,15 +8165,19 @@ async function fitFactsColumns(page) {
       const sheet = block.closest(".page");
       if (!sheet) continue;
       const limit = sheet.getBoundingClientRect().bottom - 34; // clear of the footer rule
+      const banner = block.querySelector(".connection-alert");
+      const floor = banner ? 0.66 : 0.74;
       let scale = 1;
-      while (block.getBoundingClientRect().bottom > limit && scale > 0.74) {
-        scale = Math.max(0.74, Number((scale - 0.03).toFixed(2)));
+      while (block.getBoundingClientRect().bottom > limit && scale > floor) {
+        scale = Math.max(floor, Number((scale - 0.03).toFixed(2)));
         block.style.zoom = String(scale);
       }
       if (block.getBoundingClientRect().bottom > limit) {
         const over = Math.round(block.getBoundingClientRect().bottom - limit);
         problems.push({ page: sheets.indexOf(sheet) + 1, scale, over });
-        block.insertAdjacentHTML("afterbegin", `<p class="note"><b>Cut.</b> This block is ${over} px taller than the page even at ${Math.round(scale * 100)}%, so the last of it is cut. The case JSON beside this PDF carries every line of it.</p>`);
+        const note = `<p class="note"><b>Cut.</b> This block is ${over} px taller than the page even at ${Math.round(scale * 100)}%, so the last of it is cut. The case JSON beside this PDF carries every line of it.</p>`;
+        if (banner) banner.insertAdjacentHTML("afterend", note);
+        else block.insertAdjacentHTML("afterbegin", note);
       }
     }
     return problems;
@@ -7801,9 +8234,171 @@ function emailPeriodText(period) {
   return `${tally.closed} closed · ${periodWlb(tally)} · ${periodNetText(tally)} · ${periodRText(tally)} · ${periodRateText(tally)}`;
 }
 
-// The four period lines and the sentence naming the accounts that stand outside one: the same block the cover prints, in
-// the plain text part, so a reader without a browser gets the day, the week, the month and the rolling 30 days and nothing
-// smaller.
+// What the mail states of the per-pair win rate: the same cells the PDF's per-pair page prints, scope by scope - the
+// accounts together first, then each account in the order the cover states them - one row per pair and one column per
+// period, and only the periods each scope can state, with the ones it cannot named under its own table.
+//
+// The columns are the four a reader compares a pair over: the week to date, the month to date, the rolling 30 days and
+// the lifetime of the records. The day is not a column here: the day's own pairs are stated in the highlights above this
+// table, and a fifth column at 375 px turns every cell of it into a fragment.
+//
+// The foot of each table is the period's own rate - the figure the cover prints for it - so a column can be added up
+// rather than taken on trust. For the accounts together that foot is the four accounts' closed trades pooled, never an
+// average of their rates, so a small account cannot weigh as much as a large one.
+function emailPairScopes(summary) {
+  const tables = summary.pair_tables || null;
+  if (!tables) return [];
+  const scopes = [{
+    name: "The accounts together",
+    table: tables.overall,
+    periods: summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : []
+  }];
+  for (const entry of Array.isArray(tables.accounts) ? tables.accounts : []) {
+    const account = (summary.accounts || []).find(item => item && item.id === entry.id) || null;
+    scopes.push({ name: entry.name, table: entry.table, periods: account && Array.isArray(account.periods) ? account.periods : [] });
+  }
+  return scopes
+    .map(scope => {
+      const rows = scope.table && Array.isArray(scope.table.rows) ? scope.table.rows : [];
+      const columns = pairRateColumnsOf(scope.table, scope.periods);
+      const stated = columns.stated.filter(column => MAIL_PAIR_KEYS.includes(column.key));
+      const out = columns.out.filter(column => MAIL_PAIR_KEYS.includes(column.key));
+      if (!rows.length || !stated.length) return null;
+      const list = Array.isArray(scope.periods) ? scope.periods.filter(Boolean) : [];
+      const totalOf = column => {
+        const period = list.find(entry => entry.key === column.key) || null;
+        return period && period.tally && period.tally.win_rate ? period.tally.win_rate.text : "\u2014";
+      };
+      return {
+        name: scope.name,
+        columns: stated.map(column => ({ key: column.key, label: column.label, index: column.index })),
+        rows: rows.map(row => ({
+          label: row.label,
+          cells: stated.map(column => row.cells[column.index] || { rated: false, text: "\u2014" })
+        })),
+        total: stated.map(totalOf),
+        outs: out.map(column => `${column.label} not stated — ${column.reason}`)
+      };
+    })
+    .filter(Boolean);
+}
+
+// The column keys the mail's per-pair table prints, in the order it prints them, and the sentence under the tables that
+// says what a cell and a dash mean and how the combined rate is counted.
+const MAIL_PAIR_KEYS = ["wtd", "mtd", "roll30", "lifetime"];
+const MAIL_PAIR_NOTE = "Each cell is the pair's win rate with the wins and the closes it was counted over: 29.6% (8/27) is 8 wins in 27 closed trades. A dash is a pair that closed nothing in that period, never a nought. The accounts together are the four accounts' closed trades pooled, not an average of their rates, and the foot of each table is the period's own rate.";
+
+// The highlights, as short bullets: the day in one line, the money and the multiple behind it, the week and the month
+// the four figures above do not state, the pairs that made the day and anything still open at the cutoff. Every figure
+// is one the cover prints - the same tallies and the same words - and each bullet is a list of parts rather than a
+// string, so the HTML part sets the key figures in bold while the text part prints the same sentence with no markup.
+function emailHighlightItems(summary) {
+  const overall = summary.overall || {};
+  const counts = overall.counts || { closed: 0, open: 0 };
+  const rate = overall.win_rate || { wins: 0, losses: 0, breakevens: 0, stated: false, text: "Unavailable" };
+  const plain = value => ({ v: String(value), bold: false });
+  const bold = value => ({ v: String(value), bold: true });
+  const items = [];
+  const results = [`${rate.wins} win${rate.wins === 1 ? "" : "s"}`, `${rate.losses} loss${rate.losses === 1 ? "" : "es"}`];
+  if (rate.breakevens) results.push(`${rate.breakevens} break-even${rate.breakevens === 1 ? "" : "s"}`);
+  items.push([
+    plain("Today: "),
+    bold(`${counts.closed} closed`),
+    plain(` · ${results.join(" · ")} · win rate `),
+    bold(rate.stated ? rate.text : "Unavailable")
+  ]);
+  const moneyText = overall.realised === null || overall.realised === undefined
+    ? "Unavailable"
+    : `${money(overall.realised)}${overall.currency ? ` ${overall.currency}` : ""}`;
+  const r = overall.r || { after: null, before: null };
+  const moneyParts = [plain("Net realised "), bold(moneyText), plain(" · Net R ")];
+  if (r.after === null || r.after === undefined) {
+    moneyParts.push(bold("Unavailable"), plain(" after costs"));
+  } else {
+    moneyParts.push(bold(rText(r.after)), plain(" after costs"));
+    if (r.before !== null && r.before !== undefined) moneyParts.push(plain(` · ${rText(r.before)} before costs`));
+  }
+  items.push(moneyParts);
+  const periods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
+  const named = [["wtd", "Week to date"], ["mtd", "Month to date"]];
+  for (const [key, name] of named) {
+    const period = periods.find(entry => entry && entry.key === key) || null;
+    // A period the review cannot state is the period section's sentence to make, under the cover's own words for it; a
+    // bullet that only says a period is unstated is not a highlight.
+    if (!period || (period.coverage && period.coverage.stated === false)) continue;
+    const tally = period.tally || {};
+    const currency = summary.period_currency ? ` ${summary.period_currency}` : "";
+    items.push([
+      plain(`${name}: `),
+      bold(`${tally.closed} closed · win rate ${winRateText(tally.wins, tally.closed)}`),
+      plain(` · ${periodNetText(tally)}${currency} · ${periodRText(tally)}`)
+    ]);
+  }
+  // The day's own pairs, from the same per-pair table the section below prints: the column that table no longer carries.
+  const table = summary.pair_tables && summary.pair_tables.overall ? summary.pair_tables.overall : null;
+  const daily = table && Array.isArray(table.periods) ? table.periods.findIndex(column => column.key === "daily") : -1;
+  if (table && daily >= 0) {
+    const traded = (table.rows || [])
+      .map(row => ({ label: row.label, cell: row.cells[daily] }))
+      .filter(row => row.cell && row.cell.rated);
+    if (traded.length) {
+      const parts = [plain("Pairs today: ")];
+      traded.forEach((row, index) => {
+        if (index) parts.push(plain(" · "));
+        parts.push(plain(`${row.label} `), bold(row.cell.text));
+      });
+      items.push(parts);
+    }
+  }
+  if (counts.open) {
+    const floating = overall.floating === null || overall.floating === undefined
+      ? "open P/L Unavailable"
+      : `${money(overall.floating)} floating`;
+    items.push([
+      plain(`${counts.open} position${counts.open === 1 ? "" : "s"} open at the cutoff: `),
+      bold(floating),
+      plain(", not realised and in no figure above")
+    ]);
+  }
+  return items;
+}
+
+function emailHighlightLines(summary) {
+  return emailHighlightItems(summary).map(parts => `- ${parts.map(part => part.v).join("")}`);
+}
+
+// The per-pair table in the plain-text part: the same scope headings, the same columns and the same cells as the HTML
+// part, padded into columns so a reader without a browser sees the week, the month, the thirty days and the lifetime
+// beside each other on the pair's own line.
+function emailPairLines(summary) {
+  const scopes = emailPairScopes(summary);
+  if (!scopes.length) return [];
+  const lines = [];
+  const pad = (text, width) => `${text}${" ".repeat(Math.max(0, width - text.length))}`;
+  for (const scope of scopes) {
+    // A blank line between the scopes: three tables in one run of text would read as one table with a pair called
+    // "Win rate by pair · FTMO 2" in the middle of it.
+    if (lines.length) lines.push("");
+    lines.push(`Win rate by pair · ${scope.name}`);
+    const labelWidth = Math.max(scope.rows.reduce((widest, row) => Math.max(widest, row.label.length), 0), "All closed trades".length) + 2;
+    const widths = scope.columns.map((column, index) => Math.max(
+      column.label.length,
+      scope.total[index].length,
+      ...scope.rows.map(row => String(row.cells[index].text || "\u2014").length)
+    ) + 2);
+    const rowText = (label, cells, width) => `  ${pad(label, labelWidth)}${cells.map((cell, index) => pad(cell, widths[index])).join("").replace(/\s+$/, "")}`;
+    lines.push(rowText("Pair", scope.columns.map(column => column.label), labelWidth));
+    for (const row of scope.rows) lines.push(rowText(row.label, row.cells.map(cell => String(cell.text || "\u2014")), labelWidth));
+    lines.push(rowText("All closed trades", scope.total, labelWidth));
+    for (const note of scope.outs) lines.push(`  ${note}`);
+  }
+  return lines;
+}
+
+// The period lines and the sentence naming the accounts that stand outside one: the same block the cover prints, in
+// the plain text part, so a reader without a browser gets the day, the week, the month, the rolling 30 days - and the
+// lifetime where the records date one - and
+// nothing smaller - and the lifetime of the records where the document states one.
 function emailPeriodLines(summary) {
   const periods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
   if (!periods.length) return [];
@@ -7814,7 +8409,7 @@ function emailPeriodLines(summary) {
   // A period whose cash is whole and whose R is a subtotal says so here too, in the cover's own sentence.
   const rNotes = periodRCoverageNotes(periods);
   return [
-    "The day, the week to date, the month to date and the rolling 30 days",
+    periodsHeading(periods),
     ...periods.map(period => `  ${pad(period.label, labelWidth)}${emailPeriodText(period)}`),
     ...(outs ? [`  ${outs}`] : []),
     ...rNotes.map(text => `  ${text}`)
@@ -7833,14 +8428,14 @@ function emailAccountLines(account) {
     `${account.win_rate.wins}W`,
     `${account.win_rate.losses}L`,
     ...(account.win_rate.breakevens ? [`${account.win_rate.breakevens}BE`] : []),
-    account.win_rate.stated ? `${Math.round((account.win_rate.wins / account.win_rate.closed) * 100)}%` : "—"
+    account.win_rate.stated ? winRatePercent(account.win_rate.wins, account.win_rate.closed) : "—"
   ].join(" ");
   return [
     `${account.name} · ${account.label}${account.detail ? ` · ${account.detail}` : ""}`,
     `  Net realised P/L ${realised} · Net R ${r}`,
     `  ${account.counts.entered} entered · ${account.counts.closed} closed · ${account.counts.open} open · ${results}${account.counts.open ? ` · open P/L ${account.floating === null ? "Unavailable" : money(account.floating)}` : ""}`,
     `  ${account.instruments.length ? account.instruments.join(", ") : "—"}`,
-    // Its own four periods, in the same words and the same order the cover's table uses: the account's week is the figure
+    // Its own periods, in the same words and the same order the cover's table uses: the account's week is the figure
     // a reader on a phone is most likely to be looking for, and it must be the one the PDF states for the same account.
     ...(account.periods || []).map(period => `  ${period.label} ${emailPeriodText(period)}`)
   ];
@@ -7849,7 +8444,19 @@ function emailAccountLines(account) {
 function emailText(lanes, { window: win, pdfName, revised = false, revisionNote = null, summary: given = null }) {
   const summary = given || summaryOf(lanes, { window: win, revised, periods: win && win.day ? periodsForDay(win.day) : null });
   const provisional = summary.provisional && summary.provisional.active ? summary.provisional : null;
+  // A failure inside the period leads the text part too: the plain-text reader is the one who cannot see a boxed red
+  // block, so the words that head it are the first lines here and the subject already carries the tag.
+  const connectionLines = connectionAlertLines(summary.connections || null);
+  // The highlights and the per-pair win rate, immediately under the four figures and before the period blocks: the
+  // reader's own figures first, then the pairs they were made on, then the account cards. The same order the HTML part
+  // sets, so the two parts of one message cannot be read two ways.
+  const highlightLines = emailHighlightLines(summary);
+  const pairLines = emailPairLines(summary);
   const lines = [
+    connectionLines.length ? `CONNECTION ALERT - ${connectionLines.length} connection failure${connectionLines.length === 1 ? "" : "s"} in this reporting period` : null,
+    ...connectionLines.map(line => `- ${line}`),
+    connectionLines.length ? connectionAlertNote(summary.connections) : null,
+    connectionLines.length ? "" : null,
     provisional
       ? `PROVISIONAL PREVIEW - not the completed ${win.day} review. Built ${provisional.minutes_before_cutoff === null ? "before" : `${Math.abs(Number(provisional.minutes_before_cutoff))} minutes before`} the 21:00 London cutoff, from records whose latest instant is ${provisional.data_through_utc || "not stated"}. Trades after that instant are not in these figures and nothing missing is counted as zero; the completed report is pending.`
       : null,
@@ -7859,10 +8466,13 @@ function emailText(lanes, { window: win, pdfName, revised = false, revisionNote 
     "",
     ...emailFigureLines(summary),
     "",
+    ...(highlightLines.length ? ["Highlights", ...highlightLines, ""] : []),
+    ...(pairLines.length ? [...pairLines, "", MAIL_PAIR_NOTE, ""] : []),
     ...emailPeriodLines(summary),
     "",
     ...summary.accounts.flatMap(account => emailAccountLines(account)),
     "",
+    ...(pairLines.length ? [...pairLines, ""] : []),
     summary.warning ? `Evidence. ${summary.warning}` : null,
     `Full trade charts and explanations are in the attached PDF.`,
     `Attachment: ${pdfName}`
@@ -7902,7 +8512,14 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
   const red = "#a53030";
   const green = "#246b48";
   const gold = "#b8841a";
+  // The stop's own red, the one the cover's connection banner is boxed in, so the mail's block is the same block.
+  const stop = "#8c1c1c";
   const colourOf = figure => (figure.tone === "negative" ? red : figure.tone === "positive" ? green : ink);
+  // A section heading: larger than the little uppercase label that names a figure, bold and underlined, so a reader
+  // scrolling a phone knows which block they are in without reading the block. `text-decoration:underline` is the
+  // underline every client keeps; `text-underline-offset` is ignored where it is not supported, and the underline is
+  // then simply under the text. The padding is the space above it, so a heading always opens its own block.
+  const sectionHeading = text => `<div style="font:700 13px/1.45 ${sans};color:${ink};text-decoration:underline;text-underline-offset:4px;padding:18px 0 4px;">${esc(text)}</div>`;
   const figureCell = figure => `<td width="50%" style="width:50%;padding:0 8px 14px 0;vertical-align:top;">
             <div style="font:400 10px/1.4 ${sans};letter-spacing:.12em;text-transform:uppercase;color:${mid};">${esc(figure.label)}</div>
             <div style="font:700 23px/1.2 ${serif};color:${colourOf(figure)};padding-top:3px;">${esc(figure.value)}</div>
@@ -7913,7 +8530,8 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
     const pair = summary.figures.slice(index, index + 2);
     figureRows.push(`<tr>${pair.map(figureCell).join("")}${pair.length === 1 ? `<td width="50%" style="width:50%;"></td>` : ""}</tr>`);
   }
-  // The four periods as four short blocks rather than a table: the mail is read at 375 px as often as at 640, and a
+  // The periods (four, or five where the lifetime of the records is stated) as short blocks rather than a table: the
+  // mail is read at 375 px as often as at 640, and a
   // six-column table at that width is a line of unreadable fragments. Each period is its window, its money and R, and the
   // rate behind them - the same figures and the same words the cover's row uses, so the two documents cannot disagree.
   const mailPeriods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
@@ -7936,10 +8554,64 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
   const mailRNotes = periodRCoverageNotes(mailPeriods).join(" ");
   const mailPeriodNotes = [mailOuts, mailRNotes].filter(Boolean).join(" ");
   const mailPeriodsHtml = mailPeriods.length
-    ? `<tr><td style="padding:2px 20px 0;">
-          <div style="font:400 10px/1.4 ${sans};letter-spacing:.12em;text-transform:uppercase;color:${mid};">The day, the week to date, the month to date and the rolling 30 days</div>
+    ? `<tr><td style="padding:0 20px;">
+          ${sectionHeading(periodsHeading(mailPeriods))}
           ${mailPeriods.map(mailPeriodBlock).join("")}
-          ${mailPeriodNotes ? `<div style="font:400 11px/1.5 ${sans};color:${muted};padding:6px 0 2px;">${esc(mailPeriodNotes)}</div>` : ""}
+          ${mailPeriodNotes ? `<div style="font:400 11px/1.5 ${sans};color:${muted};padding:6px 0 14px;">${esc(mailPeriodNotes)}</div>` : `<div style="height:14px;line-height:14px;">&nbsp;</div>`}
+        </td></tr>`
+    : "";
+  // The highlights: short bullets under the four figures, the key figures in bold - the day in one line, the money and
+  // the multiple behind it, the week and the month, the pairs that made the day and anything still open at the cutoff.
+  const highlightItems = emailHighlightItems(summary);
+  const highlightsHtml = highlightItems.length
+    ? `<tr><td style="padding:0 20px;">
+          ${sectionHeading("Highlights")}
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+            ${highlightItems.map(parts => `<tr>
+              <td width="14" style="width:14px;padding:3px 0 0;vertical-align:top;font:700 13px/1.5 ${sans};color:${gold};">&bull;</td>
+              <td style="padding:3px 0 0;font:400 13px/1.5 ${sans};color:${mid};">${parts.map(part => (part.bold ? `<b style="color:${ink};">${esc(part.v)}</b>` : esc(part.v))).join("")}</td>
+            </tr>`).join("")}
+          </table>
+        </td></tr>`
+    : "";
+  // The per-pair win rate, in the mail's own shape: one table per scope - the accounts together first, then each account
+  // in the order the cover states them - one row per pair and one column per period (the week to date, the month to date,
+  // the rolling 30 days, the lifetime). These are the cells the PDF's per-pair page prints, in the same words; the rate is
+  // bold and the wins and closes it was counted over sit under it, so one win from one close cannot be read as the rate
+  // forty from forty made. The foot of each table is the period's own rate - the figure the cover prints - so a column
+  // can be added up rather than taken on trust. A period a scope cannot state is a sentence under its table rather than a
+  // column of dashes, so a limit never reads as a quiet month.
+  const pairScopes = emailPairScopes(summary);
+  const pairCellHtml = cell => {
+    const value = cell && cell.text ? String(cell.text) : "\u2014";
+    const match = /^([^\s(]+)\s+(\(.+\))$/.exec(value);
+    const rate = match ? match[1] : value;
+    const counts = match ? match[2] : "";
+    const dash = rate === "\u2014";
+    return `<span style="font:700 12px/1.35 ${sans};color:${dash ? faint : ink};">${esc(rate)}</span>${counts ? `<br/><span style="font:400 10px/1.3 ${sans};color:${muted};">${esc(counts)}</span>` : ""}`;
+  };
+  const pairScopeHtml = scope => `
+          <div style="font:700 10px/1.4 ${sans};letter-spacing:.12em;text-transform:uppercase;color:${mid};padding:14px 0 5px;">${esc(scope.name)}</div>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;table-layout:fixed;">
+            <tr>
+              <td style="width:31%;padding:0 6px 4px 0;font:700 9px/1.35 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${faint};">Pair</td>
+              ${scope.columns.map(column => `<td align="right" style="width:17.25%;padding:0 0 4px 4px;font:700 9px/1.35 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${faint};">${esc(column.label)}</td>`).join("")}
+            </tr>
+            ${scope.rows.map(row => `<tr>
+              <td style="padding:6px 6px 6px 0;border-top:1px solid #efeae0;font:400 12px/1.35 ${sans};color:${ink};vertical-align:top;">${esc(row.label)}</td>
+              ${row.cells.map(cell => `<td align="right" style="padding:6px 0 6px 4px;border-top:1px solid #efeae0;vertical-align:top;">${pairCellHtml(cell)}</td>`).join("")}
+            </tr>`).join("")}
+            <tr>
+              <td style="padding:7px 6px 3px 0;border-top:1px solid ${ink};font:700 12px/1.35 ${sans};color:${ink};vertical-align:top;">All closed trades</td>
+              ${scope.total.map(text => `<td align="right" style="padding:7px 0 3px 4px;border-top:1px solid ${ink};vertical-align:top;">${pairCellHtml({ text })}</td>`).join("")}
+            </tr>
+          </table>
+          ${scope.outs.map(note => `<div style="font:400 11px/1.5 ${sans};color:${muted};padding-top:4px;">${esc(note)}</div>`).join("")}`;
+  const mailPairHtml = pairScopes.length
+    ? `<tr><td style="padding:0 20px;">
+          ${sectionHeading("Win rate by pair")}
+          ${pairScopes.map(pairScopeHtml).join("")}
+          <div style="font:400 11px/1.5 ${sans};color:${muted};padding:8px 0 4px;">${esc(MAIL_PAIR_NOTE)}</div>
         </td></tr>`
     : "";
   const accountBlock = account => {
@@ -7960,7 +8632,7 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
     const rValue = accountRText(account);
     const rColour = account.r.after === null ? ink : account.r.after < 0 ? red : account.r.after > 0 ? green : ink;
     const rate = account.win_rate;
-    const results = [`${rate.wins}W`, `${rate.losses}L`, ...(rate.breakevens ? [`${rate.breakevens}BE`] : []), rate.stated ? `${Math.round((rate.wins / rate.closed) * 100)}%` : "—"].join(" · ");
+    const results = [`${rate.wins}W`, `${rate.losses}L`, ...(rate.breakevens ? [`${rate.breakevens}BE`] : []), rate.stated ? winRatePercent(rate.wins, rate.closed) : "—"].join(" · ");
     const line = (label, value) => `<tr>
                 <td style="font:400 10px/1.6 ${sans};letter-spacing:.1em;text-transform:uppercase;color:${faint};padding:0 10px 0 0;white-space:nowrap;vertical-align:top;">${esc(label)}</td>
                 <td style="font:400 13px/1.6 ${sans};color:${mid};vertical-align:top;">${esc(value)}</td>
@@ -7988,6 +8660,7 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;background:#f4f1ea;">
     <tr><td align="center" style="padding:14px 8px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border-collapse:collapse;background:#ffffff;">
+        ${connectionAlertEmailHtml(summary.connections || null, { ink, mid, stop, sans })}
         <tr><td style="padding:22px 20px 0;">
           <div style="font:400 10px/1.4 ${sans};letter-spacing:.14em;text-transform:uppercase;color:${mid};">Daily Trade Review</div>
           <div style="font:700 25px/1.25 ${serif};color:${ink};padding-top:5px;">${esc(summary.day_label)}</div>
@@ -7999,8 +8672,11 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
         <tr><td style="padding:10px 20px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${figureRows.join("")}</table>
         </td></tr>
+        ${highlightsHtml}
+        ${mailPairHtml}
         ${mailPeriodsHtml}
-        <tr><td style="padding:2px 20px 0;">
+        <tr><td style="padding:0 20px;">${sectionHeading("By account")}</td></tr>
+        <tr><td style="padding:4px 20px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${summary.accounts.map(accountBlock).join("")}</table>
         </td></tr>
         ${summary.warning ? `<tr><td style="padding:4px 20px 0;">
@@ -8172,17 +8848,21 @@ function appendDeliveryRecord(pdfPath, { day, sendKey, result, builder = null, a
   return target;
 }
 
-async function deliver({ options, lanes, pdfPath, day, window: win, log, summary = null, builder = null, annotations = null }) {
+async function deliver({ options, lanes, pdfPath, day, window: win, log, summary = null, builder = null, annotations = null, connections = null }) {
   const pdfName = path.basename(pdfPath);
   const cases = lanes.flatMap(lane => lane.cases);
   const early = cases.filter(entry => entry.sequence.verdict === "placed_early").length;
   const invalid = cases.filter(entry => entry.sequence.verdict === "invalid").length;
   // The mail is set from the same summary as the cover: `main` hands its own in, and a caller that does not gets one
   // computed from the lanes it passed, so the two documents can never disagree about the night.
-  const shared = summary || summaryOf(lanes, { window: win, revised: options.revised === true, periods: win && win.day ? periodsForDay(win.day) : null });
+  const shared = summary || summaryOf(lanes, { window: win, revised: options.revised === true, periods: win && win.day ? periodsForDay(win.day) : null, connections });
+  // The tag is the one thing a subject line can carry before the mail is opened: a night with a connection failure says
+  // so in its subject, and a night without one has no tag at all - the subject a healthy night always had.
+  const connectionCount = shared.connections && Number.isFinite(Number(shared.connections.count)) ? Number(shared.connections.count) : 0;
+  const connectionTag = connectionCount ? "[CONNECTION ALERT] " : "";
   // The subject counts what the body counts: the four accounts' closed and open trades, so a reader who sees "73 closed"
   // in the mail does not meet "58 closed" in the subject on the way back.
-  const subject = options.subject || `${shared.provisional && shared.provisional.active ? "PROVISIONAL PREVIEW - " : ""}Trade review ${day}: ${shared.overall.counts.closed} closed, ${shared.overall.counts.open} open at cutoff, ${early} placed early${invalid ? `, ${invalid} incomplete` : ""}`;
+  const subject = options.subject || `${connectionTag}${shared.provisional && shared.provisional.active ? "PROVISIONAL PREVIEW - " : ""}Trade review ${day}: ${shared.overall.counts.closed} closed, ${shared.overall.counts.open} open at cutoff, ${early} placed early${invalid ? `, ${invalid} incomplete` : ""}`;
   const text = emailText(lanes, { window: win, pdfName, revised: options.revised === true, revisionNote: options.revisionNote || null, summary: shared });
   // The HTML body, built here from the same summary so the message's alternative part is the file beside the PDF. It is
   // written whether the message is posted, relayed or merely assembled, so the exact bytes can be opened before sending.
@@ -8333,7 +9013,14 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
     history_window_days: null,
     history_recovered: null,
     history_trades: 0,
-    state_file: statePath || null
+    state_file: statePath || null,
+    // What the connection monitor reads: the snapshot's own statement of its terminal (a snapshot that could not be read
+    // states nothing and is not a disconnection), every fill and close instant the record holds, and the trader state's
+    // placement rows in the shape the lib counts missed trades from. Set at the end of this function, once the record is
+    // in hand; a lane whose snapshot is missing keeps these empty values.
+    connected: null,
+    trade_instants: [],
+    connection_state: { supplied: false, store_from_ms: null, missed: [] }
   };
   const published = def.published || def.feed || "data/live-trading.json";
   const feedPath = path.isAbsolute(published) ? published : path.resolve(laneRoot, published);
@@ -8604,6 +9291,24 @@ function buildLane({ def, laneRoot, levelsDoc, levelsPath, win, statePath, state
     lane.state_latest_utc = stamps.length ? new Date(Math.max(...stamps)).toISOString() : null;
     lane.state_rows = ["placements", "cancellations", "closes", "moves"].reduce((total, key) => total + (Array.isArray(state[key]) ? state[key].length : 0), 0);
   }
+  // --- what the connection monitor reads off this lane ---------------------------------------------------------------
+  //
+  // The snapshot's own statement of its terminal, and every instant the account's own record proves the terminal did
+  // something: a fill or a close. A stretch with no published read that holds one of those instants is the publisher
+  // falling behind; a stretch that holds none of them is one the record itself cannot speak for, and the difference is
+  // the whole of the verdict. The record is the whole one this build holds - the snapshot's own closes, the recovered
+  // ones and the book still open - so an instant just before the window is not lost to the window's own edge.
+  lane.connected = feed.terminal && typeof feed.terminal.connected === "boolean" ? feed.terminal.connected : null;
+  const instants = [];
+  for (const row of recordRows) {
+    instants.push(Date.parse(row?.opened?.time_utc || ""), Date.parse(row?.closed?.time_utc || ""));
+  }
+  for (const row of Array.isArray(feed.positions) ? feed.positions : []) {
+    if (!row || Number(row.magic) !== Number(lane.magic) || !String(row.comment || "").startsWith("l2l-rule")) continue;
+    instants.push(Date.parse(row?.opened?.time_utc || ""));
+  }
+  lane.trade_instants = [...new Set(instants.filter(Number.isFinite))].sort((a, b) => a - b);
+  lane.connection_state = connectionStateOf(state);
   return lane;
 }
 
@@ -8675,10 +9380,12 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     return 2;
   }
   const win = reviewWindow(day);
-  // The four periods are placed from the same cutoff as the night. The night's own period is checked against the window
+  // The periods are placed from the same cutoff as the night. The night's own period is checked against the window
   // rather than assumed to agree with it: two statements of where the review begins would be two answers to one question,
-  // and the cover would show both.
-  const periods = periodsForDay(day);
+  // and the cover would show both. The fifth - the lifetime of the records - is added further down, once the lanes have
+  // been read and the earliest instant any of their records reaches is known; `periods` is re-placed there and the same
+  // four calendar periods come out of the same arithmetic again, unchanged.
+  let periods = periodsForDay(day);
   const dailyPeriod = periods.find(period => period.key === "daily");
   if (!dailyPeriod || Number(dailyPeriod.from_ms) !== Number(win.from_ms) || Number(dailyPeriod.to_ms) !== Number(win.to_ms)) {
     console.error("nothing was built: the day's period and the review window disagree about where the night begins or ends.");
@@ -8782,6 +9489,18 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   // The lanes in the order the report reads: model first, then each lane's own instrument and entry order, which
   // `buildLane` has already applied to its cases.
   let lanes = lanesByModel(built);
+  // The lifetime of the records this build holds, dated at last. Every lane has stated the earliest instant its own record
+  // reaches - the snapshot's window start, the recovered record's own start or its oldest close, whichever is earliest -
+  // and the lifetime opens at the earliest of them, so no lane's record is short of a window placed there. It is placed
+  // here rather than beside the four calendar periods because it cannot be stated before the records are read: a window
+  // whose start is unknown is not a period, and the cover would have a row with no date on it. The relay is not asked
+  // for a start: its store states a horizon of its own, which `summaryOf` sets beside its row as a limit in its own
+  // words, because a store that reads thirty days is a limit on the record and not a different window.
+  const laneReach = lanes
+    .map(lane => Number(lane.history_from_ms))
+    .filter(Number.isFinite);
+  const recordFromMs = laneReach.length ? Math.min(...laneReach) : null;
+  periods = periodsForDay(day, recordFromMs);
   // The relay's longer periods, from the copier's own thirty-day store and the lane record each copy came from. The
   // earliest period's first instant is the furthest back any table needs; the rows before this window's own start are the
   // ones the day's pages do not already hold. `complete` stays the document's own claim about its store: whether every
@@ -8892,6 +9611,46 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     if (!doc) continue;
     addSource("history", file, { lane: id, publish_utc: doc.covered_to_utc || null });
   }
+  // --- the connection monitor ------------------------------------------------------------------------------------------
+  //
+  // Whether any account's terminal was disconnected inside this window, or published nothing at all through part of it.
+  // The archive `scripts/recover-connection-history.js` wrote is the evidence; a build given none still reads the
+  // snapshots it holds for a terminal that says it is disconnected now, and says in its own words that no stretch was
+  // read. One refusal is refused loudly rather than silently: an archive walked for another period would date this
+  // night's stretches from another night's commits. It has to state this window's own first instant and a walk that
+  // reaches this window's cutoff - the walk may begin earlier (it is led back on purpose, so a stretch that straddles
+  // the start keeps the start it had) but a walk that stops short cannot see the hours it never covered.
+  const SLACK_MS = 60 * 1000;
+  const isoOf = ms => new Date(Number(ms)).toISOString();
+  let connectionsDoc = null;
+  if (options.connections) {
+    try {
+      const doc = readJson(options.connections, "the connection history");
+      const stated = Date.parse(doc?.period?.report_from_utc || "");
+      const walkFrom = Date.parse(doc?.period?.from_utc || "");
+      const walkUntil = Date.parse(doc?.period?.to_utc || "");
+      const trouble = !Number.isFinite(stated) || Math.abs(stated - Number(win.from_ms)) > SLACK_MS
+        ? `it states the period's first instant as ${Number.isFinite(stated) ? isoOf(stated) : "nothing"}, not this window's ${win.from_utc}`
+        : !Number.isFinite(walkFrom) || walkFrom > Number(win.from_ms) + SLACK_MS
+          ? `its walk begins at ${Number.isFinite(walkFrom) ? isoOf(walkFrom) : "nothing"}, after this window's start ${win.from_utc}`
+          : !Number.isFinite(walkUntil) || walkUntil < Number(win.to_ms) - SLACK_MS
+            ? `its walk is bounded at ${Number.isFinite(walkUntil) ? isoOf(walkUntil) : "nothing"}, before this window's cutoff ${win.to_utc}`
+            : null;
+      if (trouble) {
+        log(`the connection history ${relative(options.connections)} was refused: ${trouble}. Only the snapshots in hand state a connection, so no stretch is dated and none is counted into missed trades`);
+      } else {
+        connectionsDoc = doc;
+      }
+    } catch (error) {
+      log(`the connection history could not be read: ${error.message}. Only the snapshots in hand state a connection`);
+    }
+  }
+  if (connectionsDoc && options.connections) {
+    // The archive the verdict was read from, named like every other input with its bytes and its hash: a cover that
+    // states an outage on the strength of an unlisted file is a claim the paper trail cannot check.
+    addSource("connections", options.connections, { publish_utc: connectionsDoc.read_at_utc || null });
+  }
+  const connections = connectionReportOf({ lanes, relay, history: connectionsDoc, win, nowMs, log });
   // The one summary both readers are set from: computed here, carried into the document and into the mail.
   const summary = summaryOf(lanes, {
     window: win,
@@ -8903,7 +9662,8 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     missedDays: options.missedDays,
     provisional,
     sources,
-    totals
+    totals,
+    connections
   });
   // The audit ledger: every position this build holds, with its inputs recomputed from the account's own row and compared
   // with the figure the pages state. Built from the same lanes the document is built from, so a preview's ledger is a
@@ -8941,6 +9701,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
     provisional,
     sources,
     summary,
+    connections,
     ledger
   });
   fs.mkdirSync(options.out, { recursive: true });
@@ -9031,6 +9792,11 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       // and the mail state them: each period's windows, its tally, its per-instrument table and what the accounts could
       // state of it.
       periods: summary.periods,
+      // The per-pair win rates the last page prints, exactly as it prints them: the pair as the row, the five periods as
+      // the columns, one table for the accounts together and one for each account alone, every cell carrying the wins and
+      // the closes it was counted over. The appendix is set from this object and from nothing else, so the page's own
+      // arithmetic can be read back out of this file rather than re-derived.
+      pair_tables: summary.pair_tables || null,
       period_currency: summary.period_currency,
       period_currencies: summary.period_currencies,
       // Whether this build is a preview of a day still in progress, how far its records reach, and the files (with hashes)
@@ -9039,7 +9805,13 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       coverage: summary.coverage || null,
       evidence: summary.evidence || null
     },
-    // The calculation ledger: one entry per position over all four periods, with the fill, the accepted stop, the record
+    // Whether any account's connection failed inside the window, and every stretch the record shows: the alerts that
+    // raised the banner beside the non-alerts (`data_outdated`, `paused`) that are stated as what they are and raise
+    // nothing. Each account carries its own derivation - reads, cadence, tolerance, episodes - so the verdict can be
+    // checked from this file alone; `source: "history"` says the archive was walked, `"current"` that only snapshots in
+    // hand were read, and `"none"` that nothing was read at all.
+    connections: summary.connections || null,
+    // The calculation ledger: one entry per position over every period the review states, with the fill, the accepted stop, the record
     // that stop was read from, the size, the monetary value, the currency, the risk, the money, the R and the period
     // attribution. The appendix prints the day's rows; this is every row, so a historical figure can be checked against
     // the fields it was calculated from rather than against another table.
@@ -9113,7 +9885,7 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   if (options.revised) {
     log(`  revised presentation of the ${day} window${options.revisionNote ? `, in its own words: ${options.revisionNote}` : ""} · subject "${options.subject || "(the day's own summary)"}" · slot ${options.mailKey || day}`);
   }
-  // The four period rows, as the cover's table states them: each one's window and the figure, or the reason it is not
+  // The period rows, as the cover's table states them: each one's window and the figure, or the reason it is not
   // stated. Printed here so a run's own log can be read against the page without opening the PDF, and so a period that has
   // gone unstated for want of history is visible in the run that produced it.
   for (const period of summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : []) {
@@ -9149,10 +9921,24 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
   } else {
     log(`  relay: NOT SUPPLIED - ${relay.notes[0]?.text || "no copier document"}`);
   }
+  // The connection verdict, once more at the foot of the run's own log beside the figures it qualifies: the same count
+  // the banner states, the same sentences, and the stretches that were read and raise nothing - a run whose log says
+  // only "no failure" cannot be told from one whose archive was never read.
+  if (connections.count) {
+    log(`  connection: ${connections.count} failure${connections.count === 1 ? "" : "s"} in this period - the cover leads with the red banner and the subject carries [CONNECTION ALERT]`);
+    connections.alerts.forEach(alert => log(`    ! ${connectionAlertSentence(alert)}`));
+  } else {
+    log(`  connection: no failure in this period (${connections.accounts.length} account${connections.accounts.length === 1 ? "" : "s"}, source ${connections.source})`);
+  }
+  connections.accounts.forEach(row => {
+    const quiet = row.episodes.filter(episode => !isAlertKind(episode.kind));
+    if (!quiet.length) return;
+    log(`    ${row.name}: ${quiet.map(episode => `${episode.kind_label} ${episode.from_utc || "?"} → ${episode.to_utc || "the cutoff"}`).join("; ")} - stated, not an alert`);
+  });
   if (!options.send) return 0;
   let delivered;
   try {
-    delivered = await deliver({ options, lanes, pdfPath, day, window: win, log, summary, builder, annotations });
+    delivered = await deliver({ options, lanes, pdfPath, day, window: win, log, summary, builder, annotations, connections });
   } catch (error) {
     console.error(`the review was built but not sent: ${error.message}`);
     return 1;
@@ -9253,6 +10039,18 @@ module.exports = {
   // The two corrections this build carries, exposed so a test can state them without a document: the charges as a
   // multiple of each position's own risk, and the counts of which record each original stop came from.
   costsInR,
+  // The connection banner's own words, exposed with the verdict over them so a test can state one outage in the page's
+  // words and the mail's without building a document, and the lib itself so both sides of the boundary can be checked.
+  connectionsLib,
+  connectionReportOf,
+  connectionDuration,
+  connectionMissedText,
+  connectionAlertSentence,
+  connectionAlertLines,
+  connectionAlertHeadline,
+  connectionAlertNote,
+  connectionAlertHtml,
+  connectionAlertEmailHtml,
   costsOf,
   evidenceCounts,
   evidenceHtml,
