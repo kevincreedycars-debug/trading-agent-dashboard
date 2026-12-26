@@ -1,0 +1,2448 @@
+{
+  "schema_version": "usd-l1-25f-v10-engine-connection-v1",
+  "built_on": "2026-12-26",
+  "research_only": true,
+  "builder": "scripts/build_usd_25f_engine_connection.js [--check] [--version <n>]",
+  "purpose": "the engine's own reading of sealed dataset version 10: the nine sealed bundles verified against the gatherer's seal, every morning validated with the engine's own rung ladder, and each of the 25 factors reported as what the engine can receive today and what it still lacks. Research only: no run, no call, no score, no rule approved",
+  "authority": "connection_only_no_run_no_backtest_no_rule_approved_no_pa1_signed",
+  "sources": [
+    {
+      "path": "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json",
+      "bytes": 29576,
+      "sha256": "6c6dc2b6d9d587be7c31ef053f933be035b927aaa956e52dce95a7b82fa27bb2",
+      "role": "the committed seal record this reading rests on"
+    },
+    {
+      "path": "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json",
+      "bytes": 12550,
+      "sha256": "673464befa58464b960c5e2d2127ff2ea296b4c954ffaf5ff8a0d5c14e63ff94",
+      "role": "the committed version 9 seal record: the seal and coverage version 10 carries forward"
+    },
+    {
+      "path": "data/usd-layer1-inputs/window-v1.json",
+      "bytes": 115129,
+      "sha256": "1e103ac6e9ee7dac02199618b733f450b502a5caadc062c4fc7d8926ca54b90f",
+      "role": "the 521-session window and its 05:00 London cutoffs"
+    },
+    {
+      "path": "data/usd-layer1-inputs/usd-25f-factor-collection-table-v1.json",
+      "bytes": 121743,
+      "sha256": "87b459ff80e33ad102633b3c04978c09b9ef4570c3bd83f7c491599dd810d207",
+      "role": "the 25-factor table: declared inputs, requirement states, coverage and gaps"
+    },
+    {
+      "path": "data/usd-layer1-backtester/input-status-v1.json",
+      "bytes": 1463370,
+      "sha256": "c9a149769f0402069ef6add4a683a8f98d507e49cbdef82cd87bb8b214afd0a7",
+      "role": "the published input status: the nine declared inputs with the amendments already applied"
+    },
+    {
+      "path": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json",
+      "bytes": 1569566,
+      "sha256": "2d667a4de657430a733b88bf3ee4145818f143f254dc2d4c8dd2f575d3318c42",
+      "role": "the committed 521-session run artefact, read to confirm no backtest ran"
+    }
+  ],
+  "model": {
+    "key": "usd_l1_25f_h1",
+    "version": "USD-L1-25F-H1-v0.1.0",
+    "declared_inputs": [
+      "vix",
+      "front",
+      "spread",
+      "real",
+      "broad",
+      "ice",
+      "gold",
+      "qqq",
+      "calendar"
+    ],
+    "scoring_inputs": [
+      "vix",
+      "front",
+      "spread",
+      "real",
+      "broad",
+      "ice",
+      "gold",
+      "qqq"
+    ],
+    "decision_rules": null,
+    "note": "the model's adapter resolves values only; the selected model declares no decision rule in this tree, so this record validates what the engine can receive and computes no call"
+  },
+  "dataset": {
+    "version": 10,
+    "seal_id": "h1-v10",
+    "seal": {
+      "path": "D:/trading-agent-data-gatherer/.local/usd25f/dataset/h1.v10.seal.json",
+      "bytes": 32109,
+      "sha256": "b0c3d487f0cc8901d057065ec3bd710ee98964926cdd393856bf92ca2a13be24",
+      "verified_against_record": true
+    },
+    "pinned_by": {
+      "path": "data/usd-layer1-inputs/usd-25f-dataset-v10-seal-record-v1.json",
+      "sha256": "6c6dc2b6d9d587be7c31ef053f933be035b927aaa956e52dce95a7b82fa27bb2",
+      "bytes": 29576
+    },
+    "set_sha256": "6a6f6db6869650a698b4e047367189b36927b27d5dc31e0918e20c393ad2cac3",
+    "set_sha256_agrees_with_record": true,
+    "staging_manifest": {
+      "path": ".local/usd25f/dataset/h1-v9/_staging_manifest.json",
+      "bytes": 21303,
+      "sha256": "8ac1ab781f4eaf643e17525f9d46006eaab351a5f2a5e96281ad1e7fe44ac0cd",
+      "matches_seal": true
+    },
+    "staging_manifests": [
+      {
+        "role": "base_staging_manifest",
+        "path": ".local/usd25f/dataset/h1-v9/_staging_manifest.json",
+        "bytes": 21303,
+        "sha256": "8ac1ab781f4eaf643e17525f9d46006eaab351a5f2a5e96281ad1e7fe44ac0cd",
+        "matches_seal": true
+      },
+      {
+        "role": "tail_staging_manifest",
+        "path": ".local/usd25f/phase10-20261223/tail/manifest.json",
+        "bytes": 1615,
+        "sha256": "9af125b2fe0afd2e86e3f32a3fae4691d3bd301173c2fd2912b9e01858b81561",
+        "matches_seal": true
+      }
+    ],
+    "based_on": {
+      "base_version": 9,
+      "base_seal": {
+        "file": ".local/usd25f/dataset/h1.v9.seal.json",
+        "bytes": 15835,
+        "sha256": "97aa7acf4d39a09b6981ea7bed5ef74960a123bc01b9d05c5138013156b0f5cc",
+        "dataset_version": 9,
+        "set_sha256": "eb84691695f98304c3739ee589647391991010d1454701789836263d7652aee9",
+        "adopted_as_base": true,
+        "re_sealed": false,
+        "why": "dataset version 9 is sealed and keeps the seal of its own bytes; version 10 is a new directory that copies seven of the nine v9 bundles byte for byte and appends the DQ-09 tail to the other two"
+      },
+      "base_seal_is_the_committed_record": true,
+      "carried_bundles_are_the_base_bytes": true,
+      "quoted_from_the_seal": {
+        "tail_merge": {
+          "applies_to": [
+            "spread",
+            "broad"
+          ],
+          "merged_by": "coordinator (data-gatherer), on acceptance of the DQ-09 phase 10 filing",
+          "rule": "the 35 staged tail records of each input are appended after the 486 sealed records in session order; no record of either side is edited, reordered or dropped",
+          "appended_records": 70,
+          "staged_block_dropped": true,
+          "why_dropped": "the root key `staged` of the tail bundles is staging metadata (assignment, task, staged_at_utc, status staged_not_sealed); it names the staging, not the evidence, and stage 09 filed the merge rule for a later dataset version",
+          "report_recomputed": true,
+          "per_input": {
+            "spread": {
+              "input": "spread",
+              "base": {
+                "file": ".local/usd25f/dataset/h1-v9/spread.json",
+                "bytes": 1016304,
+                "sha256": "befcc4140b1b2b45f3460be84e9cd81f8604ac6bf040d173c91d36e5b0c15093",
+                "records": 486
+              },
+              "tail": {
+                "file": ".local/usd25f/phase10-20261223/tail/spread-tail-35.json",
+                "bytes": 71393,
+                "sha256": "3ffc75eb8ddd3f8117487e170e63e0f798a4dc76f98744a9e8486575933917f6",
+                "records": 35,
+                "first_record": "2026-10-13",
+                "last_record": "2026-11-30"
+              },
+              "appended_records": 35,
+              "records": 521,
+              "report": {
+                "sessions": 521,
+                "records": 521,
+                "blocked": 0,
+                "min_publish_margin_hours": 6.017,
+                "max_publish_margin_hours": 126.017,
+                "receipts": 0,
+                "excluded": 0,
+                "note": "the 486 sealed v9 records carried as filed plus the 35 DQ-09 tail records (2026-10-13..2026-11-30) appended in session order at dataset version 10; records, excluded and the publish-margin bounds are recomputed from the merged records; values, operands and clocks unchanged"
+              },
+              "report_recomputed": true,
+              "tail_staged_block_carried": false,
+              "note": "the tail bundle root key `staged` is staging metadata and is not carried into the sealed package; every appended record is the filed record and the seven other inputs are the v9 bytes"
+            },
+            "broad": {
+              "input": "broad",
+              "base": {
+                "file": ".local/usd25f/dataset/h1-v9/broad.json",
+                "bytes": 865221,
+                "sha256": "ee488ecf487e07e413a5f46cca8643c54d48aec35141122992ff6890dd6e5f92",
+                "records": 486
+              },
+              "tail": {
+                "file": ".local/usd25f/phase10-20261223/tail/broad-tail-35.json",
+                "bytes": 60794,
+                "sha256": "cecf03fee26161c24b166470f6e9abce0c35dfa9c5a70025f8646f7a1f044c17",
+                "records": 35,
+                "first_record": "2026-10-13",
+                "last_record": "2026-11-30"
+              },
+              "appended_records": 35,
+              "records": 521,
+              "report": {
+                "sessions": 521,
+                "records": 521,
+                "blocked": 0,
+                "blocked_by_reason": {},
+                "min_publish_margin_hours": 7.75,
+                "max_publish_margin_hours": 175.75,
+                "receipts": 0,
+                "excluded": 0,
+                "note": "the 486 sealed v9 records carried as filed plus the 35 DQ-09 tail records (2026-10-13..2026-11-30) appended in session order at dataset version 10; records, excluded and the publish-margin bounds are recomputed from the merged records; values, operands and clocks unchanged"
+              },
+              "report_recomputed": true,
+              "tail_staged_block_carried": false,
+              "note": "the tail bundle root key `staged` is staging metadata and is not carried into the sealed package; every appended record is the filed record and the seven other inputs are the v9 bytes"
+            }
+          }
+        },
+        "changes_from_v9": {
+          "extended": [
+            {
+              "input": "spread",
+              "v9": {
+                "sha256": "befcc4140b1b2b45f3460be84e9cd81f8604ac6bf040d173c91d36e5b0c15093",
+                "bytes": 1016304,
+                "records": 486,
+                "sessions_in_window": 486
+              },
+              "v10": {
+                "sha256": "b45b2139dc93fef30bd7849e9173f6c6523c1ebe0be93d599166fa832b5dcd99",
+                "bytes": 1091391,
+                "records": 521,
+                "sessions_in_window": 521
+              },
+              "bytes_identical_to_v9": false
+            },
+            {
+              "input": "broad",
+              "v9": {
+                "sha256": "ee488ecf487e07e413a5f46cca8643c54d48aec35141122992ff6890dd6e5f92",
+                "bytes": 865221,
+                "records": 486,
+                "sessions_in_window": 486
+              },
+              "v10": {
+                "sha256": "b7985d37746e7cca366c1a4284416aa23d4900ce75c3a2ff2a9f5d31eae1112d",
+                "bytes": 928673,
+                "records": 521,
+                "sessions_in_window": 521
+              },
+              "bytes_identical_to_v9": false
+            }
+          ],
+          "carried_byte_for_byte": [
+            {
+              "input": "vix",
+              "v9": {
+                "sha256": "243d7d057ebd46b7c6ebe1a3135f58fc1c5b009c49c7edada9bc45fb1fe0467a",
+                "bytes": 349733,
+                "records": 521,
+                "sessions_in_window": 521
+              },
+              "v10": {
+                "sha256": "243d7d057ebd46b7c6ebe1a3135f58fc1c5b009c49c7edada9bc45fb1fe0467a",
+                "bytes": 349733,
+                "records": 521,
+                "sessions_in_window": 521
+              },
+              "bytes_identical_to_v9": true
+            },
+            {
+              "input": "front",
+              "v9": {
+                "sha256": "92e00cabb1432b86bc30a1ae36d3c2d117712d858b4af6da64d67ac12ca95d1e",
+                "bytes": 910257,
+                "records": 521,
+                "sessions_in_window": 521
+              },
+              "v10": {
+                "sha256": "92e00cabb1432b86bc30a1ae36d3c2d117712d858b4af6da64d67ac12ca95d1e",
+                "bytes": 910257,
+                "records": 521,
+                "sessions_in_window": 521
+              },
+              "bytes_identical_to_v9": true
+            },
+            {
+              "input": "real",
+              "v9": {
+                "sha256": "92f6aaa2ff1f767f4e823210bf3152b2c33c30df93c0f5bf9e214ab65b85d663",
+                "bytes": 913696,
+                "records": 521,
+                "sessions_in_window": 521
+              },
+              "v10": {
+                "sha256": "92f6aaa2ff1f767f4e823210bf3152b2c33c30df93c0f5bf9e214ab65b85d663",
+                "bytes": 913696,
+                "records": 521,
+                "sessions_in_window": 521
+              },
+              "bytes_identical_to_v9": true
+            },
+            {
+              "input": "ice",
+              "v9": {
+                "sha256": "f4053bc27023a92b3cf56bf92f37c54da10653bc96a7e6d4727feb9df0ec69d3",
+                "bytes": 751251,
+                "records": 477,
+                "sessions_in_window": 477
+              },
+              "v10": {
+                "sha256": "f4053bc27023a92b3cf56bf92f37c54da10653bc96a7e6d4727feb9df0ec69d3",
+                "bytes": 751251,
+                "records": 477,
+                "sessions_in_window": 477
+              },
+              "bytes_identical_to_v9": true
+            },
+            {
+              "input": "gold",
+              "v9": {
+                "sha256": "c110fec03cff1ba05fad255a936d8eb3c89b38135a8c6877d0c14359b1b9f97a",
+                "bytes": 1576339,
+                "records": 514,
+                "sessions_in_window": 514
+              },
+              "v10": {
+                "sha256": "c110fec03cff1ba05fad255a936d8eb3c89b38135a8c6877d0c14359b1b9f97a",
+                "bytes": 1576339,
+                "records": 514,
+                "sessions_in_window": 514
+              },
+              "bytes_identical_to_v9": true
+            },
+            {
+              "input": "qqq",
+              "v9": {
+                "sha256": "5b05a973b718aff4e2752cd442b04185f4b2996b61aca74d671cfa8a5173795a",
+                "bytes": 860020,
+                "records": 486,
+                "sessions_in_window": 486
+              },
+              "v10": {
+                "sha256": "5b05a973b718aff4e2752cd442b04185f4b2996b61aca74d671cfa8a5173795a",
+                "bytes": 860020,
+                "records": 486,
+                "sessions_in_window": 486
+              },
+              "bytes_identical_to_v9": true
+            },
+            {
+              "input": "calendar",
+              "v9": {
+                "sha256": "82a241d60ca35cb081bb53468c208b8aac0b62bd6ca382cb3d3e74fd2271bbcf",
+                "bytes": 5926957,
+                "records": 472,
+                "sessions_in_window": 472
+              },
+              "v10": {
+                "sha256": "82a241d60ca35cb081bb53468c208b8aac0b62bd6ca382cb3d3e74fd2271bbcf",
+                "bytes": 5926957,
+                "records": 472,
+                "sessions_in_window": 472
+              },
+              "bytes_identical_to_v9": true
+            }
+          ],
+          "note": "seven bundles are the v9 bytes with no byte changed; spread and broad are the v9 records with the 35 staged tail records appended"
+        },
+        "preserves_v9": {
+          "seal": ".local/usd25f/dataset/h1.v9.seal.json",
+          "seal_bytes": 15835,
+          "seal_sha256": "97aa7acf4d39a09b6981ea7bed5ef74960a123bc01b9d05c5138013156b0f5cc",
+          "directory": ".local/usd25f/dataset/h1-v9",
+          "directory_files": 10,
+          "files_hashed": 11,
+          "method": "every file under the v9 directory and the v9 seal were hashed before the first byte of this seal was written and again after the last; the two maps are equal",
+          "equal_before_after": true
+        }
+      }
+    },
+    "private_location": "D:/trading-agent-data-gatherer/.local/usd25f/dataset/h1-v10",
+    "packages": [
+      {
+        "input": "vix",
+        "bundle": ".local/usd25f/dataset/h1-v10/vix.json",
+        "sha256": "243d7d057ebd46b7c6ebe1a3135f58fc1c5b009c49c7edada9bc45fb1fe0467a",
+        "bytes": 349733,
+        "records": 521,
+        "sessions_in_window": 521,
+        "amendment": null,
+        "verified": true
+      },
+      {
+        "input": "front",
+        "bundle": ".local/usd25f/dataset/h1-v10/front.json",
+        "sha256": "92e00cabb1432b86bc30a1ae36d3c2d117712d858b4af6da64d67ac12ca95d1e",
+        "bytes": 910257,
+        "records": 521,
+        "sessions_in_window": 521,
+        "amendment": null,
+        "verified": true
+      },
+      {
+        "input": "spread",
+        "bundle": ".local/usd25f/dataset/h1-v10/spread.json",
+        "sha256": "b45b2139dc93fef30bd7849e9173f6c6523c1ebe0be93d599166fa832b5dcd99",
+        "bytes": 1091391,
+        "records": 521,
+        "sessions_in_window": 521,
+        "amendment": null,
+        "verified": true
+      },
+      {
+        "input": "real",
+        "bundle": ".local/usd25f/dataset/h1-v10/real.json",
+        "sha256": "92f6aaa2ff1f767f4e823210bf3152b2c33c30df93c0f5bf9e214ab65b85d663",
+        "bytes": 913696,
+        "records": 521,
+        "sessions_in_window": 521,
+        "amendment": "H1-A02",
+        "verified": true
+      },
+      {
+        "input": "broad",
+        "bundle": ".local/usd25f/dataset/h1-v10/broad.json",
+        "sha256": "b7985d37746e7cca366c1a4284416aa23d4900ce75c3a2ff2a9f5d31eae1112d",
+        "bytes": 928673,
+        "records": 521,
+        "sessions_in_window": 521,
+        "amendment": null,
+        "verified": true
+      },
+      {
+        "input": "ice",
+        "bundle": ".local/usd25f/dataset/h1-v10/ice.json",
+        "sha256": "f4053bc27023a92b3cf56bf92f37c54da10653bc96a7e6d4727feb9df0ec69d3",
+        "bytes": 751251,
+        "records": 477,
+        "sessions_in_window": 477,
+        "amendment": "H1-A01",
+        "verified": true
+      },
+      {
+        "input": "gold",
+        "bundle": ".local/usd25f/dataset/h1-v10/gold.json",
+        "sha256": "c110fec03cff1ba05fad255a936d8eb3c89b38135a8c6877d0c14359b1b9f97a",
+        "bytes": 1576339,
+        "records": 514,
+        "sessions_in_window": 514,
+        "amendment": "H1-A03",
+        "verified": true
+      },
+      {
+        "input": "qqq",
+        "bundle": ".local/usd25f/dataset/h1-v10/qqq.json",
+        "sha256": "5b05a973b718aff4e2752cd442b04185f4b2996b61aca74d671cfa8a5173795a",
+        "bytes": 860020,
+        "records": 486,
+        "sessions_in_window": 486,
+        "amendment": null,
+        "verified": true
+      },
+      {
+        "input": "calendar",
+        "bundle": ".local/usd25f/dataset/h1-v10/calendar.json",
+        "sha256": "82a241d60ca35cb081bb53468c208b8aac0b62bd6ca382cb3d3e74fd2271bbcf",
+        "bytes": 5926957,
+        "records": 472,
+        "sessions_in_window": 472,
+        "amendment": null,
+        "verified": true
+      }
+    ],
+    "bundles_verified": 9,
+    "bundles_refused": 0,
+    "bytes_copied_into_this_repository": 0
+  },
+  "contract": {
+    "from": "data/usd-layer1-backtester/input-status-v1.json",
+    "amendments": [
+      {
+        "input": "real",
+        "id": "H1-A02",
+        "version": "v0.1.2"
+      },
+      {
+        "input": "ice",
+        "id": "H1-A01",
+        "version": "v0.1.1"
+      },
+      {
+        "input": "gold",
+        "id": "H1-A03",
+        "version": "v0.1.3"
+      },
+      {
+        "input": "calendar",
+        "id": "H1-A04",
+        "version": "v0.1.4"
+      }
+    ],
+    "inputs": [
+      {
+        "key": "vix",
+        "source": "Cboe",
+        "instrument": "VIX spot close",
+        "transform": "index points, latest completed close",
+        "max_age_hours": 96,
+        "freshness_rule": null,
+        "min_operands": 1,
+        "kind": "series",
+        "lookback_rule": "present",
+        "amended": null
+      },
+      {
+        "key": "front",
+        "source": "Federal Reserve H.15",
+        "instrument": "DGS2",
+        "transform": "5 completed observation intervals, bp",
+        "max_age_hours": 96,
+        "freshness_rule": null,
+        "min_operands": 6,
+        "kind": "series",
+        "lookback_rule": "operands",
+        "amended": null
+      },
+      {
+        "key": "spread",
+        "source": "H.15 + Bundesbank BBSIS",
+        "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+        "transform": "5 common observation intervals, change of spread in bp",
+        "max_age_hours": 96,
+        "freshness_rule": null,
+        "min_operands": 6,
+        "kind": "series",
+        "lookback_rule": "operands",
+        "amended": null
+      },
+      {
+        "key": "real",
+        "source": "U.S. Department of the Treasury",
+        "instrument": "DFII10",
+        "transform": "5 completed observation intervals, bp",
+        "max_age_hours": 96,
+        "freshness_rule": null,
+        "min_operands": 6,
+        "kind": "series",
+        "lookback_rule": "operands",
+        "amended": null
+      },
+      {
+        "key": "broad",
+        "source": "Federal Reserve H.10",
+        "instrument": "DTWEXBGS",
+        "transform": "5 observation intervals, simple return in percent",
+        "max_age_hours": 192,
+        "freshness_rule": null,
+        "min_operands": 6,
+        "kind": "series",
+        "lookback_rule": "operands",
+        "amended": null
+      },
+      {
+        "key": "ice",
+        "source": "FTMO Global Markets Ltd",
+        "instrument": "DXY.cash (spot CFD on the dollar index basket)",
+        "transform": "previous eligible London 05:00 price to current 05:00, simple return in percent",
+        "max_age_hours": 0,
+        "freshness_rule": null,
+        "min_operands": 2,
+        "kind": "series",
+        "lookback_rule": "operands",
+        "amended": null
+      },
+      {
+        "key": "gold",
+        "source": "OANDA Corporation",
+        "instrument": "XAU/USD (OANDA v20 one-hour candle)",
+        "transform": "5 completed intervals, simple return in percent",
+        "max_age_hours": 96,
+        "freshness_rule": null,
+        "min_operands": 6,
+        "kind": "series",
+        "lookback_rule": "operands",
+        "amended": null
+      },
+      {
+        "key": "qqq",
+        "source": "Nasdaq",
+        "instrument": "QQQ official close",
+        "transform": "5 completed close intervals, split-adjusted as known at cutoff, simple return in percent",
+        "max_age_hours": 96,
+        "freshness_rule": null,
+        "min_operands": 6,
+        "kind": "series",
+        "lookback_rule": "operands",
+        "amended": null
+      },
+      {
+        "key": "calendar",
+        "source": "BLS + BEA + Federal Reserve",
+        "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+        "transform": "scheduled release count in [cutoff,endpoint) over the five declared families, every family's schedule version in force at the cutoff proven by a pre-cutoff archived capture",
+        "max_age_hours": null,
+        "freshness_rule": "CAL-RULE-2",
+        "min_operands": 5,
+        "kind": "schedule",
+        "lookback_rule": "schedule",
+        "amended": null
+      }
+    ],
+    "note": "the nine declarations are the published input status with amendment H1-A04 applied to the calendar; the frozen package inputs.json is untouched"
+  },
+  "inputs": [
+    {
+      "key": "vix",
+      "kind": "series",
+      "source": "Cboe",
+      "instrument": "VIX spot close",
+      "transform": "index points, latest completed close",
+      "max_age_hours": 96,
+      "freshness_rule": null,
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 521,
+      "sealed_sha256": "243d7d057ebd46b7c6ebe1a3135f58fc1c5b009c49c7edada9bc45fb1fe0467a",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 521,
+      "blocked": 0,
+      "codes": {},
+      "first_eligible": "2024-12-02",
+      "last_eligible": "2026-11-30",
+      "published_status_eligible": 486,
+      "table_packaged": 521,
+      "table_missing": 0
+    },
+    {
+      "key": "front",
+      "kind": "series",
+      "source": "Federal Reserve H.15",
+      "instrument": "DGS2",
+      "transform": "5 completed observation intervals, bp",
+      "max_age_hours": 96,
+      "freshness_rule": null,
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 521,
+      "sealed_sha256": "92e00cabb1432b86bc30a1ae36d3c2d117712d858b4af6da64d67ac12ca95d1e",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 521,
+      "blocked": 0,
+      "codes": {},
+      "first_eligible": "2024-12-02",
+      "last_eligible": "2026-11-30",
+      "published_status_eligible": 486,
+      "table_packaged": 521,
+      "table_missing": 0
+    },
+    {
+      "key": "spread",
+      "kind": "series",
+      "source": "H.15 + Bundesbank BBSIS",
+      "instrument": "DGS2 minus DE sovereign Svensson 2.0-year zero-coupon spot",
+      "transform": "5 common observation intervals, change of spread in bp",
+      "max_age_hours": 96,
+      "freshness_rule": null,
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 521,
+      "sealed_sha256": "b45b2139dc93fef30bd7849e9173f6c6523c1ebe0be93d599166fa832b5dcd99",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 501,
+      "blocked": 20,
+      "codes": {
+        "stale_or_unproven": 20
+      },
+      "first_eligible": "2024-12-02",
+      "last_eligible": "2026-11-30",
+      "published_status_eligible": 467,
+      "table_packaged": 521,
+      "table_missing": 0
+    },
+    {
+      "key": "real",
+      "kind": "series",
+      "source": "U.S. Department of the Treasury",
+      "instrument": "DFII10",
+      "transform": "5 completed observation intervals, bp",
+      "max_age_hours": 96,
+      "freshness_rule": null,
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 521,
+      "sealed_sha256": "92f6aaa2ff1f767f4e823210bf3152b2c33c30df93c0f5bf9e214ab65b85d663",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 521,
+      "blocked": 0,
+      "codes": {},
+      "first_eligible": "2024-12-02",
+      "last_eligible": "2026-11-30",
+      "published_status_eligible": 486,
+      "table_packaged": 521,
+      "table_missing": 0
+    },
+    {
+      "key": "broad",
+      "kind": "series",
+      "source": "Federal Reserve H.10",
+      "instrument": "DTWEXBGS",
+      "transform": "5 observation intervals, simple return in percent",
+      "max_age_hours": 192,
+      "freshness_rule": null,
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 521,
+      "sealed_sha256": "b7985d37746e7cca366c1a4284416aa23d4900ce75c3a2ff2a9f5d31eae1112d",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 406,
+      "blocked": 115,
+      "codes": {
+        "stale_or_unproven": 115
+      },
+      "first_eligible": "2024-12-03",
+      "last_eligible": "2026-11-27",
+      "published_status_eligible": 379,
+      "table_packaged": 521,
+      "table_missing": 0
+    },
+    {
+      "key": "ice",
+      "kind": "series",
+      "source": "FTMO Global Markets Ltd",
+      "instrument": "DXY.cash (spot CFD on the dollar index basket)",
+      "transform": "previous eligible London 05:00 price to current 05:00, simple return in percent",
+      "max_age_hours": 0,
+      "freshness_rule": null,
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 477,
+      "sealed_sha256": "f4053bc27023a92b3cf56bf92f37c54da10653bc96a7e6d4727feb9df0ec69d3",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 477,
+      "blocked": 44,
+      "codes": {
+        "missing_value": 44
+      },
+      "first_eligible": "2024-12-12",
+      "last_eligible": "2026-11-11",
+      "published_status_eligible": 455,
+      "table_packaged": 477,
+      "table_missing": 44
+    },
+    {
+      "key": "gold",
+      "kind": "series",
+      "source": "OANDA Corporation",
+      "instrument": "XAU/USD (OANDA v20 one-hour candle)",
+      "transform": "5 completed intervals, simple return in percent",
+      "max_age_hours": 96,
+      "freshness_rule": null,
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 514,
+      "sealed_sha256": "c110fec03cff1ba05fad255a936d8eb3c89b38135a8c6877d0c14359b1b9f97a",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 514,
+      "blocked": 7,
+      "codes": {
+        "missing_value": 7
+      },
+      "first_eligible": "2024-12-02",
+      "last_eligible": "2026-11-30",
+      "published_status_eligible": 514,
+      "table_packaged": 514,
+      "table_missing": 7
+    },
+    {
+      "key": "qqq",
+      "kind": "series",
+      "source": "Nasdaq",
+      "instrument": "QQQ official close",
+      "transform": "5 completed close intervals, split-adjusted as known at cutoff, simple return in percent",
+      "max_age_hours": 96,
+      "freshness_rule": null,
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 486,
+      "sealed_sha256": "5b05a973b718aff4e2752cd442b04185f4b2996b61aca74d671cfa8a5173795a",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 486,
+      "blocked": 35,
+      "codes": {
+        "missing_value": 35
+      },
+      "first_eligible": "2024-12-02",
+      "last_eligible": "2026-10-12",
+      "published_status_eligible": 486,
+      "table_packaged": 486,
+      "table_missing": 35
+    },
+    {
+      "key": "calendar",
+      "kind": "schedule",
+      "source": "BLS + BEA + Federal Reserve",
+      "instrument": "CPI, Employment Situation, advance GDP, Personal Income and Outlays, FOMC policy decisions",
+      "transform": "scheduled release count in [cutoff,endpoint) over the five declared families, every family's schedule version in force at the cutoff proven by a pre-cutoff archived capture",
+      "max_age_hours": null,
+      "freshness_rule": "CAL-RULE-2",
+      "amended": null,
+      "sessions": 521,
+      "sealed_records": 472,
+      "sealed_sha256": "82a241d60ca35cb081bb53468c208b8aac0b62bd6ca382cb3d3e74fd2271bbcf",
+      "bundle_valid": true,
+      "bundle_errors": [],
+      "eligible": 472,
+      "blocked": 49,
+      "codes": {
+        "missing_value": 49
+      },
+      "first_eligible": "2024-12-02",
+      "last_eligible": "2026-11-30",
+      "published_status_eligible": 0,
+      "table_packaged": 472,
+      "table_missing": 49
+    }
+  ],
+  "factors": [
+    {
+      "factor_id": "F1",
+      "name": "VIX level and risk regime",
+      "chain_id": "live.f1-vix-level",
+      "requirement": {
+        "ids": [
+          "CH-F1"
+        ],
+        "state": "REQUIRED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "vix"
+      ],
+      "model_inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "blocked_by": [
+        "G6 source terms (Cboe storage/reuse wording)",
+        "G7 publication clock and vintage"
+      ],
+      "engine_state": "input_eligible_every_session",
+      "sessions_eligible": 521,
+      "sessions_not_eligible": 0,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "vix",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        }
+      ],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F2",
+      "name": "US 2Y yield delta",
+      "chain_id": "live.f2-us-2y-delta",
+      "requirement": {
+        "ids": [
+          "CH-F2"
+        ],
+        "state": "REQUIRED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "front"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "us_2y_d5_bps"
+      ],
+      "blocked_by": [
+        "G7 publication clock and vintage"
+      ],
+      "engine_state": "input_eligible_every_session",
+      "sessions_eligible": 521,
+      "sessions_not_eligible": 0,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "front",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        }
+      ],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F3",
+      "name": "US-DE 2Y spread delta",
+      "chain_id": "live.f3-us-de-2y-spread-delta",
+      "requirement": {
+        "ids": [
+          "CH-F3"
+        ],
+        "state": "REQUIRED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "spread"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "blocked_by": [
+        "G5 the 54 missing/stale spread sessions",
+        "G7 publication clock",
+        "G8 German leg convention (Bundesbank ZAR 2.0-year against the DGS2 CMT basis)"
+      ],
+      "engine_state": "partial",
+      "sessions_eligible": 501,
+      "sessions_not_eligible": 20,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "spread",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 501,
+          "blocked": 20,
+          "codes": {
+            "stale_or_unproven": 20
+          }
+        }
+      ],
+      "missing_sessions_by_input": {
+        "spread": 20
+      }
+    },
+    {
+      "factor_id": "F4",
+      "name": "US 10Y real yield delta",
+      "chain_id": "live.f4-real-yield-delta",
+      "requirement": {
+        "ids": [
+          "CH-F4"
+        ],
+        "state": "REQUIRED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "real"
+      ],
+      "model_inputs_read": [
+        "us_10y_real_yield",
+        "us_10y_real_d5_bps"
+      ],
+      "blocked_by": [
+        "G7 publication clock and vintage"
+      ],
+      "engine_state": "input_eligible_every_session",
+      "sessions_eligible": 521,
+      "sessions_not_eligible": 0,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "real",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        }
+      ],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F5",
+      "name": "DXY / broad dollar delta",
+      "chain_id": "live.f5-dxy-delta",
+      "requirement": {
+        "ids": [
+          "CH-F5"
+        ],
+        "state": "REQUIRED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "broad"
+      ],
+      "model_inputs_read": [
+        "broad_dollar",
+        "broad_dollar_d5_pct"
+      ],
+      "blocked_by": [
+        "G5 the 142 missing/stale broad sessions",
+        "G7 publication clock and vintage"
+      ],
+      "engine_state": "partial",
+      "sessions_eligible": 406,
+      "sessions_not_eligible": 115,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "broad",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 406,
+          "blocked": 115,
+          "codes": {
+            "stale_or_unproven": 115
+          }
+        }
+      ],
+      "missing_sessions_by_input": {
+        "broad": 115
+      }
+    },
+    {
+      "factor_id": "F6",
+      "name": "Gold delta",
+      "chain_id": "live.f6-gold-delta",
+      "requirement": {
+        "ids": [
+          "CH-F6"
+        ],
+        "state": "REQUIRED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "gold"
+      ],
+      "model_inputs_read": [
+        "gold_price",
+        "gold_d5_pct"
+      ],
+      "blocked_by": [
+        "G6 OANDA terms for storage and reuse",
+        "G7 vintage"
+      ],
+      "engine_state": "partial",
+      "sessions_eligible": 514,
+      "sessions_not_eligible": 7,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "gold",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 514,
+          "blocked": 7,
+          "codes": {
+            "missing_value": 7
+          }
+        }
+      ],
+      "missing_sessions_by_input": {
+        "gold": 7
+      }
+    },
+    {
+      "factor_id": "F7",
+      "name": "US economic surprise",
+      "chain_id": "live.f7-economic-surprise",
+      "requirement": {
+        "ids": [
+          "CH-F7"
+        ],
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [],
+      "blocked_by": [
+        "owner_consensus_rights (licensed pre-release consensus with an as-of time)",
+        "G8 research_binding (standardisation scale)"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "req:first-actual",
+        "req:pre-release-consensus-and-as-of-time",
+        "req:prior-value-known",
+        "req:event-component-unit-period",
+        "req:standardisation-scale"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F8",
+      "name": "Fed bias text",
+      "chain_id": "live.f8-fed-bias",
+      "requirement": {
+        "ids": [
+          "CH-F8"
+        ],
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [],
+      "blocked_by": [
+        "G8 research_binding (OJ-2 labelling extractor is a development assumption)"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "req:official-statements-projections-minutes-speeches",
+        "req:release-timestamps",
+        "req:prior-comparator",
+        "req:extractor-id-version",
+        "req:expectation-reference"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F9",
+      "name": "Dollar smile regime",
+      "chain_id": "live.f9-dollar-smile",
+      "requirement": {
+        "ids": [
+          "CH-F9"
+        ],
+        "state": "NO_SEPARATE_OBSERVATION",
+        "register_status": "FIXED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "blocked_by": [
+        "G10 owner_model_approval (A-15)"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "model_rule:live.f9-dollar-smile"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F10",
+      "name": "Equity versus USD",
+      "chain_id": "live.f10-equity-versus-usd",
+      "requirement": {
+        "ids": [
+          "CH-F10"
+        ],
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [
+        "qqq"
+      ],
+      "model_inputs_read": [
+        "nasdaq100_price",
+        "nasdaq100_d5_pct"
+      ],
+      "blocked_by": [
+        "G6 equity instrument decision (QQQ official close or a separately registered NDX series)",
+        "G2 input:qqq stays quarantined"
+      ],
+      "engine_state": "partial",
+      "sessions_eligible": 486,
+      "sessions_not_eligible": 35,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "qqq",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 486,
+          "blocked": 35,
+          "codes": {
+            "missing_value": 35
+          }
+        }
+      ],
+      "missing_sessions_by_input": {
+        "qqq": 35
+      }
+    },
+    {
+      "factor_id": "F11",
+      "name": "USD session momentum",
+      "chain_id": "fx.usd-session-momentum",
+      "requirement": {
+        "ids": [
+          "CH-F11"
+        ],
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [
+        "ice"
+      ],
+      "model_inputs_read": [
+        "eurusd",
+        "eurusd_d5_pct",
+        "usdjpy",
+        "usdjpy_d5_pct"
+      ],
+      "blocked_by": [
+        "G6 source access: the official DXY path is not licensed",
+        "G8 research_binding"
+      ],
+      "engine_state": "partial",
+      "sessions_eligible": 477,
+      "sessions_not_eligible": 44,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "ice",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 477,
+          "blocked": 44,
+          "codes": {
+            "missing_value": 44
+          }
+        }
+      ],
+      "missing_sessions_by_input": {
+        "ice": 44
+      }
+    },
+    {
+      "factor_id": "F12",
+      "name": "USD overnight range position",
+      "chain_id": "fx.usd-overnight-range-position",
+      "requirement": {
+        "ids": [
+          "CH-F12"
+        ],
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [],
+      "blocked_by": [
+        "G6 same-source DXY intraday path and cutoff quote (no licensed route)",
+        "G10 rule detail (RG-3 thresholds against 'no band, no threshold')"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "req:dxy-observations-in-the-frozen-window",
+        "req:cutoff-quote-c"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F13",
+      "name": "USD session volatility regime",
+      "chain_id": "fx.usd-session-volatility-regime",
+      "requirement": {
+        "ids": [
+          "CH-F13"
+        ],
+        "state": "INACTIVE",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [],
+      "blocked_by": [
+        "G10 owner_model_approval (withdraw or ratify the 1.0 gate floor)"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "req:dxy-observations-on-the-frozen-sampling-grid"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F14",
+      "name": "VIX level and change at the cutoff",
+      "chain_id": "risk.vix-level-and-change-at-cutoff",
+      "requirement": {
+        "ids": [
+          "CH-F14"
+        ],
+        "state": "NO_SEPARATE_OBSERVATION",
+        "register_status": "FIXED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [
+        "vix"
+      ],
+      "model_inputs_read": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "blocked_by": [
+        "G10 owner_model_approval (transform choice)"
+      ],
+      "engine_state": "input_eligible_every_session",
+      "sessions_eligible": 521,
+      "sessions_not_eligible": 0,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "vix",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        }
+      ],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F15",
+      "name": "Risk-on/off cross-asset state",
+      "chain_id": "risk.risk-on-off-cross-asset-state",
+      "requirement": {
+        "ids": [
+          "CH-F15"
+        ],
+        "state": "NO_SEPARATE_OBSERVATION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [
+        "vix"
+      ],
+      "model_inputs_read": [
+        "vix_level",
+        "nasdaq100_price",
+        "gold_price",
+        "credit_spread_hy"
+      ],
+      "blocked_by": [
+        "G10 owner_model_approval (the composite and its third state are unstarted code)"
+      ],
+      "engine_state": "input_eligible_every_session",
+      "sessions_eligible": 521,
+      "sessions_not_eligible": 0,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "vix",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        }
+      ],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F16",
+      "name": "USD safe-haven demand",
+      "chain_id": "risk.usd-safe-haven-demand",
+      "requirement": {
+        "ids": [
+          "CH-F16"
+        ],
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "blocked_by": [
+        "G6 source: a funding basis, an option-skew series or timestamped positioning flow is not named or licensed",
+        "G8 research_binding"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "req:basis-source-and-tenor-convention",
+        "req:skew-source-pair-tenor-delta-orientation",
+        "req:or-timestamped-flow-positioning"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F17",
+      "name": "Data quality gate for abstention",
+      "chain_id": "data.quality-gate-for-abstention",
+      "requirement": {
+        "ids": [
+          "CH-F17"
+        ],
+        "state": "NO_FEED_MODEL_RULE",
+        "register_status": "FIXED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [
+        "vix_level",
+        "us_2y_yield",
+        "us_10y_real_yield",
+        "broad_dollar",
+        "gold_price",
+        "nasdaq100_price"
+      ],
+      "blocked_by": [
+        "G8 research_binding (A-14 clock mapping and declared criticality)"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "model_rule:data.quality-gate-for-abstention"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F18",
+      "name": "US front-end delta (2Y and 3M)",
+      "chain_id": "rates.us-front-end-delta",
+      "requirement": {
+        "ids": [
+          "CH-F18"
+        ],
+        "state": "NO_SEPARATE_OBSERVATION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [
+        "front"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "us_3m_yield"
+      ],
+      "blocked_by": [
+        "G8 research_binding (3M bill convention)"
+      ],
+      "engine_state": "input_eligible_every_session",
+      "sessions_eligible": 521,
+      "sessions_not_eligible": 0,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "front",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        }
+      ],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F19",
+      "name": "Relative front-end delta",
+      "chain_id": "rates.relative-front-end-delta",
+      "requirement": {
+        "ids": [
+          "CH-F19"
+        ],
+        "state": "REQUIRED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "spread"
+      ],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "blocked_by": [
+        "G5 the 54 missing/stale spread sessions",
+        "G7 publication clock",
+        "G8 foreign panel scope"
+      ],
+      "engine_state": "partial",
+      "sessions_eligible": 501,
+      "sessions_not_eligible": 20,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "spread",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 501,
+          "blocked": 20,
+          "codes": {
+            "stale_or_unproven": 20
+          }
+        }
+      ],
+      "missing_sessions_by_input": {
+        "spread": 20
+      }
+    },
+    {
+      "factor_id": "F20",
+      "name": "Real yield delta (10Y and 5Y)",
+      "chain_id": "rates.real-yield-delta",
+      "requirement": {
+        "ids": [
+          "CH-F20"
+        ],
+        "state": "NO_SEPARATE_OBSERVATION",
+        "register_status": "CONDITIONAL",
+        "collection_permitted": false
+      },
+      "declared_inputs": [
+        "real"
+      ],
+      "model_inputs_read": [
+        "us_10y_real_yield",
+        "us_10y_real_d5_bps"
+      ],
+      "blocked_by": [
+        "G10 owner_model_approval (conditional 5Y addition)"
+      ],
+      "engine_state": "input_eligible_every_session",
+      "sessions_eligible": 521,
+      "sessions_not_eligible": 0,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "real",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        }
+      ],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F21",
+      "name": "Term premium and curve",
+      "chain_id": "rates.term-premium-and-curve",
+      "requirement": {
+        "ids": [
+          "CH-F21"
+        ],
+        "state": "EXCLUDED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [
+        "us_2y_yield",
+        "us_10y_yield"
+      ],
+      "blocked_by": [
+        "G9 research_binding (slope-only or term-premium role and the ACM vintage)"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "req:dgs10",
+        "req:dgs2",
+        "req:optional-term-premium-model-output-and-parameters"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F22",
+      "name": "Credit spread delta",
+      "chain_id": "rates.credit-spread-delta",
+      "requirement": {
+        "ids": [
+          "CH-F22"
+        ],
+        "state": "EXCLUDED",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [
+        "credit_spread_hy",
+        "credit_spread_d5_bps"
+      ],
+      "blocked_by": [
+        "owner written permission for storage and derived reuse (BT-109)",
+        "G8 index composition version"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "req:named-hy-oas-series",
+        "req:index-composition-version",
+        "req:release-age"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    },
+    {
+      "factor_id": "F23",
+      "name": "Known releases inside the window",
+      "chain_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "requirement": {
+        "ids": [
+          "CH-F23"
+        ],
+        "state": "REQUIRED_CONTEXT",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "calendar"
+      ],
+      "model_inputs_read": [],
+      "blocked_by": [
+        "V2 owner: apply CAL-RULE-2 to the H1 calendar contract (max_age_hours 24)"
+      ],
+      "engine_state": "partial",
+      "sessions_eligible": 472,
+      "sessions_not_eligible": 49,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "calendar",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 472,
+          "blocked": 49,
+          "codes": {
+            "missing_value": 49
+          }
+        }
+      ],
+      "missing_sessions_by_input": {
+        "calendar": 49
+      }
+    },
+    {
+      "factor_id": "F24",
+      "name": "Distance from high-impact events",
+      "chain_id": "calendar.days-since-and-until-high-impact-events",
+      "requirement": {
+        "ids": [
+          "CH-F24"
+        ],
+        "state": "REQUIRED_CONTEXT",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": true
+      },
+      "declared_inputs": [
+        "calendar"
+      ],
+      "model_inputs_read": [],
+      "blocked_by": [
+        "V2 owner: apply CAL-RULE-2 to the H1 calendar contract (max_age_hours 24)"
+      ],
+      "engine_state": "partial",
+      "sessions_eligible": 472,
+      "sessions_not_eligible": 49,
+      "sessions_total": 521,
+      "lacks": [],
+      "per_input": [
+        {
+          "input": "calendar",
+          "bundle_present": true,
+          "bundle_valid": true,
+          "eligible": 472,
+          "blocked": 49,
+          "codes": {
+            "missing_value": 49
+          }
+        }
+      ],
+      "missing_sessions_by_input": {
+        "calendar": 49
+      }
+    },
+    {
+      "factor_id": "F25",
+      "name": "Release surprise at first print",
+      "chain_id": "macro.release-surprise-at-first-print",
+      "requirement": {
+        "ids": [
+          "CH-F25"
+        ],
+        "state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "register_status": "UNRESOLVED",
+        "collection_permitted": false
+      },
+      "declared_inputs": [],
+      "model_inputs_read": [],
+      "blocked_by": [
+        "owner_consensus_rights (pre-release consensus archive and first-print archive)",
+        "G8 research_binding (component, unit, period mapping)"
+      ],
+      "engine_state": "no_declared_input",
+      "sessions_eligible": 0,
+      "sessions_not_eligible": 521,
+      "sessions_total": 521,
+      "lacks": [
+        "req:first-actual",
+        "req:pre-release-consensus",
+        "req:component-unit-period",
+        "req:release-timestamps"
+      ],
+      "per_input": [],
+      "missing_sessions_by_input": {}
+    }
+  ],
+  "engine_read": {
+    "sessions": 521,
+    "sessions_with_all_eight_scoring_inputs": 336,
+    "sessions_ready_all_nine_declared_inputs": 306,
+    "sessions_scoring_complete_but_calendar_blocked": 30,
+    "missing_by_input": {
+      "broad": 115,
+      "ice": 44,
+      "gold": 7,
+      "calendar": 49,
+      "spread": 20,
+      "qqq": 35
+    },
+    "ready_first": "2024-12-12",
+    "ready_last": "2026-10-09",
+    "ready_dates": [
+      "2024-12-12",
+      "2024-12-13",
+      "2024-12-17",
+      "2024-12-18",
+      "2024-12-19",
+      "2024-12-20",
+      "2024-12-24",
+      "2024-12-26",
+      "2024-12-27",
+      "2025-01-07",
+      "2025-01-08",
+      "2025-01-09",
+      "2025-01-10",
+      "2025-01-14",
+      "2025-01-15",
+      "2025-01-16",
+      "2025-01-17",
+      "2025-01-23",
+      "2025-01-24",
+      "2025-01-28",
+      "2025-01-29",
+      "2025-01-30",
+      "2025-01-31",
+      "2025-02-04",
+      "2025-02-05",
+      "2025-02-06",
+      "2025-02-07",
+      "2025-02-11",
+      "2025-02-12",
+      "2025-02-13",
+      "2025-02-14",
+      "2025-02-20",
+      "2025-02-21",
+      "2025-02-25",
+      "2025-02-26",
+      "2025-02-27",
+      "2025-02-28",
+      "2025-03-04",
+      "2025-03-05",
+      "2025-03-06",
+      "2025-03-11",
+      "2025-03-12",
+      "2025-03-13",
+      "2025-03-14",
+      "2025-03-18",
+      "2025-03-19",
+      "2025-03-20",
+      "2025-03-21",
+      "2025-03-25",
+      "2025-03-26",
+      "2025-03-27",
+      "2025-03-28",
+      "2025-04-01",
+      "2025-04-02",
+      "2025-04-03",
+      "2025-04-04",
+      "2025-04-08",
+      "2025-04-09",
+      "2025-04-10",
+      "2025-04-11",
+      "2025-04-15",
+      "2025-04-16",
+      "2025-04-17",
+      "2025-04-24",
+      "2025-04-25",
+      "2025-04-29",
+      "2025-04-30",
+      "2025-05-01",
+      "2025-05-02",
+      "2025-05-06",
+      "2025-05-07",
+      "2025-05-08",
+      "2025-05-09",
+      "2025-05-13",
+      "2025-05-14",
+      "2025-05-15",
+      "2025-05-16",
+      "2025-05-20",
+      "2025-05-21",
+      "2025-05-22",
+      "2025-05-23",
+      "2025-05-29",
+      "2025-05-30",
+      "2025-06-03",
+      "2025-06-04",
+      "2025-06-05",
+      "2025-06-06",
+      "2025-07-02",
+      "2025-07-03",
+      "2025-07-04",
+      "2025-07-09",
+      "2025-07-10",
+      "2025-07-11",
+      "2025-07-15",
+      "2025-07-16",
+      "2025-07-17",
+      "2025-07-18",
+      "2025-07-22",
+      "2025-07-23",
+      "2025-07-24",
+      "2025-07-25",
+      "2025-07-29",
+      "2025-07-30",
+      "2025-07-31",
+      "2025-08-01",
+      "2025-08-05",
+      "2025-08-06",
+      "2025-08-07",
+      "2025-08-08",
+      "2025-08-12",
+      "2025-08-13",
+      "2025-08-14",
+      "2025-08-15",
+      "2025-08-19",
+      "2025-08-20",
+      "2025-08-21",
+      "2025-08-22",
+      "2025-08-26",
+      "2025-08-27",
+      "2025-08-28",
+      "2025-08-29",
+      "2025-09-04",
+      "2025-09-05",
+      "2025-09-09",
+      "2025-09-10",
+      "2025-09-11",
+      "2025-09-12",
+      "2025-09-16",
+      "2025-09-17",
+      "2025-09-18",
+      "2025-09-19",
+      "2025-09-23",
+      "2025-09-24",
+      "2025-09-25",
+      "2025-09-26",
+      "2025-09-30",
+      "2025-10-01",
+      "2025-10-02",
+      "2025-10-03",
+      "2025-10-07",
+      "2025-10-08",
+      "2025-10-09",
+      "2025-10-10",
+      "2025-10-16",
+      "2025-10-17",
+      "2025-10-21",
+      "2025-10-22",
+      "2025-10-23",
+      "2025-10-24",
+      "2025-10-28",
+      "2025-10-29",
+      "2025-10-30",
+      "2025-10-31",
+      "2025-11-04",
+      "2025-11-05",
+      "2025-11-06",
+      "2025-11-07",
+      "2025-11-11",
+      "2025-11-12",
+      "2025-11-13",
+      "2025-11-14",
+      "2025-11-18",
+      "2025-11-19",
+      "2025-11-20",
+      "2025-11-21",
+      "2025-11-25",
+      "2025-11-26",
+      "2025-11-27",
+      "2025-11-28",
+      "2025-12-02",
+      "2025-12-03",
+      "2025-12-04",
+      "2025-12-05",
+      "2025-12-09",
+      "2025-12-10",
+      "2025-12-11",
+      "2025-12-12",
+      "2025-12-16",
+      "2025-12-17",
+      "2025-12-18",
+      "2025-12-19",
+      "2025-12-23",
+      "2025-12-24",
+      "2025-12-26",
+      "2026-01-02",
+      "2026-01-06",
+      "2026-01-07",
+      "2026-01-08",
+      "2026-01-09",
+      "2026-02-03",
+      "2026-02-04",
+      "2026-02-05",
+      "2026-02-06",
+      "2026-02-10",
+      "2026-02-11",
+      "2026-02-12",
+      "2026-02-13",
+      "2026-02-19",
+      "2026-02-20",
+      "2026-02-24",
+      "2026-02-25",
+      "2026-02-26",
+      "2026-02-27",
+      "2026-03-03",
+      "2026-03-04",
+      "2026-03-05",
+      "2026-03-06",
+      "2026-03-10",
+      "2026-03-11",
+      "2026-03-12",
+      "2026-03-13",
+      "2026-03-17",
+      "2026-03-18",
+      "2026-03-19",
+      "2026-03-20",
+      "2026-03-24",
+      "2026-03-25",
+      "2026-03-26",
+      "2026-03-27",
+      "2026-03-31",
+      "2026-04-01",
+      "2026-04-02",
+      "2026-04-09",
+      "2026-04-10",
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-16",
+      "2026-04-17",
+      "2026-04-21",
+      "2026-04-22",
+      "2026-04-23",
+      "2026-04-24",
+      "2026-04-28",
+      "2026-04-29",
+      "2026-04-30",
+      "2026-05-01",
+      "2026-05-06",
+      "2026-05-07",
+      "2026-05-08",
+      "2026-05-12",
+      "2026-05-13",
+      "2026-05-14",
+      "2026-05-15",
+      "2026-05-19",
+      "2026-05-20",
+      "2026-05-21",
+      "2026-05-22",
+      "2026-05-28",
+      "2026-05-29",
+      "2026-06-02",
+      "2026-06-03",
+      "2026-06-04",
+      "2026-06-05",
+      "2026-06-09",
+      "2026-06-10",
+      "2026-06-11",
+      "2026-06-12",
+      "2026-06-16",
+      "2026-06-17",
+      "2026-06-18",
+      "2026-06-19",
+      "2026-06-24",
+      "2026-06-25",
+      "2026-06-26",
+      "2026-06-30",
+      "2026-07-01",
+      "2026-07-02",
+      "2026-07-03",
+      "2026-07-08",
+      "2026-07-09",
+      "2026-07-10",
+      "2026-07-14",
+      "2026-07-15",
+      "2026-07-16",
+      "2026-07-17",
+      "2026-07-21",
+      "2026-07-22",
+      "2026-07-23",
+      "2026-07-24",
+      "2026-07-28",
+      "2026-07-29",
+      "2026-07-30",
+      "2026-07-31",
+      "2026-08-04",
+      "2026-08-05",
+      "2026-08-06",
+      "2026-08-07",
+      "2026-08-11",
+      "2026-08-12",
+      "2026-08-13",
+      "2026-08-14",
+      "2026-08-18",
+      "2026-08-19",
+      "2026-08-20",
+      "2026-08-21",
+      "2026-08-25",
+      "2026-08-26",
+      "2026-08-27",
+      "2026-08-28",
+      "2026-09-02",
+      "2026-09-03",
+      "2026-10-02",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09"
+    ],
+    "factors_with_declared_inputs": 15,
+    "factors_without_a_declared_input": 10,
+    "factor_states": {
+      "input_eligible_every_session": 7,
+      "partial": 8,
+      "no_declared_input": 10
+    }
+  },
+  "reconciliation": {
+    "against_h1_a04_revalidation": {
+      "source": "lib/layer1_backtesting/usd_25f_calendar_contract_amendment.js#REVALIDATION_FACTS",
+      "projected": {
+        "other_inputs_all_eligible_sessions": 336,
+        "ready_with_a_cal_rule_2_verified_calendar": 306,
+        "unknown_but_other_inputs_eligible": 30
+      },
+      "measured": {
+        "other_inputs_all_eligible_sessions": 336,
+        "ready_with_a_cal_rule_2_verified_calendar": 306,
+        "unknown_but_other_inputs_eligible": 30
+      },
+      "holds": true,
+      "note": "the projection was recorded on 2026-12-22 before the calendar was staged; this reading measures the same three figures on the sealed bytes"
+    },
+    "against_published_input_status": {
+      "source": "data/usd-layer1-backtester/input-status-v1.json",
+      "note": "eligible mornings per input: the published status reads the dashboard's h1-v1 bundles, this record reads sealed v10, so the change is the effect of the sealed version",
+      "per_input": [
+        {
+          "input": "vix",
+          "published_status_eligible": 486,
+          "sealed_v10_eligible": 521,
+          "change": 35
+        },
+        {
+          "input": "front",
+          "published_status_eligible": 486,
+          "sealed_v10_eligible": 521,
+          "change": 35
+        },
+        {
+          "input": "spread",
+          "published_status_eligible": 467,
+          "sealed_v10_eligible": 501,
+          "change": 34
+        },
+        {
+          "input": "real",
+          "published_status_eligible": 486,
+          "sealed_v10_eligible": 521,
+          "change": 35
+        },
+        {
+          "input": "broad",
+          "published_status_eligible": 379,
+          "sealed_v10_eligible": 406,
+          "change": 27
+        },
+        {
+          "input": "ice",
+          "published_status_eligible": 455,
+          "sealed_v10_eligible": 477,
+          "change": 22
+        },
+        {
+          "input": "gold",
+          "published_status_eligible": 514,
+          "sealed_v10_eligible": 514,
+          "change": 0
+        },
+        {
+          "input": "qqq",
+          "published_status_eligible": 486,
+          "sealed_v10_eligible": 486,
+          "change": 0
+        },
+        {
+          "input": "calendar",
+          "published_status_eligible": 0,
+          "sealed_v10_eligible": 472,
+          "change": 472
+        }
+      ]
+    },
+    "against_the_collection_table": {
+      "source": "data/usd-layer1-inputs/usd-25f-factor-collection-table-v1.json",
+      "table_basis": {
+        "block": "phase_10.inputs",
+        "note": "the table files the coverage after the 2026-12-24 phase 10 acceptance in its own phase_10 block; the earlier inputs block is what the version 9 record reconciled against and is left as it stands"
+      },
+      "per_input": [
+        {
+          "input": "vix",
+          "table_packaged": 521,
+          "sealed_records": 521,
+          "table_missing": 0,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        },
+        {
+          "input": "front",
+          "table_packaged": 521,
+          "sealed_records": 521,
+          "table_missing": 0,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        },
+        {
+          "input": "spread",
+          "table_packaged": 521,
+          "sealed_records": 521,
+          "table_missing": 0,
+          "eligible": 501,
+          "blocked": 20,
+          "codes": {
+            "stale_or_unproven": 20
+          }
+        },
+        {
+          "input": "real",
+          "table_packaged": 521,
+          "sealed_records": 521,
+          "table_missing": 0,
+          "eligible": 521,
+          "blocked": 0,
+          "codes": {}
+        },
+        {
+          "input": "broad",
+          "table_packaged": 521,
+          "sealed_records": 521,
+          "table_missing": 0,
+          "eligible": 406,
+          "blocked": 115,
+          "codes": {
+            "stale_or_unproven": 115
+          }
+        },
+        {
+          "input": "ice",
+          "table_packaged": 477,
+          "sealed_records": 477,
+          "table_missing": 44,
+          "eligible": 477,
+          "blocked": 44,
+          "codes": {
+            "missing_value": 44
+          }
+        },
+        {
+          "input": "gold",
+          "table_packaged": 514,
+          "sealed_records": 514,
+          "table_missing": 7,
+          "eligible": 514,
+          "blocked": 7,
+          "codes": {
+            "missing_value": 7
+          }
+        },
+        {
+          "input": "qqq",
+          "table_packaged": 486,
+          "sealed_records": 486,
+          "table_missing": 35,
+          "eligible": 486,
+          "blocked": 35,
+          "codes": {
+            "missing_value": 35
+          }
+        },
+        {
+          "input": "calendar",
+          "table_packaged": 472,
+          "sealed_records": 472,
+          "table_missing": 49,
+          "eligible": 472,
+          "blocked": 49,
+          "codes": {
+            "missing_value": 49
+          }
+        }
+      ]
+    },
+    "against_dataset_v9": {
+      "base_version": 9,
+      "base_record": {
+        "path": "data/usd-layer1-inputs/usd-25f-dataset-v9-seal-record-v1.json",
+        "bytes": 12550,
+        "sha256": "673464befa58464b960c5e2d2127ff2ea296b4c954ffaf5ff8a0d5c14e63ff94"
+      },
+      "base_seal": {
+        "path": "D:/trading-agent-data-gatherer/.local/usd25f/dataset/h1.v9.seal.json",
+        "bytes": 15835,
+        "sha256": "97aa7acf4d39a09b6981ea7bed5ef74960a123bc01b9d05c5138013156b0f5cc"
+      },
+      "note": "both columns are recomputed from the sealed bytes with the same nine-input contract and the same 521 sessions: the change is the effect of the version 10 bundles on the version 9 coverage, and no morning's readiness is taken from a note",
+      "engine_read": {
+        "v9": {
+          "sessions_with_all_eight_scoring_inputs": 336,
+          "sessions_ready_all_nine_declared_inputs": 306
+        },
+        "v10": {
+          "sessions_with_all_eight_scoring_inputs": 336,
+          "sessions_ready_all_nine_declared_inputs": 306
+        }
+      },
+      "per_input": [
+        {
+          "input": "vix",
+          "eligible_v9": 521,
+          "eligible_v10": 521,
+          "change": 0
+        },
+        {
+          "input": "front",
+          "eligible_v9": 521,
+          "eligible_v10": 521,
+          "change": 0
+        },
+        {
+          "input": "spread",
+          "eligible_v9": 467,
+          "eligible_v10": 501,
+          "change": 34
+        },
+        {
+          "input": "real",
+          "eligible_v9": 521,
+          "eligible_v10": 521,
+          "change": 0
+        },
+        {
+          "input": "broad",
+          "eligible_v9": 379,
+          "eligible_v10": 406,
+          "change": 27
+        },
+        {
+          "input": "ice",
+          "eligible_v9": 477,
+          "eligible_v10": 477,
+          "change": 0
+        },
+        {
+          "input": "gold",
+          "eligible_v9": 514,
+          "eligible_v10": 514,
+          "change": 0
+        },
+        {
+          "input": "qqq",
+          "eligible_v9": 486,
+          "eligible_v10": 486,
+          "change": 0
+        },
+        {
+          "input": "calendar",
+          "eligible_v9": 472,
+          "eligible_v10": 472,
+          "change": 0
+        }
+      ],
+      "ready_dates": {
+        "v9": 306,
+        "v10": 306,
+        "first_before": "2024-12-12",
+        "first_after": "2024-12-12",
+        "last_before": "2026-10-09",
+        "last_after": "2026-10-09"
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "C1_the_seal_reproduces_the_committed_record",
+      "question": "Are the seal's bytes the ones the committed v10 record pins?",
+      "holds": true,
+      "state": "held",
+      "evidence": "seal 32109 B b0c3d487f0cc8901d057065ec3bd710ee98964926cdd393856bf92ca2a13be24, pinned as 32109 B b0c3d487f0cc8901d057065ec3bd710ee98964926cdd393856bf92ca2a13be24"
+    },
+    {
+      "id": "C2_nine_of_nine_bundles_verify_against_the_seal",
+      "question": "Did every sealed bundle reproduce its own bytes, sha256, record count and session bounds?",
+      "holds": true,
+      "state": "held",
+      "evidence": "9 of 9 bundles verified, 0 refused, 4554 records in total"
+    },
+    {
+      "id": "C3_the_staging_manifest_reproduces",
+      "question": "Does the manifest the seal rests on still hash to the digest the seal names?",
+      "holds": true,
+      "state": "held",
+      "evidence": "base_staging_manifest .local/usd25f/dataset/h1-v9/_staging_manifest.json 21303 B 8ac1ab781f4eaf643e17525f9d46006eaab351a5f2a5e96281ad1e7fe44ac0cd, matches the seal: true; tail_staging_manifest .local/usd25f/phase10-20261223/tail/manifest.json 1615 B 9af125b2fe0afd2e86e3f32a3fae4691d3bd301173c2fd2912b9e01858b81561, matches the seal: true"
+    },
+    {
+      "id": "C4_the_engine_validator_reproduces_the_h1_a04_projection",
+      "question": "Does the engine's own validator on the sealed bytes give the figures the H1-A04 revalidation projected before the calendar was staged?",
+      "holds": true,
+      "state": "held",
+      "evidence": "all eight scoring inputs eligible on 336 mornings (projected 336), all nine declared inputs on 306 (projected 306), scoring-complete but calendar-blocked 30 (projected 30)"
+    },
+    {
+      "id": "C5_the_sealed_records_match_the_collection_table",
+      "question": "Does every declared input's sealed record count equal the coverage the published 25-factor table carries?",
+      "holds": true,
+      "state": "held",
+      "evidence": "vix 521/521, front 521/521, spread 521/521, real 521/521, broad 521/521, ice 477/477, gold 514/514, qqq 486/486, calendar 472/472"
+    },
+    {
+      "id": "C6_the_ready_mornings_reconcile",
+      "question": "Do ready mornings, scoring-complete mornings and calendar-blocked mornings add up without a residual?",
+      "holds": true,
+      "state": "held",
+      "evidence": "306 ready + 30 calendar-blocked = 336 scoring-complete; 306 ready date(s) listed, first 2024-12-12, last 2026-10-09"
+    },
+    {
+      "id": "C7_no_gap_is_filled",
+      "question": "Does a morning with no record carry no value, and is every blocked morning withheld from the model?",
+      "holds": true,
+      "state": "held",
+      "evidence": "0 absent cell(s) carry a value, 0 eligible cell(s) carry none, 135 stale cell(s) keep their record's value as audit evidence and are never handed to the model; the adapter reports exactly the blocked mornings missing for each of 9 inputs"
+    },
+    {
+      "id": "C8_no_backtest_ran",
+      "question": "Is the committed 521-session run artefact byte-identical to the one this build read?",
+      "holds": true,
+      "state": "held",
+      "evidence": "data/usd-layer1-backtester/usd-25f-h1-521-run-v1.json 1569566 B 2d667a4de657430a733b88bf3ee4145818f143f254dc2d4c8dd2f575d3318c42, pinned 1569566 B 2d667a4de657430a733b88bf3ee4145818f143f254dc2d4c8dd2f575d3318c42"
+    },
+    {
+      "id": "C9_no_bundle_byte_is_copied_here",
+      "question": "Does this record describe the private dataset rather than copy it?",
+      "holds": true,
+      "state": "held",
+      "evidence": "the record names 9 bundle(s) by digest and carries no record array; the sealed dataset stays in D:/trading-agent-data-gatherer/.local/usd25f/dataset/h1-v10"
+    },
+    {
+      "id": "C10_the_v10_seal_rests_on_the_committed_v9_seal",
+      "question": "Does the seal name the very bytes the committed version 9 record pins, and is every bundle it marks carried byte for byte still the version 9 bytes?",
+      "holds": true,
+      "state": "held",
+      "evidence": "base seal 15835 B 97aa7acf4d39a09b6981ea7bed5ef74960a123bc01b9d05c5138013156b0f5cc vs committed v9 record 15835 B 97aa7acf4d39a09b6981ea7bed5ef74960a123bc01b9d05c5138013156b0f5cc; 7 carried bundle(s) compared digest for digest with the version 9 packages: true"
+    }
+  ],
+  "ok": true,
+  "what_this_proves": [
+    "the engine can read the private, versioned dataset without a byte being copied into this repository: the committed v10 record pins the seal, the seal pins nine bundles, and every digest is recomputed here",
+    "the engine's own validator accepts the sealed bundles under the published contract with H1-A01, H1-A02, H1-A03 and H1-A04 applied: nine of nine bundles validate and every morning is decided by the same rung ladder the published input status uses",
+    "the H1-A04 revalidation projection is now measured rather than projected: 336 mornings carry all eight scoring inputs, 306 carry all nine declared inputs and 30 are scoring-complete but calendar-blocked",
+    "the engine can receive every one of the 25 factors the moment its data exists: a factor with declared inputs reports its eligible mornings, and a factor with none names the observations it lacks",
+    "nothing was filled: a blocked morning carries no value, so the model adapter reports the key missing rather than reading a substitute",
+    "version 10 carries version 9 rather than rewriting it: the seal's base seal is the committed v9 record's seal, 7 bundles hash to the v9 digests, and the version 9 record still reproduces beside this one"
+  ],
+  "not_claimed": [
+    "no backtest, no run, no call, no score and no label: the 521-session run artefact is unchanged and no file under data/usd-layer1-backtester is written",
+    "no rule approved and no PA-1 signed: the selected model still declares no decision rule, and the five OD-20261224-N approvals name instruments, enquiries and scope only, leaving D1-D11 with the states the owner-decision list carries",
+    "no factor made ready in the sense of a trade: a ready morning is one whose nine declared inputs pass the validator, not one that may be traded",
+    "no receipted clock: every sealed historical record still carries received_at_utc null, so the strict gate is unmoved",
+    "no collection task is closed, reopened or re-judged here: DQ-09 to DQ-14 closed on 2026-12-24 and are read as the version 10 seal records them; nothing here collects, edits or re-judges a bundle",
+    "no rights, licence or terms question answered: the six sources whose terms are open stay open"
+  ]
+}

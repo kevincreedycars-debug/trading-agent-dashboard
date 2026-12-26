@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * The engine's reading of sealed dataset version 9 and its intake for the 25 factors.
+ * The engine's reading of sealed dataset versions 9 and 10 and its intake for the 25 factors.
  *
  * The record's own invariants are checked everywhere. The synthetic cases build a throwaway seal and bundles in a
  * temporary directory, so the reader's refusals are exercised without the private dataset; the live cases run only
@@ -19,13 +19,16 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const RECORD = path.join(ROOT, "data/usd-layer1-inputs/usd-25f-v9-engine-connection-v1.json");
+const RECORD_V10 = path.join(ROOT, "data/usd-layer1-inputs/usd-25f-v10-engine-connection-v1.json");
 const BUILDER = path.join(ROOT, "scripts/build_usd_25f_engine_connection.js");
 const GATHERER_SEAL = "D:/trading-agent-data-gatherer/.local/usd25f/dataset/h1.v9.seal.json";
+const GATHERER_SEAL_V10 = "D:/trading-agent-data-gatherer/.local/usd25f/dataset/h1.v10.seal.json";
 
 const reader = require("../lib/layer1_backtesting/usd_25f_versioned_dataset");
 const intake = require("../lib/layer1_backtesting/usd_25f_factor_intake");
 
 const record = JSON.parse(fs.readFileSync(RECORD, "utf8"));
+const recordV10 = JSON.parse(fs.readFileSync(RECORD_V10, "utf8"));
 
 function sha256(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
@@ -66,14 +69,36 @@ const VIX_DOCUMENT = {
 /**
  * A throwaway gatherer-shaped directory: a staging manifest, the bundles the seal names, the seal and the committed
  * record that pins it. `mutate` runs after the files are written, so a tampered case can change bytes on disk.
+ * `basedOn` picks the manifest shape a seal names: `single` is the version 9 seal, `base_tail` the version 10 seal.
  */
-function fixture({ bundles = [{ input: "vix", document: VIX_DOCUMENT }], mutate = null } = {}) {
+function fixture({ bundles = [{ input: "vix", document: VIX_DOCUMENT }], mutate = null, basedOn = "single" } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "usd25f-connection-"));
   const dir = path.join(root, ".local", "usd25f", "dataset", "h1-v9");
   fs.mkdirSync(dir, { recursive: true });
   const manifestFile = path.join(dir, "_staging_manifest.json");
   fs.writeFileSync(manifestFile, `${JSON.stringify({ staged_on: "2026-12-23" }, null, 1)}\n`, "utf8");
   const manifestBytes = fs.readFileSync(manifestFile);
+  const baseManifest = {
+    file: ".local/usd25f/dataset/h1-v9/_staging_manifest.json",
+    bytes: manifestBytes.length,
+    sha256: sha256(manifestBytes),
+  };
+  let basedOnBlock = { staging_manifest: baseManifest };
+  if (basedOn === "base_tail") {
+    const tailDir = path.join(root, ".local", "usd25f", "tail");
+    fs.mkdirSync(tailDir, { recursive: true });
+    const tailFile = path.join(tailDir, "manifest.json");
+    fs.writeFileSync(tailFile, `${JSON.stringify({ staged_on: "2026-12-24" }, null, 1)}\n`, "utf8");
+    const tailBytes = fs.readFileSync(tailFile);
+    basedOnBlock = {
+      base_staging_manifest: baseManifest,
+      tail_staging_manifest: {
+        file: ".local/usd25f/tail/manifest.json",
+        bytes: tailBytes.length,
+        sha256: sha256(tailBytes),
+      },
+    };
+  }
   const rows = bundles.map((bundle) => {
     const file = path.join(dir, `${bundle.input}.json`);
     fs.writeFileSync(file, `${JSON.stringify(bundle.document, null, 1)}\n`, "utf8");
@@ -96,13 +121,7 @@ function fixture({ bundles = [{ input: "vix", document: VIX_DOCUMENT }], mutate 
     seal_id: "h1-v9",
     dataset_version: 9,
     private_location: ".local/usd25f/dataset/h1-v9",
-    based_on: {
-      staging_manifest: {
-        file: ".local/usd25f/dataset/h1-v9/_staging_manifest.json",
-        bytes: manifestBytes.length,
-        sha256: sha256(manifestBytes),
-      },
-    },
+    based_on: basedOnBlock,
     packages: rows,
     set_sha256: "b".repeat(64),
   };
@@ -217,6 +236,47 @@ test("the reader verifies a seal, its manifest and every bundle, and names each 
     assert.match(loaded.reason, /the seal is .*not the sealed/);
   } finally {
     movedSeal.cleanup();
+  }
+});
+
+test("a seal that names a base and a tail manifest has both hashed and checked", () => {
+  const both = fixture({ basedOn: "base_tail" });
+  try {
+    const loaded = reader.loadSealedDataset({ version: 9, record: both.record });
+    assert.equal(loaded.ok, true, loaded.reason || "");
+    assert.deepEqual(
+      loaded.manifests.map((row) => row.role),
+      ["base_staging_manifest", "tail_staging_manifest"]
+    );
+    assert.equal(
+      loaded.manifests.every((row) => row.matches_seal === true),
+      true
+    );
+    assert.equal(
+      loaded.manifest.path,
+      loaded.manifests[0].path,
+      "the single-manifest field keeps the first manifest the seal names"
+    );
+    assert.equal(loaded.manifest.matches_seal, true);
+  } finally {
+    both.cleanup();
+  }
+
+  const tampered = fixture({
+    basedOn: "base_tail",
+    mutate: (ctx) => fs.appendFileSync(path.join(ctx.root, ".local", "usd25f", "tail", "manifest.json"), " ", "utf8"),
+  });
+  try {
+    const loaded = reader.loadSealedDataset({ version: 9, record: tampered.record });
+    assert.equal(loaded.ok, false);
+    assert.match(loaded.reason, /the tail staging manifest is .* the seal rests on/);
+    assert.equal(loaded.manifests.length, 2, "both manifests stay on the record so the mismatch is visible");
+    assert.deepEqual(
+      loaded.manifests.map((row) => row.matches_seal),
+      [true, false]
+    );
+  } finally {
+    tampered.cleanup();
   }
 });
 
@@ -370,12 +430,117 @@ test("the committed record carries the engine's reading of v9 and no bundle byte
   }
 });
 
+test("the committed record carries the engine's reading of v10, which carries v9 forward", () => {
+  assert.equal(recordV10.schema_version, "usd-l1-25f-v10-engine-connection-v1");
+  assert.equal(recordV10.ok, true, "every check holds");
+  assert.equal(recordV10.dataset.version, 10);
+  assert.equal(recordV10.dataset.seal_id, "h1-v10");
+  assert.equal(recordV10.dataset.bundles_verified, 9);
+  assert.equal(recordV10.dataset.bundles_refused, 0);
+  assert.equal(recordV10.dataset.bytes_copied_into_this_repository, 0);
+  assert.equal(recordV10.model.decision_rules, null, "the selected model still declares no decision rule");
+
+  assert.deepEqual(
+    recordV10.dataset.staging_manifests.map((row) => row.role),
+    ["base_staging_manifest", "tail_staging_manifest"]
+  );
+  assert.equal(
+    recordV10.dataset.staging_manifests.every((row) => row.matches_seal === true),
+    true
+  );
+  assert.equal(
+    recordV10.dataset.based_on.base_seal.sha256,
+    record.dataset.seal.sha256,
+    "the base seal v10 names is the seal the committed v9 record pins"
+  );
+  assert.equal(recordV10.dataset.based_on.base_seal.bytes, record.dataset.seal.bytes);
+  assert.equal(recordV10.dataset.based_on.base_seal_is_the_committed_record, true);
+  assert.equal(recordV10.dataset.based_on.carried_bundles_are_the_base_bytes, true);
+
+  const eligible = Object.fromEntries(recordV10.inputs.map((row) => [row.key, row.eligible]));
+  assert.deepEqual(eligible, {
+    vix: 521,
+    front: 521,
+    spread: 501,
+    real: 521,
+    broad: 406,
+    ice: 477,
+    gold: 514,
+    qqq: 486,
+    calendar: 472,
+  });
+  assert.equal(recordV10.inputs.every((row) => row.bundle_valid === true), true);
+  assert.equal(recordV10.inputs.every((row) => row.table_packaged === row.sealed_records), true);
+
+  const read = recordV10.engine_read;
+  assert.equal(read.sessions, 521);
+  assert.equal(read.sessions_with_all_eight_scoring_inputs, 336);
+  assert.equal(read.sessions_ready_all_nine_declared_inputs, 306);
+  assert.equal(read.sessions_scoring_complete_but_calendar_blocked, 30);
+  assert.equal(read.ready_dates.length, 306);
+  assert.equal(recordV10.reconciliation.against_h1_a04_revalidation.holds, true);
+
+  const against = recordV10.reconciliation.against_dataset_v9;
+  const changes = Object.fromEntries(against.per_input.map((row) => [row.input, row.change]));
+  assert.deepEqual(changes, {
+    vix: 0,
+    front: 0,
+    spread: 34,
+    real: 0,
+    broad: 27,
+    ice: 0,
+    gold: 0,
+    qqq: 0,
+    calendar: 0,
+  });
+  for (const row of against.per_input) {
+    const before = record.inputs.find((entry) => entry.key === row.input).eligible;
+    assert.equal(row.eligible_v9, before, `${row.input} v9 eligibility is the committed v9 record's figure`);
+    assert.equal(row.eligible_v10 - row.eligible_v9, row.change);
+  }
+  assert.equal(
+    against.engine_read.v10.sessions_ready_all_nine_declared_inputs,
+    record.engine_read.sessions_ready_all_nine_declared_inputs,
+    "the DQ-09 tail moved two inputs and created no ready morning"
+  );
+
+  assert.equal(recordV10.factors.length, 25);
+  assert.equal(read.factors_with_declared_inputs, 15);
+  assert.equal(read.factors_without_a_declared_input, 10);
+  assert.deepEqual(read.factor_states, {
+    input_eligible_every_session: 7,
+    partial: 8,
+    no_declared_input: 10,
+  });
+
+  assert.equal(recordV10.checks.length, 10);
+  assert.ok(recordV10.checks.every((entry) => entry.state === "held"));
+  assert.ok(recordV10.checks.some((entry) => entry.id === "C10_the_v10_seal_rests_on_the_committed_v9_seal"));
+  assert.equal(JSON.stringify(recordV10).includes('"records":[{'), false);
+  assert.ok(fs.statSync(RECORD_V10).size < 256 * 1024, "the record describes the private dataset rather than copying it");
+
+  for (const source of recordV10.sources) {
+    const buffer = fs.readFileSync(path.join(ROOT, source.path));
+    assert.equal(sha256(buffer), source.sha256, `${source.path} is not the file the record was built from`);
+  }
+});
+
 test(
-  "a fresh build reproduces the committed record where the sealed dataset is on the machine",
+  "a fresh build reproduces the committed version 9 record where the sealed dataset is on the machine",
   { skip: !fs.existsSync(GATHERER_SEAL) },
+  () => {
+    const result = spawnSync(process.execPath, [BUILDER, "--check", "--version", "9"], { cwd: ROOT, encoding: "utf8" });
+    assert.equal(result.status, 0, `build --check --version 9 failed: ${result.stdout}${result.stderr}`);
+  }
+);
+
+test(
+  "a fresh build reproduces the committed version 10 record where the sealed dataset is on the machine",
+  { skip: !fs.existsSync(GATHERER_SEAL_V10) || !fs.existsSync(GATHERER_SEAL) },
   () => {
     const result = spawnSync(process.execPath, [BUILDER, "--check"], { cwd: ROOT, encoding: "utf8" });
     assert.equal(result.status, 0, `build --check failed: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /version 10/, "the builder writes the current sealed version unless another is named");
   }
 );
 
@@ -431,5 +596,54 @@ test(
     assert.equal(decision.blocked_by, "calendar");
     assert.equal(decision.direction, "NO_CALL");
     assert.equal(decision.raw_score, null, "a blocked morning carries no score and the model's arithmetic is never reached");
+  }
+);
+
+test(
+  "the model adapter reads sealed v10 and still reports every blocked morning missing",
+  { skip: !fs.existsSync(GATHERER_SEAL_V10) },
+  () => {
+    const status = JSON.parse(fs.readFileSync(path.join(ROOT, "data/usd-layer1-backtester/input-status-v1.json"), "utf8"));
+    const windowDoc = JSON.parse(fs.readFileSync(path.join(ROOT, "data/usd-layer1-inputs/window-v1.json"), "utf8"));
+    const dataset = reader.loadSealedDataset({ version: 10, root: ROOT });
+    assert.equal(dataset.ok, true, dataset.reason || "");
+    assert.deepEqual(
+      dataset.manifests.map((row) => row.role),
+      ["base_staging_manifest", "tail_staging_manifest"]
+    );
+    const contract = intake.contractFromStatus({ status });
+    const sessions = windowDoc.sessions.map((session) => ({
+      date: session.date,
+      cutoff_at_utc: session.cutoff_at_utc,
+      endpoint_at_utc: session.endpoint_at_utc,
+    }));
+    const evaluation = intake.evaluateDataset({ contract, dataset, sessions });
+    const read = intake.modelRead({ evaluation });
+    assert.equal(read.tally.sessions_with_all_scoring_inputs, 336);
+    assert.equal(read.tally.sessions_with_all_declared_inputs, 306);
+    assert.deepEqual(read.tally.missing_by_input, {
+      spread: 20,
+      broad: 115,
+      ice: 44,
+      gold: 7,
+      qqq: 35,
+      calendar: 49,
+    });
+
+    const valuesFor = (date) => {
+      const values = {};
+      for (const key of intake.adapter.INPUT_KEYS) {
+        const cell = evaluation.cells[key][date];
+        if (cell.eligible === true) values[key] = cell.value;
+      }
+      return values;
+    };
+
+    const readyDate = read.tally.ready_dates[0];
+    const ready = intake.adapter.resolveInputs(valuesFor(readyDate));
+    assert.deepEqual(ready.missing, [], `${readyDate} is ready on v10 and the adapter resolves every key`);
+    // The morning the DQ-09 tail made stale is still withheld: the value is reported missing, never filled.
+    const stale = evaluation.inputs.find((row) => row.key === "spread").blocked;
+    assert.ok(stale > 0, "spread still withholds the mornings the tail does not cover in time");
   }
 );
