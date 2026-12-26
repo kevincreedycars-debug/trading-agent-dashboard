@@ -2327,7 +2327,8 @@ pooled foot against an averaged rate; and a scope's unstated period as a sentenc
 `lib\trade_review_connections.js` (`54e55819cd1f...`, 25,501, was absent). `node --check` 0 on all four JS files, the
 wrapper parses clean, the three files replaced are in `.local\tmp\backup-trade-review-20261226T1200Z\`, and the
 `TradeReviewDaily` task's own action is unchanged - so the nightly draws with the new builder and the new wrapper from
-the 2026-12-26 21:00 London run on. A dry-run smoke of the wrapper's own path (12-25 window, `-Send -DryRun -Force`,
+the 2026-12-26 21:00 London run on. Committed as `cfa18d8af` and pushed to `origin` (`git ls-remote` reads
+`cfa18d8af7db6`); the five deployed files are byte-identical to that commit's working tree. A dry-run smoke of the wrapper's own path (12-25 window, `-Send -DryRun -Force`,
 its own `-Out` and `-MailKey`) exited 0 at 12:00Z: history recovered, connection history read from the publisher's
 commits, 42 charts audited clean, a 67,718-byte mail body written, nothing sent, no marker written.
 
