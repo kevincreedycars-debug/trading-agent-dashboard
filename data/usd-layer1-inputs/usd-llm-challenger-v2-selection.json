@@ -1,0 +1,3841 @@
+{
+  "schema": "usd-l1-llm-challenger-v2-selection",
+  "experiment": {
+    "id": "USD-LLM-ANALYSIS-CHALLENGER-V2",
+    "title": "USD LLM Analysis Challenger V2",
+    "status": "DIAGNOSTIC_ONLY",
+    "research_only": true,
+    "built_on": "2026-12-27",
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2|h1-v12|2026-12-27",
+    "benchmark": "DXY",
+    "cohorts": [
+      "engine_miss",
+      "engine_hit"
+    ],
+    "sessions": 64,
+    "balanced_primary": {
+      "sessions": 54,
+      "per_cohort": 27
+    },
+    "cutoff_local": "05:00 Europe/London",
+    "engine": "USD Layer 1 intended 25-factor engine, dataset version 12"
+  },
+  "source": {
+    "series": "usd-l1-london-pit-conditional",
+    "version": 12,
+    "seal_id": "h1-v12",
+    "set_sha256": "e457c60e2a79e60af92cdc4e4503573bacfd2367e19f74d45f435ed69fdfa0af",
+    "sealed_on": "2026-12-27",
+    "window": {
+      "file": "data/usd-layer1-inputs/window-v1.json",
+      "start": "2024-12-01",
+      "end": "2026-11-30",
+      "first_session": "2024-12-02",
+      "last_session": "2026-11-30",
+      "sessions": 521
+    }
+  },
+  "frame": {
+    "rule": "every morning of the sealed version 12 run on which the engine issued a direction, was not blocked, and the DXY outcome scored as a hit or a miss",
+    "sessions": 84,
+    "engine_miss": 47,
+    "engine_hit": 37
+  },
+  "exclusion": {
+    "rule": "every morning V1 drew is excluded by date, read from data/usd-layer1-inputs/usd-llm-challenger-v1-selection.json",
+    "sessions": 20,
+    "dates": [
+      "2025-01-28",
+      "2025-04-23",
+      "2025-05-13",
+      "2025-08-04",
+      "2025-08-22",
+      "2025-09-15",
+      "2025-10-31",
+      "2025-11-27",
+      "2026-04-10",
+      "2026-05-08",
+      "2026-05-19",
+      "2026-06-15",
+      "2026-07-15",
+      "2026-07-28",
+      "2026-07-30",
+      "2026-09-01",
+      "2026-09-11",
+      "2026-09-14",
+      "2026-09-30",
+      "2026-11-02"
+    ]
+  },
+  "untested_pool": {
+    "sessions": 64,
+    "engine_miss": 37,
+    "engine_hit": 27
+  },
+  "selection_rule": {
+    "extended": "every morning of the untested pool; ranked and numbered only for blinding",
+    "balanced": "all 27 engine hits the pool holds plus the 27 engine misses with the lowest sha256(seed|balanced_miss|date) digests",
+    "blinding": "order all 64 chosen mornings by sha256(seed|blinding|date) ascending and number them S01 to S64",
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2|h1-v12|2026-12-27"
+  },
+  "benchmarks": {
+    "EURUSD": {
+      "key": "EURUSD",
+      "label": "EUR/USD",
+      "instrument": "OANDA EUR/USD one-hour tape (sealed eurusd_h1_tape)",
+      "usd_bullish_predicts": "DOWN",
+      "flat_band_pct": 0.1,
+      "flat_band_source": "run-v1.json#run.flat_bands.EURUSD.flat_band_pct (20th percentile of the development-window absolute move, frozen before scoring)",
+      "read": "the closed bar at the 05:00 London cut-off and the closed bar at the next local date's 05:00 (inputs.priceAtCompletedBar: no bar that had not completed is read)",
+      "bars": 13341,
+      "hit": 32,
+      "miss": 37,
+      "flat": 20,
+      "no_outcome": 20,
+      "scored": 69,
+      "accuracy": 0.4638,
+      "wilson_lower_95": 0.3511,
+      "calls": 109,
+      "blocked_with_a_call": 1,
+      "abstained_with_a_call": 92,
+      "accuracy_pct": 46.38,
+      "wilson_lower_95_pct": 35.11,
+      "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it",
+      "by_band": {
+        "1": {
+          "hit": 5,
+          "miss": 3,
+          "flat": 4,
+          "no_outcome": 3,
+          "scored": 8,
+          "accuracy": 0.625,
+          "wilson_lower_95": 0.3057,
+          "calls": 15
+        },
+        "2": {
+          "hit": 18,
+          "miss": 20,
+          "flat": 11,
+          "no_outcome": 16,
+          "scored": 38,
+          "accuracy": 0.4737,
+          "wilson_lower_95": 0.3248,
+          "calls": 65
+        },
+        "3": {
+          "hit": 9,
+          "miss": 11,
+          "flat": 4,
+          "no_outcome": 1,
+          "scored": 20,
+          "accuracy": 0.45,
+          "wilson_lower_95": 0.2582,
+          "calls": 25
+        },
+        "4": {
+          "hit": 0,
+          "miss": 3,
+          "flat": 1,
+          "no_outcome": 0,
+          "scored": 3,
+          "accuracy": 0,
+          "wilson_lower_95": 0,
+          "calls": 4
+        }
+      },
+      "by_split": {
+        "development": {
+          "hit": 4,
+          "miss": 6,
+          "flat": 4,
+          "no_outcome": 4,
+          "scored": 10,
+          "accuracy": 0.4,
+          "wilson_lower_95": 0.1682,
+          "calls": 18
+        },
+        "holdout": {
+          "hit": 17,
+          "miss": 22,
+          "flat": 12,
+          "no_outcome": 9,
+          "scored": 39,
+          "accuracy": 0.4359,
+          "wilson_lower_95": 0.293,
+          "calls": 60
+        },
+        "validation": {
+          "hit": 11,
+          "miss": 9,
+          "flat": 4,
+          "no_outcome": 7,
+          "scored": 20,
+          "accuracy": 0.55,
+          "wilson_lower_95": 0.3421,
+          "calls": 31
+        }
+      },
+      "by_data_completeness": {
+        "definition": "a morning with all twelve voting signals usable (usable_signals = 12) is 100 % verified required data; every other called morning is reported beside it and never mixed into it",
+        "all_twelve_signals": {
+          "hit": 18,
+          "miss": 20,
+          "flat": 14,
+          "no_outcome": 2,
+          "scored": 38,
+          "accuracy": 0.4737,
+          "wilson_lower_95": 0.3248,
+          "calls": 54,
+          "accuracy_pct": 47.37,
+          "wilson_lower_95_pct": 32.48,
+          "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it"
+        },
+        "short_of_twelve": {
+          "hit": 14,
+          "miss": 17,
+          "flat": 6,
+          "no_outcome": 18,
+          "scored": 31,
+          "accuracy": 0.4516,
+          "wilson_lower_95": 0.2916,
+          "calls": 55,
+          "accuracy_pct": 45.16,
+          "wilson_lower_95_pct": 29.16,
+          "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it"
+        }
+      }
+    },
+    "DXY": {
+      "key": "DXY",
+      "label": "DXY.cash (FTMO spot CFD)",
+      "instrument": "FTMO DXY.cash one-hour tape (sealed ice bundle)",
+      "usd_bullish_predicts": "UP",
+      "flat_band_pct": 0.086,
+      "flat_band_source": "run-v1.json#results.dxy_broker_cfd.flat_band_pct (the lane's own frozen band)",
+      "read": "the sealed record's own 05:00-to-05:00 simple return between its two boundary operands, keyed to the session the opening operand belongs to",
+      "bars": 477,
+      "hit": 37,
+      "miss": 47,
+      "flat": 18,
+      "no_outcome": 7,
+      "scored": 84,
+      "accuracy": 0.4405,
+      "wilson_lower_95": 0.3392,
+      "calls": 109,
+      "blocked_with_a_call": 1,
+      "abstained_with_a_call": 92,
+      "accuracy_pct": 44.05,
+      "wilson_lower_95_pct": 33.92,
+      "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it",
+      "by_band": {
+        "1": {
+          "hit": 7,
+          "miss": 6,
+          "flat": 2,
+          "no_outcome": 0,
+          "scored": 13,
+          "accuracy": 0.5385,
+          "wilson_lower_95": 0.2914,
+          "calls": 15
+        },
+        "2": {
+          "hit": 22,
+          "miss": 28,
+          "flat": 10,
+          "no_outcome": 5,
+          "scored": 50,
+          "accuracy": 0.44,
+          "wilson_lower_95": 0.3116,
+          "calls": 65
+        },
+        "3": {
+          "hit": 8,
+          "miss": 10,
+          "flat": 5,
+          "no_outcome": 2,
+          "scored": 18,
+          "accuracy": 0.4444,
+          "wilson_lower_95": 0.2456,
+          "calls": 25
+        },
+        "4": {
+          "hit": 0,
+          "miss": 3,
+          "flat": 1,
+          "no_outcome": 0,
+          "scored": 3,
+          "accuracy": 0,
+          "wilson_lower_95": 0,
+          "calls": 4
+        }
+      },
+      "by_split": {
+        "development": {
+          "hit": 6,
+          "miss": 11,
+          "flat": 0,
+          "no_outcome": 1,
+          "scored": 17,
+          "accuracy": 0.3529,
+          "wilson_lower_95": 0.1731,
+          "calls": 18
+        },
+        "holdout": {
+          "hit": 21,
+          "miss": 24,
+          "flat": 12,
+          "no_outcome": 3,
+          "scored": 45,
+          "accuracy": 0.4667,
+          "wilson_lower_95": 0.3293,
+          "calls": 60
+        },
+        "validation": {
+          "hit": 10,
+          "miss": 12,
+          "flat": 6,
+          "no_outcome": 3,
+          "scored": 22,
+          "accuracy": 0.4545,
+          "wilson_lower_95": 0.2692,
+          "calls": 31
+        }
+      },
+      "by_data_completeness": {
+        "definition": "a morning with all twelve voting signals usable (usable_signals = 12) is 100 % verified required data; every other called morning is reported beside it and never mixed into it",
+        "all_twelve_signals": {
+          "hit": 21,
+          "miss": 20,
+          "flat": 9,
+          "no_outcome": 4,
+          "scored": 41,
+          "accuracy": 0.5122,
+          "wilson_lower_95": 0.3648,
+          "calls": 54,
+          "accuracy_pct": 51.22,
+          "wilson_lower_95_pct": 36.48,
+          "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it"
+        },
+        "short_of_twelve": {
+          "hit": 16,
+          "miss": 27,
+          "flat": 9,
+          "no_outcome": 3,
+          "scored": 43,
+          "accuracy": 0.3721,
+          "wilson_lower_95": 0.2438,
+          "calls": 55,
+          "accuracy_pct": 37.21,
+          "wilson_lower_95_pct": 24.38,
+          "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it"
+        }
+      }
+    },
+    "XAUUSD": {
+      "key": "XAUUSD",
+      "label": "XAU/USD (OANDA broker spot quote)",
+      "instrument": "OANDA XAU/USD one-hour boundary prices (sealed gold bundle operands)",
+      "is_official_benchmark": false,
+      "usd_bullish_predicts": "DOWN",
+      "flat_band_pct": 0.152,
+      "flat_band_source": "run-v1.json#run.flat_bands.XAUUSD.flat_band_pct (20th percentile of the development-window absolute 05:00-to-05:00 move, frozen before scoring)",
+      "read": "the boundary price the sealed gold record's own operands carry at the session's 05:00 London print and at the next session's, and the one-session simple return between them",
+      "bars": 519,
+      "note": "a broker spot quote labelled as such: not an official bullion benchmark and not a licensed series (BLK-20-1 open)",
+      "hit": 50,
+      "miss": 35,
+      "flat": 21,
+      "no_outcome": 3,
+      "scored": 85,
+      "accuracy": 0.5882,
+      "wilson_lower_95": 0.482,
+      "calls": 109,
+      "blocked_with_a_call": 1,
+      "abstained_with_a_call": 92,
+      "accuracy_pct": 58.82,
+      "wilson_lower_95_pct": 48.2,
+      "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it",
+      "by_band": {
+        "1": {
+          "hit": 11,
+          "miss": 2,
+          "flat": 2,
+          "no_outcome": 0,
+          "scored": 13,
+          "accuracy": 0.8462,
+          "wilson_lower_95": 0.5776,
+          "calls": 15
+        },
+        "2": {
+          "hit": 23,
+          "miss": 24,
+          "flat": 15,
+          "no_outcome": 3,
+          "scored": 47,
+          "accuracy": 0.4894,
+          "wilson_lower_95": 0.3528,
+          "calls": 65
+        },
+        "3": {
+          "hit": 14,
+          "miss": 8,
+          "flat": 3,
+          "no_outcome": 0,
+          "scored": 22,
+          "accuracy": 0.6364,
+          "wilson_lower_95": 0.4295,
+          "calls": 25
+        },
+        "4": {
+          "hit": 2,
+          "miss": 1,
+          "flat": 1,
+          "no_outcome": 0,
+          "scored": 3,
+          "accuracy": 0.6667,
+          "wilson_lower_95": 0.2077,
+          "calls": 4
+        }
+      },
+      "by_split": {
+        "development": {
+          "hit": 10,
+          "miss": 4,
+          "flat": 3,
+          "no_outcome": 1,
+          "scored": 14,
+          "accuracy": 0.7143,
+          "wilson_lower_95": 0.4535,
+          "calls": 18
+        },
+        "holdout": {
+          "hit": 27,
+          "miss": 21,
+          "flat": 11,
+          "no_outcome": 1,
+          "scored": 48,
+          "accuracy": 0.5625,
+          "wilson_lower_95": 0.4227,
+          "calls": 60
+        },
+        "validation": {
+          "hit": 13,
+          "miss": 10,
+          "flat": 7,
+          "no_outcome": 1,
+          "scored": 23,
+          "accuracy": 0.5652,
+          "wilson_lower_95": 0.3681,
+          "calls": 31
+        }
+      },
+      "by_data_completeness": {
+        "definition": "a morning with all twelve voting signals usable (usable_signals = 12) is 100 % verified required data; every other called morning is reported beside it and never mixed into it",
+        "all_twelve_signals": {
+          "hit": 27,
+          "miss": 14,
+          "flat": 11,
+          "no_outcome": 2,
+          "scored": 41,
+          "accuracy": 0.6585,
+          "wilson_lower_95": 0.5055,
+          "calls": 54,
+          "accuracy_pct": 65.85,
+          "wilson_lower_95_pct": 50.55,
+          "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it"
+        },
+        "short_of_twelve": {
+          "hit": 23,
+          "miss": 21,
+          "flat": 10,
+          "no_outcome": 1,
+          "scored": 44,
+          "accuracy": 0.5227,
+          "wilson_lower_95": 0.3794,
+          "calls": 55,
+          "accuracy_pct": 52.27,
+          "wilson_lower_95_pct": 37.94,
+          "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it"
+        }
+      }
+    },
+    "NAS100": {
+      "key": "NAS100",
+      "label": "NAS100 (OANDA NAS100_USD broker CFD quote)",
+      "instrument": "OANDA NAS100_USD one-hour boundary prices (sealed nasdaq100_cfd bundle operands)",
+      "is_official_benchmark": false,
+      "usd_bullish_predicts": "DOWN",
+      "flat_band_pct": 0.21,
+      "flat_band_source": "run-v1.json#run.flat_bands.NAS100.flat_band_pct (20th percentile of the development-window absolute 05:00-to-05:00 move, frozen before scoring)",
+      "read": "the boundary price the sealed nasdaq100_cfd record's own operands carry at the session's 05:00 London print and at the next session's, and the one-session simple return between them",
+      "bars": 515,
+      "note": "a broker contract for difference labelled as such: not the Nasdaq-100 index (NDX) level, not an official index value and not the QQQ close (BLK-20-2 open)",
+      "hit": 46,
+      "miss": 43,
+      "flat": 14,
+      "no_outcome": 6,
+      "scored": 89,
+      "accuracy": 0.5169,
+      "wilson_lower_95": 0.4145,
+      "calls": 109,
+      "blocked_with_a_call": 1,
+      "abstained_with_a_call": 92,
+      "accuracy_pct": 51.69,
+      "wilson_lower_95_pct": 41.45,
+      "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it",
+      "by_band": {
+        "1": {
+          "hit": 5,
+          "miss": 6,
+          "flat": 2,
+          "no_outcome": 2,
+          "scored": 11,
+          "accuracy": 0.4545,
+          "wilson_lower_95": 0.2127,
+          "calls": 15
+        },
+        "2": {
+          "hit": 27,
+          "miss": 26,
+          "flat": 8,
+          "no_outcome": 4,
+          "scored": 53,
+          "accuracy": 0.5094,
+          "wilson_lower_95": 0.3788,
+          "calls": 65
+        },
+        "3": {
+          "hit": 13,
+          "miss": 9,
+          "flat": 3,
+          "no_outcome": 0,
+          "scored": 22,
+          "accuracy": 0.5909,
+          "wilson_lower_95": 0.3873,
+          "calls": 25
+        },
+        "4": {
+          "hit": 1,
+          "miss": 2,
+          "flat": 1,
+          "no_outcome": 0,
+          "scored": 3,
+          "accuracy": 0.3333,
+          "wilson_lower_95": 0.0615,
+          "calls": 4
+        }
+      },
+      "by_split": {
+        "development": {
+          "hit": 8,
+          "miss": 7,
+          "flat": 1,
+          "no_outcome": 2,
+          "scored": 15,
+          "accuracy": 0.5333,
+          "wilson_lower_95": 0.3012,
+          "calls": 18
+        },
+        "holdout": {
+          "hit": 20,
+          "miss": 25,
+          "flat": 11,
+          "no_outcome": 4,
+          "scored": 45,
+          "accuracy": 0.4444,
+          "wilson_lower_95": 0.3094,
+          "calls": 60
+        },
+        "validation": {
+          "hit": 18,
+          "miss": 11,
+          "flat": 2,
+          "no_outcome": 0,
+          "scored": 29,
+          "accuracy": 0.6207,
+          "wilson_lower_95": 0.44,
+          "calls": 31
+        }
+      },
+      "by_data_completeness": {
+        "definition": "a morning with all twelve voting signals usable (usable_signals = 12) is 100 % verified required data; every other called morning is reported beside it and never mixed into it",
+        "all_twelve_signals": {
+          "hit": 22,
+          "miss": 21,
+          "flat": 8,
+          "no_outcome": 3,
+          "scored": 43,
+          "accuracy": 0.5116,
+          "wilson_lower_95": 0.3675,
+          "calls": 54,
+          "accuracy_pct": 51.16,
+          "wilson_lower_95_pct": 36.75,
+          "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it"
+        },
+        "short_of_twelve": {
+          "hit": 24,
+          "miss": 22,
+          "flat": 6,
+          "no_outcome": 3,
+          "scored": 46,
+          "accuracy": 0.5217,
+          "wilson_lower_95": 0.3814,
+          "calls": 55,
+          "accuracy_pct": 52.17,
+          "wilson_lower_95_pct": 38.14,
+          "denominator": "mornings with a directional call, a readable outcome and a move outside the frozen flat band; a blocked morning never enters it"
+        }
+      }
+    },
+    "BTCUSD": {
+      "key": "BTCUSD",
+      "label": "BTC/USD (FTMO BTCUSD broker crypto CFD, hourly mid)",
+      "instrument": "FTMO MT5 BTCUSD ticks, mid of bid and ask, aggregated to the hour (Phase 22 primary outcome series)",
+      "is_official_benchmark": false,
+      "usd_bullish_predicts": "DOWN",
+      "flat_band_pct": 0.553,
+      "flat_band_source": "run-v1.json#run.flat_bands.BTCUSD.flat_band_pct (20th percentile of the absolute 05:00-to-05:00 move over development dates, rounded to 3 decimals, frozen before scoring; sample 325)",
+      "read": "the close of the one-hour bar opening at the session's 05:00 London cutoff and the close of the one-hour bar opening at its endpoint (inputs.priceAtHour on the collected hourly series: the read the sealed record scored its other markets with), and the simple return between them",
+      "note": "a broker crypto CFD labelled as such: FTMO BTCUSD (Crypto I CFD), not Binance BTCUSDT spot, which is the series the market matrix declares for BTCUSD and which no authorised connection serves. Owner decision D4 of 2026-12-27 integrated this series as the BTC/USD outcome series (BLK-22-2)",
+      "source": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json#condition_2_btcusd (Phase 22, accepted 2026-12-27)"
+    }
+  },
+  "l2l": {
+    "ladder_eligible_sessions": [
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "sessions_in_sample_ladder_eligible": [
+      {
+        "session_id": "S24",
+        "date": "2026-10-05"
+      },
+      {
+        "session_id": "S49",
+        "date": "2026-11-06"
+      }
+    ],
+    "note": "the archived ladder prices 41 sessions; the overlap with this sample is named here and simulated offline"
+  },
+  "rows": [
+    {
+      "session_id": "S01",
+      "date": "2025-11-03",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "022624322d7a613f00f2f86731749abb92a91efb16d92888905f76c7f64a62a9",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 1.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.183197,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.2133,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.21257,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.451,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.589,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -3.1548,
+        "market_direction": "DOWN",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S02",
+      "date": "2026-01-06",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "041d042091cf17dc9fc0374d976c5a646af1e8cc3b9a075eab2bdfa84a83980b",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2.6666666666666665,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.037485,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.3631,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.346172,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.0584,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 0.5547,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -1.1207,
+        "market_direction": "DOWN",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S03",
+      "date": "2026-04-21",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "65e8e49e597a2daab45d5e4fde5d527755ecc600bf994557106d5a437328e7e6",
+      "blinding_digest": "05359d573b3cc8fdd9f1752b95ffe517285fa2b57d8e3e0492badf3d9ed1ffcb",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BEARISH",
+        "band": 3,
+        "net_score": -3.3333333333333335,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.195291,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.3142,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.258838,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.8169,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -0.0056,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "BTCUSD": {
+        "move_pct": 2.2548,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S04",
+      "date": "2025-08-21",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "0676d877dfebd8d0773dad979c526fcc44c297eb9de0020ce7bd8425df19d88e",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 1.666666666666667,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.033766,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.4826,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.486306,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.2364,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.6307,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -0.8374,
+        "market_direction": "DOWN",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S05",
+      "date": "2025-08-25",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "4467b357f1e1bc022be7834b2f2bb8a0436bc0595c5ad4cdcdb94448534945a4",
+      "blinding_digest": "0b29cd7b7fb765f440ae86f5d081a31dd2c799c994cc804c1568d1a3d8420088",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -1.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.2874,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.6936,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.574478,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.1471,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": -0.3739,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -2.3832,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S06",
+      "date": "2024-12-19",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "132edd3400efff7e721ef41439afb2b6e428a431af3a671df8fbc072ce473010",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BULLISH",
+        "band": 3,
+        "net_score": 3.666666666666667,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.091892,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.1946,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.334977,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.4287,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.9847,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -4.4984,
+        "market_direction": "DOWN",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S07",
+      "date": "2025-11-12",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "13484d2483ee9307dd412b56992ddb3720623b137532eae6d6f332ee1aa0859e",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.078341,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.1555,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.091367,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 2.4025,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.0936,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "BTCUSD": {
+        "move_pct": -0.2541,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S08",
+      "date": "2026-09-24",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "16209ae23c0f9d4499574cb568049e18e5f1864893c72583ce16866f02748895",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2.6666666666666665,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.027461,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.0738,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "DXY": {
+        "move_pct": 0.143385,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.3553,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.2962,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 0.2019,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S09",
+      "date": "2026-03-19",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "63518508b8d86a1c18ed57d40ab728bb325e34b1bc281bd7db1b0f914caf6ea5",
+      "blinding_digest": "1c1e6057ea06aea1f77bc1e8501c0178553590cc196d2fa7fb9ac714b2ed9279",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BULLISH",
+        "band": 3,
+        "net_score": 3,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.043228,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.7551,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.75254,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -2.6403,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.1637,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "BTCUSD": {
+        "move_pct": -0.3143,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S10",
+      "date": "2025-07-10",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "1f4fde1e5ccf65608eb4bb9652913db1f195ada8e26024e07c831388b0f96314",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 1.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.021873,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.4457,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.379853,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.5417,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -0.1187,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "BTCUSD": {
+        "move_pct": 5.1767,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S11",
+      "date": "2025-10-08",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "208097f3e2f76bea2ac72c2fc4036da485ed360c1227e3b95c9822c564eea194",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 3,
+        "net_score": -3.6666666666666665,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 11,
+        "usable_families": 5,
+        "gate": "open",
+        "gate_value": 1.005888,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.1807,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.12543,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.3056,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.9728,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 0.1821,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S12",
+      "date": "2025-10-30",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "239474fb9aaa40bd8d52d10b213ada965b2c1ee00649e7109bf679eb7247db37",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 1.6666666666666665,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.251315,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.515,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.534608,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.8415,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -0.0514,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "BTCUSD": {
+        "move_pct": -0.3091,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S13",
+      "date": "2026-08-03",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "280addb5df86202e323c07b1157f27309e0add6368eb87bee20763f90004efbb",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 1,
+        "net_score": 1.3333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.29205,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.1908,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.25767,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.3088,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 1.1639,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.9749,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S14",
+      "date": "2025-02-21",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "6a8fd3be780fe29abace3c4d2826f3611a06ffc67d3ed2bbc73c54fad1b1a09c",
+      "blinding_digest": "2a144f212a1db4de2dd6f3bba608b37664a986908671e3edb18033fde38b102e",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.010486,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": -0.217996,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.4251,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -1.5611,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -1.853,
+        "market_direction": "DOWN",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S15",
+      "date": "2026-03-23",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "6107dbb084ce17db775c1fe039085f3e1cc33c2deb941ddc65193409b69cd602",
+      "blinding_digest": "31077f95a136e5c9b9320de3fa04185b96c854f54f734e00f727da2068d3d844",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 3,
+        "net_score": 2.833333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.112212,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.2563,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.231814,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.787,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 1.1182,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 2.0121,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S16",
+      "date": "2026-07-29",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "7c28e00f3f9b1b113bac8447120ef7bd611ae2ccf52f5b84c923233ce82e41b4",
+      "blinding_digest": "3728d59ccb76e793d6affb6448f61f72b5b5145f8efb75f6d3cc786a69af6969",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2.6666666666666665,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.098044,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.4615,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.357298,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.8736,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -0.6559,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 0.0869,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S17",
+      "date": "2026-01-29",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "13bf6e36d1ea9c7c39dc7511a24592d23efec7444986b14143b2f46af51dba1d",
+      "blinding_digest": "49a6d0da14ab647465aedcdc1020d64428439ba9f2fa11b957ee28c00a2d2f85",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -1.666666666666667,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.056384,
+        "calendar_staged": false
+      },
+      "EURUSD": {
+        "move_pct": -0.5471,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.521609,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -6.1699,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -1.4031,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -5.9859,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S18",
+      "date": "2026-04-15",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "4a39fb3bafb65399091ad6ab011f3b14543716bb719ea88b913b401d86f167a8",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.6666666666666665,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.069415,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.2189,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.231272,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.0072,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 1.6302,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 0.8204,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S19",
+      "date": "2025-01-07",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "bd36ab8c073beec9b09150757b93030c41d811be8fa5160c320b200263ebc929",
+      "blinding_digest": "4cca43f8c875ab80e2399774699936f8f1109d3f168cdd36266af35eff74d19a",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -1.6666666666666667,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.007889,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.3888,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.353974,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.3324,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -1.5035,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -5.1566,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S20",
+      "date": "2026-03-09",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "d5759d15ba2d8ae4bd9bd76c9579cc0891fb4f00c9f877302bcdd7c5008c3287",
+      "blinding_digest": "5fb81d1840737ee1f9c02ea1e4259c76b28a55967d24576dd838f306d354801f",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 3,
+        "net_score": 2.833333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.002545,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.7444,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.673056,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.4436,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 3.3639,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 3.0475,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S21",
+      "date": "2026-10-01",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "608e797ea9de041d8c44fb9d196b657f70d76ee4b0a60400d3a73b2d63b1005f",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 1,
+        "net_score": 1.3333333333333335,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.167191,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.6814,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.382059,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.0542,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": -0.1427,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "BTCUSD": {
+        "move_pct": 3.0383,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S22",
+      "date": "2025-08-05",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "6361ac43faaaeafc4f23d194c424b3717bee06738a5773297d7766edd0add7b9",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.6666666666666665,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.09852,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.2146,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.165906,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.0756,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": -0.746,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -0.7893,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S23",
+      "date": "2025-12-15",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "6639cd8404b3c035347619cf55621a19112f11c31b714ee86bba8569212ef340",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 1,
+        "net_score": -1.333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.07359,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.1594,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.127061,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.8546,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -1.2799,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -4.0109,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S24",
+      "date": "2026-10-05",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "b103a4e2a867179ce81e13f15334c3cab6f58ea0855ac986eef657c2bd50df03",
+      "blinding_digest": "69be062b1182490c87d727d5e531fb43c356b0eff08a67cad95a0959f3b243c6",
+      "ladder_eligible": true,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 9,
+        "usable_families": 5,
+        "gate": "open",
+        "gate_value": 1.236712,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.5033,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.343472,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.3525,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.9042,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 0.0977,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S25",
+      "date": "2025-11-28",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "73a5d9e9a18730ff6a6d70ad03c1d30cd574cb551201dd1429cee5da8206e43f",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 1,
+        "net_score": -1,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 9,
+        "usable_families": 5,
+        "gate": "open",
+        "gate_value": 1.030402,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": -0.16266,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 1.3546,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "BTCUSD": {
+        "move_pct": -0.9431,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S26",
+      "date": "2025-01-16",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "7b34dd53694cf48628e85e156ff99a889e8b6e035bce8c50e346b03a8df7d6dd",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.666666666666667,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.048639,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.0642,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "DXY": {
+        "move_pct": -0.094422,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.6447,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.4639,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.9669,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S27",
+      "date": "2025-02-28",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "025214db42704236bedb2958edf34bd8b9061cadfacf31b742c6ae78f0028df8",
+      "blinding_digest": "7c871d7f2ee5ac6631e7af559a7911f03aeb465b0e97c5e3cbecf6eaf8647d87",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 1.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.033924,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": -0.159268,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.136,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 1.6448,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      }
+    },
+    {
+      "session_id": "S28",
+      "date": "2026-01-05",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "b1f494cf5d342b679018b0967ea556e0aede0b032c0ae3be44f779f5c65af75f",
+      "blinding_digest": "81ed8a215ae957799b236257206116e5c8a399bc1c2c132748e74f34948e128b",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2.6666666666666665,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.070923,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.4434,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.520606,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.4363,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 0.665,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.3306,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S29",
+      "date": "2026-09-17",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "f515dadc2a8ce6eff0a7a10956520ae8957c536cc396b806582072f68966f8fb",
+      "blinding_digest": "89056b5a1cc8263e1205b9e44461c8ecf3acd3e43440e37a7a0d278b393aec35",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BULLISH",
+        "band": 3,
+        "net_score": 3,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.182436,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.2504,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.119598,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.4744,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 1.0032,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.3558,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S30",
+      "date": "2025-04-04",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "e6a7fcc258e90b9a984d99bba8346104d617d6d7ff6b87cd406a2c5651771d7d",
+      "blinding_digest": "8ebd865a4780095fecd4299a31bee954ba0b0c9fffae301a6606e931b9406f37",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 1,
+        "net_score": -1.333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.274754,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": 1.278898,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -2.5635,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -9.4342,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.1689,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S31",
+      "date": "2025-03-31",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "6b2ffdce163e044bc29562abd45c2c6c93eec98e56ab9516dbb3b13e04244e80",
+      "blinding_digest": "8f63445d3afac4ac044aff2e5f2e71ea911098fa986c7d230d648d3d7e29c2d2",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 1,
+        "net_score": -1.333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.019722,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.0554,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "DXY": {
+        "move_pct": 0.192535,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.2524,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "BTCUSD": {
+        "move_pct": 1.4904,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S32",
+      "date": "2026-01-27",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "9167e4bd1a415c383079af9eb20ae521bb2579c641390c91fd6af9916902bac2",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BEARISH",
+        "band": 3,
+        "net_score": -3.3333333333333335,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.149645,
+        "calendar_staged": false
+      },
+      "EURUSD": {
+        "move_pct": 1.0679,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -1.1057,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 3.5073,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.8951,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 0.7092,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S33",
+      "date": "2025-09-03",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "9603ac56a56bd68201d7c27dfeb9d7af4654ea85d82bf3d11dd76b38360b3eee",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.081348,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.2564,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.263984,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.049,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 0.6256,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -0.086,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S34",
+      "date": "2024-12-20",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "f869f9bf9970458ca03c8b37cce37150ab326a3a87c4a204f6db2ce5d7dd7928",
+      "blinding_digest": "96d133d12534277f524513494764f005ae9c5951685056c11a63094dafe1c88f",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.23776,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": -0.694464,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.0581,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 2.3516,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.9942,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S35",
+      "date": "2025-04-24",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "16cadb71d504344a08ce338f14b4ed55edc0149907cfe592f58fe32930615708",
+      "blinding_digest": "9c2375e370efac70c8b6f7cb8001a318a4aa72b035248059856394e4bc89ff32",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BEARISH",
+        "band": 3,
+        "net_score": -3,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.182657,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.1094,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.126418,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.1004,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 3.708,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 0.3222,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S36",
+      "date": "2026-04-09",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "a0532946f1117b083562148a4480b0c75dd44baf7b82cc7a40561333fe2bae23",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.20451,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.2864,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.202916,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 1.1665,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 1.1031,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 1.8788,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S37",
+      "date": "2025-01-22",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "2aaf0a257547e38b90b808b678857ca0270be6c21f0db66dd4d2209d3226c61d",
+      "blinding_digest": "a8b833716dbdfbe91b15f35bae7e80021476ab7ecb19b50ccbd0dd1bde07e820",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.666666666666667,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.190832,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.0614,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "DXY": {
+        "move_pct": 0.181409,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.0145,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 0.4377,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -2.996,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S38",
+      "date": "2026-08-31",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "6c3ba8fac6fb02fc17d3678215f54d34f5dbf4e1eaebaad8e386f8a889ab2c47",
+      "blinding_digest": "a9280c7009d966b694888ebbe155b76bf0f52b0c7874b1a189fb410ceee17733",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 4,
+        "net_score": 4,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.131512,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.1225,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.089369,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.3187,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 0.4907,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.4303,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S39",
+      "date": "2025-03-03",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "d8892b35dafb269a97d49be475d23833c3e9c9495314a9f0af5d9f09ae73b950",
+      "blinding_digest": "b1f9cbe34dd9775986e4bdfd740bcf2147ce8477174f61207958d951e2af6926",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.179006,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.5778,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.567191,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.8352,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -2.0242,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -9.6897,
+        "market_direction": "DOWN",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S40",
+      "date": "2025-01-21",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "b5bbe82431ddbe9fc88f305d8d6144a91df44d04b7c62278c32ceb2226a04366",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.147476,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.2637,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.219798,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.9076,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 1.2722,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 4.2524,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S41",
+      "date": "2025-02-04",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "c061dc6c2d07f1a739848c7c86b54cef20a406222f62267020b1c91ccdbcde7f",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 1,
+        "net_score": -1.333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.273198,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.7054,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.802419,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 1.2837,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.5717,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -0.7196,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S42",
+      "date": "2026-04-01",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "c4be4f4ace17d4c33215e7b2d831c10da9b9ece295ff5b0a7d9b67b36c94a21b",
+      "blinding_digest": "c1faefab0bef5c91a08d097e6c74bc9e60eed35da31627a4f129253fa97502fb",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -1.3333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 11,
+        "usable_families": 5,
+        "gate": "open",
+        "gate_value": 1.054187,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.1808,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.18433,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.1173,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "BTCUSD": {
+        "move_pct": -2.8886,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S43",
+      "date": "2026-07-14",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "6bf3059d35d3f01f02af48cb09b07480762a627de7525398bda3fe5d977feb22",
+      "blinding_digest": "c701933ac2824dab8918a1aff4ec1f62c31e64c88fcce6821b46bf54f56a2326",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2.333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.030803,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.3897,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.368643,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.3552,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 2.0275,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 3.2077,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S44",
+      "date": "2026-03-20",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "c777fa7de0718f35cb42f33deeba503e232e907c3b90b3381faa668f4e2960a5",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 1.8333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.050245,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": 0.210177,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -7.4939,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -2.4076,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 0.1463,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S45",
+      "date": "2026-01-13",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "ef3c8773baa243bc7521c4247d6f4f19896fe9a9398d9fd915e5fb53a47f5d63",
+      "blinding_digest": "c89674a9fb965ca3c6842bebcf1777308b725b1ad7b19d9e3f897ac481da233a",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 1,
+        "net_score": -1.3333333333333335,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.136474,
+        "calendar_staged": false
+      },
+      "EURUSD": {
+        "move_pct": -0.1826,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.224358,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.7164,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.0085,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "BTCUSD": {
+        "move_pct": 3.3507,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S46",
+      "date": "2026-03-04",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "f03519a83dcee40f883d2d64efa1f448dcba850d5bf8e087c7fea170e4659023",
+      "blinding_digest": "d0376d0356d41333197041b775b008b1bbe31c2c79346ecba757e4ebd27f3a87",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2.666666666666667,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.251591,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.1337,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.177462,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.2847,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 2.0952,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 6.1641,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S47",
+      "date": "2024-12-23",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "d08a03f13e6b2b47b5f787c93ac364df89d2b395abbbffe51e75021c00e5c3e2",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.289737,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.4453,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": 0.374271,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.203,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.239,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -1.05,
+        "market_direction": "DOWN",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S48",
+      "date": "2025-11-26",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "d299eac7beaf627d43996f2224112fccba3786a6a60e24b5aaa07df0ce2d8fe7",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.666666666666667,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.013373,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.1476,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.183606,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": -0.265,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 0.6322,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 3.9459,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S49",
+      "date": "2026-11-06",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "f5de923d0812482d1e9c5fd884975722a5bd8fc6fd1f38318cae79a48fc2ad0c",
+      "blinding_digest": "d9aacbdb2545b44905d53bce091f470a695dd5519aadd27b690aaae9d9ae4308",
+      "ladder_eligible": true,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.07548,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": 0.369537,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.9609,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.7777,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 0.4308,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S50",
+      "date": "2026-03-17",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "47cbe1b2a924dd5c0091da4d1f33112938c3ef6c9ae89c5bd22857bc3adae5ec",
+      "blinding_digest": "da3cc5be5f8516021f76b4e9b41a7380849d3476a8d952582987adc218b2fea2",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BULLISH",
+        "band": 4,
+        "net_score": 4.333333333333333,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.031022,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.3871,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.37539,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -1.0093,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 1.2401,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -0.1134,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S51",
+      "date": "2026-04-20",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "dd9d53b524ecfa40c226e975cdb4e49b7bdc87857507ebf08b1fd7bb7ee70742",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.099435,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.131,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.162782,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.1342,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 0.5319,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 1.6691,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S52",
+      "date": "2025-03-05",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "c1a589b7096ed72563ec3b1f070fb9392eb5e67bcf9526b5146a6b453fc60d4a",
+      "blinding_digest": "df991a0c57e38c70b01634dc04ff77bef68688881091ce772eeffc5cdcb91307",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 2,
+        "net_score": 2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.095481,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 1.7384,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -1.315802,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.2383,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 0.494,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 6.4313,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S53",
+      "date": "2025-09-04",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "e11170c43b8cc6f543bfa412003d3b2dd8b52b0ca94c82245a8761d0c563be53",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BEARISH",
+        "band": 3,
+        "net_score": -3,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.133436,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.1545,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.131323,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 0.8285,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 1.1624,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 0.474,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S54",
+      "date": "2025-09-22",
+      "cohort": "engine_hit",
+      "balanced": true,
+      "balanced_reason": "engine_hit",
+      "balanced_digest": null,
+      "blinding_digest": "e3bc834b699b37aa47d1ae454a59fd71cf62e99275b22602bf3aebcc96543ea2",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.085277,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.6239,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "DXY": {
+        "move_pct": -0.482795,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "XAUUSD": {
+        "move_pct": 1.3843,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.6109,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -1.7505,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S55",
+      "date": "2025-05-26",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "a096a9ee3b5446f31b048df1ae5ce3573447e9b89c39b9029e03c46d733d7c55",
+      "blinding_digest": "e61c956dffc015032615ce64e70be1073a43a7b5c9aa79b198118bc92ca70418",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -1.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.013222,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.1577,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.139728,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.1931,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -0.2864,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -0.5492,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S56",
+      "date": "2025-10-03",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "9f455b730cb9ce2292e46ef7ee9705876bf2c3c359bf738e93997893ce5db729",
+      "blinding_digest": "e7b6e4b1383c3379400e50a473eb1eb5e5f24e39bbdf6a879e2fd4efa874eb3a",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.074693,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": 0.190075,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 2.2565,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.3209,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 2.0409,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S57",
+      "date": "2025-09-18",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "e7d897ce7879a7378f33d69a39d2eff06b1a2df2b41d4450a45958fa145b91c6",
+      "blinding_digest": "e80db7c6570934fd860f8d0a1f82c770bf54966c59d2afe4c6ab52f5ed5df241",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BEARISH",
+        "band": 4,
+        "net_score": -4,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.006132,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.2599,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.297769,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.132,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 0.3103,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -0.5427,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S58",
+      "date": "2025-03-24",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "ec3fa757b1b46a0b5041ed77514601560c3c3a9d1753a07e7f4fca87ac5c5601",
+      "blinding_digest": "ec5d5e7a8551686bc6fa6a2b51fbfc86efa14214d21a75f7bb0620fc2ef293eb",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.053976,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.1793,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.145949,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.1393,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "NAS100": {
+        "move_pct": 1.1215,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -0.2874,
+        "market_direction": "FLAT",
+        "result": "flat"
+      }
+    },
+    {
+      "session_id": "S59",
+      "date": "2025-01-02",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "b13960e9727836e05c37ac0ff15bf6f6dcfee925d2666f332c225116dfe01d71",
+      "blinding_digest": "ec98332739d9c681f5e11d7923219ccc639d692ef39d9a4d777fd047beb0fbd1",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 1,
+        "net_score": -1.333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 11,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.255038,
+        "calendar_staged": false
+      },
+      "EURUSD": {
+        "move_pct": -0.9615,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.794222,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.0951,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.4547,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.2008,
+        "market_direction": "UP",
+        "result": "hit"
+      }
+    },
+    {
+      "session_id": "S60",
+      "date": "2025-02-17",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "003838dea191af9b61b23259591577fbbb9781376d12b59705fda9c64002635a",
+      "blinding_digest": "ef10f6a50f86207e18ad987b7e5a324ad14900daf1debec2f362ef30c747078d",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -1.5,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.145732,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.3659,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": 0.319707,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 0.3989,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.036,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "BTCUSD": {
+        "move_pct": -0.6462,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S61",
+      "date": "2026-04-08",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "a2bbbac7232a5c852fd1f76c42aedbbbbf2245ac84d3704b35dc4683df622468",
+      "blinding_digest": "f641275a7dc7f58d369c7d512d26060ecc70df16885f6c17a484d34fca1ae432",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 3,
+        "net_score": -2.333333333333333,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 11,
+        "usable_families": 5,
+        "gate": "open",
+        "gate_value": 1.093821,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": -0.0711,
+        "market_direction": "FLAT",
+        "result": "flat"
+      },
+      "DXY": {
+        "move_pct": 0.147609,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -1.7956,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": -0.3541,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": -1.0597,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S62",
+      "date": "2025-04-25",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "a094713b3e0b3b3944facf7d5baf0721f756d2180ff4569090d1779e346a634d",
+      "blinding_digest": "fa062594d4a1da7a6683149bcb21bdd07780170b8a89cac3a89025b359f6bde9",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BULLISH",
+        "band": 1,
+        "net_score": 1,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 9,
+        "usable_families": 5,
+        "gate": "open",
+        "gate_value": 1.132165,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": -0.173355,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": -0.989,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": -0.2233,
+        "market_direction": "DOWN",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": 1.8614,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S63",
+      "date": "2026-05-20",
+      "cohort": "engine_miss",
+      "balanced": true,
+      "balanced_reason": "seed_draw",
+      "balanced_digest": "2e55199f54c9839a1bcd25243840bcb6e8b6762365e926bdfe1d96a0210b4948",
+      "blinding_digest": "fd4ba54101733fff69f04db15c11c16d927052f5a40f96cee5b7d9662d921420",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "allowed",
+        "direction": "BULLISH",
+        "band": 3,
+        "net_score": 3.333333333333333,
+        "trade": true,
+        "failed_checks": [],
+        "usable_signals": 12,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.045441,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": 0.1457,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "DXY": {
+        "move_pct": -0.139953,
+        "market_direction": "DOWN",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.4436,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "NAS100": {
+        "move_pct": 1.6091,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "BTCUSD": {
+        "move_pct": 1.6224,
+        "market_direction": "UP",
+        "result": "miss"
+      }
+    },
+    {
+      "session_id": "S64",
+      "date": "2025-09-19",
+      "cohort": "engine_miss",
+      "balanced": false,
+      "balanced_reason": "not_drawn",
+      "balanced_digest": "de235d18873dd226fa603eb84d4b7baf782c60a368fc3dba1cf4f81a58734d3f",
+      "blinding_digest": "fece1aecc176769457cda4b3a089fe5d9701b84239ea5912b209eb9706103935",
+      "ladder_eligible": false,
+      "engine": {
+        "outcome": "abstained",
+        "direction": "BEARISH",
+        "band": 2,
+        "net_score": -2.166666666666667,
+        "trade": false,
+        "failed_checks": [
+          "E6"
+        ],
+        "usable_signals": 10,
+        "usable_families": 6,
+        "gate": "open",
+        "gate_value": 1.05707,
+        "calendar_staged": true
+      },
+      "EURUSD": {
+        "move_pct": null,
+        "market_direction": null,
+        "result": "unscored"
+      },
+      "DXY": {
+        "move_pct": 0.43146,
+        "market_direction": "UP",
+        "result": "miss"
+      },
+      "XAUUSD": {
+        "move_pct": 1.1437,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "NAS100": {
+        "move_pct": 0.5954,
+        "market_direction": "UP",
+        "result": "hit"
+      },
+      "BTCUSD": {
+        "move_pct": -1.2119,
+        "market_direction": "DOWN",
+        "result": "miss"
+      }
+    }
+  ]
+}

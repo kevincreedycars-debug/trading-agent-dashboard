@@ -1,0 +1,291 @@
+{
+  "schema_version": "usd-llm-challenger-v2-n8n-workflow-v1",
+  "workflow": {
+    "file": "automation/n8n/usd-llm-analysis-challenger-v2.workflow.json",
+    "name": "USD LLM Analysis Challenger V2 (disabled, manual, research only)",
+    "workflow_id": "V43a5gWNOy585o74",
+    "active": false,
+    "trigger": "manual",
+    "triggers": [
+      "manual"
+    ],
+    "schedule": null,
+    "deployment_status": "REGISTERED_INACTIVE"
+  },
+  "model": {
+    "provider": "OpenAI",
+    "node": "Message a model",
+    "model_id": "gpt-6.3-astra",
+    "api": "OpenAI Responses API",
+    "reasoning_effort": "high",
+    "reasoning_summary": "none",
+    "built_in_tools": "disabled",
+    "simplify": false,
+    "retry_on_fail": false,
+    "calls_per_execution": 1,
+    "credential_type": "openAiApi",
+    "credential_id": "VY1FMMlFQNwU3Ctt",
+    "credential_name": "OpenAI account 2",
+    "credential_value": "stored in n8n; never in this repository"
+  },
+  "experiment": {
+    "id": "USD-LLM-ANALYSIS-CHALLENGER-V2",
+    "title": "USD LLM Analysis Challenger V2",
+    "status": "DIAGNOSTIC_ONLY",
+    "research_only": true,
+    "built_on": "2026-12-27",
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2|h1-v12|2026-12-27",
+    "benchmark": "DXY",
+    "cohorts": [
+      "engine_miss",
+      "engine_hit"
+    ],
+    "sessions": 64,
+    "balanced_primary": {
+      "sessions": 54,
+      "per_cohort": 27
+    },
+    "cutoff_local": "05:00 Europe/London",
+    "engine": "USD Layer 1 intended 25-factor engine, dataset version 12"
+  },
+  "source": {
+    "series": "usd-l1-london-pit-conditional",
+    "version": 12,
+    "seal_id": "h1-v12",
+    "set_sha256": "e457c60e2a79e60af92cdc4e4503573bacfd2367e19f74d45f435ed69fdfa0af",
+    "sealed_on": "2026-12-27",
+    "window": {
+      "file": "data/usd-layer1-inputs/window-v1.json",
+      "start": "2024-12-01",
+      "end": "2026-11-30",
+      "first_session": "2024-12-02",
+      "last_session": "2026-11-30",
+      "sessions": 521
+    }
+  },
+  "adjudication": {
+    "document_id": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04",
+    "title": "USD asset-level final adjudication \u2014 stage 3 of 3",
+    "repo_path": "docs/research/final/usd/final-asset-analysis/USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md",
+    "manifest_path": "data/research/usd-session/final-adjudication-manifest.json",
+    "source_branch": "research/usd-f2-stage1-20261103",
+    "source_commit": "ce300a2c",
+    "registered_on": "2026-11-04",
+    "sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+    "bytes": 140703,
+    "lines": 780,
+    "characters": 140219,
+    "coverage": {
+      "headings": 50,
+      "top_level_sections": [
+        "1. Corrected final conclusions",
+        "2. Input package and process audit",
+        "3. Finding-by-finding decisions",
+        "4. Accepted, rejected and unresolved claims",
+        "5. Cross-factor and causal audit",
+        "6. Macro-regime and event coverage decisions",
+        "7. Downstream consistency, source evidence and limits",
+        "8. Coverage checklist and nonclaims",
+        "9. Every factor question \u2014 final disposition",
+        "Complete candidate Layer 1 logic for isolated backtesting"
+      ],
+      "factor_sections": [
+        "live.f1-vix-level",
+        "risk.vix-level-and-change-at-cutoff",
+        "live.f2-us-2y-delta",
+        "live.f3-us-de-2y-spread-delta",
+        "live.f4-real-yield-delta",
+        "rates.us-front-end-delta",
+        "rates.relative-front-end-delta",
+        "rates.real-yield-delta",
+        "rates.term-premium-and-curve",
+        "rates.credit-spread-delta",
+        "live.f5-dxy-delta",
+        "live.f6-gold-delta",
+        "live.f9-dollar-smile",
+        "live.f10-equity-versus-usd",
+        "live.f7-economic-surprise",
+        "live.f8-fed-bias",
+        "macro.release-surprise-at-first-print",
+        "fx.usd-session-momentum",
+        "fx.usd-overnight-range-position",
+        "fx.usd-session-volatility-regime",
+        "risk.usd-safe-haven-demand",
+        "risk.risk-on-off-cross-asset-state",
+        "calendar.known-releases-between-cutoff-and-endpoint",
+        "calendar.days-since-and-until-high-impact-events",
+        "data.quality-gate-for-abstention"
+      ],
+      "probes": 182,
+      "supplied_whole": true,
+      "reading": {
+        "what_it_is": "research_adjudication.text is the research programme\u2019s own final USD 25-factor adjudication, stage 3 of 3, supplied whole and unedited: its corrected final conclusions, its finding-by-finding decisions, the claims it accepts, rejects and leaves unresolved, its cross-factor and causal audit, its macro-regime and event coverage decisions, its sources and limits, the 182 factor probes, and the conditional candidate specification it ends with.",
+        "how_to_read_it": "It is research guidance and caveat, not a rule set and not a scoring recipe. Its own stated disposition is insufficient exact-session and incremental evidence with a conditional candidate specification blocked from execution (CONFIG_BLOCKED), and its parameters are unresolved. Weigh it as one analyst would weigh a colleague\u2019s research note: take what you judge sound, discount what you judge weak or double-counted, and do not try to execute any formula, weight or threshold it describes.",
+        "sections_index": "research_sections lists the field names this morning\u2019s dataset supplies under each factor id, with the adjudication\u2019s own section heading for that factor, so a reading can be joined to the document\u2019s own words."
+      }
+    },
+    "leakage_scan": {
+      "calendar_dates": 0,
+      "session_dates_present": [],
+      "forbidden_key_hits": [],
+      "answer_key_words": [],
+      "verdict_word_occurrences": 19
+    }
+  },
+  "sample": {
+    "sessions": 64,
+    "cohorts": {
+      "engine_hit": 27,
+      "engine_miss": 37
+    },
+    "balanced_primary": {
+      "sessions": 54,
+      "cohorts": {
+        "engine_hit": 27,
+        "engine_miss": 27
+      },
+      "rule": "all 27 engine hits the pool holds plus the 27 engine misses with the lowest sha256(seed|balanced_miss|date) digests"
+    },
+    "frame": {
+      "rule": "every morning of the sealed version 12 run on which the engine issued a direction, was not blocked, and the DXY outcome scored as a hit or a miss",
+      "sessions": 84,
+      "engine_miss": 47,
+      "engine_hit": 37
+    },
+    "exclusion": {
+      "rule": "every morning V1 drew is excluded by date, read from data/usd-layer1-inputs/usd-llm-challenger-v1-selection.json",
+      "sessions": 20,
+      "dates": [
+        "2025-01-28",
+        "2025-04-23",
+        "2025-05-13",
+        "2025-08-04",
+        "2025-08-22",
+        "2025-09-15",
+        "2025-10-31",
+        "2025-11-27",
+        "2026-04-10",
+        "2026-05-08",
+        "2026-05-19",
+        "2026-06-15",
+        "2026-07-15",
+        "2026-07-28",
+        "2026-07-30",
+        "2026-09-01",
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-30",
+        "2026-11-02"
+      ]
+    },
+    "untested_pool": {
+      "sessions": 64,
+      "engine_miss": 37,
+      "engine_hit": 27
+    },
+    "selection_rule": {
+      "extended": "every morning of the untested pool; ranked and numbered only for blinding",
+      "balanced": "all 27 engine hits the pool holds plus the 27 engine misses with the lowest sha256(seed|balanced_miss|date) digests",
+      "blinding": "order all 64 chosen mornings by sha256(seed|blinding|date) ascending and number them S01 to S64",
+      "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2|h1-v12|2026-12-27"
+    },
+    "selection_record": "data/usd-layer1-inputs/usd-llm-challenger-v2-selection.json",
+    "snapshots": "data/usd-layer1-inputs/usd-llm-challenger-v2-snapshots.json",
+    "pack_sha256": "5b2d0fe3c16b40874550d4771355392427dedaff25546a981ea3e91a852ac868",
+    "answer_key_sha256": "1ad1ca7ce584f5405c3c2c80742ff9409ce8bfb958617ac2fc02c4c032800b3d",
+    "ladder_eligible_in_sample": [
+      {
+        "session_id": "S24",
+        "date": "2026-10-05"
+      },
+      {
+        "session_id": "S49",
+        "date": "2026-11-06"
+      }
+    ]
+  },
+  "prompts": {
+    "system_sha256": "0e7f105bb5245c502ce4df009ad98f88a427af020012e5b9e9af004a7023b83e",
+    "user_prompt_sha256": "c25887e211346ece5f318a1092c6e7b03581047978a6aeb381e5a316146c6c4b",
+    "stats": {
+      "sessions": 64,
+      "fields": 24,
+      "supplied_cells": 1400,
+      "absent_cells": 136,
+      "system_chars": 2968,
+      "user_prompt_chars": 248940,
+      "research_adjudication_chars": 140219,
+      "payload_keys": [
+        "experiment_id",
+        "research_only",
+        "task",
+        "what_you_receive",
+        "what_is_withheld",
+        "conviction_scale",
+        "abstention_reasons",
+        "value_presentation",
+        "field_definitions",
+        "research_sections",
+        "research_adjudication",
+        "output_contract",
+        "sessions"
+      ]
+    }
+  },
+  "templates": {
+    "prepare": "55cad5aee0ded24626efab61ada207094df2e49911e055b95e0b0188b8c1ce42",
+    "validate": "fcc218e5bf00369411f1f231cfa4db71439b0ddd9083def41c06ba6b4bec227a",
+    "compare": "a04868c17bfbd758b32317112deeaa78357f923347fe8046a8f04c980ab17f61"
+  },
+  "nodes": [
+    {
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger"
+    },
+    {
+      "name": "Load blinded sample",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Prepare blinded prompt",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Message a model",
+      "type": "@n8n/n8n-nodes-langchain.openAi"
+    },
+    {
+      "name": "Validate assessment",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Compare against the engine",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Research only",
+      "type": "n8n-nodes-base.stickyNote"
+    },
+    {
+      "name": "What the model sees",
+      "type": "n8n-nodes-base.stickyNote"
+    }
+  ],
+  "paid_calls": {
+    "requested": false,
+    "approved": false,
+    "note": "One request to the model per execution, sixty-four mornings and the research adjudication whole in one prompt. This build calls nothing; the first execution is an operator click after an explicit approval."
+  },
+  "notes": [
+    "The blinded pack and the answer key are computed from sealed dataset version 12, the verified research adjudication and the frozen configs; nothing about the sample or the document is typed by hand.",
+    "The research adjudication is supplied whole to the model: fetched from the repository, checked against the registered manifest by SHA-256 and byte count, scanned for session-outcome leakage, and carried in the prompt unedited.",
+    "No voting rule, weight, threshold, band lookup or trade formula is supplied in the V2 payload; the model answers its own direction, conviction, counter-narrative and trade view.",
+    "The answer key lives only in the Compare node. It never reaches the model: the model node receives the system prompt and the prepared user prompt, and nothing else.",
+    "The model sees sixty-four anonymised mornings S01 to S64 and never a date, the engine answer, an outcome or the balanced-sample flag.",
+    "The sample is drawn by a committed sha256 seed and written to the selection record before the first run, so the sixty-four mornings and the balanced primary sample are on the record before anything is paid for.",
+    "One manual trigger, no schedule, no webhook, no Execute Command node and no write to any store; the definition is created inactive.",
+    "A repeat execution costs one more request: the sample is fixed and nothing is cached between runs. The node carries retryOnFail false, so a failed request is never sent a second time on its own.",
+    "The two L2L mechanics tests are simulated offline from the exported assessments on the Phase 22 bid/ask tapes; the n8n run reports the eligible-session overlap and never reads the private tapes.",
+    "Registration: the committed workflow file is posted to n8n as it stands except for the active key, which the public API rejects as read-only on create; n8n creates the workflow inactive, and the id returned is recorded here through USD_LLM_CHALLENGER_V2_WORKFLOW_ID at rebuild."
+  ]
+}
