@@ -1,0 +1,109 @@
+# USD LLM Analysis Challenger V1 - build and registration, 2026-12-27
+
+Status: DIAGNOSTIC_ONLY, research only, registered in n8n and inactive. No paid request has been made.
+Branch: `research/usd-llm-challenger-v1-20261227`, worktree `D:/trading-agent-dashboard-codex/.local/worktrees/usd-llm-challenger-v1`.
+
+## What this is
+
+A standalone, manually triggered n8n workflow that asks one OpenAI model (`gpt-5-mini`) for a
+05:00 Europe/London USD call on each of twenty sealed weekday mornings and then, inside the same
+execution, compares those twenty calls with what the frozen USD Layer 1 intended 25-factor engine
+answered on the same mornings. The comparison is a diagnostic: nothing here changes the engine, its
+seal, any workflow, or any dashboard, and no verdict is published.
+
+## The twenty mornings
+
+- Source: series `usd-l1-london-pit-conditional` version 12, seal `h1-v12`, sealed 2026-12-27,
+  set sha256 `e457c60e2a79e60af92cdc4e4503573bacfd2367e19f74d45f435ed69fdfa0af`.
+- Window: `data/usd-layer1-inputs/window-v1.json`, 2024-12-01 to 2026-11-30, 521 sessions.
+- Frame: 84 mornings on which the engine issued a direction, was not blocked, and the DXY outcome
+  scored as a hit or a miss - 47 engine misses and 37 engine hits.
+- Sample: 10 engine misses and 10 engine hits. Within each cohort the ten lowest
+  `sha256(seed|cohort|date)` digests are kept; the twenty are then ordered by
+  `sha256(seed|blinding|date)`, numbered S01 to S20 and carry no date, no cohort and no outcome.
+- Seed: `USD-LLM-ANALYSIS-CHALLENGER-V1|h1-v12|2026-12-27`.
+- Selection record: `data/usd-layer1-inputs/usd-llm-challenger-v1-selection.json` (41,669 bytes).
+- Blinded pack: `data/usd-layer1-inputs/usd-llm-challenger-v1-snapshots.json` (61,755 bytes),
+  pack sha256 `1d586161e9eefaa8c219c68c60035e113530af48b533f9aca250ff34395a34db`.
+- Answer key sha256 `dde496023aa7431b5eb007163ddf3c16c40f5fedeb88fb3cbbbf750f9e4b5a5a` - it is derived
+  in memory at the comparison node and never enters the workflow file, the prompt or any n8n field.
+
+The pack's `experiment` block names the two cohorts (it is the design record); no session object
+carries a cohort key, a date, an engine answer or an outcome, and the prompt builder takes only
+explicitly named keys from each session, so none of that reaches the model.
+
+## The workflow
+
+File: `automation/n8n/usd-llm-analysis-challenger-v1.workflow.json`, 121,749 bytes, ASCII only,
+top keys `name, active, settings, nodes, connections, pinData`, settings `timezone Europe/London`,
+`executionTimeout 300`, `pinData {}`, no schedule trigger, no webhook, no Execute Command node.
+
+Chain, eight nodes:
+
+1. `When clicking Execute workflow` - manual trigger, the only way in.
+2. `Load blinded sample` - Code node; carries the blinded pack inline and emits it as one item.
+3. `Prepare blinded prompt` - Code node; builds the system message and the user message from named
+   session keys only and runs the blinding guard over both.
+4. `Message a model` - `@n8n/n8n-nodes-langchain.openAi` v2.3, model `gpt-5-mini`, credential
+   `openAiApi` "OpenAI account 2" (id `VY1FMMlFQNwU3Ctt`, value stored in n8n, never here),
+   `retryOnFail` with 5,000 ms between tries, one request per execution.
+5. `Validate assessment` - Code node; parses the reply, repairs a fenced or slightly off-spec answer
+   in place and records every repair (direction read as NO_CALL, band clamped to 1..4 and dropped on
+   NO_CALL, trade read from the stated rule, key factors filtered to supplied field names and trimmed
+   to three), plus the request's usage and finish_reason.
+6. `Compare against the engine` - Code node; re-derives the engine answer for each morning under the
+   same polarity and flat band, throws unless that equals the sealed result, then prints the report.
+7. `Research only` and 8. `What the model sees` - sticky notes.
+
+Prompt boundary as built: 20 sessions, 24 supplied fields, 428 supplied cells and 52 absent cells;
+system 2,341 characters, sha256 `ba7a568e37d0fb53454326cf9ddd212bdefc9cec60beac219aedb3e0bebc71fd`;
+user 45,695 characters, sha256 `ec4d60156d5f9490d0f3c20676193bda9ced5c08ef96f78e7f4f88d6ca2c041a`.
+The system message carries no calendar date, no cohort, no engine answer and no outcome; the
+rulebook freeze dates are stripped from the adjudicator rules before the user message is built.
+
+The comparison prints `DIAGNOSTIC_ONLY` in its heading, scores engine and model under one polarity
+and flat band per benchmark, shows DXY and the other benchmarks side by side, splits by cohort, and
+lists one line per session. It is a diagnostic comparison on twenty chosen mornings, one model, one
+prompt, run once: not a live call, not a rule change, not a validated edge.
+
+## Registration
+
+- Workflow id `eq30UyF6VaISpVur`, name "USD LLM Analysis Challenger V1 (disabled, manual, research
+  only)", `active: false`, eight nodes, connections intact, `pinData {}`.
+- Posted through `scripts/n8n_api_call.ps1 -Action CreateWorkflow` from this worktree. The public
+  API rejects the `active` key as read-only on create, so the posted body was the committed file
+  minus that one key; n8n created the workflow inactive and keeps it that way. The committed file
+  still records `active: false`, matching the other workflow files in `automation/n8n`.
+- The id is recorded in the manifest (`automation/n8n/usd-llm-analysis-challenger-v1.manifest.json`,
+  `deployment_status: REGISTERED_INACTIVE`) through `USD_LLM_CHALLENGER_WORKFLOW_ID` at rebuild.
+- `GetWorkflow -Full` afterwards confirmed model `gpt-5-mini`, credential "OpenAI account 2",
+  `retryOnFail` and `waitBetweenTries` 5000, and no pinned data.
+
+## Build and check
+
+- `node scripts/select_usd_llm_challenger_v1_sample.js` (and `--check`) draws the sample and writes
+  the selection record and the blinded pack.
+- `node scripts/build_usd_llm_challenger_v1_workflow.js` (and `--check`) assembles the workflow file
+  from the library, the Code-node templates and the pack, and writes the manifest.
+- `node --test tests/usd_llm_challenger_v1.test.js` - seven tests: the sample is twenty mornings,
+  ten per cohort, drawn deterministically from the seed; no morning carries a date, a cohort, an
+  engine answer or an outcome; the prompt is blind to all four and free of calendar dates; the
+  validator repairs and records; the comparator re-derives the engine answer and throws on drift.
+- Both scripts confirm with `--check` that the committed files are the build, not a hand edit, and
+  the model node carries only the credential's id and name, never its value.
+- Five failures elsewhere in `tests/` (`data_gatherer_n8n_workflow.test.js`,
+  `usd_25f_collection_feed.test.js`, `usd_l1_fresh_call.test.js`) were present at this checkout's
+  live tip before this lane's files were added: the dgs2 workflow file and the fresh-call proof are
+  stale against the current builders and one manifest expects dataset version 11 where the tip
+  seals 12. They are not touched here - other lanes own them.
+
+## What is waiting
+
+One paid `gpt-5-mini` request over the twenty mornings, sent by pressing Execute in n8n on the
+inactive workflow. Nothing has been sent. The request is roughly 48,000 input characters plus a
+short JSON reply. After the run the report names the model, the sample, the engine's answers on
+these mornings (trade 2, abstained with a direction held 18) and the diagnostic comparison; that
+report goes in these notes, never on the dashboard.
+
+The whole chain can be exercised without spending anything: the unit test walks the four Code nodes
+over a synthetic reply and reaches the same report lines.

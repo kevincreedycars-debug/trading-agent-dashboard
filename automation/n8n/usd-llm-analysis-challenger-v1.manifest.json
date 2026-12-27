@@ -1,0 +1,145 @@
+{
+  "schema_version": "usd-llm-challenger-v1-n8n-workflow-v1",
+  "workflow": {
+    "file": "automation/n8n/usd-llm-analysis-challenger-v1.workflow.json",
+    "name": "USD LLM Analysis Challenger V1 (disabled, manual, research only)",
+    "workflow_id": "eq30UyF6VaISpVur",
+    "active": false,
+    "trigger": "manual",
+    "triggers": [
+      "manual"
+    ],
+    "schedule": null,
+    "deployment_status": "REGISTERED_INACTIVE"
+  },
+  "model": {
+    "provider": "OpenAI",
+    "node": "Message a model",
+    "model_id": "gpt-5-mini",
+    "calls_per_execution": 1,
+    "credential_type": "openAiApi",
+    "credential_id": "VY1FMMlFQNwU3Ctt",
+    "credential_name": "OpenAI account 2",
+    "credential_value": "stored in n8n; never in this repository"
+  },
+  "experiment": {
+    "id": "USD-LLM-ANALYSIS-CHALLENGER-V1",
+    "title": "USD LLM Analysis Challenger V1",
+    "status": "DIAGNOSTIC_ONLY",
+    "research_only": true,
+    "built_on": "2026-12-27",
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V1|h1-v12|2026-12-27",
+    "benchmark": "DXY",
+    "cohorts": [
+      "engine_miss",
+      "engine_hit"
+    ],
+    "per_cohort": 10,
+    "sessions": 20,
+    "cutoff_local": "05:00 Europe/London",
+    "engine": "USD Layer 1 intended 25-factor engine, dataset version 12"
+  },
+  "source": {
+    "series": "usd-l1-london-pit-conditional",
+    "version": 12,
+    "seal_id": "h1-v12",
+    "set_sha256": "e457c60e2a79e60af92cdc4e4503573bacfd2367e19f74d45f435ed69fdfa0af",
+    "sealed_on": "2026-12-27",
+    "window": {
+      "file": "data/usd-layer1-inputs/window-v1.json",
+      "start": "2024-12-01",
+      "end": "2026-11-30",
+      "first_session": "2024-12-02",
+      "last_session": "2026-11-30",
+      "sessions": 521
+    }
+  },
+  "sample": {
+    "sessions": 20,
+    "cohorts": {
+      "engine_hit": 10,
+      "engine_miss": 10
+    },
+    "frame": {
+      "rule": "every morning of the sealed version 12 run on which the engine issued a direction, was not blocked, and the DXY outcome scored as a hit or a miss",
+      "sessions": 84,
+      "engine_miss": 47,
+      "engine_hit": 37
+    },
+    "selection_rule": {
+      "rank": "within each cohort, order candidates by sha256(seed|cohort|date) ascending and keep the ten lowest digests",
+      "blinding": "order the twenty chosen mornings by sha256(seed|blinding|date) ascending and number them S01 to S20",
+      "seed": "USD-LLM-ANALYSIS-CHALLENGER-V1|h1-v12|2026-12-27"
+    },
+    "selection_record": "data/usd-layer1-inputs/usd-llm-challenger-v1-selection.json",
+    "snapshots": "data/usd-layer1-inputs/usd-llm-challenger-v1-snapshots.json",
+    "pack_sha256": "1d586161e9eefaa8c219c68c60035e113530af48b533f9aca250ff34395a34db",
+    "answer_key_sha256": "dde496023aa7431b5eb007163ddf3c16c40f5fedeb88fb3cbbbf750f9e4b5a5a"
+  },
+  "prompts": {
+    "system_sha256": "ba7a568e37d0fb53454326cf9ddd212bdefc9cec60beac219aedb3e0bebc71fd",
+    "user_prompt_sha256": "ec4d60156d5f9490d0f3c20676193bda9ced5c08ef96f78e7f4f88d6ca2c041a",
+    "stats": {
+      "sessions": 20,
+      "fields": 24,
+      "supplied_cells": 428,
+      "absent_cells": 52,
+      "system_chars": 2341,
+      "user_prompt_chars": 45695
+    }
+  },
+  "templates": {
+    "prepare": "ca1b409d8b5810ba54d21c900ff0bbb4fa188baeb2791e4b6e396a2d916aaa9d",
+    "validate": "14c0fa514b235a25eea159b704a407e962709230b3907701182b620f6863f692",
+    "compare": "669ca68c21c12d8c38a26c2b597a7c572f1e7d16d7cde13b5e32ea07fa711f61"
+  },
+  "nodes": [
+    {
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger"
+    },
+    {
+      "name": "Load blinded sample",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Prepare blinded prompt",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Message a model",
+      "type": "@n8n/n8n-nodes-langchain.openAi"
+    },
+    {
+      "name": "Validate assessment",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Compare against the engine",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Research only",
+      "type": "n8n-nodes-base.stickyNote"
+    },
+    {
+      "name": "What the model sees",
+      "type": "n8n-nodes-base.stickyNote"
+    }
+  ],
+  "paid_calls": {
+    "requested": false,
+    "approved": false,
+    "note": "One request to the model per execution, twenty mornings in one prompt. This build calls nothing; the first execution is an operator click after an explicit approval."
+  },
+  "notes": [
+    "The blinded pack and the answer key are computed from sealed dataset version 12 and the frozen decision rules and rulebook; nothing about the sample is typed by hand.",
+    "The answer key lives only in the Compare node. It never reaches the model: the model node receives the system prompt and the prepared user prompt, and nothing else.",
+    "The model sees twenty anonymised mornings and never a date, the engine answer, an outcome or a cohort.",
+    "The sample is drawn by a committed sha256 seed and written to the selection record before the first run, so the twenty mornings are on the record before anything is paid for.",
+    "One manual trigger, no schedule, no webhook, no Execute Command node and no write to any store; the definition is created inactive.",
+    "A repeat execution costs one more request: the sample is fixed and nothing is cached between runs.",
+    "Switching the model is a one-line change to MODEL.model_id in scripts/build_usd_llm_challenger_v1_workflow.js and a rebuild; the prompt, the pack and the comparison do not move.",
+    "Registration: the committed workflow file is posted to n8n as it stands except for the active key, which the public API rejects as read-only on create; n8n creates the workflow inactive, and the id returned is recorded here through USD_LLM_CHALLENGER_WORKFLOW_ID at rebuild."
+  ]
+}
