@@ -934,6 +934,19 @@ test("the page carries the four-condition backtest over sealed dataset version 1
     assert.equal(/Legacy book consumption/.test(evidence), false);
     assert.equal(/seal h1-v10\)/.test(evidence), true, "the gap ledger's own basis is still named as version 10");
     assert.match(evidence, /read dataset version 12 through the engine's own reader: 15 sealed bundles verified against seal h1-v12/);
+    // The Phase 22 section stands beside the four-condition report: the package accepted, BTC/USD scored on the
+    // collected broker-CFD series, the two L2L reclaim simulations over the 41 ladder-eligible sessions, and the
+    // limits the artefact states. It reports beside the sealed report and never edits it.
+    assert.equal(evidence.includes("OUTCOME AND EXECUTION RESULTS OVER THE PHASE 22 PACKAGE (SEAL H1-V12)"), true);
+    assert.equal(evidence.includes("usd-25f-v12-phase22-execution-results-v1.json"), true);
+    assert.match(evidence, /The Phase 22 package was read on the intake contract and accepted: 8 of 8 checks passed; 2102 of 2102 files verified/);
+    assert.match(evidence, /Condition 2, BTC\/USD, BTC\/USD \(FTMO BTCUSD broker crypto CFD, hourly mid\): 109 calls, 79 scored \(39 hit, 40 miss\), 28 flat, 2 with no outcome; accuracy 49\.37%, Wilson 95% lower bound 38\.63% against the frozen flat band 0\.553%/);
+    assert.match(evidence, /armed first_per_pair over the 41 ladder-eligible sessions: 129 orders, 122 trades/);
+    assert.match(evidence, /win rate 10\.38% over 106 resolved paths; R -20\.043 gross and net/);
+    assert.match(evidence, /win rate 25% over 128 resolved paths; R 3\.1498 gross and net/);
+    assert.match(evidence, /Second source, not the primary basis/);
+    assert.match(evidence, /The four-condition report over the sealed record is unchanged/);
+    assert.match(evidence, /BTC\/USD is scored on the FTMO BTCUSD broker crypto CFD series/);
     assert.match(evidence, /usd-25f-intended-executable-v12\.json/);
     assert.deepEqual(errors, []);
   } finally {

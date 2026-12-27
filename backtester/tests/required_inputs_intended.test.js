@@ -51,17 +51,18 @@ const NAMES = [
   "Known releases inside the window", "Distance from high-impact events", "Release surprise at first print"
 ];
 
-test("the manifest declares this card as the intended model's own, its five artefacts, and the two dataset bases it reads", () => {
+test("the manifest declares this card as the intended model's own, its six artefacts, and the two dataset bases it reads", () => {
   assert.equal(SPEC.kind, "intended");
   assert.equal(SPEC.state, "registered");
   assert.deepEqual(Object.keys(SPEC.artefacts),
-    ["requirements", "ledger", "executable", "fourConditions", "collection"],
-    "the card reads five artefacts and no others");
+    ["requirements", "ledger", "executable", "fourConditions", "phase22Results", "collection"],
+    "the card reads six artefacts and no others");
   assert.deepEqual(Object.keys(SPEC.artefacts).map((key) => SPEC.artefacts[key].path), [
     "data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json",
     "data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json",
     "data/usd-layer1-inputs/usd-25f-intended-executable-v12.json",
     "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json",
+    "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
     "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json"
   ]);
   Object.keys(SPEC.artefacts).forEach((key) => {
@@ -199,13 +200,14 @@ test("a ledger state the manifest's table does not list falls to Not identified,
   assert.equal(CHECKLIST.sourceState(progress, SPEC, null).tone, "part");
 });
 
-test("the evidence is printed in seven sections, in this order, under these titles", () => {
+test("the evidence is printed in eight sections, in this order, under these titles", () => {
   assert.deepEqual(RESULT.evidence.map((section) => section.title), [
     "The evidence read, and the earlier read it is not",
     "Dataset version 10, input by input",
     "What the offline adapter read from the sealed dataset",
     "What the offline run returned",
     "The four-condition backtest over sealed dataset version 12 (seal h1-v12)",
+    "Outcome and execution results over the Phase 22 package (seal h1-v12)",
     "What this proves",
     "What is not claimed"
   ]);
@@ -263,11 +265,38 @@ test("the evidence is printed in seven sections, in this order, under these titl
   assert.match(RESULT.evidence[4].lines[2], /^BTC\/USD is not scored: sealed dataset version 12 carries no BTC\/USD series/);
   assert.match(RESULT.evidence[4].lines[3], /^Condition 3, Full L2L 5R mechanics test: blocked, 0 trades, win rate none, drawdown none, an empty equity curve/);
   assert.match(RESULT.evidence[4].lines[4], /^Condition 4, Half L2L 3R mechanics test: blocked, 0 trades/);
+  // The sixth section reads the Phase 22 results: the accepted package, BTC/USD scored on the collected series,
+  // and the two L2L reclaim simulations on the 41 ladder-eligible sessions. The artefact's limits are printed as
+  // a list and its counts are the artefact's own.
+  const PHASE22 = read(SPEC.artefacts.phase22Results.path);
+  assert.deepEqual(RESULT.evidence[5].pairs.map((pair) => pair[0]), [
+    "Four markets", "Eligible ladder", "Execution basis", "Private tapes"
+  ]);
+  assert.match(RESULT.evidence[5].lines[0], /^The Phase 22 package was read on the intake contract and accepted: 8 of 8 checks passed; 2102 of 2102 files verified/);
+  assert.match(RESULT.evidence[5].lines[0], /2081 of 2084 lane-session tapes \(99\.86 %\); 510 of 521 BTC\/USD sessions carry both boundary bars\.$/);
+  assert.match(RESULT.evidence[5].lines[1], /^Condition 2, BTC\/USD, BTC\/USD \(FTMO BTCUSD broker crypto CFD, hourly mid\): 109 calls, 79 scored \(39 hit, 40 miss\), 28 flat, 2 with no outcome; accuracy 49\.37%, Wilson 95% lower bound 38\.63% against the frozen flat band 0\.553%\./);
+  assert.match(RESULT.evidence[5].lines[1], /OANDA series filed apart, which reads 65 scored and accuracy 47\.69% on its own 409 sessions/);
+  assert.match(RESULT.evidence[5].lines[2], /^Conditions 3 and 4, Documented L2L reclaim, full grid, target the next marked line, stop at reward\/5 on FTMO MT5 tick-rebuilt five-minute bid\/ask tapes .* armed first_per_pair over the 41 ladder-eligible sessions: 129 orders, 122 trades/);
+  assert.match(RESULT.evidence[5].lines[2], /win rate 10\.38% over 106 resolved paths; R -20\.043 gross and net/);
+  assert.match(RESULT.evidence[5].lines[3], /^Conditions 3 and 4, Documented L2L reclaim, half grid, target the next half line, stop at reward\/3/);
+  assert.match(RESULT.evidence[5].lines[3], /win rate 25% over 128 resolved paths; R 3\.1498 gross and net/);
+  assert.match(RESULT.evidence[5].lines[4], /^Second source, not the primary basis: /);
+  assert.equal(RESULT.evidence[5].lines.length, 7, "two lines of intake and accuracy, four of the two sources and two rules, and the line that the sealed report is unchanged");
+  assert.match(RESULT.evidence[5].lines[6], /^The four-condition report over the sealed record is unchanged/);
+  assert.match(RESULT.evidence[5].pairs[0][1], /XAU\/USD .*accuracy 58\.82%/);
+  assert.match(RESULT.evidence[5].pairs[0][1], /BTC\/USD \(FTMO BTCUSD broker crypto CFD, hourly mid\): 109 calls, 79 scored/);
+  assert.match(RESULT.evidence[5].pairs[1][1], /^41 of 521 sessions \(2026-10-05 to 2026-11-30\) from l2l-levels-2026-10-04T16-14-19Z\.json stamped 2026-10-04T16:14:19Z; 480 sessions excluded: owner decision D2/);
+  assert.match(RESULT.evidence[5].pairs[2][1], /^closed M5 candles, bid closes: held, then left, then reclaimed/);
+  assert.match(RESULT.evidence[5].pairs[2][1], /limit buy at the line fills when ask\.low <= line; exit at the bid/);
+  assert.match(RESULT.evidence[5].pairs[2][1], /limit sell at the line fills when bid\.high >= line; exit at the ask/);
+  assert.match(RESULT.evidence[5].pairs[3][1], /private local research copy/);
+  assert.equal(RESULT.evidence[5].list.length, PHASE22.limits.length, "the limits are the artefact's own");
+  assert.match(RESULT.evidence[5].list[0], /^BTC\/USD is scored on the FTMO BTCUSD broker crypto CFD series/);
   // The last two sections are lists only: what the evidence proves, and what it does not claim.
-  assert.deepEqual(Object.keys(RESULT.evidence[5]), ["title", "list"]);
   assert.deepEqual(Object.keys(RESULT.evidence[6]), ["title", "list"]);
-  assert.equal(RESULT.evidence[5].list.length, 10);
+  assert.deepEqual(Object.keys(RESULT.evidence[7]), ["title", "list"]);
   assert.equal(RESULT.evidence[6].list.length, 10);
+  assert.equal(RESULT.evidence[7].list.length, 10);
 });
 
 test("the summary sentence is the same four counts in the same order, and it is not a readiness claim", () => {

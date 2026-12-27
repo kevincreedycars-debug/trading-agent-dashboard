@@ -153,3 +153,26 @@ because a blocked condition is not a missing input and an executable model is no
 No direction is scored for BTC/USD, no L2L trade is simulated, no R multiple or drawdown is stated for conditions 3
 and 4, no ladder is extended, and no rule is approved by being written down here. The five decisions above are the
 owner's; until they are answered, conditions 3 and 4 stay blocked and the panel says so in the report's own words.
+
+## 8. The owner's answers, 2026-12-27
+
+The five decisions are answered. Sections 1 to 7 above stand as written: they record the blocked state the
+answers were given against. The answers themselves are carried, in the owner's words, in
+`data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json#owner_decisions` and applied by
+`scripts/build_usd_25f_v12_phase22_results.js`; the results are written up in
+`docs/research/usd-session/v12/PHASE22_OUTCOME_EXECUTION_RESULTS_20261227.md`.
+
+| # | Question | Answer |
+| --- | --- | --- |
+| **D1** | Which lines may arm on a session? | `first_per_pair`, matching the documented live approach |
+| **D2** | What ladder the 480 sessions before 2026-10-05 get? | the 41 historically evidenced L2L sessions only; no levels are invented for the remaining 480 |
+| **D3** | What is the fill basis? | genuine bid/ask execution data as the primary basis, instrument identity and source-use restrictions preserved, alternative source results kept separate where necessary |
+| **D4** | Where does the BTC/USD outcome tape come from? | the collected BTC/USD hourly outcome data, with FTMO BTCUSD explicitly labelled as the broker CFD; coverage 510 of 521 sessions |
+| **D5** | Which rule defines a setup for conditions 3 and 4? | `l2l_reclaim.js` and the documented three-leg reclaim mechanism for both the Full L2L 5R and the Half L2L 3R |
+
+One consequence of D3 is new code rather than a parameter: `l2l_reclaim.js` walks one price series, so
+`lib/layer1_backtesting/l2l_reclaim_bid_ask.js` composes its ladder, three legs, geometry and summary with a
+genuine two-sided walk - legs on bid closes, a long filling on the ask and exiting on the bid, a short filling on
+the bid and exiting on the ask. With bid equal to ask it reproduces `l2l_reclaim.simulateReclaims` path for path,
+which `tests/l2l_reclaim_bid_ask.test.js` asserts.
+

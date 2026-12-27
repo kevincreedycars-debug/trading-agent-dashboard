@@ -817,6 +817,86 @@
       });
     }
 
+    // The Phase 22 outcome and execution results, read from the artefact the selection declares: BTC/USD
+    // directional accuracy on the collected broker-CFD series, the four-market comparison, and the two L2L
+    // simulations over the 41 sessions the archived ladder can price. The artefact carries aggregates and
+    // digests only; the private five-minute tapes are not in this repository and nothing here fetches one.
+    var phase22 = obj(loaded.phase22Results);
+    var l2lResults = obj(phase22.l2l_simulation);
+    if (arr(l2lResults.sources).length) {
+      var phase22Lines = [];
+      var phase22Pairs = [];
+      var intake = obj(phase22.package_intake);
+      var intakeChecks = arr(intake.checks);
+      var phase22Basis = obj(obj(l2lResults.rule_source).execution_basis);
+      var accuracyWords = function (entry) {
+        return text(entry.label) + ": " + int(entry.calls) + " calls, " + int(entry.scored) + " scored (" +
+          int(entry.hit) + " hit, " + int(entry.miss) + " miss), " + int(entry.flat) + " flat, " +
+          int(entry.no_outcome) + " with no outcome; accuracy " +
+          (entry.accuracy_pct === null ? "none" : int(entry.accuracy_pct) + "%") + ", Wilson 95% lower bound " +
+          (entry.wilson_lower_95_pct === null ? "none" : int(entry.wilson_lower_95_pct) + "%") +
+          " against the frozen flat band " + int(entry.flat_band_pct) + "%";
+      };
+      var btcDirection = obj(phase22.condition_2_btcusd);
+      var btcCoverage = obj(btcDirection.coverage);
+      var btcAlt = obj(btcDirection.alternative_series);
+      phase22Lines.push("The Phase 22 package was read on the intake contract and accepted: " +
+        int(intakeChecks.filter(function (check) { return check.pass === true; }).length) + " of " +
+        int(intakeChecks.length) + " checks passed; " + int(obj(intake.manifest).files_verified) + " of " +
+        int(obj(intake.manifest).files_listed) + " files verified against the manifest with bytes and sha256 " +
+        "recomputed; " + int(obj(intake.tapes).lane_sessions_with_tape) + " of " +
+        int(obj(intake.tapes).lane_sessions_total) + " lane-session tapes (" + int(obj(intake.tapes).coverage_pct) +
+        " %); " + int(obj(obj(intake.outcome_series).primary).sessions_present) + " of " +
+        int(obj(obj(intake.outcome_series).primary).sessions_total) + " BTC/USD sessions carry both boundary bars.");
+      phase22Lines.push("Condition 2, BTC/USD, " + accuracyWords(btcDirection) + ". The series is " +
+        text(btcDirection.instrument) + "; it is a broker crypto CFD labelled as such and never blended with the " +
+        "OANDA series filed apart, which reads " + int(btcAlt.scored) + " scored and accuracy " +
+        (btcAlt.accuracy_pct === null ? "none" : int(btcAlt.accuracy_pct) + "%") + " on its own " +
+        int(obj(btcAlt.coverage).sessions_present) + " sessions. " + int(btcCoverage.sessions_missing) +
+        " sessions have no outcome and were not carried forward.");
+      arr(l2lResults.sources).forEach(function (entry) {
+        var primary = text(entry.role) === "primary";
+        ["documented_reclaim_5r", "documented_reclaim_3r"].forEach(function (ruleId) {
+          var rule = obj(obj(entry.rules)[ruleId]);
+          var pooled = obj(rule.pooled);
+          if (!pooled.orders && !pooled.filled) { return; }
+          phase22Lines.push((primary ? "Conditions 3 and 4, " : "Second source, not the primary basis: ") +
+            text(obj(rule.rule).label) + " on " + text(entry.label) + ", armed " +
+            text(obj(l2lResults.arming).mode) + " over the " + int(obj(l2lResults.eligible_sessions).count) +
+            " ladder-eligible sessions: " + int(pooled.orders) + " orders, " + int(pooled.filled) + " trades (" +
+            int(pooled.target) + " target, " + int(pooled.stop) + " stop, " + int(pooled.open) +
+            " open at the session end, " + int(pooled.no_fill) + " never filled); win rate " +
+            (pooled.win_rate_pct === null ? "none" : int(pooled.win_rate_pct) + "%") + " over " +
+            int(pooled.resolved) + " resolved paths; R " + int(pooled.r_net_total) +
+            " gross and net, the spread sitting inside the two sides; max drawdown " +
+            int(pooled.max_drawdown_r) + " R (" + int(pooled.max_drawdown_pct) + "% of the curve's peak).");
+        });
+      });
+      phase22Lines.push("The four-condition report over the sealed record is unchanged: it declared BTC/USD " +
+        "unscored and conditions 3 and 4 blocked, and this section reports the Phase 22 results beside it rather " +
+        "than editing it.");
+      phase22Pairs.push(["Four markets", arr(obj(phase22.four_market_direction).markets).map(function (row) {
+        return accuracyWords(row);
+      }).join("; ")]);
+      phase22Pairs.push(["Eligible ladder", int(obj(l2lResults.eligible_sessions).count) + " of " +
+        int(obj(l2lResults.eligible_sessions).sessions_in_window) + " sessions (" +
+        text(obj(l2lResults.eligible_sessions).first) + " to " + text(obj(l2lResults.eligible_sessions).last) +
+        ") from " + text(obj(obj(l2lResults.eligible_sessions).snapshot).file) + " stamped " +
+        text(obj(obj(l2lResults.eligible_sessions).snapshot).generated_at_utc) + "; " +
+        int(obj(l2lResults.eligible_sessions).excluded_sessions) + " sessions excluded: " +
+        text(obj(l2lResults.eligible_sessions).decision)]);
+      phase22Pairs.push(["Execution basis", text(phase22Basis.legs) + ". " + text(phase22Basis.long) + ". " +
+        text(phase22Basis.short) + ". " + text(phase22Basis.costs) + "."]);
+      phase22Pairs.push(["Private tapes", text(intake.private_copy)]);
+      sections.push({
+        title: "Outcome and execution results over the Phase 22 package (seal " +
+          text(obj(phase22.source).seal_id) + ")",
+        lines: phase22Lines,
+        pairs: phase22Pairs,
+        list: arr(phase22.limits).slice()
+      });
+    }
+
     if (arr(exe.what_this_proves).length) {
       sections.push({ title: "What this proves", list: arr(exe.what_this_proves).slice() });
     }
