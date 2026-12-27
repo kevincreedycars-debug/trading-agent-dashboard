@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private Candle Replay — Backtest Results</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f7f4ee;--panel:#fffdf8;--panel2:#f1ece1;--ink:#171612;--ink-mid:#3b372f;--muted:#6d675d;--line:#ded7ca;--gold:#b8841a;--navy:#1d3557;--navy-pale:#e8edf5;--green:#246b48;--red:#a53030}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;padding:22px 20px 40px}
+  main{max-width:1080px;margin:0 auto}
+  h1{font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:22px;line-height:1.2;margin:0 0 6px}
+  h2{font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:16px;margin:22px 0 8px}
+  .pr-note{color:var(--muted);font-size:12.5px;line-height:1.5;margin:8px 0 0}
+  .pr-panel{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0;overflow-wrap:anywhere}
+  .pr-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  select,button{font:13px/1.3 "IBM Plex Sans",system-ui,sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink-mid)}
+  button{cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  .pr-status[data-tone="error"]{color:var(--red)}
+  .pr-chart svg{display:block;width:100%;height:auto;max-width:100%}
+  .pr-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)}
+  .pr-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:10px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500}
+  code{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px}
+  .pr-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .pr-pill.is-target{background:#e6f1e9;color:var(--green)}
+  .pr-pill.is-stop{background:#f7e5e5;color:var(--red)}
+  .pr-pill.is-open{background:#eceff3;color:#4a5568}
+  @media (max-width:640px){body{padding:16px 12px 32px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Private five-minute candle replay</h1>
+  <p class="pr-note">A local, loopback-only preview. It draws one session's actual M5 candles from the private research copy,
+    the ladder levels the committed snapshot marked before that session, and the Phase 22 path's own reclaim formation,
+    entry, stop and target. It runs only under <code>npm run preview:private-replay</code>; opened from anywhere else it
+    reads nothing, because there is no tape to read.</p>
+
+  <p class="pr-status" id="prStatus" role="status" aria-live="polite">Reading the authorisation record…</p>
+
+  <section class="pr-panel" id="prAuthorisation" aria-label="Authorisation"></section>
+
+  <section class="pr-panel" aria-label="Trade selection">
+    <h2 style="margin-top:0">Choose a trade</h2>
+    <div class="pr-bar">
+      <label>Market <select id="prMarket"></select></label>
+      <label>Date <select id="prDate"></select></label>
+      <label>Strategy <select id="prRule"></select></label>
+      <label>Trade <select id="prTrade"></select></label>
+      <button type="button" id="prLoad">Draw the session</button>
+    </div>
+    <p class="pr-note" id="prSelection"></p>
+  </section>
+
+  <section class="pr-panel pr-chart" aria-label="Candles">
+    <h2 style="margin-top:0">Candles, ladder and the path's own marks</h2>
+    <div id="prChart"></div>
+    <div class="pr-legend">
+      <span><span class="pr-swatch" style="background:#246b48"></span>up candle (bid)</span>
+      <span><span class="pr-swatch" style="background:#a53030"></span>down candle (bid)</span>
+      <span><span class="pr-swatch" style="background:#b8841a"></span>ladder level</span>
+      <span><span class="pr-swatch" style="background:#1d3557"></span>entry</span>
+      <span><span class="pr-swatch" style="background:#246b48"></span>target</span>
+      <span><span class="pr-swatch" style="background:#a53030"></span>stop</span>
+    </div>
+    <p class="pr-note" id="prTape"></p>
+  </section>
+
+  <section class="pr-panel" aria-label="The path">
+    <h2 style="margin-top:0">The path, as the artefact states it</h2>
+    <div id="prPath"></div>
+  </section>
+</main>
+<script src="../assets/private-replay-model.js?v=20261227-preview"></script>
+<script src="../assets/private-replay-preview.js?v=20261227-preview"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "schema_version": "usd-25f-v12-private-replay-preview-authorisation-v1",
+  "built_on": "2026-12-27",
+  "research_only": true,
+  "purpose": "Authorise a local, loopback-only preview of the private five-minute tapes behind the Phase 22 L2L simulation, so the reclaim formation, the entry, the stop and the target can be read against the actual candles. The published schematic charts draw the artefact's marks only; they are not a candle replay.",
+  "instruction": {
+    "quoted": "Extend the trade replay gallery to show actual M5 candles, historical ladder levels, reclaim formation, entry, stop and target in an authorised private preview. The current schematic charts alone are insufficient for validating execution accuracy.",
+    "given_on": "2026-12-27",
+    "scope": "the 41 ladder-eligible sessions of the Phase 22 simulation, across the four lanes and the two documented reclaim rules"
+  },
+  "permits": {
+    "read_private_tapes": true,
+    "bind": "127.0.0.1 only",
+    "markets": ["EURUSD", "XAUUSD", "NAS100", "BTCUSD"],
+    "first_session": "2026-10-05",
+    "last_session": "2026-11-30",
+    "sessions": 41,
+    "server": "scripts/serve_private_replay_preview.js",
+    "page": "backtester/private/replay-preview.html"
+  },
+  "does_not_permit": [
+    "committing, copying or publishing a five-minute tape, or any bar, quote or tick of one: only digests and the aggregate results in the Phase 22 artefact are published",
+    "redistributing the private copy or exposing it beyond 127.0.0.1",
+    "serving a tape outside the 41 ladder-eligible sessions, or for a market outside the four lanes",
+    "reopening data collection, editing the model, the sealed dataset or any live trading system",
+    "treating a preview as a score, a rule approval or a validated edge"
+  ],
+  "private_store": {
+    "root": "D:/trading-agent-data-gatherer/.local/usd25f",
+    "tapes_directory": "dataset/outcome-execution-20261227/m5-tapes",
+    "tape_path": "dataset/outcome-execution-20261227/m5-tapes/<MARKET>/<DATE>.json",
+    "manifest": "phase22-20261227/p22-manifest.json",
+    "manifest_sha256": "20640f6b4241f448b0a413ac56a550d648daea591c7bffc60811e38eadea0f08",
+    "manifest_note": "the phase 22 package manifest the artefact accepts: 2102 files listed and verified, 177429919 bytes. The server checks this digest before it reads any tape, and checks each tape against its own entry in it.",
+    "source": "the package_intake block of data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json: the tapes are a private local research copy under the gatherer's .local store and are not committed, not redistributed and not published"
+  },
+  "ladder": {
+    "path": "data/usd-layer1-backtester/level-snapshots/l2l-levels-2026-10-04T16-14-19Z.json",
+    "sha256": "a5dc10a32e0ccb50a0eb816b649d1e6cb0dd35a647c04c1e6f03dfb4b4793704",
+    "generated_at_utc": "2026-10-04T16:14:19Z",
+    "symbols": { "EURUSD": "EURUSD", "XAUUSD": "XAUUSD", "NAS100": "US100.cash", "BTCUSD": "BTCUSD" },
+    "note": "the ladder is already committed in this repository; only the candles are private, so the preview reads the ladder from the repository and a tape only from the private store"
+  },
+  "phase22": {
+    "artefact": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
+    "paths": "l2l_simulation.sources[primary].rules.<rule>.markets.<market>.paths[]",
+    "path_fields": "a path records armed_at_utc, the reclaim formation (held_at_utc, left_at_utc, reclaimed_at_utc), fill_at_utc, exit_at_utc, entry, stop, target and line; the preview reads them as they stand and recomputes nothing",
+    "tape_address": "market and session date: the tape file for one market and one session carries its own window, bars_present, bars_expected and gaps"
+  },
+  "not_claimed": [
+    "that a preview validates the execution rule: it draws the tape and the artefact's own marks beside each other so the marks can be read against the candles",
+    "that the preview is a second measurement: every price it draws is the artefact's or the tape's, and nothing is recomputed",
+    "that the private copy is licensed for redistribution: it is not, and nothing here changes that"
+  ]
+}

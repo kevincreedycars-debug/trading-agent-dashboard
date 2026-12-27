@@ -3,10 +3,10 @@
 /**
  * The Backtest Results page: the bytes, the navigation and the separation of the experiments.
  *
- * The page is a static shell and its script draws every figure from three committed artefacts. These tests hold the
- * shell to its six sections in order, hold it to the three artefact URLs and to no other source of figures, hold the
- * navigation to the partial's render, and hold the words that keep the twenty-session Astra diagnostic apart from the
- * engine's sealed full-window results.
+ * The page is a static shell and its script draws every figure from three committed artefacts, with two optional
+ * artefacts read when they exist. These tests hold the shell to its six sections in order, hold it to the five
+ * artefact URLs and to no other source of figures, hold the navigation to the partial's render, and hold the words
+ * that keep the twenty-session Astra diagnostic apart from the engine's sealed full-window results.
  */
 
 const test = require("node:test");
@@ -50,14 +50,43 @@ test("the page carries the six sections, in order, each as its own element with 
   });
 });
 
-test("the page reads the three committed artefacts and nothing else", () => {
+test("the page carries the four conditions, the words, the examples and the private preview pointer", () => {
+  // Each extra block sits inside the section that owns its subject and carries its own host exactly once.
+  const blocks = [
+    ["brConditionsBody", "section-overview"],
+    ["brMeasuresBody", "section-overview"],
+    ["brExamplesBody", "section-gallery"]
+  ];
+  blocks.forEach(([host, section]) => {
+    assert.equal(page.split(`id="${host}"`).length - 1, 1, `${host} must be one host`);
+    const sectionStart = page.indexOf(`id="${section}"`);
+    const sectionEnd = page.indexOf("</section>", sectionStart);
+    const hostIndex = page.indexOf(`id="${host}"`);
+    assert.ok(hostIndex > sectionStart && hostIndex < sectionEnd, `${host} must sit inside ${section}`);
+  });
+  ["brConditionsTitle", "brMeasuresTitle", "brExamplesTitle"].forEach((title) => {
+    assert.equal(page.split(`id="${title}"`).length - 1, 1, `${title} must be one heading`);
+  });
+  // The script draws each block, keeps the four conditions apart and never hashes in the page itself: the digest
+  // lives in its own module so a node test can hold it to node:crypto.
+  ["renderConditions", "renderMeasures", "renderExamples", "renderPrivatePreviewPointer", "renderComparisonSideBySide"]
+    .forEach((name) => assert.ok(script.includes(`function ${name}(`), `${name} must be defined`));
+  assert.match(script, /The four testing conditions/, "the conditions block must name itself");
+  assert.match(script, /private local research copy/, "the preview pointer must say the tape is private");
+  assert.ok(script.includes("backtester/private/replay-preview.html"), "the preview page must be named");
+  assert.doesNotMatch(script, /function sha256/, "the page must not carry a second digest implementation");
+});
+
+test("the page reads the three committed artefacts, the two optional ones, and nothing else", () => {
   const urls = Array.from(script.matchAll(/"((?:data|backtester)\/[^"]+|https?:\/\/[^"]+)"/g), (match) => match[1]);
   assert.deepEqual(
     urls.filter((url) => /^data\//.test(url)).sort(),
     [
       "data/usd-layer1-inputs/usd-llm-challenger-v1-diagnostic-v1.json",
       "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json",
-      "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json"
+      "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
+      "data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json",
+      "data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json"
     ].sort()
   );
   // The only absolute URL the script may carry is the SVG namespace it builds its charts in: nothing is fetched from
@@ -66,7 +95,8 @@ test("the page reads the three committed artefacts and nothing else", () => {
     .filter((url) => url !== "http://www.w3.org/2000/svg");
   assert.deepEqual(hosts, [], "no figure may be fetched from a host");
   assert.doesNotMatch(script, /\beval\s*\(|document\.write|innerHTML/, "the script must build nodes, not parse strings");
-  assert.equal(page.split('src="backtester/assets/backtest-results.js?v=20261227-results-dashboard"').length - 1, 1, "the page loads its own script once");
+  assert.equal(page.split('src="backtester/assets/backtest-results.js?v=20261227-conditions-side-by-side"').length - 1, 1, "the page loads its own script once");
+  assert.equal(page.split('src="backtester/assets/backtest-results-selection.js?v=20261227-examples"').length - 1, 1, "the page loads the selection module once");
   assert.ok(page.includes('<link rel="stylesheet" href="styles.css?v=20261117-header-tidy">'), "the page wears the dashboard's own stylesheet");
 });
 

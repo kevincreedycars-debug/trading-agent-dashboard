@@ -1,4 +1,46 @@
 # Changelog
+## 2026-12-27 (Backtest Results: the four conditions separated, the engines side by side, digest-selected examples, the private candle preview, and the Required inputs card on the accepted dataset)
+
+- **The Required inputs card now counts the accepted dataset, not the historical v10 statuses.**
+  `backtester/assets/required-inputs-intended.js` reads coverage from the accepted sealed dataset version 12's own
+  seal record - added to the card's manifest as a seventh artefact - and reads the phase 12 gap ledger only for the
+  source access states, gap codes, blockers and next action it alone records. The three layers now read 4582 of 4689
+  requested input-sessions present in the accepted sealed dataset v12 (h1-v12), 107 absent (2.28 %), with the
+  ledger's 135 stale sessions named as the ledger's own on v10; ten rows have every declared input present in v12
+  against seven in the ledger's v10; every row and leg states the v12 count first and the ledger's v10 count after
+  it. The manifest's stale execution wording - 0 of 521 allowed, 114 research calls, dataset version 11 - is corrected
+  to the accepted v12 run: 17 of 521 allowed, 109 research calls, 17 trades, 24 of 24 fields.
+- **The four testing conditions are printed apart.** Section 01 gains `The four testing conditions, counted apart`:
+  conditions 1 and 2 (directional accuracy, a genuine call scored against a declared benchmark) carry their own
+  figures, denominators and boundaries, and conditions 3 and 4 (the two L2L mechanics tests) read blocked with the
+  coverage the report says they lack. The paragraph states that the Phase 22 simulation on the 41 ladder-eligible
+  sessions is not a scoring of conditions 3 and 4.
+- **The three engines are compared side by side, one column each.** Section 02 keeps the one-engine-per-row table
+  and adds `Measure | 25-factor engine | Astra V1 | Astra V2 (awaiting)` covering state, DXY scored, accuracy, Wilson
+  lower bound, NO_CALL, direction answered, trade answer, why only the engine has L2L figures, and cost.
+- **The page is ready for the results that are still to come, with no architectural change.**
+  `data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json` and
+  `data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json` are read when they exist and their absence is the
+  awaiting state; the contracts are in `docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md`. A new
+  browser test serves a fixture at each URL and exercises the path: 20 strategy rows, 20 curve paths, 508 gallery
+  trades, 16 example groups, the published V2 column and its figures.
+- **Five wins and five losses per market, rule and pass, selected by digest.**
+  `backtester/assets/backtest-results-selection.js` picks the five targets and five stops with the smallest SHA-256 of
+  `<rule>|<market>|<date>|<direction>|<line>`, prints the first eight hex characters under each example, and lists
+  every example a short group has rather than padding it. The module's SHA-256 is held to `node:crypto`, and the
+  selection is recomputed from the artefact independently.
+- **The words the page uses are stated in one table.** Directional call, abstention, blocked morning, execution
+  trade, win/loss/open, win rate, cumulative R, drawdown and the two bases, each with its figure - 109 calls (54
+  bullish, 55 bearish), 186 abstentions (94 + 92), 318 blocked, 17 allowed, 122/132 filled orders, 43 targets, 191
+  stops, 20 open.
+- **The trade replay gallery gains the reclaim formation and a private candle preview.**
+  `scripts/serve_private_replay_preview.js` (`npm run preview:private-replay`, 127.0.0.1 only) serves one private M5
+  tape after three gates - the committed authorisation record
+  (`usd-25f-v12-private-replay-preview-authorisation-v1.json`), the 41 ladder-eligible sessions of four markets, and
+  the tape's sha256 against the accepted package manifest. `backtester/private/replay-preview.html` draws the actual
+  M5 candles, the committed ladder levels that cross the session, the reclaim formation, the entry, the stop, the
+  target and the exit. No tape is committed or published.
+
 ## 2026-12-27 (Backtest Results: a page of its own that prints the artefacts, with the Astra V1 diagnostic beside the engine)
 
 - **The results are now a page, not a paragraph.** `backtest-results.html` prints the sealed USD 25-factor engine's own

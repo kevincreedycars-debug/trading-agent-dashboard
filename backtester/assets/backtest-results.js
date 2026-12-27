@@ -1,13 +1,19 @@
 /* Backtest Results: the page that prints the committed backtest artefacts and draws their visuals.
  *
- * Three artefacts are read and nothing else is fetched:
+ * Three artefacts are read at every open and two more are read when they exist:
  *   - data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json  (the engine's own Phase 22 results:
  *     BTC/USD directional accuracy, the four-market comparison and the two L2L reclaim simulations on the 41
  *     ladder-eligible sessions, with each market's, each rule's and the pooled equity curve and every path);
- *   - data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json    (condition 1's DXY benchmark over the
- *     sealed window and the readiness of the other three conditions);
+ *   - data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json    (the four testing conditions: condition 1's
+ *     DXY benchmark over the sealed window, condition 2's four markets and the readiness of the two L2L tests);
  *   - data/usd-layer1-inputs/usd-llm-challenger-v1-diagnostic-v1.json     (the Astra V1 twenty-session diagnostic,
- *     transcribed from the challenger lane's build record, and the Astra V2 proposal's state).
+ *     transcribed from the challenger lane's build record, and the Astra V2 proposal's state);
+ *   - data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json   (optional: the direction-filtered Full L2L
+ *     5R and Half L2L 3R pass. Not published yet, so both are shown as not run with the reason; when the artefact
+ *     lands, the same rows, cards, curves and gallery draw from it with no change to this page's structure);
+ *   - data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json        (optional: Astra V2's results. Absent until
+ *     the model is run, so V2 is shown as a proposal only; the shape the page reads is in
+ *     docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md).
  *
  * Every experiment keeps its own denominator and its own period. A directional accuracy and an L2L simulation are
  * never added together, the twenty-session diagnostic is never printed as full-period performance, and where no
@@ -19,6 +25,9 @@
   var PHASE22_URL = "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json";
   var FOUR_URL = "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json";
   var DIAGNOSTIC_URL = "data/usd-layer1-inputs/usd-llm-challenger-v1-diagnostic-v1.json";
+  var DIRECTION_FILTERED_URL = "data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json";
+  var ASTRA_V2_URL = "data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json";
+  var PRIVATE_PREVIEW_PAGE = "backtester/private/replay-preview.html";
 
   var MARKETS = [
     { key: "DXY", label: "DXY" },
@@ -110,8 +119,28 @@
   function phase22() { return obj(data.phase22); }
   function four() { return obj(data.four); }
   function diagnostic() { return obj(data.diagnostic); }
+  // The two optional artefacts. An absent one reads as null, which is what every caller tests for: nothing is
+  // defaulted and no figure is borrowed from another experiment to fill the gap.
+  function directionFiltered() { return obj(data.directionFiltered); }
+  function astraV2() { return obj(data.astraV2); }
+  function directionFilteredSource() {
+    return arr(directionFiltered().sources).filter(function (row) { return text(row.role) === "primary"; })[0] ||
+      arr(directionFiltered().sources)[0] || null;
+  }
+  function directionFilteredReady() { return !!directionFilteredSource(); }
+  function astraV2Engine() {
+    return arr(astraV2().engines).filter(function (row) { return text(row.id) === "astra_v2"; })[0] || null;
+  }
+  function astraV2Ready() { return text(astraV2().status) === "published" && !!astraV2Engine(); }
   function sourceOf(role) {
     return arr(obj(phase22().l2l_simulation).sources).filter(function (row) { return text(row.role) === role; })[0] || null;
+  }
+  /** The source a strategy's rows, cards, curves and paths are read from, or null where no pass exists. */
+  function sourceForStrategy(strategy) {
+    if (strategy.mode === "direction_filtered") {
+      return directionFilteredReady() ? directionFilteredSource() : null;
+    }
+    return sourceOf("primary");
   }
   function ruleOf(source, ruleId) { return obj(obj(obj(source).rules)[ruleId]); }
   function pooledOf(source, ruleId) { return obj(ruleOf(source, ruleId).pooled); }
@@ -183,6 +212,29 @@
     };
   }
 
+  /** Astra V2's published side, when its results artefact exists; otherwise the proposal's state and no figure. */
+  function astraV2Summary() {
+    var engine = astraV2Engine();
+    var ready = astraV2Ready();
+    var dxy = obj(obj(engine).dxy);
+    return {
+      ready: ready,
+      label: text(obj(engine).label) || "Astra V2",
+      model: text(obj(engine).model),
+      dxy: dxy,
+      scored: dxy.scored,
+      accuracy: dxy.accuracy_pct,
+      wilson: dxy.wilson_lower_95_pct,
+      noCall: dxy.no_call,
+      answers: obj(obj(engine).answers),
+      cost: obj(obj(engine).cost),
+      execution: obj(obj(engine).execution),
+      other: arr(obj(engine).other_benchmarks),
+      sample: obj(astraV2().sample),
+      builtOn: text(astraV2().built_on)
+    };
+  }
+
   // --- The filters ---------------------------------------------------------------------------------------------
   function option(select, value, label) {
     var node = document.createElement("option");
@@ -243,10 +295,19 @@
       "never combined into one number."
     ));
     if (state.engine === "astra_v2") {
-      var v2 = arr(diagnostic().engines).filter(function (row) { return row.id === "astra_v2"; })[0];
-      el("div",
-        "Astra V2 is shown as a proposal only: " + text(obj(v2).status_words) + ". No figure exists for it and none is shown.",
-        host, "br-caveat");
+      if (astraV2Ready()) {
+        var v2Ready = astraV2Summary();
+        el("div",
+          "Astra V2's results are read from " + ASTRA_V2_URL + " (built " + v2Ready.builtOn + "): " + v2Ready.label +
+            " on " + text(obj(v2Ready.sample).mornings) + " mornings. Its figures are its own and are never merged " +
+            "with the engine's or Astra V1's.",
+          host, "br-caveat");
+      } else {
+        var v2 = arr(diagnostic().engines).filter(function (row) { return row.id === "astra_v2"; })[0];
+        el("div",
+          "Astra V2 is shown as a proposal only: " + text(obj(v2).status_words) + ". No figure exists for it and none is shown.",
+          host, "br-caveat");
+      }
     }
   }
 
@@ -307,28 +368,22 @@
       }
     }
     if (engineSelected("astra_v2")) {
-      metricCard(grid, "Astra V2 \u00b7 all figures", "not run",
-        "Proposed, not approved, not built, not registered and no call made. No accuracy, trade, R or curve exists for it " +
-          "and none is shown.");
+      var v2 = astraV2Summary();
+      if (v2.ready) {
+        metricCard(grid, "Directional accuracy \u00b7 Astra V2 \u00b7 DXY", pct(v2.accuracy),
+          text(v2.scored) + " scored of " + text(obj(v2.dxy).calls) + " calls, " + text(v2.noCall) +
+            " NO_CALL, Wilson 95 % lower bound " + pct(v2.wilson) + "; read from " + ASTRA_V2_URL + ".");
+      } else {
+        metricCard(grid, "Astra V2 \u00b7 all figures", "not run",
+          "Proposed, not approved, not built, not registered and no call made. No accuracy, trade, R or curve exists for it " +
+            "and none is shown.");
+      }
     }
   }
 
-  /** Section 01, the L2L cards: trades, win rate, net R and drawdown, from the Phase 22 artefact alone. */
-  function overviewL2lCards(grid) {
-    var primary = sourceOf("primary");
-    var strategies = selectedStrategies();
-    var standalone = strategies.filter(function (row) { return row.mode === "standalone"; });
-    var filtered = strategies.filter(function (row) { return row.mode === "direction_filtered"; });
-    if (filtered.length) {
-      metricCard(grid, "Direction-filtered L2L \u00b7 Full 5R and Half 3R", "not run", DIRECTION_FILTERED_REASON);
-    }
-    if (!standalone.length) return;
-    if (!engineSelected("programmatic_25f")) {
-      metricCard(grid, "L2L trades, win rate, net R and drawdown", "no L2L for this engine",
-        "Neither challenger carries an entry, stop, target or R: Astra V1 answered a direction, a band and a trade yes or " +
-          "no on twenty mornings and V2 is a proposal. These figures belong to the 25-factor engine alone.");
-      return;
-    }
+  /** Section 01, the L2L cards for one source: trades, win rate, net R and drawdown, never summed with another. */
+  function l2lCardsFor(grid, strategies, source, lead, titlePrefix) {
+    var prefix = text(titlePrefix);
     var selection = l2lSelection();
     if (selection.none) {
       metricCard(grid, "L2L trades, win rate, net R and drawdown", "no L2L row",
@@ -337,30 +392,56 @@
       return;
     }
     var everyPooled = selection.markets.length === L2L_MARKETS.length;
-    var rows = standalone.map(function (row) { return { strategy: row, pooled: pooledOf(primary, row.rule), rule: row.rule }; });
+    var rows = strategies.map(function (row) { return { strategy: row, pooled: pooledOf(source, row.rule), rule: row.rule }; });
     var figureOf = function (fn) {
       return rows.map(function (entry) {
-        var source = everyPooled ? obj(entry.pooled) : marketOf(primary, entry.rule, selection.markets[0]);
-        return fn(source);
+        var scoped = everyPooled ? obj(entry.pooled) : marketOf(source, entry.rule, selection.markets[0]);
+        return fn(scoped);
       }).join(" / ");
     };
-    var basis = everyPooled
-      ? "pooled over the four markets on the " + eligibleWords() + " the archived ladder can price, on the FTMO tick-rebuilt bid/ask sides"
-      : MARKET_LABEL[selection.markets[0]] + " on the " + eligibleWords() + " the archived ladder can price, on the FTMO tick-rebuilt bid/ask sides";
-    var legend = standalone.length === 2 ? " (Full 5R / Half 3R)" : " \u00b7 " + standalone[0].label;
+    var sides = source === sourceOf("primary") ? "the FTMO tick-rebuilt bid/ask sides"
+      : "the source the direction-filtered artefact names: " + (text(source.label) || "not stated");
+    var basis = (text(lead) || "") + (everyPooled
+      ? "pooled over the four markets on the " + eligibleWords() + " the archived ladder can price, on " + sides
+      : MARKET_LABEL[selection.markets[0]] + " on the " + eligibleWords() + " the archived ladder can price, on " + sides);
+    var legend = strategies.length === 2 ? " (Full 5R / Half 3R)" : " \u00b7 " + strategies[0].label;
     var totalNetR = rows.reduce(function (total, entry) { return total + (obj(entry.pooled).r_net_total || 0); }, 0);
 
-    metricCard(grid, "Trades \u00b7 L2L filled" + legend, figureOf(function (p) { return text(p.filled || 0); }),
+    metricCard(grid, prefix + "Trades \u00b7 L2L filled" + legend, figureOf(function (p) { return text(p.filled || 0); }),
       "Filled orders, with target, stop and open together; " + basis + ". Orders that never filled are counted in section 04.");
-    metricCard(grid, "Win rate \u00b7 L2L resolved" + legend, figureOf(function (p) { return pct(p.win_rate_pct); }),
+    metricCard(grid, prefix + "Win rate \u00b7 L2L resolved" + legend, figureOf(function (p) { return pct(p.win_rate_pct); }),
       "Target / (target + stop) over resolved paths only; a position still open at 05:00 London is never a win or a loss. " + basis + ".");
-    metricCard(grid, "Net R \u00b7 L2L" + legend, figureOf(function (p) { return signedR(p.r_net_total); }),
+    metricCard(grid, prefix + "Net R \u00b7 L2L" + legend, figureOf(function (p) { return signedR(p.r_net_total); }),
       "Gross equals net: the spread already sits inside the two sides of every tape, and no commission or slippage is " +
         "assumed. One R is one full-risk unit and never a currency. " + basis + ".",
       totalNetR < 0 ? "negative" : "");
-    metricCard(grid, "Max drawdown \u00b7 L2L" + legend,
+    metricCard(grid, prefix + "Max drawdown \u00b7 L2L" + legend,
       figureOf(function (p) { return fixed(p.max_drawdown_r, 4) + " R (" + pct(p.max_drawdown_pct) + ")"; }),
       "Largest peak-to-trough fall of the cumulative-R curve started at 100 units, in R and as a share of its peak. " + basis + ".");
+  }
+
+  /** Section 01, the L2L cards: trades, win rate, net R and drawdown, from the Phase 22 artefact alone. */
+  function overviewL2lCards(grid) {
+    var primary = sourceOf("primary");
+    var strategies = selectedStrategies();
+    var standalone = strategies.filter(function (row) { return row.mode === "standalone"; });
+    var filtered = strategies.filter(function (row) { return row.mode === "direction_filtered"; });
+    if (!engineSelected("programmatic_25f")) {
+      metricCard(grid, "L2L trades, win rate, net R and drawdown", "no L2L for this engine",
+        "Neither challenger carries an entry, stop, target or R: Astra V1 answered a direction, a band and a trade yes or " +
+          "no on twenty mornings and V2 is a proposal. These figures belong to the 25-factor engine alone.");
+      return;
+    }
+    if (standalone.length) l2lCardsFor(grid, standalone, primary, "", "");
+    if (!filtered.length) return;
+    if (!directionFilteredReady()) {
+      metricCard(grid, "Direction-filtered L2L \u00b7 Full 5R and Half 3R", "not run", DIRECTION_FILTERED_REASON);
+      return;
+    }
+    var filter = obj(directionFiltered().direction_filter);
+    l2lCardsFor(grid, filtered, directionFilteredSource(),
+      "direction-filtered pass (armed direction " + (text(filter.armed_direction) || "not stated") + " by " +
+        (text(filter.rule) || "the artefact's own rule") + "); ", "Direction-filtered \u00b7 ");
   }
 
   function renderOverview() {
@@ -374,6 +455,157 @@
         "window " + windowWords() + "; the two L2L simulations on the " + eligibleWords() + " the one archived ladder can " +
         "price; and the twenty-session Astra V1 diagnostic. Each card names the experiment its figure comes from.",
       host, "br-note");
+  }
+
+  // --- The four testing conditions, counted apart ---------------------------------------------------------------
+  // The four-condition report is the scoring contract: two directional accuracy conditions and two L2L execution
+  // mechanics tests. Each keeps its own denominator, its own status and its own boundary, and a blocked condition is
+  // never printed as a zero: it is printed as blocked, with the coverage the report says it lacks.
+  function renderConditions() {
+    var host = document.getElementById("brConditionsBody");
+    if (!host) return;
+    clear(host);
+    var report = four();
+    var conditions = arr(report.conditions);
+    if (!conditions.length) {
+      el("p", "The four-condition report carries no conditions, so none is printed.", host, "br-empty");
+      return;
+    }
+    var byId = function (id) { return obj(conditions.filter(function (row) { return row.id === id; })[0]); };
+    var marketWords = function (market) {
+      return text(market.label) + " " + pct(market.accuracy_pct) + " (" + text(market.scored) + " scored of " +
+        text(market.calls) + " calls, band " + text(market.flat_band_pct) + " %)";
+    };
+    var rows = [];
+    var one = byId(1);
+    var oneBenchmark = obj(one.benchmark);
+    rows.push([
+      "1 \u00b7 " + text(one.title),
+      "directional accuracy \u00b7 a genuine call scored against " + text(oneBenchmark.label),
+      pillCell(text(one.status), "run"),
+      pct(oneBenchmark.accuracy_pct) + " \u00b7 " + text(oneBenchmark.hit) + " hit, " + text(oneBenchmark.miss) +
+        " miss, " + text(oneBenchmark.flat) + " flat, " + text(oneBenchmark.no_outcome) + " with no outcome \u00b7 " +
+        text(oneBenchmark.scored) + " scored of " + text(oneBenchmark.calls) + " calls \u00b7 Wilson lower " +
+        pct(oneBenchmark.wilson_lower_95_pct),
+      "the benchmark is " + text(oneBenchmark.instrument) + ", a broker CFD quote and not the ICE cash DXY"
+    ]);
+    var two = byId(2);
+    var scored = arr(two.markets).map(marketWords).join("; ");
+    var missing = arr(two.unavailable).map(function (entry) {
+      return text(entry.label) + " not scored: " + text(entry.missing_coverage);
+    }).join("; ");
+    rows.push([
+      "2 \u00b7 " + text(two.title),
+      "directional accuracy \u00b7 each market on its own call, its own denominator and its own frozen band",
+      pillCell(text(two.status).replace(/_/g, " "), "run"),
+      scored + (missing ? ". " + missing : ""),
+      "no accuracy is blended across the four markets: the spread between the highest and the lowest is " +
+        text(obj(obj(phase22().headline).four_market_direction).spread_pp) + " pp"
+    ]);
+    [3, 4].forEach(function (id) {
+      var condition = byId(id);
+      rows.push([
+        id + " \u00b7 " + text(condition.title),
+        "execution mechanics \u00b7 the documented reclaim rule on five-minute candles",
+        pillCell(text(condition.status), "pending"),
+        "0 trades, no win rate, no R and no drawdown for this condition: it is " + text(condition.status) + " on " +
+          text(condition.blocked_on),
+        "blocked is not zero: the contract's own coverage is missing, and no tape, ladder or setup is invented for it"
+      ]);
+    });
+    table(host,
+      ["Condition", "What it tests", "Status", "The report's own figure or blocker", "Boundary"],
+      rows);
+
+    var sessions = obj(report.sessions);
+    el("p",
+      "The conditions are never folded into one score and the two kinds of condition are never read as one another: " +
+        "1 and 2 score a genuine directional call against a declared benchmark and are scored on the sealed window " +
+        windowWords() + ", while 3 and 4 test execution mechanics and stay blocked on the coverage the report names. " +
+        "A Phase 22 mechanics simulation exists on the " + eligibleWords() + " the one archived pre-session ladder can " +
+        "price; it is printed in section 04 as that measurement and is not a scoring of conditions 3 and 4, whose own " +
+        "contract asks for sealed five-minute tapes, a pre-session ladder and declared setups. Over the window the " +
+        "run recorded " + text(sessions.calls) + " research calls (" + text(sessions.bullish) + " bullish, " +
+        text(sessions.bearish) + " bearish), " + text(sessions.trades) + " trades and " +
+        text(obj(sessions.abstentions).total) + " abstentions (" +
+        text(obj(sessions.abstentions).deadband_no_call) + " with no call inside the deadband, " +
+        text(obj(sessions.abstentions).called_but_abstained) + " called but abstained), with " +
+        text(obj(sessions.outcomes).blocked) + " mornings blocked and " + text(obj(sessions.outcomes).allowed) +
+        " allowed. A call is not a trade and an abstention is neither a win nor a loss.",
+      host, "br-note");
+  }
+
+  // --- The words this page uses --------------------------------------------------------------------------------
+  // One table so a reader never has to infer which of two counts a figure is. Each row states the count, what it is
+  // counted over, and the artefact it comes from.
+  function renderMeasures() {
+    var host = document.getElementById("brMeasuresBody");
+    if (!host) return;
+    clear(host);
+    var sessions = obj(four().sessions);
+    var primary = sourceOf("primary");
+    var full = pooledOf(primary, "documented_reclaim_5r");
+    var half = pooledOf(primary, "documented_reclaim_3r");
+    var diagnostics = obj(diagnostic().diagnostic);
+    var engineAnswers = obj(diagnostics.engine_answers);
+    var astraAnswers = obj(diagnostics.astra_answers);
+    table(host, ["Word", "What it counts, and what it is not", "Figure on this page"], [
+      ["Directional call",
+        "A direction and a conviction band produced by the frozen rules on a morning. It is a research call: not " +
+          "sized, not an order and not a trade. A morning with no call inside the deadband abstains from the call " +
+          "rather than failing it.",
+        text(sessions.calls) + " calls (" + text(sessions.bullish) + " bullish, " + text(sessions.bearish) +
+          " bearish) over " + text(sessions.run) + " mornings; Astra V1 answered " +
+          text(obj(astraAnswers.direction).BULLISH) + " BULLISH, " + text(obj(astraAnswers.direction).BEARISH) +
+          " BEARISH and " + text(obj(astraAnswers.direction).NO_CALL) + " NO_CALL on its 20 mornings"],
+      ["Abstention",
+        "A morning on which the rules gave no direction (inside the deadband) or gave one and still declined the " +
+          "trade. An abstention is never a win, a loss or a blocked morning.",
+        text(obj(sessions.abstentions).total) + " abstentions: " + text(obj(sessions.abstentions).deadband_no_call) +
+          " with no call, " + text(obj(sessions.abstentions).called_but_abstained) + " called but abstained. On the " +
+          "diagnostic's 20 mornings the engine abstained from the trade on " + text(engineAnswers.trade_abstained) +
+          " and Astra V1 would have traded " + text(astraAnswers.trade_yes) + " and abstained from the trade on " +
+          (isNumber(astraAnswers.trade_yes) && isNumber(astraAnswers.assessments)
+            ? text(astraAnswers.assessments - astraAnswers.trade_yes) : "not stated")],
+      ["Blocked morning",
+        "A morning a gate refused before any call was read. It never enters an accuracy denominator and is never a " +
+          "loss.",
+        text(obj(sessions.outcomes).blocked) + " blocked, " + text(obj(sessions.outcomes).allowed) + " allowed and " +
+          text(obj(sessions.outcomes).abstained) + " abstained of " + text(sessions.run) + " mornings"],
+      ["Execution trade",
+        "An order the rule placed that filled on the tape. An order that never filled is an order, not a trade.",
+        text(sessions.trades) + " trades in the v12 offline run; the Phase 22 L2L simulation filled " +
+          text(full.filled) + " of " + text(full.orders) + " orders on the full grid and " + text(half.filled) +
+          " of " + text(half.orders) + " on the half grid"],
+      ["Win, loss, open",
+        "A win is a path whose target was reached first; a loss is a path whose stop was reached first; a trade " +
+          "still open at the 05:00 London session end is neither, and no open trade enters a win rate.",
+        "Full grid: " + text(full.target) + " targets, " + text(full.stop) + " stops, " + text(full.open) +
+          " open, " + text(full.no_fill) + " never filled. Half grid: " + text(half.target) + " targets, " +
+          text(half.stop) + " stops, " + text(half.open) + " open, " + text(half.no_fill) + " never filled"],
+      ["Win rate",
+        "Target / (target + stop) over the resolved paths of that selection. It is neither a hit rate on calls nor a " +
+          "share of orders placed.",
+        pct(full.win_rate_pct) + " on the full grid (" + text(full.target) + " of " + text(full.resolved) +
+          " resolved), " + pct(half.win_rate_pct) + " on the half grid (" + text(half.target) + " of " +
+          text(half.resolved) + " resolved)"],
+      ["Cumulative R",
+        "The running sum, in date order, of each filled path's net R. One R is one full-risk unit and never a " +
+          "currency; the spread is already inside the two sides of every tape, so net equals gross.",
+        signedR(full.r_net_total) + " R on the full grid over " + text(full.filled) + " trades, " +
+          signedR(half.r_net_total) + " R on the half grid over " + text(half.filled) + " trades"],
+      ["Drawdown",
+        "The largest peak-to-trough fall of the cumulative-R curve started at 100 units, stated in R and as a share " +
+          "of the peak it fell from. It is not a money drawdown and no lot size is simulated.",
+        fixed(full.max_drawdown_r, 4) + " R (" + pct(full.max_drawdown_pct) + ") on the full grid, " +
+          fixed(half.max_drawdown_r, 4) + " R (" + pct(half.max_drawdown_pct) + ") on the half grid"],
+      ["Two bases on one page",
+        "The engine's accuracy is over the sealed window, the Astra V1 figures are the twenty-morning diagnostic's, " +
+          "and the L2L figures cover the " + eligibleWords() + " the archived ladder can price. Nothing is added " +
+          "across the three and the diagnostic is not full-period performance.",
+        text(obj(obj(phase22().l2l_simulation).eligible_sessions).sessions_in_window) + " sessions in the window, " +
+          text(obj(obj(phase22().l2l_simulation).eligible_sessions).count) + " ladder-eligible, 20 diagnostic mornings"]
+    ]);
   }
 
   // --- 02 Analysis engine comparison ---------------------------------------------------------------------------
@@ -415,15 +647,85 @@
     }
     if (engineSelected("astra_v2")) {
       var v2 = byId("astra_v2");
-      rows.push({
-        className: "is-muted",
-        cells: [
-          text(v2.label), "Proposal only: " + text(v2.what_changes) + ".", pillCell("proposed", "pending"),
-          "\u2014", "\u2014", "\u2014", "\u2014", "nothing paid, nothing built"
-        ]
-      });
+      var v2Summary = astraV2Summary();
+      if (v2Summary.ready) {
+        rows.push({
+          cells: [
+            v2Summary.label, "Published: " + text(astraV2().purpose), pillCell("run", "run"),
+            text(v2Summary.scored) + " of 20", pct(v2Summary.accuracy), pct(v2Summary.wilson),
+            text(v2Summary.noCall), usd(obj(v2Summary.cost).total_usd) + " for " + text(obj(v2Summary.cost).requests) +
+              " request" + (obj(v2Summary.cost).requests === 1 ? "" : "s")
+          ]
+        });
+      } else {
+        rows.push({
+          className: "is-muted",
+          cells: [
+            text(v2.label), "Proposal only: " + text(v2.what_changes) + ".", pillCell("proposed", "pending"),
+            "\u2014", "\u2014", "\u2014", "\u2014", "nothing paid, nothing built"
+          ]
+        });
+      }
     }
     return rows;
+  }
+
+  // The same three engines as columns rather than rows, so the comparison is literally side by side: one measure
+  // per row and each engine's own figure in its own column. A cell the engine has not published reads "not run" or
+  // "awaiting" and never borrows another column's number.
+  function renderComparisonSideBySide(host) {
+    var block = obj(diagnostic().diagnostic);
+    var dxy = obj(block.dxy);
+    var engineSide = obj(dxy.engine);
+    var astraSide = obj(dxy.astra_v1);
+    var cost = obj(block.cost);
+    var v2 = astraV2Summary();
+    var engines = arr(diagnostic().engines);
+    var byId = function (id) { return obj(engines.filter(function (row) { return text(row.id) === id; })[0]); };
+    var engineRow = byId("programmatic_25f");
+    var astraRow = byId("astra_v1");
+    var v2Row = byId("astra_v2");
+    var engineCard = pooledOf(sourceOf("primary"), "documented_reclaim_5r");
+    var astraAnswers = obj(block.astra_answers);
+    var engineAnswers = obj(block.engine_answers);
+
+    var rows = [
+      ["What it is", text(engineRow.what), text(astraRow.what),
+        v2.ready ? text(astraV2().purpose) : "Proposal only: " + text(v2Row.what_changes)],
+      ["State", "sealed", "run once", v2.ready ? "published" : "proposed, not built"],
+      ["DXY scored (twenty mornings)", text(engineSide.scored) + " of 20", text(astraSide.scored) + " of 20",
+        v2.ready ? text(v2.scored) + " of 20" : "not run"],
+      ["DXY accuracy", pct(engineSide.accuracy_pct), pct(astraSide.accuracy_pct), v2.ready ? pct(v2.accuracy) : "not run"],
+      ["Wilson 95 % lower", pct(engineSide.wilson_lower_95_pct), pct(astraSide.wilson_lower_95_pct),
+        v2.ready ? pct(v2.wilson) : "not run"],
+      ["NO_CALL", text(engineSide.no_call), text(astraSide.no_call), v2.ready ? text(v2.noCall) : "not run"],
+      ["Direction answered", "a direction on all " + text(engineAnswers.direction_held) + " mornings",
+        text(obj(astraAnswers.direction).BULLISH) + " BULLISH, " + text(obj(astraAnswers.direction).BEARISH) +
+          " BEARISH, " + text(obj(astraAnswers.direction).NO_CALL) + " NO_CALL",
+        v2.ready ? text(obj(v2.answers).BULLISH) + " BULLISH, " + text(obj(v2.answers).BEARISH) + " BEARISH, " +
+          text(obj(v2.answers).NO_CALL) + " NO_CALL" : "not run"],
+      ["Trade answer", "would trade " + text(engineAnswers.trade_yes) + " of 20",
+        "would trade " + text(astraAnswers.trade_yes) + " of 20",
+        v2.ready ? "would trade " + text(obj(v2.answers).trade_yes) + " of 20" : "not run"],
+      ["Execution trades, win rate, net R, drawdown",
+        "not a twenty-morning figure: the engine's L2L simulation is printed in sections 03 to 05",
+        "none: Astra V1 carries no entry, stop, target or R", "none: Astra V2 carries no entry, stop, target or R"],
+      ["Cost of the run", "no API cost \u00b7 the sealed run", usd(obj(cost).total_usd) + " for one request",
+        v2.ready ? usd(obj(v2.cost).total_usd) + " for " + text(obj(v2.cost).requests) + " request(s)" : "nothing paid, nothing built"]
+    ];
+    table(host, ["Measure", "25-factor engine (programmatic)", "Astra V1 (gpt-6.3-astra)", "Astra V2" +
+      (v2.ready ? " (" + v2.model + ")" : " (awaiting)")], rows);
+    el("p",
+      "One column per engine and one measure per row. The engine's L2L execution figures \u2014 " + text(engineCard.filled) +
+        " filled orders, " + pct(engineCard.win_rate_pct) + " win rate, " + signedR(engineCard.r_net_total) +
+        " R and " + fixed(engineCard.max_drawdown_r, 4) + " R drawdown on the full grid \u2014 are printed in sections 03 " +
+        "to 05 and are not repeated here as a twenty-morning figure. " +
+        (v2.ready
+          ? "Astra V2's figures are read from " + ASTRA_V2_URL + " (built " + v2.builtOn + "); its l2l block is " +
+            (astraV2().l2l === null || astraV2().l2l === undefined ? "null, so it carries no trade" : "published apart") + "."
+          : "Astra V2's column is awaiting " + ASTRA_V2_URL + ": its model has not been run, so every cell reads not " +
+            "run or proposed and none borrows a figure from the other two columns."),
+      host, "br-note");
   }
 
   function renderComparisonHead(host) {
@@ -574,6 +876,7 @@
     var host = document.getElementById("brComparisonBody");
     clear(host);
     renderComparisonHead(host);
+    renderComparisonSideBySide(host);
     renderComparisonAgreement(host);
     renderComparisonBands(host);
     renderComparisonCost(host);
@@ -613,7 +916,16 @@
             : text(astra.scored) + " scored \u00b7 " + pct(astra.accuracy))
           : "not scored in the diagnostic");
       }
-      if (engineSelected("astra_v2")) cells.push("not run \u00b7 proposal only");
+      if (engineSelected("astra_v2")) {
+        var v2For = astraV2Summary();
+        var v2Market = market.key === "DXY"
+          ? (isNumber(v2For.scored) ? { scored: v2For.scored, accuracy_pct: v2For.accuracy } : null)
+          : arr(v2For.other).filter(function (entry) { return text(entry.market) === market.key; })[0];
+        cells.push(v2For.ready
+          ? (v2Market ? text(v2Market.scored) + " scored \u00b7 " + pct(v2Market.accuracy_pct) + " (published)"
+            : "not scored in the published results")
+          : "not run \u00b7 proposal only");
+      }
       if (engineSelected("programmatic_25f")) {
         cells.push(l2lCellWords(market.key, "documented_reclaim_5r"), l2lCellWords(market.key, "documented_reclaim_3r"));
       }
@@ -650,10 +962,20 @@
     ];
   }
 
+  /** The execution-basis cell a strategy row carries: the source it was run on, named as the artefact names it. */
+  function executionBasisFor(strategy) {
+    if (strategy.mode === "direction_filtered") {
+      var label = text(directionFilteredSource().label);
+      return "direction-filtered pass" + (label ? ": " + label : "");
+    }
+    return "FTMO MT5 tick-rebuilt bid/ask";
+  }
+
   function strategyRows(primary) {
     var rows = [];
     selectedStrategies().forEach(function (strategy) {
-      if (strategy.mode === "direction_filtered") {
+      var source = sourceForStrategy(strategy);
+      if (!source) {
         rows.push({
           className: "is-muted",
           cells: [strategy.label, pillCell("not run", "pending"), "\u2014", "\u2014", "\u2014", "\u2014", "\u2014", "\u2014",
@@ -670,16 +992,17 @@
         });
         return;
       }
+      var basisWord = executionBasisFor(strategy);
       if (markets.length > 1) {
         rows.push({
           cells: [strategy.label + " \u00b7 pooled, four markets", pillCell("run", "run")].concat(
-            strategyResultCells(pooledOf(primary, strategy.rule)), ["FTMO MT5 tick-rebuilt bid/ask"])
+            strategyResultCells(pooledOf(source, strategy.rule)), [basisWord])
         });
       }
       markets.forEach(function (key) {
         rows.push({
           cells: [strategy.label + " \u00b7 " + MARKET_LABEL[key], pillCell("run", "run")].concat(
-            strategyResultCells(marketOf(primary, strategy.rule, key)), ["FTMO MT5 tick-rebuilt bid/ask"])
+            strategyResultCells(marketOf(source, strategy.rule, key)), [basisWord])
         });
       });
     });
@@ -717,6 +1040,17 @@
       strategyRows(primary),
       { numeric: [2, 3, 4, 5, 6, 7] });
 
+    if (directionFilteredReady()) {
+      var filter = obj(directionFiltered().direction_filter);
+      el("p",
+        "Direction-filtered pass, read from " + DIRECTION_FILTERED_URL + " and filed apart from the standalone simulation: " +
+          "the direction armed is " + (text(filter.armed_direction) || "not stated") + " by " +
+          (text(filter.rule) || "the artefact's own rule") + (text(filter.note) ? " (" + text(filter.note) + ")" : "") +
+          ". The filter this pass applies is the artefact's own and is not re-derived here: these rows are never " +
+          "added to, and never replace, the standalone rows above.",
+        host, "br-note");
+    }
+
     var split = el("div", null, host, "br-split");
 
     var altPanel = el("div", null, split, "br-panel");
@@ -746,8 +1080,12 @@
       if (text(definitions[key])) el("li", text(definitions[key]), list);
     });
     el("p",
-      "The direction-filtered variants are named in the filter and shown as not run: no artefact on this page carries a " +
-        "direction-filtered L2L pass, and the private five-minute tapes one would need are not in this repository.",
+      directionFilteredReady()
+        ? "The direction-filtered variants are read from " + DIRECTION_FILTERED_URL + ", filed apart from the standalone " +
+            "simulation and never added to it: the filter is declared in that artefact and its own controls are quoted " +
+            "here, so the two passes keep their own denominators."
+        : "The direction-filtered variants are named in the filter and shown as not run: no artefact on this page carries a " +
+            "direction-filtered L2L pass, and the private five-minute tapes one would need are not in this repository.",
       defsPanel, "br-note");
   }
 
@@ -808,16 +1146,20 @@
   }
 
   function curveSeriesFor(primary, marketKey) {
-    return selectedStrategies().filter(function (strategy) { return strategy.mode === "standalone"; })
-      .map(function (strategy) {
-        var source = marketKey === "pooled" ? pooledOf(primary, strategy.rule) : marketOf(primary, strategy.rule, marketKey);
-        return {
-          colour: CURVE_COLOURS[strategy.rule],
-          points: arr(source.equity_curve),
-          words: CURVE_LABELS[strategy.rule] + ": " + text(source.filled) + " trades, net " + signedR(source.r_net_total) +
-            " R, max drawdown " + fixed(source.max_drawdown_r, 4) + " R"
-        };
+    var out = [];
+    selectedStrategies().forEach(function (strategy) {
+      var source = sourceForStrategy(strategy);
+      if (!source) return;
+      var scoped = marketKey === "pooled" ? pooledOf(source, strategy.rule) : marketOf(source, strategy.rule, marketKey);
+      out.push({
+        colour: CURVE_COLOURS[strategy.rule],
+        points: arr(scoped.equity_curve),
+        words: CURVE_LABELS[strategy.rule] + (strategy.mode === "direction_filtered" ? " (direction-filtered)" : "") +
+          ": " + text(scoped.filled) + " trades, net " + signedR(scoped.r_net_total) +
+          " R, max drawdown " + fixed(scoped.max_drawdown_r, 4) + " R"
       });
+    });
+    return out;
   }
 
   function renderCurves() {
@@ -831,8 +1173,8 @@
         host, "br-empty");
       return;
     }
-    var standalone = selectedStrategies().filter(function (row) { return row.mode === "standalone"; });
-    if (!standalone.length) {
+    var available = selectedStrategies().filter(function (row) { return !!sourceForStrategy(row); });
+    if (!available.length) {
       el("p", "Direction-filtered equity curves: " + DIRECTION_FILTERED_REASON, host, "br-empty");
       return;
     }
@@ -860,7 +1202,7 @@
     });
 
     var legend = el("div", null, host, "br-legend");
-    standalone.forEach(function (strategy) {
+    available.forEach(function (strategy) {
       var item = el("span", null, legend);
       var swatch = el("span", null, item, "br-swatch");
       swatch.style.background = CURVE_COLOURS[strategy.rule];
@@ -884,12 +1226,12 @@
   }
 
   function galleryTrades() {
-    var primary = sourceOf("primary");
     var out = [];
     selectedStrategies().forEach(function (strategy) {
-      if (strategy.mode !== "standalone") return;
+      var source = sourceForStrategy(strategy);
+      if (!source) return;
       selectedL2lMarkets().forEach(function (key) {
-        arr(marketOf(primary, strategy.rule, key).paths).forEach(function (path) {
+        arr(marketOf(source, strategy.rule, key).paths).forEach(function (path) {
           if (path.filled !== true) return;
           out.push({ strategy: strategy, market: key, path: path });
         });
@@ -977,6 +1319,11 @@
       el("dd", value, list);
     };
     field("Reclaim line", priceWords(path.line));
+    var reclaim = obj(path.reclaim);
+    field("Reclaim formation",
+      (text(reclaim.held_at_utc) ? "held " + stamp(reclaim.held_at_utc) + " \u00b7 " : "") +
+        (text(reclaim.left_at_utc) ? "left " + stamp(reclaim.left_at_utc) + " \u00b7 " : "") +
+        (text(reclaim.reclaimed_at_utc) ? "reclaimed " + stamp(reclaim.reclaimed_at_utc) : "not stated by the artefact"));
     field("Entry", priceWords(path.entry));
     field("Stop", priceWords(path.stop));
     field("Target", priceWords(path.target));
@@ -998,8 +1345,8 @@
         host, "br-empty");
       return;
     }
-    var standalone = selectedStrategies().filter(function (row) { return row.mode === "standalone"; });
-    if (!standalone.length) {
+    var available = selectedStrategies().filter(function (row) { return !!sourceForStrategy(row); });
+    if (!available.length) {
       el("p", "Direction-filtered trades: " + DIRECTION_FILTERED_REASON, host, "br-empty");
       return;
     }
@@ -1041,10 +1388,109 @@
     }
     el("p",
       "Every price here is one the Phase 22 artefact publishes for the trade: the reclaim line, the entry, the stop, the " +
-        "target and the exit. The private five-minute tape is not in this repository, so the schematic draws the marks " +
-        "and the outcome, not the intraday shape, and its time axis is schematic. An open trade is marked inside the " +
-        "session and is never a win or a loss.",
+        "target and the exit, and the reclaim formation - held, then left, then reclaimed - as the path records it. " +
+        "The private five-minute tape is not in this repository, so the schematic draws the marks and the outcome, not " +
+        "the intraday shape, and its time axis is schematic. An open trade is marked inside the session and is never a " +
+        "win or a loss.",
       host, "br-note");
+    renderPrivatePreviewPointer(host);
+  }
+
+  // --- The private candle preview -------------------------------------------------------------------------------
+  // The actual five-minute candles are a private local research copy under the gatherer's .local store: they are not
+  // committed, not redistributed and not published. The preview that draws them is a local page served on loopback
+  // by scripts/serve_private_replay_preview.js, which reads a tape only for a request on this machine, only for a
+  // date inside the 41 ladder-eligible sessions and only when the committed authorisation record permits it. The
+  // published page links to it and holds no candle of its own.
+  function renderPrivatePreviewPointer(host) {
+    var panel = el("div", null, host, "br-panel");
+    el("h3", "Private five-minute candle preview", panel);
+    el("p",
+      "The gallery above draws each trade's published marks from the artefact. The actual M5 candles, the ladder " +
+        "levels marked before the session and the path through them are a private local research copy and are not " +
+        "published here. They can be read in the authorised private preview: " + PRIVATE_PREVIEW_PAGE + ", served by " +
+        "npm run preview:private-replay on 127.0.0.1 only, which draws a tape when the committed authorisation record " +
+        "permits it and refuses every other request.",
+      panel, "br-note");
+    var link = el("a", "Open the private preview page \u2192", panel, "br-chip");
+    link.href = PRIVATE_PREVIEW_PAGE;
+    link.setAttribute("data-br-private-preview", PRIVATE_PREVIEW_PAGE);
+    el("p",
+      "Without that server the page loads nothing: it has no tape of its own, and no candle is ever committed here.",
+      panel, "br-note");
+  }
+
+  // --- Reproducibly selected examples ---------------------------------------------------------------------------
+  // Five wins and five losses per market, rule and pass, chosen by the digest rule in backtest-results-selection.js
+  // and by nothing else: no example is picked by hand, and the same artefacts give the same ten on any machine.
+  var PASS_LABEL = { standalone: "Standalone", direction_filtered: "Direction-filtered" };
+
+  function exampleWords(entry, selection) {
+    var digest = selection.keyOf(entry).slice(0, 8);
+    return text(entry.date) + " " + text(entry.direction) + " @ " + priceWords(entry.line) +
+      (text(entry.outcome) ? " (" + text(entry.outcome) + ")" : "") + " sha256 " + digest;
+  }
+
+  function renderExamples() {
+    var host = document.getElementById("brExamplesBody");
+    if (!host) return;
+    clear(host);
+    var selection = window.BacktestResultsSelection;
+    if (!selection) {
+      el("p",
+        "The selection module did not load, so no example is drawn rather than a hand-picked one.",
+        host, "br-empty");
+      return;
+    }
+    var entries = [];
+    var order = [];
+    selectedStrategies().forEach(function (strategy) {
+      var source = sourceForStrategy(strategy);
+      if (!source) return;
+      selectedL2lMarkets().forEach(function (key) {
+        order.push({ market: key, rule: strategy.rule, pass: strategy.mode });
+        arr(marketOf(source, strategy.rule, key).paths).forEach(function (path) {
+          if (path.filled !== true) return;
+          entries.push({
+            market: key, rule: strategy.rule, pass: strategy.mode, date: path.date, direction: path.direction,
+            line: path.line, outcome: path.outcome
+          });
+        });
+      });
+    });
+    if (!entries.length) {
+      el("p",
+        selectedL2lMarkets().length
+          ? "No filled trade is published for this selection, so there is no example to select."
+          : "DXY has no L2L trade: it is the directional benchmark, not one of the four traded lanes.",
+        host, "br-empty");
+      return;
+    }
+    var picked = selection.selectExamples(entries, { perGroup: 5, order: order });
+    el("p",
+      "Selection rule, stated so anyone can reproduce it: " + picked.rule + ", the line built from the four fields " +
+        "the artefact publishes for the path. The digest is printed under each example (its first eight hex " +
+        "characters) so the choice can be checked without rerunning the page. Where a group has fewer than five of an " +
+        "outcome, every one it has is listed and the shortfall is stated rather than padded.",
+      host, "br-note");
+    table(host, ["Market", "Strategy", "Targets in the group", "Stops in the group", "Five wins", "Five losses"],
+      picked.groups.map(function (group) {
+        var label = (PASS_LABEL[group.pass] || group.pass || "") + " " + (CURVE_LABELS[group.rule] || group.rule);
+        var winsWords = group.wins.length
+          ? group.wins.map(function (entry) { return exampleWords(entry, selection); }).join("; ")
+          : "none: the group has no target";
+        var lossesWords = group.losses.length
+          ? group.losses.map(function (entry) { return exampleWords(entry, selection); }).join("; ")
+          : "none: the group has no stop";
+        return [
+          MARKET_LABEL[group.market] || group.market,
+          label + (group.pass === "standalone" ? "" : " (pass)"),
+          text(group.targets) + (group.targets < picked.size ? " (fewer than " + picked.size + ")" : ""),
+          text(group.stops) + (group.stops < picked.size ? " (fewer than " + picked.size + ")" : ""),
+          winsWords,
+          lossesWords
+        ];
+      }));
   }
 
   // --- Where every figure comes from ---------------------------------------------------------------------------
@@ -1052,7 +1498,7 @@
     var host = document.getElementById("brSourcesBody");
     clear(host);
     var provenance = obj(diagnostic().provenance);
-    table(host, ["Artefact", "What it holds", "Built"], [
+    var artefactRows = [
       [PHASE22_URL,
         "the engine's Phase 22 outcome and execution results over sealed dataset version " + text(obj(phase22().source).dataset_version) +
           " (seal " + text(obj(phase22().source).seal_id) + "): BTC/USD directional accuracy, the four-market comparison and " +
@@ -1060,15 +1506,28 @@
         text(phase22().schema_version) + " \u00b7 " + text(phase22().built_on)],
       [FOUR_URL,
         "the four-condition report over the same sealed record: condition 1's DXY benchmark over " + windowWords() +
-          " and the readiness of the other three conditions",
+          ", condition 2's four markets and the status of the two L2L mechanics tests",
         text(four().schema_version) + " \u00b7 " + text(four().built_on)],
       [DIAGNOSTIC_URL,
         "the Astra V1 twenty-session diagnostic, transcribed from the challenger lane's build record (" + text(provenance.record) +
           " on " + text(provenance.record_branch) + ", commit " + text(provenance.record_commit) + ", sha256 " +
           text(provenance.record_sha256) + "); that record is not merged into this branch and is not in this tree, so the " +
           "figures are read from this artefact and nowhere else",
-        text(diagnostic().schema_version) + " \u00b7 " + text(diagnostic().built_on)]
-    ]);
+        text(diagnostic().schema_version) + " \u00b7 " + text(diagnostic().built_on)],
+      [DIRECTION_FILTERED_URL,
+        directionFilteredReady()
+          ? "the direction-filtered Full L2L 5R and Half L2L 3R pass, filed apart from the standalone simulation: " +
+              (text(obj(directionFiltered().direction_filter).armed_direction) || "direction not stated") + " by " +
+              (text(obj(directionFiltered().direction_filter).rule) || "the artefact's own rule")
+          : "not published yet: the direction-filtered Full L2L 5R and Half L2L 3R rows stay shown as not run, with the reason",
+        text(directionFiltered().schema_version) + (directionFilteredReady() ? " \u00b7 " + text(directionFiltered().built_on) : "")],
+      [ASTRA_V2_URL,
+        astraV2Ready()
+          ? "Astra V2's published results: " + astraV2Summary().label + " over " + text(obj(astraV2Summary().sample).mornings) + " mornings"
+          : "not published yet: Astra V2 remains a proposal only and every V2 cell reads not run or proposed",
+        text(astraV2().schema_version) + (astraV2Ready() ? " \u00b7 " + text(astraV2().built_on) : "")]
+    ];
+    table(host, ["Artefact", "What it holds", "Built"], artefactRows);
 
     var split = el("div", null, host, "br-split");
     var limitsPanel = el("div", null, split, "br-panel");
@@ -1092,9 +1551,11 @@
     clear(host);
     var provenance = obj(diagnostic().provenance);
     el("p",
-      "Sources: " + PHASE22_URL + ", " + FOUR_URL + " and " + DIAGNOSTIC_URL + ". The page reads them at open and prints " +
-        "what they hold; no figure is typed here and nothing is fetched from a vendor, a broker or a model. The private " +
-        "five-minute tapes behind the Phase 22 simulation are not in this repository.",
+      "Sources: " + PHASE22_URL + ", " + FOUR_URL + " and " + DIAGNOSTIC_URL + ", with " + DIRECTION_FILTERED_URL +
+        " and " + ASTRA_V2_URL + " read when they exist. The page reads them at open and prints what they hold; no " +
+        "figure is typed here and nothing is fetched from a vendor, a broker or a model. The private five-minute tapes " +
+        "behind the Phase 22 simulation are not in this repository: they are read only by the loopback preview at " +
+        PRIVATE_PREVIEW_PAGE + ".",
       host);
     el("p",
       "The Astra V1 diagnostic is recorded at execution " + text(obj(provenance.execution).execution_id) +
@@ -1110,11 +1571,14 @@
     renderFilterNote();
     renderCaveats();
     renderOverview();
+    renderConditions();
+    renderMeasures();
     renderComparison();
     renderMarkets();
     renderStrategies();
     renderCurves();
     renderGallery();
+    renderExamples();
     renderSources();
   }
 
@@ -1137,6 +1601,15 @@
     });
   }
 
+  // An optional artefact is read the same way and an absent one is null: a 404 is "not published", not a failure,
+  // and every section keeps its own awaiting wording rather than borrowing a figure from another experiment.
+  function fetchOptional(url) {
+    return fetch(url).then(function (response) {
+      if (!response.ok) return null;
+      return response.json();
+    }).catch(function () { return null; });
+  }
+
   function fail(error) {
     var status = document.getElementById("brStatus");
     if (status) {
@@ -1152,9 +1625,11 @@
       });
   }
 
-  Promise.all([fetchJson(PHASE22_URL), fetchJson(FOUR_URL), fetchJson(DIAGNOSTIC_URL)])
-    .then(function (loaded) {
-      data = { phase22: loaded[0], four: loaded[1], diagnostic: loaded[2] };
+  Promise.all([
+    fetchJson(PHASE22_URL), fetchJson(FOUR_URL), fetchJson(DIAGNOSTIC_URL),
+    fetchOptional(DIRECTION_FILTERED_URL), fetchOptional(ASTRA_V2_URL)
+  ]).then(function (loaded) {
+      data = { phase22: loaded[0], four: loaded[1], diagnostic: loaded[2], directionFiltered: loaded[3], astraV2: loaded[4] };
       fillFilters();
       wire();
       applyState();
@@ -1166,7 +1641,10 @@
           "Read from the three committed artefacts: the sealed Phase 22 results over dataset version " +
           text(obj(obj(data.phase22).source).dataset_version) + " (seal " + text(obj(obj(data.phase22).source).seal_id) +
           "), the four-condition report, and the Astra V1 diagnostic recorded at execution " +
-          text(obj(provenance.execution).execution_id) + ".";
+          text(obj(provenance.execution).execution_id) + ". The direction-filtered L2L pass and the Astra V2 results " +
+          "artefact are read when published: " +
+          (directionFilteredReady() ? "the direction-filtered pass is present" : "no direction-filtered pass yet") + ", " +
+          (astraV2Ready() ? "Astra V2's results are present" : "no Astra V2 results yet") + ".";
       }
     })
     .catch(fail);

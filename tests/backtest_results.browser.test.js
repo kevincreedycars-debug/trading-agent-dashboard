@@ -39,11 +39,17 @@ test('the page draws its six sections from the three artefacts, under the shared
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
     const errors = [];
     const outside = [];
+    const optional = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('console', message => {
+      // The two optional artefacts are absent on this commit, so the browser logs one 404 for each: that is the
+      // awaiting state, not a script error, and the requests below prove both were asked for.
+      if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
+    });
     page.on('request', request => {
       const url = new URL(request.url());
       if (!ALLOWED_HOSTS.has(url.hostname)) outside.push(request.url());
+      if (/direction-filtered-l2l|challenger-v2-results/.test(url.pathname)) optional.push(url.pathname);
     });
 
     const response = await page.goto(`http://127.0.0.1:${server.address().port}/backtest-results.html`, { waitUntil: 'load' });
@@ -51,6 +57,10 @@ test('the page draws its six sections from the three artefacts, under the shared
     await ready(page);
     assert.deepEqual(errors, [], 'the page must open without a script error');
     assert.deepEqual(outside, [], 'the page must fetch nothing outside the repository and its fonts');
+    assert.deepEqual(optional.sort(), [
+      '/data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json',
+      '/data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json'
+    ], 'the page asks for both optional artefacts and degrades when they are absent');
 
     // One bar, one rail, and the rail entry the button on the control room also offers.
     assert.equal(await page.locator('.topbar.site-nav').count(), 1);
@@ -68,9 +78,26 @@ test('the page draws its six sections from the three artefacts, under the shared
       '01 Performance overview', '02 Analysis engine comparison', '03 Market performance',
       '04 Strategy performance', '05 Equity curves', '06 Trade replay gallery'
     ]);
-    for (const id of ['brOverviewBody', 'brComparisonBody', 'brMarketsBody', 'brStrategiesBody', 'brCurvesBody', 'brGalleryBody']) {
+    for (const id of ['brOverviewBody', 'brConditionsBody', 'brMeasuresBody', 'brComparisonBody', 'brMarketsBody',
+      'brStrategiesBody', 'brCurvesBody', 'brGalleryBody', 'brExamplesBody']) {
       assert.ok(await page.locator(`#${id} > *`).count() > 0, `${id} must be drawn`);
     }
+    // The four testing conditions, the words, the selected examples and the private preview pointer.
+    const conditions = await bodyText(page, 'brConditionsBody');
+    assert.match(conditions, /1 · USD directional accuracy against the FTMO DXY\.cash/);
+    assert.match(conditions, /2 · Directional accuracy across EUR\/USD, XAU\/USD, NAS100 and BTC\/USD/);
+    assert.match(conditions, /3 · Full L2L 5R mechanics test execution mechanics/);
+    assert.match(conditions, /4 · Half L2L 3R mechanics test/);
+    assert.match(conditions, /SCORED 44\.05 %/);
+    assert.match(conditions, /SCORED ON THREE OF FOUR/);
+    assert.match(conditions, /BLOCKED 0 trades, no win rate, no R and no drawdown for this condition/);
+    const measures = await bodyText(page, 'brMeasuresBody');
+    assert.match(measures, /Directional call A direction and a conviction band/);
+    assert.match(measures, /109 calls \(54 bullish, 55 bearish\) over 521 mornings/);
+    assert.match(measures, /186 abstentions: 94 with no call, 92 called but abstained/);
+    assert.match(measures, /Win rate Target \/ \(target \+ stop\) over the resolved paths/);
+    assert.match(measures, /Execution trade An order the rule placed that filled on the tape/);
+    assert.match(measures, /Cumulative R The running sum, in date order/);
 
     // The caveat sits above the sections and carries the diagnostic's own words.
     const caveats = await bodyText(page, 'brCaveats');
@@ -170,6 +197,76 @@ test('the comparison, the markets, the strategies and the curves print the artef
   }
 });
 
+test('the page consumes the direction-filtered pass and Astra V2 results when they are published', async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/usd-25f-v12-direction-filtered-l2l-v1.json', route => route.fulfill({ json: directionFilteredFixture() }));
+    await page.route('**/usd-llm-challenger-v2-results-v1.json', route => route.fulfill({ json: astraV2Fixture() }));
+    await page.goto(`http://127.0.0.1:${server.address().port}/backtest-results.html`, { waitUntil: 'load' });
+    await ready(page);
+    assert.deepEqual(errors, [], 'the page must open without a script error');
+
+    // The status line names both as present rather than awaiting.
+    assert.match(await page.locator('#brStatus').innerText(),
+      /the direction-filtered pass is present, Astra V2's results are present\.$/);
+
+    // 01: the direction-filtered cards carry the fixture's own figures, filed apart from the standalone cards.
+    const overview = await bodyText(page, 'brOverviewBody');
+    assert.match(overview, /DIRECTION-FILTERED · TRADES · L2L FILLED \(FULL 5R \/ HALF 3R\) 7 \/ 7/);
+    assert.match(overview, /50\.00 % \/ 50\.00 %/);
+    assert.match(overview, /\+1\.2345 \/ \+1\.2345/);
+    assert.match(overview, /direction-filtered pass \(armed direction the morning's own call by call_direction_only\)/);
+
+    // 02: the side-by-side table gains a published Astra V2 column, and the rows table its figures.
+    const comparisonRows = (await page.locator('#brComparisonBody table').first().locator('tbody tr').allInnerTexts()).map(flat);
+    assert.equal(comparisonRows.length, 3);
+    assert.match(comparisonRows[2], /Astra V2 \(fixture-model\)/);
+    assert.match(comparisonRows[2], /19 of 20 63\.16 % 41\.03 % 1 \$0\.310000 for 1 request/);
+    const sideBySide = page.locator('#brComparisonBody table').nth(1);
+    assert.match(flat(await sideBySide.locator('thead').innerText()), /ASTRA V2 \(FIXTURE-MODEL\)/);
+    const sideRows = (await sideBySide.locator('tbody tr').allInnerTexts()).map(flat);
+    assert.match(sideRows.find(row => row.startsWith('DXY accuracy')), /63\.16 %/);
+    assert.match(sideRows.find(row => row.startsWith('Trade answer')), /would trade 5 of 20/);
+    assert.match(sideRows.find(row => row.startsWith('Cost of the run')), /\$0\.310000 for 1 request\(s\)/);
+    assert.match(await bodyText(page, 'brComparisonBody'), /Astra V2's figures are read from data\/usd-layer1-inputs\/usd-llm-challenger-v2-results-v1\.json \(built 2026-12-28\)/);
+
+    // 03: the V2 column of the markets table reads from the published results.
+    const marketRows = (await page.locator('#brMarketsBody tbody tr').allInnerTexts()).map(flat);
+    assert.match(marketRows[0], /19 scored · 63\.16 % \(published\)/);
+    assert.match(marketRows[1], /19 scored · 57\.89 % \(published\)/);
+    assert.match(marketRows[2], /not scored in the published results/);
+
+    // 04: the direction-filtered rows are run rows in their own pass, and the standalone rows are untouched.
+    const strategyRows = (await page.locator('#brStrategiesBody table').first().locator('tbody tr').allInnerTexts()).map(flat);
+    assert.equal(strategyRows.length, 20, 'two standalone rules x five rows, plus two direction-filtered rules x five rows');
+    assert.match(strategyRows[0], /Standalone Full L2L 5R · pooled, four markets RUN 41 sessions 129 122/);
+    assert.match(strategyRows.find(row => row.startsWith('Direction-filtered Full L2L 5R · pooled, four markets')),
+      /RUN 41 sessions 8 7 \(3 target, 3 stop, 1 open, 1 never filled\) 50\.00 % \+1\.2345 2\.5000 R \(2\.04 %\) direction-filtered pass: Fixture/);
+    assert.match(await bodyText(page, 'brStrategiesBody'),
+      /Direction-filtered pass, read from data\/usd-layer1-inputs\/usd-25f-v12-direction-filtered-l2l-v1\.json/);
+
+    // 05: every chart carries four series - the two standalone rules and the two direction-filtered ones.
+    assert.equal(await page.locator('#brCurvesBody svg').count(), 5);
+    assert.equal(await page.locator('#brCurvesBody svg path').count(), 20);
+    assert.match(await bodyText(page, 'brCurvesBody'), /Full L2L 5R \(direction-filtered\): 7 trades, net \+1\.2345 R/);
+
+    // 06: the gallery and the examples both read the filtered paths as their own pass.
+    assert.match(await bodyText(page, 'brGalleryBody'), /508 trades match the filters; the newest are shown first\./);
+    const exampleRows = (await page.locator('#brExamplesBody tbody tr').allInnerTexts()).map(flat);
+    assert.equal(exampleRows.length, 16, 'two passes x two rules x four markets');
+    assert.match(exampleRows[0], /^EUR\/USD Standalone Full L2L 5R/);
+    assert.match(exampleRows.find(row => row.startsWith('EUR/USD Direction-filtered Full L2L 5R')),
+      /Direction-filtered Full L2L 5R \(pass\)/);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 test('the filters narrow every section and never invent a figure for a selection that has none', async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
@@ -237,6 +334,46 @@ test('the filters narrow every section and never invent a figure for a selection
     server.close();
   }
 });
+
+// The two optional artefacts are absent on this commit, and the page is built to consume them without any change to
+// its structure. These tests serve a fixture at each URL through the browser's own routing, so the path that will
+// read the real direction-filtered pass and the real Astra V2 results is the path that is exercised here.
+function directionFilteredFixture() {
+  const phase22 = JSON.parse(fs.readFileSync(
+    path.join(ROOT, 'data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json'), 'utf8'));
+  const source = JSON.parse(JSON.stringify(phase22.l2l_simulation.sources[0]));
+  source.role = 'primary';
+  source.label = 'Fixture direction-filtered five-minute tapes';
+  ['documented_reclaim_5r', 'documented_reclaim_3r'].forEach((rule) => {
+    Object.assign(source.rules[rule].pooled, {
+      orders: 8, filled: 7, target: 3, stop: 3, open: 1, no_fill: 1,
+      win_rate_pct: 50, r_net_total: 1.2345, max_drawdown_r: 2.5, max_drawdown_pct: 2.04
+    });
+  });
+  return {
+    schema_version: 'usd-25f-v12-direction-filtered-l2l-v1', built_on: '2026-12-28', research_only: true,
+    direction_filter: { armed_direction: "the morning's own call", rule: 'call_direction_only', note: 'fixture only' },
+    sources: [source]
+  };
+}
+
+function astraV2Fixture() {
+  return {
+    schema_version: 'usd-llm-challenger-v2-results-v1', built_on: '2026-12-28', research_only: true,
+    status: 'published', purpose: 'a fixture for the awaiting page',
+    sample: { mornings: 20, frame_mornings: 521, seed: 'fixture' },
+    engines: [{
+      id: 'astra_v2', label: 'Astra V2 (fixture-model)', model: 'fixture-model',
+      dxy: { benchmark: 'DXY.cash', calls: 20, scored: 19, hit: 12, miss: 7, no_call: 1,
+        accuracy_pct: 63.16, wilson_lower_95_pct: 41.03 },
+      other_benchmarks: [{ market: 'EURUSD', scored: 19, accuracy_pct: 57.89 }],
+      answers: { BULLISH: 10, BEARISH: 9, NO_CALL: 1, trade_yes: 5 },
+      cost: { total_usd: 0.31, requests: 1 },
+      execution: { execution_id: 9001, n8n_workflow_id: 'fixture-workflow' }
+    }],
+    l2l: null, limits: ['fixture only'], not_claimed: ['fixture only']
+  };
+}
 
 test('the trade replay gallery narrows by outcome and pages in batches, and every card is a real path', async () => {
   const server = await serve();
