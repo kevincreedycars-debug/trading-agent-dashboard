@@ -229,18 +229,30 @@ For both analysis engines, per the Compare node and the L2L artefact:
   `sha256(seed|blinding|date)` order, 3 mornings already exposed by V1 or V2 (2026-10-05, 2026-11-02,
   2026-11-06) and 38 fresh ones. It writes `usd-llm-challenger-v2-ladder-selection.json` and
   `usd-llm-challenger-v2-ladder-pack.json`; `--check` reproduces both from the committed inputs and the
-  private Phase 22 package (never committed). `challenger_arm.status` is `NOT_RUN`: nothing was paid for,
-  no request was made, and the arm needs the owner's explicit approval of one more paid request.
-- **The Coordinator report** is `data/usd-layer1-inputs/usd-llm-challenger-v2-report.json`, written by
+  private Phase 22 package (never committed), and needs `--package <private> --manifest <p22>` to be given.
+  `challenger_arm.status` is `NOT_RUN`: nothing was paid for, no request was made, and the owner paused the
+  proposed further paid request on 2026-12-27 (`paused_on`, `paused_by`, `paused_because` on the arm).
+- **The Coordinator report** is `data/usd-layer1-inputs/usd-llm-challenger-v2-report.json` (144,753 bytes,
+  sha256 `c29698eaeaa9fa5f4b0498084602d3a9878e19415ee5fa77768e60dc3028999d`), written by
   `scripts/build_usd_llm_challenger_v2_report.js` from the committed files alone (no network, no model);
   `--execution <capture.json>` writes the run record `usd-llm-challenger-v2-run-8308-record.json` and
-  `--check` re-verifies the report byte for byte. Its `provenance` block pins all six source files.
+  `--check` re-verifies the report byte for byte. Its `provenance` block pins all six source files, and
+  `next_step.state` is `paused_by_owner`.
+- **The page's own results file** is `data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json` (13,224
+  bytes, sha256 `cd709369327444f8f4d1f7f2647ee060b013709b613cbd0e0954db24c8ffbffb`), schema
+  `usd-llm-challenger-v2-results-v1`, written by `scripts/build_usd_llm_challenger_v2_results_v1.js` from the
+  report, the compare record and the run record only, with the balanced primary 54-morning block as the
+  headline and the extended 64-morning block in `engines[0].extended`; it is the shape
+  `docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md` section 2 fixes, and `l2l` is null.
   The handoff note for the Coordinator is `COORDINATOR_RESULTS_20261227.md` in this folder.
 - **Tests**: `tests/usd_llm_challenger_v2_ladder.test.js` (12 tests) covers the id space, the blinding order
   rebuilt from the seed alone, the exposure map, `assertBlinded` refusals, the committed selection and pack,
-  the cost lines, the error lists, the trade answers, the committed report and the `--check` rebuild. With
-  `tests/usd_llm_challenger_v2.test.js`, `tests/usd_llm_challenger_v1.test.js` and
-  `tests/l2l_reclaim_bid_ask.test.js`: 39 of 39 green. The whole unit suite has 7 failing tests in five
+  the cost lines, the error lists, the trade answers, the committed report and the `--check` rebuild;
+  `tests/usd_llm_challenger_v2_results_v1.test.js` (10 tests) covers the contracted file: path and schema, the
+  54/64 sample split, the DXY and four-benchmark blocks, the answer tallies read from the compare rows, the
+  re-hashed provenance, the paused wording, the builder's refusals and the byte-for-byte `--check` rebuild.
+  With `tests/usd_llm_challenger_v2.test.js`, `tests/usd_llm_challenger_v1.test.js` and
+  `tests/l2l_reclaim_bid_ask.test.js`: 49 of 49 green. The whole unit suite has 7 failing tests in five
   suites outside this lane (`usd_25f_h1_521_run`, `usd_25f_request`, `usd_l1_fresh_call`,
   `usd_l1_input_contract`, `usd_l1_market_readiness`); none of them reads a challenger file, and none was
   touched here.
