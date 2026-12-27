@@ -76,6 +76,11 @@ const PAGES = [
   // scripts/build_backtest_engine_board.js, and reached from the rail's Evidence group beside Backtest Engine v2.
   // It carries the block like every other standalone page and adds no rail entry of its own beyond that link.
   { file: 'backtest-engine-board.html', variant: 'standalone', place: { mode: 'after', pattern: /<body\b[^>]*>/ } },
+  // Added 2026-12-27, the seventeenth page: Backtest Results. It prints the sealed USD 25-factor engine's own
+  // results and the Astra challenger diagnostic beside it, reading three committed artefacts when it opens. It is
+  // reached from the View Backtest Results button on Backtest Engine v2 and from the rail's own outbound entry, so
+  // it carries the block like every other standalone page.
+  { file: 'backtest-results.html', variant: 'standalone', place: { mode: 'after', pattern: /<body\b[^>]*>/ } },
 ];
 
 function readParts() {

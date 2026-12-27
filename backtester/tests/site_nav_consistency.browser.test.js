@@ -1,6 +1,6 @@
-// The same top bar and the same side rail on all sixteen served pages is a promise about the bytes a reader is
+// The same top bar and the same side rail on all seventeen served pages is a promise about the bytes a reader is
 // served, so this guard proves both halves of it: first that each page's marker block is the partial's render
-// byte for byte, then that the sixteen pages, opened in a browser, show one bar, one rail, working links and no
+// byte for byte, then that the seventeen pages, opened in a browser, show one bar, one rail, working links and no
 // layout damage. A page edited on its own, a lost or re-ordered entry, a renamed label, a rail entry that
 // points at nothing, a rail that covers a table or a page the block widened all fail here.
 //
@@ -35,8 +35,10 @@ const DOC_HREFS = ["dashboard-northstar.html", "standing-dashboard.html", "gold.
 const DOC_SUMMARY = "Old documentation";
 // The rail's outbound entries outside the disclosure: pages of their own that leave the dashboard set, written in
 // both variants as plain links with target="_top". The task board (added 2026-12-11) sits beside the control room
-// it is the register view of, and both entries are pinned here so neither can slip out of the rail unnoticed.
-const OUTBOUND_HREFS = ["backtest-engine-v2.html", "backtest-engine-board.html"];
+// it is the register view of, and Backtest Results (added 2026-12-27) sits between them so a reader looking for the
+// numbers finds the page that prints them from the rail of every page. All three are pinned here so none can slip
+// out of the rail unnoticed.
+const OUTBOUND_HREFS = ["backtest-engine-v2.html", "backtest-results.html", "backtest-engine-board.html"];
 const GROUPS = ["Operate", "Live", "Evidence", "System"];
 const RAIL_LABELS = [
   "Overview", "USD", "EUR", "Gold", "Silver", "NQ", "BTC", "WTI", "GBP", "Pair Analysis",
@@ -146,7 +148,7 @@ test("every page carries the partial's render byte for byte, in the page's own l
   } catch (error) {
     report = error.stdout || "";
   }
-  assert.match(report, /--check: 16 pages, 21 rail entries, 10 outbound, 0 change\(s\)/, "--check must find all sixteen pages current");
+  assert.match(report, /--check: 17 pages, 21 rail entries, 11 outbound, 0 change\(s\)/, "--check must find all seventeen pages current");
   assert.doesNotMatch(report, /: (refreshed|placed)$/m, "no page may still need the block written into it");
   nav.PAGES.forEach(page => {
     const source = read(page.file);
@@ -235,7 +237,7 @@ test("the partial is the navigation that was agreed, in both variants", () => {
     }
   });
 });
-test("all sixteen served pages show one bar and one rail, and every link it offers goes somewhere", async () => {
+test("all seventeen served pages show one bar and one rail, and every link it offers goes somewhere", async () => {
   // The gold page's strip was re-ordered and widened on 2026-10-03 - Start here, Direction, Movement - L2L and half
   // L2L, Factor tables (draft) and Archive census - so the direction read and the two movement ranges sit together
   // and the two archive censuses moved to the end, and it gained a first tab on 2026-10-04, What moves gold, framing
@@ -615,7 +617,7 @@ test("the block widens no page and covers no table", async () => {
   }
 });
 
-// The bar and the rail are the one thing all sixteen pages share, so a keyboard reader must see where they are
+// The bar and the rail are the one thing all seventeen pages share, so a keyboard reader must see where they are
 // in both shapes of the block, and no label the block draws may be smaller than twelve pixels: the rail's group
 // headings, its mark, its foot and the clocks are words, not decoration.
 test("the block rings where the keyboard is, and sets no label under twelve pixels", async () => {

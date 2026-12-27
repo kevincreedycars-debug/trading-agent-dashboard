@@ -1,4 +1,41 @@
 # Changelog
+## 2026-12-27 (Backtest Results: a page of its own that prints the artefacts, with the Astra V1 diagnostic beside the engine)
+
+- **The results are now a page, not a paragraph.** `backtest-results.html` prints the sealed USD 25-factor engine's own
+  results and the Astra V1 challenger diagnostic in six sections of their own: performance overview, analysis engine
+  comparison, market performance, strategy performance, equity curves and the trade replay gallery. Every figure is read
+  from a committed artefact when the page opens - the Phase 22 results, the four-condition report and a new diagnostic
+  artefact - and nothing is typed into the page.
+- **The Analysis engine comparison carries the completed Astra V1 diagnostic, labelled as what it is.** Execution 8307 of
+  the disabled manual workflow `eq30UyF6VaISpVur`, one `gpt-6.3-astra` request at high reasoning with no tools, twenty
+  sealed mornings: the engine answered 10 of 20 DXY calls correctly (50.00 %) and Astra 8 of 18 scored (44.44 %) with 2
+  NO_CALL, the engine's ten misses were recovered 0 times and its ten hits kept 8 times, direction agreement 17 of 20,
+  and the one request cost $0.249004. A twenty-session stratified diagnostic is not full-period performance, and the page
+  says so above the sections: the sample was ten engine misses and ten engine hits by design. Astra V2 is shown as a
+  proposal only - nothing built, registered, called or paid.
+- **The diagnostic is an artefact with provenance, not a transcription typed into a page.**
+  `data/usd-layer1-inputs/usd-llm-challenger-v1-diagnostic-v1.json` is written by
+  `scripts/build_usd_llm_challenger_v1_diagnostic.js`, which re-adds every count, recomputes each accuracy and each
+  Wilson lower bound with the sealed controller's own `wilsonLowerBound`, and refuses to write if any figure disagrees
+  with the challenger lane's build record. That record lives on `research/usd-llm-challenger-v1-20261227` and is not
+  merged here, so the artefact pins its branch, commit, blob and sha256 and says the record is not in this tree.
+- **Nothing is borrowed where no result exists.** The direction-filtered Full L2L 5R and Half L2L 3R are named in the
+  strategy filter and shown as not run, because the Phase 22 simulation armed direction `both` and the private
+  five-minute tapes a direction-filtered pass needs are not in the repository; neither challenger carries an entry, stop,
+  target or R, so no L2L trade, equity curve or R multiple is printed for either. DXY carries an accuracy and no L2L row,
+  and every surface says so rather than borrowing a figure.
+- **Four filters narrow every section**: dataset version (one option, version 12, and the page says so), analysis engine,
+  market and strategy. The trade replay gallery adds outcome chips and pages its filled paths eighteen at a time, each
+  card a schematic drawn to scale from the published prices with the armed, fill and exit marks - the intraday shape is
+  not drawn because the private tape is not in the repository.
+- **Reachable from the control room and from the rail on every page.** `backtest-engine-v2.html` gains a gold
+  **View Backtest Results** button above its selectors, and the shared rail gains `View Backtest Results` as an outbound
+  entry in the Evidence group between `Backtest Engine v2` and `Task Board`, in both variants. The nav builder now knows
+  seventeen pages and eleven outbound entries; the nav guard's pins moved with it and still passes 7 of 7.
+- **Guarded.** `tests/usd_llm_challenger_v1_diagnostic.test.js` (7 tests), `tests/backtest_results.test.js` (8 tests) and
+  `tests/backtest_results.browser.test.js` (4 tests, over the repository's own server) hold the figures, the filters, the
+  wording and the separation of the experiments. The Required inputs card, the sealed record, its seal, the four-condition
+  report and the live trading systems are untouched.
 ## 2026-12-11 (the architecture document is now a manual a reader can follow, and a promise an agent can test)
 
 - **The Backtest Engine architecture SSOT was rewritten, not re-worded.** `docs/backtester-architecture/backtest-engine-architecture-v2.0.html`
