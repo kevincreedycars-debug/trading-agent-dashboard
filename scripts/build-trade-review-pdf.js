@@ -56,7 +56,7 @@ const n8nMail = require("../lib/n8n_mail_client.js");
 // The day, the week to date, the month to date and the rolling 30 days, added up in one place: the cover, every model's
 // summary page and the mail are all set from the same tallies, so the two documents cannot state different figures for one
 // night.
-const { periodWindows, periodBundle, reconciles, winRateText, winRatePercent, pairRateTable, pairRateGrid } = require("../lib/trade_review_periods.js");
+const { periodWindows, periodBundle, trendComparison, reconciles, winRateText, winRatePercent, pairRateTable, pairRateGrid, pairRateCell } = require("../lib/trade_review_periods.js");
 // Whether each account's terminal was connected over the reporting period, from the sampled publication archive
 // `scripts/recover-connection-history.js` writes: one place decides what is a failure, and the cover, the mail and this
 // run's log all state the same verdicts.
@@ -739,17 +739,28 @@ function rTotals(cases) {
     const number = Number(printed);
     return Number.isFinite(number) ? number : null;
   };
-  const sum = key => {
+  // The set's total at full precision, before any rounding. It is what the review's own figure is added up from: the
+  // accounts' printed hundredths are for printing, and a headline built out of them is a different number from the
+  // tickets' own. On 25 December the three FTMO accounts read −0.86R, +1.76R and −0.34R - three roundings of
+  // −0.8559R, +1.7633R and −0.3362R - which add to +0.56R, while the seven closed trades behind them sum to +0.5712R
+  // and the day's own period row prints +0.57R. One set of tickets, one total: summed here, rounded once.
+  const total = key => {
     if (!rows.length) return null;
     const values = rows.map(entry => exact(entry, key));
     if (values.some(value => value === null)) return null;
-    return round(values.reduce((total, value) => total + value, 0), 2);
+    return values.reduce((accumulator, value) => accumulator + value, 0);
+  };
+  const sum = key => {
+    const value = total(key);
+    return value === null ? null : round(value, 2);
   };
   const values = rows.map(entry => exact(entry, "after_costs")).filter(Number.isFinite);
   return {
     count: rows.length,
     sum_before: sum("before_costs"),
     sum_after: sum("after_costs"),
+    sum_before_exact: total("before_costs"),
+    sum_after_exact: total("after_costs"),
     mean_after: values.length ? round(values.reduce((total, value) => total + value, 0) / values.length, 2) : null,
     best: values.length ? round(Math.max(...values), 2) : null,
     worst: values.length ? round(Math.min(...values), 2) : null,
@@ -5270,30 +5281,49 @@ const PAGE_CSS = `
   .figure-value.positive { color: ${INK.green}; }
   .figure-value.flat { color: ${INK.ink}; }
   .figure-note { font-size: 9px; line-height: 1.35; color: ${INK.muted}; }
-  /* The four accounts, one card each, two by two: the account named in the record's own words, its money in the largest
-     type on the card, then the lines that explain it. Two columns rather than four so the type stays the size of the rest
-     of the page and the four cards fill the sheet instead of crowding its top edge. */
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 0; }
-  .card { border: 1px solid ${INK.border}; border-top: 3px solid ${INK.ink}; padding: 12px 16px 14px; background: #ffffff; }
-  .card-name { font-size: 13.5px; font-weight: 700; letter-spacing: 0.01em; }
-  .card-label { font-size: 10.5px; color: ${INK.mid}; margin: 1px 0 0; }
-  .card-detail { font-size: 9px; color: ${INK.faint}; margin: 0 0 6px; }
-  .card-pl { font-size: 30px; line-height: 1.1; letter-spacing: -0.015em; margin: 2px 0 0; }
-  .card-pl .unit { font-size: 11px; letter-spacing: 0.06em; color: ${INK.muted}; }
-  .card-pl.negative { color: ${INK.red}; }
-  .card-pl.positive { color: ${INK.green}; }
-  .card-pl.flat { color: ${INK.ink}; }
-  .card-r { font-size: 11.5px; margin: 2px 0 8px; }
-  .card-r .before { color: ${INK.faint}; }
-  .card-r .negative { color: ${INK.red}; }
-  .card-r .positive { color: ${INK.green}; }
-  .card-rows { border-top: 1px solid #efeae0; padding-top: 6px; }
-  .card-row { display: grid; grid-template-columns: 88px 1fr; gap: 10px; font-size: 10.5px; line-height: 1.65; align-items: baseline; }
-  .card-row span:first-child { color: ${INK.muted}; text-transform: uppercase; letter-spacing: 0.07em; font-size: 8.5px; }
-  .card-row span:last-child { text-align: left; }
-  .card.missing { border-top-color: ${INK.gold}; background: #fdfbf6; }
-  .card-missing { font-size: 10.5px; line-height: 1.45; color: ${INK.gold}; margin: 4px 0 0; }
-  /* One short evidence line under the cards: what the four figures cannot say for themselves. */
+  /* Page one's dashboard: two columns under the period table, because the two questions it answers are different ones.
+     The left column is the day itself - the accounts, one row each, then the day's instruments at the width a seven
+     column table needs. The right column is the rolling 30 days against the 30 days before them: the one comparison no
+     single-window row on this page can make, since every other panel here reads one window at a time. A grid rather
+     than a table, so each column is only as tall as its own rows are. */
+  .dashboard { display: grid; grid-template-columns: 1fr 420px; gap: 10px 18px; margin: 12px 0 0; align-items: start; }
+  .dashboard .dash-left, .dashboard .dash-right { min-width: 0; }
+  .dash-title { margin: 0 0 3px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; font-weight: 400; }
+  .dash-window { font-size: 8.5px; line-height: 1.42; color: ${INK.muted}; margin: 0 0 4px; }
+  /* A second line inside a cell: the count behind the money, or the account's own venue name. Small enough that the
+     figure above it stays the thing read first, and allowed to wrap so that a longer tally bends inside its column
+     rather than running over the column beside it. */
+  .dash-sub { font-size: 8px; line-height: 1.32; color: ${INK.muted}; font-weight: 400; letter-spacing: 0; text-transform: none; white-space: normal; }
+  .dash-left .period-instruments { margin: 12px 0 0; }
+  table.accounts, table.trend { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .dash-right .period-note { margin: 5px 0 0; font-size: 8.5px; line-height: 1.42; }
+  /* The rolling 30 days against the 30 days before, as a picture in the narrow column: one bar per comparison, its
+     length the size of the change from the zero line in the middle of the track and its colour the direction - green
+     for a better window, red for a worse one, with the figure beside it so nothing depends on the colour. The two
+     windows' own money sits under the name and the count, the rate and the Net R behind each bar are the appendix's
+     table, pointed at in the note below the picture. */
+  .bars { margin: 3px 0 0; }
+  .bar-group { font-size: 8px; text-transform: uppercase; letter-spacing: .1em; color: ${INK.mid}; padding: 7px 0 2px; }
+  .bar-row { display: grid; grid-template-columns: 106px 1fr 58px; gap: 6px; align-items: center; padding: 1.5px 0; }
+  .bar-name { font-size: 9.5px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+  .bar-name .dash-sub { font-weight: 400; }
+  .bar-track { position: relative; height: 11px; background: #f1ece2; }
+  .bar-zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #cfc6b4; }
+  .bar-fill { position: absolute; top: 2px; bottom: 2px; }
+  .bar-fill.positive { background: ${INK.green}; }
+  .bar-fill.negative { background: ${INK.red}; }
+  .bar-val { text-align: right; font-size: 9.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar-val.positive { color: ${INK.green}; }
+  .bar-val.negative { color: ${INK.red}; }
+  .bar-note { font-size: 8.5px; line-height: 1.4; color: ${INK.muted}; padding: 3px 0 0; }
+  /* Page one's own two tables - the accounts, and the day's pairs under them - are the night in figures, and the cover
+     is the page read at arm's length: their cells are set larger than the same tables on a model's page or in the
+     appendix. The relay's paragraph is in the appendix now, and the lines it took on this page are what pays for the
+     larger type. */
+  .dashboard table.accounts td, .dashboard table.instruments td { font-size: 12.5px; padding-top: 3.5px; padding-bottom: 3.5px; }
+  .dashboard table.accounts th, .dashboard table.instruments th { font-size: 8.5px; }
+  .dashboard table.accounts .dash-sub, .dashboard table.instruments .dash-sub { font-size: 8.5px; }
+  /* One short evidence line under the dashboard: what the four figures cannot say for themselves. */
   .evidence { margin: 9px 0 0; border-left: 3px solid ${INK.gold}; padding: 2px 0 2px 9px; font-size: 9px; line-height: 1.45; color: ${INK.mid}; }
   .evidence b { color: ${INK.ink}; }
   .evidence .more { color: ${INK.muted}; }
@@ -5303,15 +5333,21 @@ const PAGE_CSS = `
   .period-block { margin: 12px 0 0; }
   table.periods, table.instruments, table.r-split, table.ledger { width: 100%; border-collapse: collapse; }
   table.periods caption { caption-side: top; text-align: left; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.11em; color: ${INK.mid}; padding: 0 0 3px; }
-  table.periods th, table.instruments th, table.r-split th, table.ledger th { font-size: 8px; text-transform: uppercase; letter-spacing: 0.08em; color: ${INK.muted}; font-weight: 400; text-align: left; border-bottom: 1.4px solid ${INK.ink}; padding: 3px 4px; }
-  table.periods td, table.instruments td, table.r-split td, table.ledger td { font-size: 10.5px; padding: 3px 4px; border-bottom: 1px solid #efeae0; vertical-align: baseline; }
-  table.periods td.pl, table.r-split td.pl { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  table.periods th, table.instruments th, table.r-split th, table.ledger th, table.accounts th, table.trend th { font-size: 8px; text-transform: uppercase; letter-spacing: 0.08em; color: ${INK.muted}; font-weight: 400; text-align: left; border-bottom: 1.4px solid ${INK.ink}; padding: 3px 4px; }
+  table.periods td, table.instruments td, table.r-split td, table.ledger td, table.accounts td, table.trend td { font-size: 10.5px; padding: 3px 4px; border-bottom: 1px solid #efeae0; vertical-align: baseline; }
+  table.periods td.pl, table.r-split td.pl, table.accounts td.pl, table.trend td.pl { font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
   table.periods td.win { font-size: 9px; color: ${INK.muted}; white-space: nowrap; }
-  table.periods th.n, table.periods td.n, table.instruments td.n, table.r-split th.n, table.r-split td.n, table.ledger th.n, table.ledger td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  table.periods td.negative, table.instruments td.negative, table.r-split td.negative, table.ledger td.negative { color: ${INK.red}; }
-  table.periods td.positive, table.instruments td.positive, table.r-split td.positive, table.ledger td.positive { color: ${INK.green}; }
-  table.periods tr.partial td, table.instruments td.na, table.r-split tr.partial td { font-size: 9px; line-height: 1.4; color: ${INK.gold}; }
-  table.instruments tr.total td, table.ledger tr.total td { border-top: 1.4px solid ${INK.ink}; border-bottom: none; font-weight: 700; }
+  table.periods th.n, table.periods td.n, table.instruments td.n, table.r-split th.n, table.r-split td.n, table.ledger th.n, table.ledger td.n, table.accounts th.n, table.accounts td.n, table.trend th.n, table.trend td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.periods td.negative, table.instruments td.negative, table.r-split td.negative, table.ledger td.negative, table.accounts td.negative, table.trend td.negative { color: ${INK.red}; }
+  table.periods td.positive, table.instruments td.positive, table.r-split td.positive, table.ledger td.positive, table.accounts td.positive, table.trend td.positive { color: ${INK.green}; }
+  table.periods tr.partial td, table.instruments td.na, table.r-split tr.partial td, table.accounts tr.partial td, table.trend tr.partial td, table.accounts td.na, table.trend td.na { font-size: 9px; line-height: 1.4; color: ${INK.gold}; }
+  table.instruments tr.total td, table.ledger tr.total td, table.accounts tr.total td, table.trend tr.total td { border-top: 1.4px solid ${INK.ink}; border-bottom: none; font-weight: 700; }
+  /* The comparison panel is the narrow column, so its cells are a shade smaller than the day's own table: the same
+     figures, at the size 384 px holds without a cell wrapping into its neighbour. */
+  table.trend td { font-size: 9.5px; padding: 2.5px 3px; }
+  table.trend th { font-size: 7.5px; padding: 2px 3px; }
+  /* A pair written as the venue writes it - "Gold / XAUUSD" - so it wraps inside its column instead of overrunning it. */
+  table.trend td.pk { font-weight: 700; line-height: 1.25; }
   /* A file hash on the evidence page: small, monospaced, and read as a check rather than as prose. */
   table.instruments td.hash { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: ${INK.muted}; }
   /* The split of Net R: one line per period, the two gross contributions and the charges between them. It sits under the
@@ -5610,6 +5646,10 @@ function summaryOf(lanes, meta = {}) {
         count: mineR.count,
         before: mineR.sum_before,
         after: mineR.sum_after,
+        // The account's own totals at full precision, kept so the review's figure is the sum of the tickets and not the
+        // sum of the accounts' printed hundredths. Never printed: the page shows `before` and `after`.
+        before_exact: mineR.sum_before_exact,
+        after_exact: mineR.sum_after_exact,
         mean: mineR.mean_after,
         best: mineR.best,
         worst: mineR.worst,
@@ -5841,6 +5881,8 @@ function summaryOf(lanes, meta = {}) {
       count: relayR.count,
       before: relayR.sum_before,
       after: relayR.sum_after,
+      before_exact: relayR.sum_before_exact,
+      after_exact: relayR.sum_after_exact,
       mean: relayR.mean_after,
       best: relayR.best,
       worst: relayR.worst,
@@ -6045,6 +6087,29 @@ function summaryOf(lanes, meta = {}) {
         }))
       }
     : null;
+  // The rolling thirty days against the thirty before them, over the same rows and the same windows the period table
+  // counts. Built here, before the rows are let go, so the comparison and the rolling-30-days row above it cannot be two
+  // counts of one window. A preview states no comparison, for the same reason it states no longer period at all.
+  const roll30 = periods ? periods.periods.find(period => period.key === "roll30") : null;
+  const trend = roll30 && !previewNote
+    ? trendComparison({
+        latest: roll30,
+        accounts: accounts.map(account => ({
+          id: account.id,
+          name: account.name,
+          available: account.available,
+          rows: account.period_rows || [],
+          history_from_ms: account.history_from_ms,
+          history_oldest_close_ms: account.history_oldest_close_ms,
+          history_truncated: account.history_truncated === true,
+          history_window_days: account.history_window_days,
+          period_notes: account.period_notes
+        })),
+        keys: PERIOD_KEYS,
+        londonInstant,
+        cutoffHour: CUTOFF_HOUR
+      })
+    : null;
   // The rows have done their work. The summary keeps one copy of each ticket - its page - and not a second in its totals.
   for (const account of accounts) delete account.period_rows;
   // Every figure below is a sum over the accounts' own figures, so the headline and the cards can never disagree: a
@@ -6085,11 +6150,25 @@ function summaryOf(lanes, meta = {}) {
   const lanesComplete = lanesWithClosed.length > 0 && lanesWithClosed.every(account => account.r_complete);
   // The lanes alone, stated only as the secondary note the rule allows: partial coverage is never printed as the night's
   // R. Null where even that is not whole.
-  const ftmoOnlyR = lanesComplete ? round(lanesWithClosed.reduce((total, account) => total + Number(account.r.after || 0), 0), 2) : null;
+  // The review's own R, added up from each account's unrounded total and rounded once at the end: the same rule the
+  // accounts apply to their tickets. Rounding each account first and adding the printed hundredths is a different
+  // number - on 25 December −0.86R, +1.76R and −0.34R add to +0.56R against the seven tickets' own +0.5712R, which is
+  // the day's +0.57R - and one night cannot state two Net R figures, so it is summed here and nowhere else. An account
+  // with no closed trade contributes nothing; one that closed trades and states no total of its own makes the night's
+  // total unstated rather than smaller.
+  const exactRSum = (accounts, key) => {
+    const values = accounts.map(account => {
+      if (!account.counts || !account.counts.closed) return 0;
+      const value = account.r ? account.r[key] : null;
+      return value === null || value === undefined || !Number.isFinite(Number(value)) ? null : Number(value);
+    });
+    return values.some(value => value === null) ? null : round(values.reduce((total, value) => total + value, 0), 2);
+  };
+  const ftmoOnlyR = lanesComplete ? exactRSum(lanesWithClosed, "after_exact") : null;
   const rComplete = closedAccounts.length > 0 && missingR.length === 0;
   const overallR = {
-    after: rComplete ? round(counted.reduce((total, account) => total + Number(account.r.after || 0), 0), 2) : null,
-    before: rComplete ? round(counted.reduce((total, account) => total + Number(account.r.before || 0), 0), 2) : null,
+    after: rComplete ? exactRSum(counted, "after_exact") : null,
+    before: rComplete ? exactRSum(counted, "before_exact") : null,
     count: counted.reduce((total, account) => total + account.r.count, 0),
     closed: overallCounts.closed,
     complete: rComplete,
@@ -6168,7 +6247,36 @@ function summaryOf(lanes, meta = {}) {
     warningParts.push(`Net R is Unavailable because ${missingR.map(account => account.name).join(", ")} ${missingR.length === 1 ? "has" : "have"} closed trades with no evidenced risk; ${ftmoOnlyR === null ? "no part of the night is stated as a total" : `the three FTMO accounts alone are ${rText(ftmoOnlyR)}`}.`);
   }
   if (overallCounts.open > 0 && overallFloating === null) {
-    warningParts.push(`Open P/L is Unavailable: no snapshot among this build's files valued the ${overallCounts.open} position${overallCounts.open === 1 ? "" : "s"} still open at 21:00 (${counted.filter(account => account.counts.open > 0).map(account => account.name).join(", ")}).`);
+    // Only the accounts that carry no open figure are named as unvalued. The 2026-12-25 build named all four, the
+    // relay among them, on the same page whose relay card printed its own +4.95 - and on a build whose lanes read
+    // +4.37 and +1.18 twenty-one seconds after the cutoff: the destination's balance and equity do value that account's
+    // open copies, as its open money as a whole, so a line saying no file valued them argues with the card beside it.
+    // The sentence keeps the accounts with nothing, and states what the others hold, each on the read its figure is on:
+    // the relay's the destination's own, a lane's the snapshot that carried it, with that read's clock where it is not
+    // the cutoff itself.
+    const openAccounts = counted.filter(account => account.counts.open > 0);
+    const unvalued = openAccounts.filter(account => account.floating === null || account.floating === undefined);
+    const stated = openAccounts.filter(account => account.floating !== null && account.floating !== undefined);
+    const unvaluedOpen = unvalued.reduce((total, account) => total + account.counts.open, 0);
+    const statedText = stated.map(account => {
+      const count = account.counts.open;
+      const copy = account.id === "relay";
+      const read = account.floating_read || null;
+      const unit = copy ? (count === 1 ? "copy" : "copies") : (count === 1 ? "position" : "positions");
+      const when = !read || !read.read_utc
+        ? ""
+        : copy
+          ? `, at the destination's own read of ${stamp(read.read_utc)}`
+          : read.exact_at_cutoff
+            ? ", at the cutoff"
+            : `, read ${clock(read.read_utc)}`;
+      const tail = copy ? ", its open money as a whole and never one position's share" : "";
+      const subject = copy ? `the ${account.name}` : account.name;
+      return `${subject} states ${money(account.floating)} on its ${count} ${unit}${when}${tail}`;
+    }).join("; ");
+    warningParts.push(unvaluedOpen > 0
+      ? `Open P/L is Unavailable as one figure: no snapshot among this build's files valued the ${unvaluedOpen} position${unvaluedOpen === 1 ? "" : "s"} still open at 21:00${unvalued.length ? ` (${unvalued.map(account => account.name).join(", ")})` : ""}${statedText ? `. The accounts that do state a figure give it on their own reads: ${statedText}; no total is printed over accounts that do not all state one` : ""}.`
+      : `Open P/L is stated account by account rather than as one figure: ${statedText}.`);
   }
   if (relay && relay.available && relay.complete === false) {
     warningParts.push(`The relay's record: ${relay.gaps.length ? `${relay.gaps[0]}.` : "it does not close every copy this window carries."}`);
@@ -6276,6 +6384,9 @@ function summaryOf(lanes, meta = {}) {
     periods,
     // The per-pair win rates: the same periods, the pair as the row, one table for the accounts together and one each.
     pair_tables: pairTables,
+    // The rolling thirty days against the thirty before them, per account, combined and per pair: the one comparison the
+    // five periods cannot make. Null where the review holds no rolling window to compare against.
+    trend,
     period_currency: periods ? periods.currency : null,
     period_currencies: periods ? periods.currencies : [],
     overall,
@@ -6586,6 +6697,31 @@ function periodOutsText(periods) {
   }).join(" ");
 }
 
+// The same limit in one line, for the page that has no room for the reason: which periods' Net R is not stated, and the
+// account that cannot state the risk its copies were placed with. The long form above - the field that is absent, the
+// copy it is absent from and the subtotal this build can state - is the appendix's, under the relay's own heading, and
+// the cover and the mail point at it rather than printing it. Grouped the same way as the long form, so the periods it
+// names are the periods that note explains.
+function periodRCoverageShort(periods) {
+  const groups = new Map();
+  for (const period of Array.isArray(periods) ? periods : []) {
+    const coverage = period && period.coverage;
+    if (!coverage || coverage.stated === false || !coverage.r || coverage.r.stated !== false) continue;
+    const accounts = Array.isArray(coverage.r.accounts) ? coverage.r.accounts.filter(Boolean) : [];
+    const tickets = Number(coverage.r.missing_tickets) || 0;
+    const signature = JSON.stringify([accounts, tickets]);
+    const group = groups.get(signature) || { accounts, tickets, periods: [] };
+    group.periods.push(period);
+    groups.set(signature, group);
+  }
+  return [...groups.values()].map(group => {
+    const labels = sentenceList(group.periods.map(periodProseName));
+    const who = sentenceList(group.accounts) || "an account";
+    if (!group.tickets) return `Net R is not stated for the ${labels}: ${who} states no original risk for its copies.`;
+    return `Net R is not stated for the ${labels}: ${who} ${group.accounts.length === 1 ? "states" : "state"} no original risk on ${group.tickets} closed trade${group.tickets === 1 ? "" : "s"}.`;
+  });
+}
+
 // The periods as one table. `rows` are the period objects themselves - the review's own from
 // `summary.periods.periods`, or one account's own from `account.periods` - so one function prints the cover and
 // every model's page, and both are read off the same numbers.
@@ -6767,6 +6903,11 @@ function pairRateColumnsOf(table, periods) {
 // with the wins and the closes it came from, or a dash where the pair made no close. The row under them is the period's
 // own rate - the figure the cover and every model's page print for that period - so a reader adding a column up finds
 // the total waiting rather than having to take it on trust.
+//
+// That foot is read through `pairRateCell` like every cell above it, so the two vocabularies cannot part company: a
+// period that closed nothing reads a dash in the foot as it does in the column of dashes over it, and Unavailable is
+// kept for the period that closed trades and cannot rate them. Reading the tally's own `win_rate.text` printed
+// Unavailable under a whole column of dashes on the relay's quiet week.
 function pairRateTableHtml(table, periods, { overall = true } = {}) {
   const rows = table && Array.isArray(table.rows) ? table.rows : [];
   const columns = pairRateColumnsOf(table, periods);
@@ -6779,8 +6920,8 @@ function pairRateTableHtml(table, periods, { overall = true } = {}) {
   }).join("")}</tr>`).join("");
   const total = `<tr class="total"><td>All closed trades</td>${columns.stated.map(column => {
     const period = list.find(entry => entry.key === column.key) || null;
-    const text = period && period.tally && period.tally.win_rate ? period.tally.win_rate.text : "\u2014";
-    return `<td class="n">${esc(text)}</td>`;
+    const cell = pairRateCell(column.key, period ? period.tally : null);
+    return `<td class="n${cell.rated ? "" : " dash"}">${esc(cell.text)}</td>`;
   }).join("")}</tr>`;
   const notes = columns.out.map(column => `${column.label} is not stated${overall ? " for the review" : " for this account"}: ${column.reason}`);
   return `<table class="pairs"><thead>${head}</thead><tbody>${body}${total}</tbody></table>${
@@ -7048,53 +7189,242 @@ function connectionReportOf({ lanes, relay, history = null, win, nowMs = Date.no
   return report;
 }
 
+// --- page one's dashboard: the day by account, the day by instrument, and the rolling 30 days against the 30 before -----
+//
+// Three panels under the four figures. Every cell is read off `summary.periods` and `summary.trend`: the account rows are
+// the daily period's own per-account rows, so they add to the day's total row and to the figures above it, and the
+// comparison is the object the case JSON carries, so a reader can check every cell of it without re-deriving a window.
+// Nothing here counts anything of its own, and a figure the record cannot state is the word for it, never a nought.
+
+// One side of a comparison: the window's money, and under it the count, the rate and the multiple behind it. A window
+// with no closed trade says that rather than printing a rate over nothing; a side the record cannot state is one word.
+function trendSideCell(side) {
+  if (!side || side.net === null || side.net === undefined) return `<td class="n flat">Unavailable</td>`;
+  const tone = side.net < 0 ? "negative" : side.net > 0 ? "positive" : "flat";
+  const parts = [`${side.closed} closed`];
+  if (side.closed) {
+    parts.push(side.rate_text);
+    if (side.r !== null && side.r !== undefined) parts.push(rText(side.r));
+  }
+  return `<td class="n ${tone}">${esc(money(side.net))}<div class="dash-sub">${esc(side.closed ? parts.join(" · ") : "no closed trade")}</div></td>`;
+}
+
+// What the two windows came to apart: the money first, then the multiple and the rate in their own units - R in R and the
+// rate in points of it, which is the only way a 2.4-point gain is not read as 2.4%. A comparison that cannot be stated
+// is a dash, which in this table already means "not stated" and never a nought.
+function trendDeltaCell(entry) {
+  if (entry.net_delta === null || entry.net_delta === undefined) return `<td class="n flat">—</td>`;
+  const parts = [];
+  if (entry.r_delta !== null && entry.r_delta !== undefined) parts.push(rText(entry.r_delta));
+  if (entry.rate_delta_pp !== null && entry.rate_delta_pp !== undefined) {
+    parts.push(`${entry.rate_delta_pp > 0 ? "+" : entry.rate_delta_pp < 0 ? "\u2212" : ""}${Math.abs(entry.rate_delta_pp).toFixed(1)} pp`);
+  }
+  const tone = entry.net_delta < 0 ? "negative" : entry.net_delta > 0 ? "positive" : "flat";
+  return `<td class="n ${tone}">${esc(money(entry.net_delta))}${parts.length ? `<div class="dash-sub">${esc(parts.join(" · "))}</div>` : ""}</td>`;
+}
+
+// A list of names as one English phrase: two accounts read "FTMO 2 and FTMO 3", three read "a, b and c".
+function namesText(names) {
+  const list = (Array.isArray(names) ? names : []).filter(Boolean).map(String);
+  return list.length <= 1 ? list[0] || "" : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
+
+// The rolling 30 days against the 30 days before them, as a picture: one bar per comparison, its length the size of the
+// change and its colour the direction, with the two windows' own money beside the name so a bar read on its own is still
+// readable. The figures behind every bar - each window's closed count, win rate, Net R and the change in each of them -
+// are the appendix's table (`trendAppendixHtml`), and the note under the picture says which page that is, so the cover
+// shows the comparison and the appendix holds the accounting.
+//
+// The scope is the pairs', and the label's job is to say so. A pair's two windows are the sum of the accounts that trade
+// it, so the comparison is counted over the accounts whose records state both windows - on the 25 December review FTMO 1
+// and the cTrader relay, FTMO 2 and FTMO 3 publishing a record that opens inside the earlier window. `pairs.scope` is the
+// lib's verdict, so the label is set from it rather than typed here, and an account's own bar is drawn only where it is
+// stated.
+function trendPanelHtml(trend, { accounts = [], appendixPage = null } = {}) {
+  const rows = trend && Array.isArray(trend.accounts) ? trend.accounts : [];
+  const overall = trend ? trend.overall : null;
+  const pairs = trend ? trend.pairs || null : null;
+  const pairRows = pairs && pairs.stated && Array.isArray(pairs.rows) ? pairs.rows : [];
+  const scope = pairs && pairs.scope ? pairs.scope : null;
+  if (!rows.length || !overall || !pairRows.length) return "";
+  const stated = rows.filter(entry => entry.stated);
+  const short = rows.filter(entry => !entry.stated);
+  const tone = value => (value === null || value === undefined ? "flat" : value < 0 ? "negative" : value > 0 ? "positive" : "flat");
+  // One scale for the whole picture, so two bars can be compared by their length: the widest change fills half the track.
+  const widest = Math.max(0, ...[...stated.map(entry => entry.net_delta), ...pairRows.map(row => row.net_delta)]
+    .filter(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+    .map(value => Math.abs(Number(value))));
+  const moneySide = side => (side && side.net !== null && side.net !== undefined ? money(side.net) : "no closed trade");
+  const barRow = entry => {
+    const value = entry.net_delta;
+    const width = widest > 0 && value !== null && value !== undefined ? Math.max(0.8, (Math.abs(Number(value)) / widest) * 50) : 0;
+    const fill = width ? `<div class="bar-fill ${tone(value)}" style="${Number(value) < 0 ? "right:50%;" : "left:50%;"}width:${width.toFixed(2)}%;"></div>` : "";
+    return `<div class="bar-row">
+        <div class="bar-name">${esc(entry.label || entry.name)}<div class="dash-sub">${esc(`now ${moneySide(entry.now)} · before ${moneySide(entry.before)}`)}</div></div>
+        <div class="bar-track"><div class="bar-zero"></div>${fill}</div>
+        <div class="bar-val ${tone(value)}">${esc(value === null || value === undefined ? "not stated" : money(value))}</div>
+      </div>`;
+  };
+  // What an account that cannot state the earlier window says here: its name and the day its record opens, which is the
+  // fact behind the limit. The sentence in the record's own words is the appendix's row.
+  const begins = reason => {
+    const match = /begins (\d{4}-\d{2}-\d{2})/.exec(String(reason || ""));
+    return match ? match[1] : null;
+  };
+  const opened = short.map(entry => begins(entry.reason));
+  const shortText = short.length
+    ? `${namesText(short.map(entry => entry.name))} ${short.length === 1 ? "states" : "state"} no 30 days before${opened.every(Boolean) ? ` — the record opens on ${namesText(opened)}, after that window opened` : ""}.`
+    : "";
+  const scopeLabel = scope && Array.isArray(scope.accounts) && scope.accounts.length ? `Pairs · ${namesText(scope.accounts)} only` : "Pairs";
+  const excluded = scope && Array.isArray(scope.excluded) ? scope.excluded : [];
+  const scopeNote = excluded.length
+    ? `${namesText(scope.accounts)} are the accounts that state both windows: ${namesText(excluded.map(entry => entry.name))} ${excluded.length === 1 ? "states" : "state"} no 30 days before, so no pair is counted over ${excluded.length === 1 ? "it" : "them"} and the accounts together state no comparison either.`
+    : "";
+  const behind = appendixPage ? ` The two windows behind every bar - closed count, win rate, Net R and what each changed by - are in the appendix, page ${appendixPage}.` : "";
+  return `<h2 class="dash-title">Rolling 30 days against the 30 days before</h2>
+      <p class="dash-window">${esc(`Last 30 days ${periodWindowText(trend.latest)}. The 30 days before ${periodWindowText(trend.prior)}.`)}</p>
+      <div class="bars">
+        <div class="bar-group">Accounts · change in net P/L</div>
+        ${stated.map(barRow).join("")}
+        ${shortText ? `<div class="bar-note">${esc(shortText)}</div>` : ""}
+        <div class="bar-group">${esc(scopeLabel)}</div>
+        ${pairRows.map(barRow).join("")}
+        ${scopeNote || behind ? `<div class="bar-note">${esc(`${scopeNote}${behind}`.trim())}</div>` : ""}
+      </div>`;
+}
+
+// The accounting behind the cover's bars, on a page of its own in the appendix: the same comparison in the tables it was
+// counted in - each account's two windows and the row the accounts together would make, then the same pair by pair over
+// the accounts whose records state both. Nothing here is a second count of the bars: both are set from `summary.trend`,
+// built once in lib/trade_review_periods.js from the rows the period tables print, so a bar and its row cannot disagree.
+// A page of its own because the longer periods' instrument page is full: the comparison needs the room the bars saved.
+function trendAppendixHtml(trend, { accounts = [], summary = null, meta = {}, index = null, total: pageTotal = null } = {}) {
+  const rows = trend && Array.isArray(trend.accounts) ? trend.accounts : [];
+  const overall = trend ? trend.overall : null;
+  if (!rows.length || !overall) return "";
+  const labelOf = name => {
+    const match = accounts.find(account => account && account.name === name);
+    return match && match.label ? `${esc(name)}<div class="dash-sub">${esc(match.label)}</div>` : esc(name);
+  };
+  const body = rows.map(entry => {
+    const name = `<td class="pl">${labelOf(entry.name)}</td>`;
+    if (entry.stated) return `<tr>${name}${trendSideCell(entry.now)}${trendSideCell(entry.before)}${trendDeltaCell(entry)}</tr>`;
+    const which = entry.short === "rolling" ? "the rolling 30 days" : "the 30 days before";
+    return `<tr class="partial">${name}${trendSideCell(entry.now)}<td colspan="2" class="na trend-na">${esc(`Not stated — ${which}: ${entry.reason || "the record does not reach it"}`)}</td></tr>`;
+  }).join("");
+  const short = rows.filter(entry => !entry.stated).map(entry => entry.name);
+  const total = overall.stated
+    ? `<tr class="total"><td>All accounts</td>${trendSideCell(overall.now)}${trendSideCell(overall.before)}${trendDeltaCell(overall)}</tr>`
+    : `<tr class="total"><td>All accounts</td>${trendSideCell(overall.now)}<td colspan="2" class="na trend-na">${esc(
+        `Not stated — this comparison is stated only where every account states both windows: ${namesText(short)} ${short.length === 1 ? "does" : "do"} not, and each of their rows gives its own reason. A sum over the accounts that can state both would be a subtotal, and not the review's 30 days.`
+      )}</td></tr>`;
+  const head = `<tr><th style="width:104px">Account</th><th class="n">Last 30 days</th><th class="n">30 days before</th><th class="n" style="width:88px">Change</th></tr>`;
+  const pairs = trend.pairs || null;
+  const pairRows = pairs && pairs.stated && Array.isArray(pairs.rows) ? pairs.rows : [];
+  const scope = pairs && pairs.scope ? pairs.scope : null;
+  const pairBlock = pairRows.length
+    ? `<h3>Pairs, the same two windows</h3>
+        <table class="trend"><thead><tr><th style="width:104px">Pair</th><th class="n">Last 30 days</th><th class="n">30 days before</th><th class="n" style="width:88px">Change</th></tr></thead>
+          <tbody>${pairRows.map(row => `<tr><td class="pk">${esc(row.label)}</td>${trendSideCell(row.now)}${trendSideCell(row.before)}${trendDeltaCell(row)}</tr>`).join("")}</tbody></table>`
+    : "";
+  const excluded = scope && Array.isArray(scope.excluded) ? scope.excluded.map(entry => entry.name) : [];
+  const pairNote = pairRows.length && scope && Array.isArray(scope.accounts) && scope.accounts.length
+    ? `Pair by pair the comparison is counted over ${namesText(scope.accounts)} only${excluded.length ? `, since ${namesText(excluded)} ${excluded.length === 1 ? "states" : "state"} no earlier window` : ""}. Wins, losses and break-evens behind every cell here are in the case JSON beside this PDF.`
+    : "";
+  const generatedAt = meta.generatedAt || (summary ? summary.generated_utc : null);
+  const dayLabel = summary ? summary.day_label : "";
+  const periodLine = summary ? summary.period_line : "";
+  const counts = summary ? summary.overall.counts : null;
+  return `<section class="page appendix">
+    <header class="top">
+      <div>
+        <h1>Appendix &middot; the rolling 30 days against the 30 days before</h1>
+        <div class="cover-period">${esc(`${dayLabel} · ${periodLine}`)}</div>
+      </div>
+      <div class="built">Built ${esc(stamp(generatedAt))}</div>
+    </header>
+    <div class="cover-body" style="display:block">
+      <p>${esc(`Two windows of the same length, one after the other, over the same rows the period tables count. Last 30 days ${periodWindowText(trend.latest)}. The 30 days before ${periodWindowText(trend.prior)}. Each cell states that window's net realised money, the closes it was counted over, the rate and - where it is stated - its Net R; the last column is the change between the two, in money, in R and in points of the rate. A comparison is stated only where the record reaches both windows: an account that cannot is named in its own row with the reason, and the accounts together then state no figure rather than a subtotal over the ones that can.`)}</p>
+      <p>These are the figures the cover draws as bars, page 1: a bar's length is the change in the last column and its colour the direction, and its two windows' money is printed under its name. The bars and these tables are one object, built once in lib/trade_review_periods.js from the rows the instrument tables above count, so a bar and its row cannot disagree.</p>
+      <table class="trend"><thead>${head}</thead><tbody>${body}${total}</tbody></table>
+      ${pairBlock}
+      ${pairNote ? `<p class="period-note">${esc(pairNote)}</p>` : ""}
+      <div class="source">
+        <div>Every cell is that window's own tally: the closes that fell inside it by the instant they closed, the money they realised, the rate over those closes and the Net R where every close carries an evidenced risk. The change is the later window less the earlier one, in the currency, in R and in points of the rate - the three are never mixed.</div>
+      </div>
+    </div>
+    <footer>
+      <span>${esc(counts ? `${counts.accounts} accounts · ${counts.closed} closed · ${counts.open} open at the cutoff · read-only` : "read-only")}</span>
+      <span>${esc(index && pageTotal ? `page ${index} of ${pageTotal}` : "")}</span>
+    </footer>
+  </section>`;
+}
+
+// The day, account by account: what each account closed, what it made, the multiple and the rate behind it, and what it
+// still had open at the cutoff - with the row the figures above are the sum of. A row's figures are that account's own
+// daily period, so they are the numbers its own model page prints. An account that published nothing keeps its row and
+// says why: a table that dropped it would read as an account with a quiet night, and the day's total would silently
+// become a total over the accounts that happened to report.
+function accountDayTableHtml(summary) {
+  const periodRows = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
+  const day = periodRows.find(period => period.key === "daily") || null;
+  const rows = summary.periods && Array.isArray(summary.periods.accounts) ? summary.periods.accounts : [];
+  const accounts = Array.isArray(summary.accounts) ? summary.accounts : [];
+  if (!day || !accounts.length) return "";
+  const unit = summary.periods.currency && !summary.periods.mixed_currencies ? ` (${summary.periods.currency})` : "";
+  const head = `<tr><th>Account</th><th class="n" style="width:68px">Trades</th><th class="n" style="width:46px">Closed</th><th style="width:86px">W / L / BE</th><th class="n" style="width:78px">Net P/L${esc(unit)}</th><th class="n" style="width:66px">Net R</th><th class="n" style="width:56px">Win rate</th><th class="n" style="width:80px">Open</th></tr>`;
+  const tone = value => (value === null || value === undefined ? "flat" : value < 0 ? "negative" : value > 0 ? "positive" : "flat");
+  const cells = (tally, counts) => `<td class="n">${counts ? `${counts.entered} entered` : "—"}</td><td class="n">${tally.closed}</td><td>${esc(periodWlb(tally))}</td><td class="n ${tone(tally.net)}">${esc(periodNetText(tally))}</td><td class="n ${tone(tally.r)}">${esc(periodRText(tally))}</td><td class="n">${esc(periodRateText(tally))}</td>`;
+  // What the cutoff caught, and what it was worth where a file in this build valued it: a count with no valuation is the
+  // figure of positions and the word for the money, never a nought standing in for a price nobody read.
+  const openCell = (tally, floating) => {
+    const count = tally.open === null || tally.open === undefined ? "—" : String(tally.open);
+    const sub = !tally.open ? "" : floating === null || floating === undefined ? "P/L Unavailable" : `${money(floating)} floating`;
+    return `<td class="n">${esc(count)}${sub ? `<div class="dash-sub">${esc(sub)}</div>` : ""}</td>`;
+  };
+  const body = accounts.map(account => {
+    const own = rows.find(entry => entry.id === account.id) || null;
+    const daily = own && Array.isArray(own.periods) ? own.periods.find(period => period.key === "daily") || null : null;
+    const name = `<td class="pl">${esc(account.name)}${account.label ? `<div class="dash-sub">${esc(account.label)}</div>` : ""}</td>`;
+    if (!account.available || !daily || (daily.coverage && daily.coverage.stated === false)) {
+      const why = account.available
+        ? periodLimitText(daily, { overall: false }) || "this account states no such period"
+        : `Not published. ${account.notes && account.notes.length ? account.notes[0].text : "no data was published for it"}`;
+      return `<tr class="partial">${name}<td colspan="7" class="na">${esc(why)}</td></tr>`;
+    }
+    return `<tr>${name}${cells(daily.tally, account.counts || null)}${openCell(daily.tally, account.floating)}</tr>`;
+  }).join("");
+  const total = `<tr class="total"><td>All accounts</td>${cells(day.tally, summary.overall && summary.overall.counts ? summary.overall.counts : null)}${openCell(day.tally, summary.overall ? summary.overall.floating : null)}</tr>`;
+  return `<table class="accounts"><thead>${head}</thead><tbody>${body}${total}</tbody></table>`;
+}
+
+// The dashboard itself: the day's two tables in the wide column and the comparison in the narrow one. Returns "" where
+// there is neither a day to state nor a comparison to make, so a window with nothing in it prints no empty grid.
+function dashboardHtml(summary, { trendAppendixPage = null } = {}) {
+  const periodRows = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
+  const dailyRow = periodRows.find(period => period.key === "daily") || null;
+  const table = accountDayTableHtml(summary);
+  const trend = trendPanelHtml(summary.trend || null, { accounts: summary.accounts || [], appendixPage: trendAppendixPage });
+  const instruments = dailyRow ? instrumentGridHtml([dailyRow], { wide: true }) : "";
+  if (!table && !trend) return "";
+  const unit = summary.periods && summary.periods.currency && !summary.periods.mixed_currencies ? ` · ${summary.periods.currency}` : "";
+  return `<div class="dashboard">
+      <div class="dash-left">
+        ${table ? `<h2 class="dash-title">${esc(`The day, account by account${unit}`)}</h2>${table}` : ""}
+        ${instruments}
+      </div>
+      <div class="dash-right">${trend}</div>
+    </div>`;
+}
+
 function coverHtml(lanes, meta) {
   const summary = meta.summary || summaryOf(lanes, meta);
-  const { window: win, overall, accounts } = summary;
+  const { window: win, overall } = summary;
   const { missedDays = [], preview = null, revised = false, revisionNote = null } = meta;
   const generatedAt = meta.generatedAt || summary.generated_utc;
   const figures = summary.figures
     .map(figure => `<div class="figure"><div class="figure-label">${esc(figure.label)}</div><div class="figure-value ${figure.tone}">${esc(figure.value)}</div><div class="figure-note">${esc(figure.note)}</div></div>`)
     .join("");
-  // The results line in the smallest space that still says all five things: wins, losses, break-evens (only where there
-  // are any, so a reader is not made to read a zero) and the rate over every closed trade.
-  const resultsOf = account => {
-    const rate = account.win_rate;
-    const parts = [`${rate.wins}W`, `${rate.losses}L`];
-    if (rate.breakevens) parts.push(`${rate.breakevens}BE`);
-    parts.push(rate.stated ? winRatePercent(rate.wins, rate.closed) : "—");
-    return parts.join(" · ");
-  };
-  const cards = accounts.map(account => {
-    if (!account.available) {
-      const why = account.notes && account.notes.length ? account.notes[0].text : "no data was published for it";
-      return `<div class="card missing">
-        <div class="card-name">${esc(account.name)}</div>
-        <div class="card-label">${esc(account.label || "")}</div>
-        <div class="card-detail">${esc(account.detail || "")}</div>
-        <div class="card-missing">Not published. ${esc(why)}</div>
-      </div>`;
-    }
-    const realisedText = account.realised === null ? "Unavailable" : money(account.realised);
-    const tone = account.realised === null ? "flat" : account.realised < 0 ? "negative" : account.realised > 0 ? "positive" : "flat";
-    const rTone = account.r.after === null ? "flat" : account.r.after < 0 ? "negative" : account.r.after > 0 ? "positive" : "flat";
-    const openRow = account.counts.open === 0
-      ? ""
-      : `<div class="card-row"><span>Open P/L</span><span>${account.floating === null ? "Unavailable" : esc(money(account.floating))}</span></div>`;
-    return `<div class="card">
-      <div class="card-name">${esc(account.name)}</div>
-      <div class="card-label">${esc(account.label || "")}</div>
-      <div class="card-detail">${esc(account.detail || account.currency || "")}</div>
-      <div class="card-pl ${tone}">${esc(realisedText)}${account.currency ? ` <span class="unit">${esc(account.currency)}</span>` : ""}</div>
-      <div class="card-r">Net R <b class="${rTone}">${esc(accountRText(account))}</b>${account.r_complete !== false && account.r.after !== null && account.r.before !== null ? ` <span class="before">· before costs ${esc(rText(account.r.before))}</span>` : ""}</div>
-      <div class="card-rows">
-        <div class="card-row"><span>Trades</span><span>${account.counts.entered} entered · ${account.counts.closed} closed · ${account.counts.open} open</span></div>
-        <div class="card-row"><span>Results</span><span>${esc(resultsOf(account))}</span></div>
-        <div class="card-row"><span>Instruments</span><span>${esc(account.instruments.length ? account.instruments.join(" · ") : "—")}</span></div>
-        ${openRow}
-      </div>
-    </div>`;
-  }).join("");
   // A preview and a revision are the two states of the build itself, so each gets one line and no more; a day whose
   // review never left the host is stated here because the figures on this page are that day's, not a later one's.
   const previewLine = preview
@@ -7126,17 +7456,22 @@ function coverHtml(lanes, meta) {
   const outs = periodOutsText(periodRows);
   if (outs) periodNotes.push(outs);
   // A period's cash can be whole while its R is a subtotal - a copy with no evidenced original stop states money and no
-  // multiple - and the note says which, so the subtotal is never read as the period's own figure.
-  periodNotes.push(...periodRCoverageNotes(periodRows));
+  // multiple - and the note says which, so the subtotal is never read as the period's own figure. The reason itself is
+  // long - the field that is absent, the copy it is absent from and the subtotal that can be stated - so the cover
+  // states the fact in one line and the appendix prints the paragraph, under the relay's own heading; this is the page
+  // a reader opens to see the night, and the reasoning behind a limit belongs where the method already is.
+  const rShort = periodRCoverageShort(periodRows);
+  if (rShort.length) {
+    periodNotes.push(`${rShort.join(" ")} The reason in full, and the subtotal this build can state, are in the appendix, page ${meta.appendixPage || 2}.`);
+  }
   // The day's own instruments, at the width a seven-column table needs: which pair, what it closed, how it went, what it
-  // made, the rate and what the cutoff caught. The longer periods, instrument by instrument, are on the appendix's own
-  // page - one table each, over the same accounts - because a table this wide per period is not what a page whose job is
-  // the day is for; the per-pair win rate over every period is on the appendix's last page.
-  const dailyRow = periodRows.find(period => period.key === "daily") || null;
+  // made, the rate and what the cutoff caught. It sits in the dashboard under the account rows, as the second half of
+  // the day. The longer periods, instrument by instrument, are on the appendix's own page - one table each, over the same
+  // accounts - because a table this wide per period is not what a page whose job is the day is for; the per-pair win rate
+  // over every period is on the appendix's last page.
   const longerRows = periodRows.filter(period => period.key !== "daily");
   const periodAppendix = meta.periodAppendixPage || null;
   const rateAppendix = meta.rateAppendixPage || null;
-  const dayInstruments = dailyRow ? instrumentGridHtml([dailyRow], { wide: true }) : "";
   const longerNames = periodRunText(longerRows);
   const longerNote = longerRows.length && periodAppendix && longerNames
     ? ` ${longerNames.charAt(0).toUpperCase() + longerNames.slice(1)}, instrument by instrument, are on the appendix's own page ${periodAppendix}.`
@@ -7148,7 +7483,6 @@ function coverHtml(lanes, meta) {
     ? `<div class="period-block">
         ${periodTableHtml(periodRows, { caption: `${periodsHeading(periodRows)} — the review's accounts together` })}
         ${periodNotes.length ? `<p class="period-note">${periodNotes.map(text => esc(text)).join(" ")}</p>` : ""}
-        ${dayInstruments}
         <p class="period-note">These are the same rows each model's summary page prints for itself: the accounts added together, period by period, so the day's column adds to the figures above.${esc(longerNote)}${esc(rateNote)}</p>
       </div>`
     : "";
@@ -7166,7 +7500,7 @@ function coverHtml(lanes, meta) {
       ${connectionAlertHtml(meta.connections || summary.connections || null)}${previewLine}${revisedLine}${provisionalLine}${missedLine}
       <div class="figures">${figures}</div>
       ${periodBlock}
-      <div class="cards">${cards}</div>
+      ${dashboardHtml(summary, { trendAppendixPage: meta.trendAppendixPage || meta.periodAppendixPage || null })}
       ${summary.warning ? `<p class="evidence"><b>Evidence.</b> ${esc(summary.warning)} <span class="more">${esc(more)}</span></p>` : `<p class="evidence"><span class="more">${esc(more)}</span></p>`}
     </div>
     <footer>
@@ -7233,6 +7567,10 @@ function appendixHtml(summary, meta) {
   const { missedDays = [], revised = false } = meta;
   const generatedAt = meta.generatedAt || summary.generated_utc;
   const relay = meta.relay || null;
+  // What the periods cannot state, in full: the reason a period's Net R is Unavailable, which field of the copier's
+  // store is absent and the subtotal this build can state in its place. The cover and the mail state the fact in one
+  // line and point here; this is the page a reader turns to when they want the reasoning rather than the figure.
+  const rCoverage = periodRCoverageNotes(summary.periods && summary.periods.periods);
   const definitions = summary.definitions_list.map(text => `<p>${esc(text)}</p>`).join("");
   const gaps = summary.gaps.length
     ? summary.gaps.map(gap => `<p>${esc(gap)}</p>`).join("")
@@ -7283,8 +7621,9 @@ function appendixHtml(summary, meta) {
     <div class="cover-body" style="display:block">
       <h2>Definitions</h2>
       ${definitions}
-      <h2>The relay</h2>
+      <h2>The relay${rCoverage.length ? ", and what its copies cannot state" : ""}</h2>
       <p>${esc(summary.relay_sentence)}</p>
+      ${rCoverage.map(text => `<p>${esc(text)}</p>`).join("")}
       <h2>What this build does not hold</h2>
       <p>${esc(summary.open_sentence)}</p>
       ${summary.provisional && summary.provisional.active ? `<p><b>This build is provisional.</b> It was taken ${summary.provisional.minutes_before_cutoff === null ? "before" : `${Math.abs(Number(summary.provisional.minutes_before_cutoff))} minutes before`} its own ${esc(stamp(summary.provisional.cutoff_utc))} cutoff, from records whose latest instant is ${esc(summary.provisional.data_through_utc ? stamp(summary.provisional.data_through_utc) : "not stated")}. The hours between that instant and the cutoff are missing, not quiet: nothing in them is counted as zero, and the completed report is pending.</p>` : ""}
@@ -8032,12 +8371,17 @@ function documentHtml(lanes, meta) {
     ? summary.pair_tables.overall.rows.length
     : 0;
   const pairPages = periodPages && pairRows ? 1 : 0;
-  const appendixPages = 1 + evidencePages + ledgerPages + periodPages + pairPages;
+  // The rolling 30 days against the 30 days before, with the figures behind the cover's bars: a page of its own, after
+  // the longer periods' instruments and before the per-pair rates, because it is the one comparison no single-window
+  // table can make and the cover states it as a picture rather than as two tables.
+  const trendPages = periodPages && summary.trend && summary.trend.pairs && summary.trend.pairs.stated ? 1 : 0;
+  const appendixPages = 1 + evidencePages + ledgerPages + periodPages + trendPages + pairPages;
   const total = 1 + modelPages + caseCount + relayPages + appendixPages;
-  const appendixPage = total - periodPages - pairPages - ledgerPages - evidencePages;
+  const appendixPage = total - periodPages - trendPages - pairPages - ledgerPages - evidencePages;
   const evidencePage = evidencePages ? appendixPage + 1 : null;
   const ledgerPage = ledgerPages ? appendixPage + evidencePages + 1 : null;
   const periodAppendixPage = periodPages ? appendixPage + evidencePages + ledgerPages + 1 : null;
+  const trendAppendixPage = trendPages ? periodAppendixPage + 1 : null;
   const rateAppendixPage = pairPages ? total : null;
   // The recovered history, as the appendix states it: which file supplied the closes the night's own snapshot no longer
   // held, how many of them it added, the span the reads cover and whether that span is continuous. Read off the lanes, so
@@ -8084,7 +8428,7 @@ function documentHtml(lanes, meta) {
       }
     : null;
   let page = 1;
-  const pages = [coverHtml(lanes, { ...meta, summary, appendixPage, evidencePage, ledgerPage, periodAppendixPage, rateAppendixPage, total })];
+  const pages = [coverHtml(lanes, { ...meta, summary, appendixPage, evidencePage, ledgerPage, periodAppendixPage, trendAppendixPage, rateAppendixPage, total })];
   // The ticket a copy names is drawn on exactly one page; the map is built while the pages are, so the relay's rows state
   // where to look rather than asking a reader to find the ticket in a hundred pages.
   const ticketPages = new Map();
@@ -8128,6 +8472,10 @@ function documentHtml(lanes, meta) {
   if (periodPages) {
     page += 1;
     pages.push(appendixPeriodsHtml(summary, { ...meta, summary, index: page, total }));
+  }
+  if (trendPages) {
+    page += 1;
+    pages.push(trendAppendixHtml(summary.trend, { accounts: summary.accounts || [], summary, meta, index: page, total }));
   }
   if (pairPages) {
     page += 1;
@@ -8242,8 +8590,9 @@ function emailPeriodText(period) {
 // the lifetime of the records. The day is not a column here: the day's own pairs are stated in the highlights above this
 // table, and a fifth column at 375 px turns every cell of it into a fragment.
 //
-// The foot of each table is the period's own rate - the figure the cover prints for it - so a column can be added up
-// rather than taken on trust. For the accounts together that foot is the four accounts' closed trades pooled, never an
+// The foot of each table is the period's own rate - the figure the cover prints for it - in the vocabulary of the cells
+// over it (`pairRateCell`), so a period that closed nothing reads a dash there and Unavailable stays for a period that
+// closed trades it cannot rate. For the accounts together that foot is the four accounts' closed trades pooled, never an
 // average of their rates, so a small account cannot weigh as much as a large one.
 function emailPairScopes(summary) {
   const tables = summary.pair_tables || null;
@@ -8265,10 +8614,10 @@ function emailPairScopes(summary) {
       const out = columns.out.filter(column => MAIL_PAIR_KEYS.includes(column.key));
       if (!rows.length || !stated.length) return null;
       const list = Array.isArray(scope.periods) ? scope.periods.filter(Boolean) : [];
-      const totalOf = column => {
-        const period = list.find(entry => entry.key === column.key) || null;
-        return period && period.tally && period.tally.win_rate ? period.tally.win_rate.text : "\u2014";
-      };
+      // The foot is the period's own rate in the cells' own vocabulary (`pairRateCell`), so a period that closed
+      // nothing reads a dash under the column of dashes over it - as the cover prints a dash for the same period - and
+      // Unavailable is kept for the period that closed trades and cannot rate them.
+      const totalOf = column => pairRateCell(column.key, (list.find(entry => entry.key === column.key) || {}).tally).text;
       return {
         name: scope.name,
         columns: stated.map(column => ({ key: column.key, label: column.label, index: column.index })),
@@ -8287,85 +8636,6 @@ function emailPairScopes(summary) {
 // says what a cell and a dash mean and how the combined rate is counted.
 const MAIL_PAIR_KEYS = ["wtd", "mtd", "roll30", "lifetime"];
 const MAIL_PAIR_NOTE = "Each cell is the pair's win rate with the wins and the closes it was counted over: 29.6% (8/27) is 8 wins in 27 closed trades. A dash is a pair that closed nothing in that period, never a nought. The accounts together are the four accounts' closed trades pooled, not an average of their rates, and the foot of each table is the period's own rate.";
-
-// The highlights, as short bullets: the day in one line, the money and the multiple behind it, the week and the month
-// the four figures above do not state, the pairs that made the day and anything still open at the cutoff. Every figure
-// is one the cover prints - the same tallies and the same words - and each bullet is a list of parts rather than a
-// string, so the HTML part sets the key figures in bold while the text part prints the same sentence with no markup.
-function emailHighlightItems(summary) {
-  const overall = summary.overall || {};
-  const counts = overall.counts || { closed: 0, open: 0 };
-  const rate = overall.win_rate || { wins: 0, losses: 0, breakevens: 0, stated: false, text: "Unavailable" };
-  const plain = value => ({ v: String(value), bold: false });
-  const bold = value => ({ v: String(value), bold: true });
-  const items = [];
-  const results = [`${rate.wins} win${rate.wins === 1 ? "" : "s"}`, `${rate.losses} loss${rate.losses === 1 ? "" : "es"}`];
-  if (rate.breakevens) results.push(`${rate.breakevens} break-even${rate.breakevens === 1 ? "" : "s"}`);
-  items.push([
-    plain("Today: "),
-    bold(`${counts.closed} closed`),
-    plain(` · ${results.join(" · ")} · win rate `),
-    bold(rate.stated ? rate.text : "Unavailable")
-  ]);
-  const moneyText = overall.realised === null || overall.realised === undefined
-    ? "Unavailable"
-    : `${money(overall.realised)}${overall.currency ? ` ${overall.currency}` : ""}`;
-  const r = overall.r || { after: null, before: null };
-  const moneyParts = [plain("Net realised "), bold(moneyText), plain(" · Net R ")];
-  if (r.after === null || r.after === undefined) {
-    moneyParts.push(bold("Unavailable"), plain(" after costs"));
-  } else {
-    moneyParts.push(bold(rText(r.after)), plain(" after costs"));
-    if (r.before !== null && r.before !== undefined) moneyParts.push(plain(` · ${rText(r.before)} before costs`));
-  }
-  items.push(moneyParts);
-  const periods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
-  const named = [["wtd", "Week to date"], ["mtd", "Month to date"]];
-  for (const [key, name] of named) {
-    const period = periods.find(entry => entry && entry.key === key) || null;
-    // A period the review cannot state is the period section's sentence to make, under the cover's own words for it; a
-    // bullet that only says a period is unstated is not a highlight.
-    if (!period || (period.coverage && period.coverage.stated === false)) continue;
-    const tally = period.tally || {};
-    const currency = summary.period_currency ? ` ${summary.period_currency}` : "";
-    items.push([
-      plain(`${name}: `),
-      bold(`${tally.closed} closed · win rate ${winRateText(tally.wins, tally.closed)}`),
-      plain(` · ${periodNetText(tally)}${currency} · ${periodRText(tally)}`)
-    ]);
-  }
-  // The day's own pairs, from the same per-pair table the section below prints: the column that table no longer carries.
-  const table = summary.pair_tables && summary.pair_tables.overall ? summary.pair_tables.overall : null;
-  const daily = table && Array.isArray(table.periods) ? table.periods.findIndex(column => column.key === "daily") : -1;
-  if (table && daily >= 0) {
-    const traded = (table.rows || [])
-      .map(row => ({ label: row.label, cell: row.cells[daily] }))
-      .filter(row => row.cell && row.cell.rated);
-    if (traded.length) {
-      const parts = [plain("Pairs today: ")];
-      traded.forEach((row, index) => {
-        if (index) parts.push(plain(" · "));
-        parts.push(plain(`${row.label} `), bold(row.cell.text));
-      });
-      items.push(parts);
-    }
-  }
-  if (counts.open) {
-    const floating = overall.floating === null || overall.floating === undefined
-      ? "open P/L Unavailable"
-      : `${money(overall.floating)} floating`;
-    items.push([
-      plain(`${counts.open} position${counts.open === 1 ? "" : "s"} open at the cutoff: `),
-      bold(floating),
-      plain(", not realised and in no figure above")
-    ]);
-  }
-  return items;
-}
-
-function emailHighlightLines(summary) {
-  return emailHighlightItems(summary).map(parts => `- ${parts.map(part => part.v).join("")}`);
-}
 
 // The per-pair table in the plain-text part: the same scope headings, the same columns and the same cells as the HTML
 // part, padded into columns so a reader without a browser sees the week, the month, the thirty days and the lifetime
@@ -8399,15 +8669,20 @@ function emailPairLines(summary) {
 // the plain text part, so a reader without a browser gets the day, the week, the month, the rolling 30 days - and the
 // lifetime where the records date one - and
 // nothing smaller - and the lifetime of the records where the document states one.
-function emailPeriodLines(summary) {
-  const periods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
+function emailPeriodLines(summary, { keys = null } = {}) {
+  const all = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
+  // The compact table the HTML part sets prints the four longer windows; the day is the four figures above it. A caller
+  // that names no keys gets every period the review holds, in the review's own order.
+  const periods = keys ? all.filter(period => period && keys.includes(period.key)) : all;
   if (!periods.length) return [];
   // The label column is as wide as the longest name in it - "Rolling 30 days" where that period is on the review.
   const labelWidth = periods.reduce((widest, period) => Math.max(widest, String(period.label || "").length), 0) + 2;
   const pad = (text, width) => `${text}${" ".repeat(Math.max(0, width - text.length))}`;
   const outs = periodOutsText(periods);
-  // A period whose cash is whole and whose R is a subtotal says so here too, in the cover's own sentence.
-  const rNotes = periodRCoverageNotes(periods);
+  // A period whose cash is whole and whose R is a subtotal says so here too, in the same one line the HTML part prints:
+  // which period's Net R is not stated, with the long form in the appendix of the attached PDF.
+  const rShort = periodRCoverageShort(periods).join(" ");
+  const rNotes = rShort ? [`${rShort} The reason in full, and the subtotal this build can state, are in the appendix of the attached PDF.`] : [];
   return [
     periodsHeading(periods),
     ...periods.map(period => `  ${pad(period.label, labelWidth)}${emailPeriodText(period)}`),
@@ -8447,10 +8722,10 @@ function emailText(lanes, { window: win, pdfName, revised = false, revisionNote 
   // A failure inside the period leads the text part too: the plain-text reader is the one who cannot see a boxed red
   // block, so the words that head it are the first lines here and the subject already carries the tag.
   const connectionLines = connectionAlertLines(summary.connections || null);
-  // The highlights and the per-pair win rate, immediately under the four figures and before the period blocks: the
-  // reader's own figures first, then the pairs they were made on, then the account cards. The same order the HTML part
-  // sets, so the two parts of one message cannot be read two ways.
-  const highlightLines = emailHighlightLines(summary);
+  // The compact period table and the per-pair win rate, immediately under the four figures: the reader's own figures
+  // first, then the four longer windows in one block, then the pairs those windows were made on, then the account
+  // cards. The same order the HTML part sets, so the two parts of one message cannot be read two ways.
+  const compactLines = emailPeriodLines(summary, { keys: MAIL_PAIR_KEYS });
   const pairLines = emailPairLines(summary);
   const lines = [
     connectionLines.length ? `CONNECTION ALERT - ${connectionLines.length} connection failure${connectionLines.length === 1 ? "" : "s"} in this reporting period` : null,
@@ -8466,13 +8741,11 @@ function emailText(lanes, { window: win, pdfName, revised = false, revisionNote 
     "",
     ...emailFigureLines(summary),
     "",
-    ...(highlightLines.length ? ["Highlights", ...highlightLines, ""] : []),
+    ...(compactLines.length ? [...compactLines, ""] : []),
     ...(pairLines.length ? [...pairLines, "", MAIL_PAIR_NOTE, ""] : []),
-    ...emailPeriodLines(summary),
     "",
     ...summary.accounts.flatMap(account => emailAccountLines(account)),
     "",
-    ...(pairLines.length ? [...pairLines, ""] : []),
     summary.warning ? `Evidence. ${summary.warning}` : null,
     `Full trade charts and explanations are in the attached PDF.`,
     `Attachment: ${pdfName}`
@@ -8530,66 +8803,79 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
     const pair = summary.figures.slice(index, index + 2);
     figureRows.push(`<tr>${pair.map(figureCell).join("")}${pair.length === 1 ? `<td width="50%" style="width:50%;"></td>` : ""}</tr>`);
   }
-  // The periods (four, or five where the lifetime of the records is stated) as short blocks rather than a table: the
-  // mail is read at 375 px as often as at 640, and a
-  // six-column table at that width is a line of unreadable fragments. Each period is its window, its money and R, and the
-  // rate behind them - the same figures and the same words the cover's row uses, so the two documents cannot disagree.
+  // The periods the mail states, and what a period's own row cannot say: which accounts its total leaves out, and - in
+  // one line - which period's Net R is not stated because a copy carries no evidenced original risk. The reason in full
+  // is the appendix's, exactly as it is in the attached PDF, so the message points at it rather than printing a
+  // paragraph about `mappings[].stop_price` between the figures and the account cards.
   const mailPeriods = summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [];
-  const mailPeriodBlock = period => {
-    const tally = period.tally;
-    const stated = !period.coverage || period.coverage.stated !== false;
-    const windowText = `${period.from_day} ${hhmm(period.from_utc)}Z → ${period.to_day} ${hhmm(period.to_utc)}Z · ${period.hours} h`;
-    const head = `<div style="font:400 10px/1.4 ${sans};letter-spacing:.08em;color:${faint};padding-top:7px;">${esc(`${period.label} · ${windowText}`)}</div>`;
-    if (!stated) {
-      const reason = periodLimitText(period) || (period.coverage && period.coverage.reason) || "not stated";
-      return `${head}<div style="font:700 14px/1.4 ${sans};color:${gold};">Not stated</div><div style="font:400 12px/1.45 ${sans};color:${muted};">${esc(reason)}</div>`;
-    }
-    const tone = value => (value === null ? ink : value < 0 ? red : value > 0 ? green : ink);
-    return `${head}<div style="font:700 15px/1.4 ${sans};color:${ink};">${tally.closed} closed · <span style="color:${tone(tally.net)};">${esc(periodNetText(tally))}</span> · <span style="color:${tone(tally.r)};">${esc(periodRText(tally))}</span></div>
-              <div style="font:400 12px/1.45 ${sans};color:${muted};">${esc(`${periodWlb(tally)} · ${periodRateText(tally)} win rate`)}</div>`;
-  };
   const mailOuts = periodOutsText(mailPeriods);
   // The cover's own R limit, in the table's words: a period whose cash is whole and whose multiple is a subtotal says so
   // here too, so a reader of the message cannot take the subtotal for the period's R.
-  const mailRNotes = periodRCoverageNotes(mailPeriods).join(" ");
+  const mailRLimit = periodRCoverageShort(mailPeriods).join(" ");
+  const mailRNotes = mailRLimit ? `${mailRLimit} The reason in full, and the subtotal this build can state, are in the appendix of the attached PDF.` : "";
   const mailPeriodNotes = [mailOuts, mailRNotes].filter(Boolean).join(" ");
-  const mailPeriodsHtml = mailPeriods.length
-    ? `<tr><td style="padding:0 20px;">
-          ${sectionHeading(periodsHeading(mailPeriods))}
-          ${mailPeriods.map(mailPeriodBlock).join("")}
-          ${mailPeriodNotes ? `<div style="font:400 11px/1.5 ${sans};color:${muted};padding:6px 0 14px;">${esc(mailPeriodNotes)}</div>` : `<div style="height:14px;line-height:14px;">&nbsp;</div>`}
-        </td></tr>`
-    : "";
-  // The highlights: short bullets under the four figures, the key figures in bold - the day in one line, the money and
-  // the multiple behind it, the week and the month, the pairs that made the day and anything still open at the cutoff.
-  const highlightItems = emailHighlightItems(summary);
-  const highlightsHtml = highlightItems.length
-    ? `<tr><td style="padding:0 20px;">
-          ${sectionHeading("Highlights")}
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
-            ${highlightItems.map(parts => `<tr>
-              <td width="14" style="width:14px;padding:3px 0 0;vertical-align:top;font:700 13px/1.5 ${sans};color:${gold};">&bull;</td>
-              <td style="padding:3px 0 0;font:400 13px/1.5 ${sans};color:${mid};">${parts.map(part => (part.bold ? `<b style="color:${ink};">${esc(part.v)}</b>` : esc(part.v))).join("")}</td>
-            </tr>`).join("")}
-          </table>
-        </td></tr>`
-    : "";
-  // The per-pair win rate, in the mail's own shape: one table per scope - the accounts together first, then each account
-  // in the order the cover states them - one row per pair and one column per period (the week to date, the month to date,
-  // the rolling 30 days, the lifetime). These are the cells the PDF's per-pair page prints, in the same words; the rate is
-  // bold and the wins and closes it was counted over sit under it, so one win from one close cannot be read as the rate
-  // forty from forty made. The foot of each table is the period's own rate - the figure the cover prints - so a column
-  // can be added up rather than taken on trust. A period a scope cannot state is a sentence under its table rather than a
-  // column of dashes, so a limit never reads as a quiet month.
-  const pairScopes = emailPairScopes(summary);
+  // The words a rate cell can hold where it has no rate: `Unavailable` is eleven characters where a percentage is five,
+  // and at 375 px a period column holds 51 px of 12 px bold - less than the whole word. It is set with its own soft
+  // hyphen, so it breaks as `Unavail-` over `able` instead of being clipped by the cell or running into the column
+  // beside it, and `overflow-wrap` (on the cells) breaks it anywhere in a client that ignores the soft hyphen. Shared by
+  // the per-pair tables and the compact period table above them, so a rate is set one way in both.
+  const pairWord = rate => (rate === "Unavailable" ? "Unavail&shy;able" : esc(rate));
   const pairCellHtml = cell => {
     const value = cell && cell.text ? String(cell.text) : "\u2014";
     const match = /^([^\s(]+)\s+(\(.+\))$/.exec(value);
     const rate = match ? match[1] : value;
     const counts = match ? match[2] : "";
     const dash = rate === "\u2014";
-    return `<span style="font:700 12px/1.35 ${sans};color:${dash ? faint : ink};">${esc(rate)}</span>${counts ? `<br/><span style="font:400 10px/1.3 ${sans};color:${muted};">${esc(counts)}</span>` : ""}`;
+    return `<span style="font:700 12px/1.35 ${sans};color:${dash ? faint : ink};">${pairWord(rate)}</span>${counts ? `<br/><span style="font:400 10px/1.3 ${sans};color:${muted};">${esc(counts)}</span>` : ""}`;
   };
+  // The four longer periods as one compact table, directly under the four figures: the day is what those figures state,
+  // and the week to date, the month to date, the rolling 30 days and the lifetime of the records are the four windows
+  // behind them. It replaces the six bullets the mail used to carry, which said the day twice - once as a highlight and
+  // once as a figure - and left the rolling 30 days and the lifetime to a later block. One row per period, one column
+  // per figure, set to the same 31% + 4 x 17.25% geometry as the per-pair table directly below it, so the two read as
+  // one block. A period the review cannot state keeps its row and says so in words, as the cover's row does.
+  const mailCompactPeriods = (summary.periods && Array.isArray(summary.periods.periods) ? summary.periods.periods : [])
+    .filter(period => period && MAIL_PAIR_KEYS.includes(period.key));
+  const compactSub = (text, tone = muted) => `<br/><span style="font:400 10px/1.3 ${sans};color:${tone};">${text}</span>`;
+  const compactRow = period => {
+    const tally = period.tally || {};
+    const stated = !period.coverage || period.coverage.stated !== false;
+    const window = `${String(period.from_day || "").slice(5)} → ${String(period.to_day || "").slice(5)} · ${period.hours} h`;
+    const name = `<td style="padding:6px 6px 6px 0;border-top:1px solid #efeae0;font:700 12px/1.35 ${sans};color:${ink};vertical-align:top;">${esc(period.label)}${compactSub(esc(window), faint)}</td>`;
+    if (!stated) {
+      const reason = periodLimitText(period, { overall: true }) || (period.coverage && period.coverage.reason) || "not stated";
+      return `<tr>${name}<td colspan="4" style="padding:6px 0;border-top:1px solid #efeae0;font:400 11px/1.4 ${sans};color:${gold};vertical-align:top;">${esc(`Not stated — ${reason}`)}</td></tr>`;
+    }
+    const toneOf = value => (value === null || value === undefined ? faint : value < 0 ? red : value > 0 ? green : ink);
+    const cell = (value, align = "right") => `<td align="${align}" style="padding:6px 0 6px 4px;border-top:1px solid #efeae0;vertical-align:top;overflow-wrap:break-word;word-wrap:break-word;">${value}</td>`;
+    const figure = (text, sub, tone = ink) => `<span style="font:700 12px/1.35 ${sans};color:${tone};">${text}</span>${sub ? compactSub(sub) : ""}`;
+    return `<tr>${name}${cell(figure(esc(String(tally.closed === undefined ? "—" : tally.closed)), esc(periodWlb(tally))))}${cell(figure(esc(periodNetText(tally)), "", toneOf(tally.net)))}${cell(figure(pairWord(periodRText(tally)), "", toneOf(tally.r)))}${cell(pairCellHtml({ text: winRateText(tally.wins, tally.closed) }))}</tr>`;
+  };
+  const compactPeriodsHtml = mailCompactPeriods.length
+    ? `<tr><td style="padding:0 20px;">
+          ${sectionHeading(periodsHeading(mailCompactPeriods))}
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;table-layout:fixed;">
+            <tr>
+              <td style="width:31%;padding:0 6px 4px 0;font:700 9px/1.35 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${faint};">Period</td>
+              <td align="right" style="width:15%;padding:0 0 4px 4px;font:700 9px/1.35 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${faint};">Closed</td>
+              <td align="right" style="width:18%;padding:0 0 4px 4px;font:700 9px/1.35 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${faint};">Net P/L</td>
+              <td align="right" style="width:18%;padding:0 0 4px 4px;font:700 9px/1.35 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${faint};">Net R</td>
+              <td align="right" style="width:18%;padding:0 0 4px 4px;font:700 9px/1.35 ${sans};letter-spacing:.08em;text-transform:uppercase;color:${faint};">Win rate</td>
+            </tr>
+            ${mailCompactPeriods.map(compactRow).join("")}
+          </table>
+          ${mailPeriodNotes ? `<div style="font:400 11px/1.5 ${sans};color:${muted};padding:6px 0 0;">${esc(mailPeriodNotes)}</div>` : ""}
+        </td></tr>`
+    : "";
+  // The per-pair win rate, in the mail's own shape: one table per scope - the accounts together first, then each account
+  // in the order the cover states them - one row per pair and one column per period (the week to date, the month to date,
+  // the rolling 30 days, the lifetime). These are the cells the PDF's per-pair page prints, in the same words; the rate is
+  // bold and the wins and closes it was counted over sit under it, so one win from one close cannot be read as the rate
+  // forty from forty made. The foot of each table is the period's own rate - the figure the cover prints - in the same
+  // vocabulary as the cells over it, so a period that closed nothing is a dash there as it is in its column; a column
+  // can be added up rather than taken on trust. A period a scope cannot state is a sentence under its table rather than a
+  // column of dashes, so a limit never reads as a quiet month.
+  const pairScopes = emailPairScopes(summary);
   const pairScopeHtml = scope => `
           <div style="font:700 10px/1.4 ${sans};letter-spacing:.12em;text-transform:uppercase;color:${mid};padding:14px 0 5px;">${esc(scope.name)}</div>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;table-layout:fixed;">
@@ -8599,11 +8885,11 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
             </tr>
             ${scope.rows.map(row => `<tr>
               <td style="padding:6px 6px 6px 0;border-top:1px solid #efeae0;font:400 12px/1.35 ${sans};color:${ink};vertical-align:top;">${esc(row.label)}</td>
-              ${row.cells.map(cell => `<td align="right" style="padding:6px 0 6px 4px;border-top:1px solid #efeae0;vertical-align:top;">${pairCellHtml(cell)}</td>`).join("")}
+              ${row.cells.map(cell => `<td align="right" style="padding:6px 0 6px 4px;border-top:1px solid #efeae0;vertical-align:top;overflow-wrap:break-word;word-wrap:break-word;">${pairCellHtml(cell)}</td>`).join("")}
             </tr>`).join("")}
             <tr>
               <td style="padding:7px 6px 3px 0;border-top:1px solid ${ink};font:700 12px/1.35 ${sans};color:${ink};vertical-align:top;">All closed trades</td>
-              ${scope.total.map(text => `<td align="right" style="padding:7px 0 3px 4px;border-top:1px solid ${ink};vertical-align:top;">${pairCellHtml({ text })}</td>`).join("")}
+              ${scope.total.map(text => `<td align="right" style="padding:7px 0 3px 4px;border-top:1px solid ${ink};vertical-align:top;overflow-wrap:break-word;word-wrap:break-word;">${pairCellHtml({ text })}</td>`).join("")}
             </tr>
           </table>
           ${scope.outs.map(note => `<div style="font:400 11px/1.5 ${sans};color:${muted};padding-top:4px;">${esc(note)}</div>`).join("")}`;
@@ -8672,9 +8958,8 @@ function emailHtml(summary, { pdfName, revised = false, revisionNote = null } = 
         <tr><td style="padding:10px 20px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${figureRows.join("")}</table>
         </td></tr>
-        ${highlightsHtml}
+        ${compactPeriodsHtml}
         ${mailPairHtml}
-        ${mailPeriodsHtml}
         <tr><td style="padding:0 20px;">${sectionHeading("By account")}</td></tr>
         <tr><td style="padding:4px 20px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${summary.accounts.map(accountBlock).join("")}</table>
@@ -9797,6 +10082,10 @@ async function main(argv = process.argv.slice(2), { now = () => Date.now(), log 
       // the closes it was counted over. The appendix is set from this object and from nothing else, so the page's own
       // arithmetic can be read back out of this file rather than re-derived.
       pair_tables: summary.pair_tables || null,
+      // The rolling thirty days against the thirty before them, per account, combined and per pair: the same object the
+      // dashboard's last panel and the mail's own block are set from, so the comparison can be read back out of this
+      // file rather than re-derived. Null where the review holds no rolling window to compare, and on a preview.
+      trend: summary.trend || null,
       period_currency: summary.period_currency,
       period_currencies: summary.period_currencies,
       // Whether this build is a preview of a day still in progress, how far its records reach, and the files (with hashes)

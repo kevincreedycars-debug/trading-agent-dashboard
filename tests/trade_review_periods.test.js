@@ -562,6 +562,121 @@ test("the per-pair grid over the bundle is the pair table built from the rows, a
   assert.deepEqual(euro.cells.map(entry => entry.text), ["\u2014", "100% (1/1)", "100% (1/1)", "50% (1/2)", "50% (1/2)"]);
 });
 
+// --- the rolling thirty days against the thirty before them ---------------------------------------------------------
+// The one comparison the five periods cannot make. It adds no sixth row to any table: it reads the same rows over two
+// windows and states the difference, and every figure in it is `tallyRows` over a window the periods table already knows.
+
+test("the previous thirty days end where the rolling thirty days open, sixty reporting days back", () => {
+  const [, , , roll30] = windowsFor("2026-12-04");
+  const prior = periods.priorWindowOf(roll30, { londonInstant: review.londonInstant, cutoffHour: 21 });
+  assert.deepEqual([prior.key, prior.label], ["prior30", "Previous 30 days"]);
+  // Two windows that meet and do not overlap: the earlier one's last instant is the later one's first.
+  assert.equal(prior.to_ms, roll30.from_ms);
+  assert.equal(prior.to_utc, roll30.from_utc);
+  assert.equal(prior.from_day, "2026-10-05");
+  assert.equal(prior.hours, round3((prior.to_ms - prior.from_ms) / 3600000));
+  assert.equal(prior.hours, 721, "the window crosses the end of British Summer Time, so it is an hour longer than 30 days");
+  // The rolling window opens on 4 November and the one before it closes there; neither is the calendar month before.
+  assert.equal(roll30.from_day, "2026-11-04");
+  assert.notEqual(prior.from_day, windowsFor("2026-12-04")[2].from_day);
+  // No rolling window, no comparison: a caller with no period to compare against gets nothing rather than a guess.
+  assert.equal(periods.priorWindowOf(null, { londonInstant: review.londonInstant, cutoffHour: 21 }), null);
+});
+
+test("the rolling thirty days are compared with the thirty before them, and the comparison adds up", () => {
+  const [, , , roll30] = windowsFor("2026-12-04");
+  const rows = [
+    row({ ticket: "1", closed_ms: Date.parse("2026-12-04T10:00:00Z"), net: 100, r: 1 }),
+    row({ ticket: "2", closed_ms: Date.parse("2026-12-02T10:00:00Z"), net: -40, r: -0.4 }),
+    row({ ticket: "3", closed_ms: Date.parse("2026-10-20T10:00:00Z"), net: 50, r: 0.5 }),
+    row({ ticket: "4", closed_ms: Date.parse("2026-10-21T10:00:00Z"), net: 20, r: 0.2 })
+  ];
+  const other = [
+    row({ account: "ftmo-2", ticket: "5", symbol: "EURUSD", closed_ms: Date.parse("2026-12-03T10:00:00Z"), net: -30, r: -0.3 }),
+    row({ account: "ftmo-2", ticket: "6", closed_ms: Date.parse("2026-10-22T10:00:00Z"), net: -10, r: -0.1 }),
+    row({ account: "ftmo-2", ticket: "7", closed_ms: Date.parse("2026-10-23T10:00:00Z"), net: 5, r: 0.05 })
+  ];
+  const trend = periods.trendComparison({
+    latest: roll30,
+    accounts: [
+      account({ rows, history_from_ms: Date.parse("2026-10-01T00:00:00Z") }),
+      account({ id: "ftmo-2", name: "FTMO 2", rows: other, history_from_ms: Date.parse("2026-10-01T00:00:00Z") })
+    ],
+    keys: KEYS,
+    londonInstant: review.londonInstant,
+    cutoffHour: 21
+  });
+  assert.equal(trend.overall.stated, true);
+  assert.equal(trend.overall.reason, null);
+  // The rolling side is the rolling-30-days row's own count: three closes, one winner, and the two windows' money.
+  assert.deepEqual([trend.overall.now.closed, trend.overall.now.wins, trend.overall.now.net], [3, 1, 30]);
+  assert.deepEqual([trend.overall.before.closed, trend.overall.before.wins, trend.overall.before.net], [4, 3, 65]);
+  assert.equal(trend.overall.rate_delta_pp, -41.7, "the rate is stated in percentage points, not in per cent of a per cent");
+  assert.equal(trend.overall.net_delta, -35);
+  assert.equal(trend.overall.direction, "worse");
+  // Each account is stated on its own record, and the two rows add to the combined one.
+  assert.deepEqual(trend.accounts.map(entry => entry.name), ["FTMO 1", "FTMO 2"]);
+  assert.deepEqual(trend.accounts.map(entry => entry.net_delta), [-10, -25]);
+  assert.deepEqual(trend.reconciles, { now_closed: true, before_closed: true, now_wins: true, before_wins: true });
+  // The pairs are the union over both windows, in the report's own instrument order, over the accounts that state both.
+  assert.equal(trend.pairs.stated, true);
+  assert.deepEqual(trend.pairs.scope.accounts, ["FTMO 1", "FTMO 2"]);
+  const gold = trend.pairs.rows.find(entry => entry.key === review.instrumentKey("XAUUSD"));
+  assert.deepEqual([gold.now.closed, gold.now.net, gold.before.closed, gold.before.net, gold.net_delta], [2, 60, 4, 65, -5]);
+  // A pair with no close in the previous thirty days has arrived, not improved: its rate difference is not a figure.
+  const euro = trend.pairs.rows.find(entry => entry.key === review.instrumentKey("EURUSD"));
+  assert.deepEqual([euro.now.closed, euro.before.closed, euro.arrived, euro.gone], [1, 0, true, false]);
+  assert.deepEqual([euro.net_delta, euro.rate_delta_pp], [-30, null], "a difference needs two figures and a missing side is not a zero");
+});
+
+test("a record that does not reach the earlier window costs its own account the comparison and nobody else's", () => {
+  const [, , , roll30] = windowsFor("2026-12-04");
+  const rows = [
+    row({ ticket: "1", closed_ms: Date.parse("2026-12-04T10:00:00Z"), net: 100, r: 1 }),
+    row({ ticket: "2", closed_ms: Date.parse("2026-10-20T10:00:00Z"), net: 50, r: 0.5 })
+  ];
+  const trend = periods.trendComparison({
+    latest: roll30,
+    accounts: [
+      account({ rows, history_from_ms: Date.parse("2026-10-01T00:00:00Z") }),
+      // Opens on 1 November: it states the rolling thirty days and not the thirty before them.
+      account({
+        id: "ftmo-2",
+        name: "FTMO 2",
+        rows: [row({ account: "ftmo-2", ticket: "3", closed_ms: Date.parse("2026-12-01T10:00:00Z"), net: 20, r: 0.2 })],
+        history_from_ms: Date.parse("2026-11-01T00:00:00Z")
+      })
+    ],
+    keys: KEYS,
+    londonInstant: review.londonInstant,
+    cutoffHour: 21
+  });
+  assert.equal(trend.overall.stated, false, "one account short of the earlier window is the whole comparison short of it");
+  assert.equal(trend.overall.net_delta, null);
+  assert.match(trend.overall.reason, /^FTMO 2: the oldest closed trade .* is 2026-11-01, after that period opened$/);
+  assert.equal(trend.overall.now.closed, 2, "the rolling side is still counted, for the page to print beside the reason");
+  const [first, second] = trend.accounts;
+  assert.deepEqual([first.stated, first.net_delta, first.before.net], [true, 50, 50]);
+  assert.deepEqual([second.stated, second.short, second.net_delta], [false, "previous", null]);
+  // The pairs are counted over the accounts that can state both, and the short account is named beside them: a pair's
+  // thirty days is the sum of the accounts trading it, so counting it over a short record would be a subtotal.
+  assert.deepEqual(trend.pairs.scope.accounts, ["FTMO 1"]);
+  assert.deepEqual(trend.pairs.scope.excluded.map(entry => entry.name), ["FTMO 2"]);
+  const gold = trend.pairs.rows.find(entry => entry.key === review.instrumentKey("XAUUSD"));
+  assert.deepEqual([gold.now.net, gold.before.net, gold.net_delta], [100, 50, 50]);
+  // A record short of the rolling window itself says so, and names that window as the side it cannot state.
+  const inside = periods.trendComparison({
+    latest: roll30,
+    accounts: [account({ rows, history_from_ms: Date.parse("2026-11-20T00:00:00Z") })],
+    keys: KEYS,
+    londonInstant: review.londonInstant,
+    cutoffHour: 21
+  });
+  assert.deepEqual([inside.accounts[0].short, inside.accounts[0].stated], ["previous", false]);
+  assert.equal(inside.pairs.stated, false, "no account states both windows, so there are no pair rows to count");
+  assert.deepEqual(inside.pairs.rows, []);
+});
+
 function round3(value) {
   return Math.round(value * 1000) / 1000;
 }

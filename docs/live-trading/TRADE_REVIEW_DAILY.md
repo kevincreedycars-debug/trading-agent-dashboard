@@ -2356,3 +2356,141 @@ Two things a reader should not have to infer. **A correction sent late is still 
 stretches worth a look: r5's inputs never included a connections file, and adding one would have been a new claim inside a
 presentation correction. The nightly from tonight on does read that archive, so a night with a failure will carry the
 alert in the mail above the figures, as a red banner on the cover, and `[CONNECTION ALERT]` in the subject.
+
+## 2026-12-26, later: the preview that could not be opened - sections under the reader's cap, one list, and a build that fails without it
+
+The redesign of the cover was being checked by screenshot, and the check kept failing on the same thing: the mail body
+at 375 px is one PNG 750 x 10,638 px (`reports\trade-review\email-layout-check-2026-12-26\email-v2-mobile-full.png`,
+1,198,955 B; the desktop counterpart `email-v2-desktop-full.png` is 1,159,679 B), and a reader refuses an image over
+4,000 px on either side. A refused image comes back as one error and no picture, so the preview could not be looked at
+at all. The crops that were meant to solve it had the same cap broken in them:
+`.local\tmp\preview-2026-12-25\review4\mail\.probe\` holds `desktop-part3of4.png` at 1400 x 2052 and
+`mobile-part3of5.png` at 750 x 2268 - both over the cap, so both refused.
+
+The limits are the reader's, not a preference: **4,000 px on either side** is a hard ceiling, and **2,000 px** is the
+longest section worth handing over - 2,000 rows of a 2x shot is 1,000 CSS px of the mail, a screenful and a half with
+every line still legible. So the work is not to shrink the shot but to cut it where nothing is drawn.
+
+| piece | what it is |
+| --- | --- |
+| `scripts\crop-trade-review-previews.js` | cuts every tall image named into full-width numbered sections `-partNofM.png`, each no taller than `--max-height` (2,000), cutting on **a row that holds no ink** - quiet across its width and light, the test `crop-tall.js` used - so no line of text is sliced. Reads each PNG's own header for its width and height (never a browser's), reads every written section's header back and rejects it if either side is over `--max-side` (4,000) or its width is not the source's own, and trims only the blank rows above the first row of ink and below the last (16 rows kept at each end). An image already inside both limits is listed as it is, uncut and uncopied. The sources are never written to. |
+| the same, as a list | `previews.txt` - absolute paths, reading order, nothing else in the file - beside `previews.json`, which records every source's size and ink rows, every section's rows on that source, `cut_on_blank_row` for each cut, and anything rejected. Exit 0 means every file named is on the list and inside both limits; **1 means something was rejected and no list exists** - an older list in the folder is removed rather than left describing a different build; 2 means the command line was wrong. |
+| `scripts\shoot-trade-review-previews.js` | the whole preview in one command: the mail at 700 px and 375 px CSS wide at 2x, full height, then the pages named (`1120 x 790`, as the PDF is printed from) - and then always `cropPreviews`, so a build that cannot list its own shots is a failed build. It measures the mail while it is open as well - sideways scroll (`scrollWidth` against the document width) and clipped `td`/`th` cells - which is a defect of the mail and not of the preview. Its screenshot folder is its own: the shots it names are removed before a run, so a page number that no longer exists cannot be listed from an older run. |
+| `.clinerules` | the rule for anybody reading a preview: never open a full-page screenshot; open only the files on `previews.txt`, in the order they are named; a preview with no `previews.txt` has failed - run the tool and read what it rejected. `CODEX.md` points at it. |
+
+**One defect found in the cutter and fixed.** The first safe plan left a sliver at the tail of a long ink block: the cut
+window was bounded on one side only, so a cut could land at the cap and leave a section of a few dozen rows at the end.
+`planSections` now bounds the window on both sides - `lowest = from + minSection`, `highest = min(span - minSection,
+from + maxHeight)` - searches forward and then backward for a blank row inside it, clamps the preferred cut into the
+window, rejects `minSection * 2 > maxHeight` as a limit, and **throws if any section of a multi-section plan is shorter
+than `minSection` (500 px)**. A cut that finds no blank row inside the window cuts at the cap and says so in the
+manifest (`"cut_on_blank_row": false`). `tests\trade_review_previews.test.js` pins it with a 950-row ink block whose
+sections must all be at least 500 rows.
+
+**Measured, both runs.**
+
+| images | source | sections | tallest | smallest | notes |
+| --- | --- | --- | --- | --- | --- |
+| the earlier probe (`.local\tmp\preview-2026-12-25\probe-safe\`, manifest 18:58:26Z) | `email-v2-mobile-full.png` 750 x 10,638; `email-desktop.png` 1400 x 7,400; `email-mobile.png` 750 x 9,220; `p1.png` 1120 x 790 | 7; 5; 6; inside the limits, listed as it is | 1,783; 1,820; 1,821; 790 | 1,042; 918; 1,020 | **19 files** on the list, `list_written: true`, `rejected: []`, every section `verified: true`, no cut off a blank row |
+| the 2026-12-25 rebuild (`.local\tmp\preview-2026-12-25\review4\preview\previews\`, manifest 19:02:24Z) | `mail-desktop.png` 1400 x 7,400; `mail-mobile.png` 750 x 9,220; `page-01.png` 1120 x 790 | 5; 6; inside the limits, listed as it is | 1,820; 1,821; 790 | 918; 1,020 | **12 files** in reading order - the mail at 700 px, the mail at 375 px, then the cover. Ink rows 77..7,325 and 77..9,147; rows kept 61..7,341 of 7,400 and 61..9,163 of 9,220, so only blank margin went (60 rows above and 59 below the desktop shot, 60 and 57 the mobile), and every cut but the first is on a blank row |
+
+**Wired into the build.** `.local\tmp\preview-2026-12-25\build.ps1` now exits on a builder failure, short-circuits
+`--help`, writes `mail\email.html` from `email-preview.js` when it is absent, and then runs
+`shoot-trade-review-previews.js --out <Out>\preview --pages <Out>\trade-review-2026-12-25.html --mail <mail> --page 1`,
+**exiting with its code** - so a preview build whose shots cannot be listed fails instead of handing over a folder nobody
+can open. The rebuild it produced is 24 pages, 7 closed / 7 open, realised -1.83, Net R +0.57R over 4/4 accounts, PDF
+604,626 B; the sections of its mail were read through in order and the first begins at the masthead, the last ends at
+the mail's own footer.
+
+Re-run the same evening to check the numbers rather than trust the earlier transcript: the shooter again exited 0, the
+mail measured `scrollWidth` 700 against 700 and 375 against 375 (no sideways scroll), 12 files on the list in reading
+order, `list_written: true`, `rejected: []`, tallest section 1,821 px, smallest 790 px (the cover, uncut), no section
+over either limit and no cut that had to give up on a blank row. Pointed at four files that do not exist it exits 1 with
+`the preview list was not written: 4 file(s) rejected` - the same refusal path the tests pin, seen from the command line.
+
+**Tests.** `tests\trade_review_previews.test.js` is new: 14 tests over the PNG header read, the refusals (non-PNG, short
+file, over-wide source), the split with full coverage and blank-row cuts, the all-ink fallback, the no-tail-sliver rule,
+an image that fits left uncut, an inkless image cut to the cap, a bad `planSections` input, an image inside the limits
+listed without a copy, the manifest written whole or removed, `parseArgs` on both commands, the shooter's page order,
+and `clearOwnShots`'s scope. All six review suites (`tests\trade_review_*.test.js`) together: **184 pass, 0 fail**. One
+stale expectation in `tests\trade_review_pdf.test.js` was corrected on the way: the relay page's binding-order assertion
+still counted nine
+pages and four appendix sections, where the working tree's builder now binds the rolling-30-days appendix page as well -
+ten pages, five appendix sections, `page 5 of 10`.
+
+**What is not done.** Nothing was sent: the 2026-12-25 rebuild exists as files only. This machine has no
+`TRADE_REVIEW_N8N_WEBHOOK` variable, no token file and no `C:\live-trading`, so `--send` would assemble a `.eml` and
+stop - the webhook and token have to come from the owner before that review can go out. The two preview scripts are
+preview-time tools and are not deployed to the host; the nightly's own path is unchanged.
+
+
+## 2026-12-27: the cover redrawn - four figures, the period table under them, and the 30 days before beside the 30 days
+
+The cover answered the day and nothing else: figures at the top, then the day's own detail, and no way to see whether the
+rolling month was better or worse than the month before it, or what the record had done since it began. It now reads in
+this order: the masthead and the window; **four figures**; **the reporting-period table**; **the day, account by
+account**; **the day, instrument by instrument**; **the rolling 30 days against the 30 days before**; the evidence
+sentence; then the pointers to the appendix. The mail carries the same four figures and the same period rows where the
+delivered 25 December message had a list of highlights. What is counted did not change: every figure is the case JSON's.
+
+| piece | what it does |
+| --- | --- |
+| `dashboardHtml()` | the four figures (`Net realised P/L`, `Net R` with the before-costs figure in its own note, `Win rate` with wins and losses beside it, `Positions open` with the open P/L as the record states it), then the period table, then the two day tables, then the trend panel |
+| the reporting-period table | one row each for `Daily`, `WTD`, `MTD`, `Rolling 30 days` and `Lifetime` (the last where the build can date the record's start), columns `Period`, `Window` (UTC instants, in hours), `Closed`, `W / L / BE`, `Net P/L`, `Net R`, `Win rate`; a line under it names appendix page 23 for the same periods instrument by instrument and page 25 for the per-pair win rate |
+| `accountDayTableHtml()` | the day, account by account, in the record's own USD: entered, closed, `W / L / BE`, net P/L, Net R, win rate, open, floating; a foot row `All accounts` and, per pair, the day's own line under it |
+| `trendPanelHtml()` | the cover's bars - the change in net P/L between the rolling 30 days and the 30 days before, one row per account that states both windows, with each window's money under the account's name; an account that cannot state both is named with its reason, and the accounts together state **no** comparison rather than a subtotal over the ones that can |
+| `trendAppendixHtml()` | appendix page 24: both windows' money, closes, rate and Net R, and the change in money, in R and in points of the rate - `the three are never mixed` |
+| appendix page 25 | the per-pair win rate, model by model, over every period the review states |
+| `lib/trade_review_periods.js` | `priorWindowOf()` - the thirty days immediately before the rolling thirty; `trendComparison()` - the two windows as one row's changes, where a pair that traded nothing in the earlier window has not "improved" by its whole rate but *arrived*, and a pair is counted only over the accounts that can state both windows; and `winRatePercent()` stating one decimal where the rate is not whole (`58.3%`, `33.3% (1/3)`) everywhere the document prints a rate |
+| the evidence sentence | if the open P/L cannot be stated as one figure, names only the positions no file valued (`no snapshot among this build's files valued the 1 position still open at 21:00 (FTMO 2)`) and states what the other accounts hold on their own reads (`FTMO 1 states +4.37 on its 2 positions, read 21:00:21Z`, the relay's `+4.95` at the destination's own read of `2026-12-25 20:50Z`, `its open money as a whole and never one position's share`) |
+| the mail | `emailPeriodLines()` replaces `emailHighlightItems()`/`emailHighlightLines()`: the order is four figures, the period lines (`The week to date, the month to date, the rolling 30 days and the lifetime of the records`), `Win rate by pair` per scope (the accounts together first, then each account), the period blocks per account, then `By account`; the Highlights heading is gone, and a test asserts the mail carries none (`assert.doesNotMatch(mail, />Highlights/)`) |
+
+**Three wordings on the delivered 25 December figures, all checked against that message's own case JSON.** Message
+`1a2af02920e309cb` was built by `af38f2e2...` at 21:01:51Z on 25 December, before the 26 December deployment, so it
+printed the older rounding and the older open-P/L sentence. Its counts and its money are this build's to the cent.
+
+| figure | delivered message | this build | why |
+| --- | --- | --- | --- |
+| the day's win rate, accounts together | `44% (4/9)`; FTMO 2's day `33% (1/3)` | `44.4% (4/9)`; `33.3% (1/3)` | one decimal where the rate is not whole, the rule the 26 December deployment brought in and `tests/trade_review_periods.test.js` pins; **4 wins and 9 closes in both** |
+| Net R, accounts together | `−0.38R` after costs, `+0.83R` before | `−0.37R`, `+0.84R` | the delivered figure added the four accounts' *rounded* R (`−0.86 + 1.76 − 0.34 − 0.94 = −0.38`); the nine closes sum to `−0.36681R` (`+0.83858R` before costs) and are rounded once. Each account's own R is identical in both (`−0.86 / +1.76 / −0.34 / −0.94`); the FTMO-only figure moves with it, `+0.56R` to `+0.57R` |
+| the open-P/L sentence | `no snapshot among this build's files valued the 9 positions still open at 21:00 (FTMO 1, FTMO 2, FTMO 3, cTrader relay)` | `...valued the 1 position still open at 21:00 (FTMO 2)` followed by the three accounts that do state a figure | the delivered sentence argued with the relay's own card on the same page, which printed `+4.95`, and with two lanes whose snapshots were read 21 seconds after the cutoff: the unvalued count is now the positions no file valued, not every open position |
+| the Lifetime row, the pair tables, the period lines | absent - the 25 December message predates the 26 December mail, which carried the `Highlights` list and per-pair tables with a `Lifetime` column | present, `Lifetime: 844 closed · 272W · 568L · 4BE · +168.95 · −6.68R · 32.2%`, window `2026-10-25 21:50Z → 2026-12-25 21:00Z · 1463.16 h` | the layout the 26 December deployment introduced, read from the same recovered history the rolling 30 days is; no position is added by it |
+
+**The inputs, frozen for the 25 December rebuild.** Nothing was re-read from the live host: the lanes and the levels came
+from the publisher's 21:00 files, the copier and the relay's destination from the two 21:10 freezes, the three accounts'
+retained state from the archive, the 60 days of history and the connections from the same frozen copies.
+
+| input | file | sha256 |
+| --- | --- | --- |
+| lanes | `publisher-2100\config\live-trading-lanes.json` | `ac598b6f8feeab68...` |
+| levels | `publisher-2100\data\l2l-levels.json` | `acb8cd0b84023457...` |
+| lanes' snapshots | `publisher-2100\data\live-trading.json` / `.account2.json` / `.blind.json` | `93ca37dfefbea7de...` / `f8b554cd5c12713d...` / `073fcce5efd60482...` |
+| copier, two reads | `freeze-2026-12-25\live-ctrader-copier.json` / `...-2110.json` | `7d1a6dd19b15250a...` / `99ffd38f47ef9f6b...` |
+| retained state | `archive\ftmo-{1,2,3}\retained.json` | `62ef2782544db268...` / `f936503c555c7d68...` / `27fdd065c2b34d0e...` |
+| history | `history60\ftmo-{1,2,3}.json` | `37d8b94a834540d9...` / `cd5efbe5f766e22c...` / `4fd3ffb02b3e545e...` |
+| connections | `connections\connections.json` | `7457953b1f27ad99...` |
+
+The publisher's *today* folder was not used for the lanes: a rebuild of 25 December reads 25 December's reads and nothing
+later. The 16 uploaded files and the 5 publisher files were hashed again on the host before the build
+(`C:\live-trading\runtime\.local\tmp\corr-2026-12-25\`), and `node --check` was 0 on all six JavaScript files.
+
+**Proved against the delivered case JSON.** The rebuild's case JSON was compared with the delivered build's
+(`trade-review-2026-12-25.json`, 2,695,750 B) field by field: the four periods identical to the cent and the count -
+daily 9 closed, `−5.32`, `−0.37R`; week to date 83, `+86.11`, `−3.66R`; month to date 515, `−50.68`, `+4.58R`;
+rolling 30 days 575, `−289.98`, `−21.01R` (194W · 380L · 1BE) - and the four accounts identical in every figure, with the
+floating values `+4.37` / `null` / `+1.18` / `+4.95` and the evidence totals `18 positions, 9 closed, 9 open`. The only
+differences in the comparison are the three wordings above and the fifth period.
+
+**The rebuild, measured.** `.local\tmp\preview-2026-12-25\review6\`: **25 pages** (cover 1, FTMO 1 pages 2-6, FTMO 2
+7-11, FTMO 3 12-18, the relay 19, appendix 20-25), PDF 608,016 B sha256 `d02ba6bcd98a9be6...`, page HTML 854,142 B,
+case JSON 3,325,800 B, ledger CSV 338,162 B, annotations `ok: true` on 42 charts
+(`trade-review-template-3-vertical-leaders`), mail body 76,633 B and 6,483 B of text. The preview was read the only way
+it can be: `previews.txt` named **11 files** - the mail at 700 px in 4 sections (1,400 x 7,434 px), the mail at 375 px
+in 6 (750 x 9,298 px), and the cover uncut (1,120 x 790 px) - `list_written: true`, `rejected: []`, every cut but the
+first on a blank row, the tallest section 1,890 px.
+
+**Tests.** The six review suites (`tests\trade_review_*.test.js`): **184 pass, 0 fail**. The redesign's own pins are the
+cover's order (four figures, then the period table, then the pair tables, then the periods, then the accounts), the mail's
+absent `Highlights` heading, the compact period lines, the trend comparison's rule that an arrived pair is not an
+improved one, and the Lifetime row coming only from a build whose history can date the record's start.
+
