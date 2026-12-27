@@ -215,3 +215,33 @@ For both analysis engines, per the Compare node and the L2L artefact:
   and its blocked (`CONFIG_BLOCKED`) disposition.
 - Nothing here is a verdict, an approval, a validated edge or a position; the engine's 84-morning record
   (44.05 %, Wilson lower 33.92 %) remains the reference line, and 54 or 64 mornings cannot establish an edge.
+
+## After the paid run: the Coordinator report and the prepared ladder comparison (2026-12-27)
+
+- **Run 8308** (workflow `V43a5gWNOy585o74`, manual, one execution): success, 6 nodes, 103.3 s,
+  2026-12-27T18:48:23.442Z to 18:50:06.778Z, capture sha256
+  `e6d1a55282c92458ebf0ed605036591846e1563c36257ffb7fd159cb6d05ec30`. The three exports this note names
+  above now exist: `usd-llm-challenger-v2-run-8308-compare.json`, `...-assessment-export.json`,
+  `...-l2l-results.json`.
+- **The ladder comparison** is built by `lib/layer1_backtesting/usd_llm_challenger_v2_ladder.js` and
+  `scripts/prepare_usd_llm_challenger_v2_ladder.js`: the 41 ladder-eligible sessions of 2026-10-05 to
+  2026-11-30, new seed `USD-LLM-ANALYSIS-CHALLENGER-V2-LADDER|h1-v12|2026-12-27`, ids L01 to L41 in
+  `sha256(seed|blinding|date)` order, 3 mornings already exposed by V1 or V2 (2026-10-05, 2026-11-02,
+  2026-11-06) and 38 fresh ones. It writes `usd-llm-challenger-v2-ladder-selection.json` and
+  `usd-llm-challenger-v2-ladder-pack.json`; `--check` reproduces both from the committed inputs and the
+  private Phase 22 package (never committed). `challenger_arm.status` is `NOT_RUN`: nothing was paid for,
+  no request was made, and the arm needs the owner's explicit approval of one more paid request.
+- **The Coordinator report** is `data/usd-layer1-inputs/usd-llm-challenger-v2-report.json`, written by
+  `scripts/build_usd_llm_challenger_v2_report.js` from the committed files alone (no network, no model);
+  `--execution <capture.json>` writes the run record `usd-llm-challenger-v2-run-8308-record.json` and
+  `--check` re-verifies the report byte for byte. Its `provenance` block pins all six source files.
+  The handoff note for the Coordinator is `COORDINATOR_RESULTS_20261227.md` in this folder.
+- **Tests**: `tests/usd_llm_challenger_v2_ladder.test.js` (12 tests) covers the id space, the blinding order
+  rebuilt from the seed alone, the exposure map, `assertBlinded` refusals, the committed selection and pack,
+  the cost lines, the error lists, the trade answers, the committed report and the `--check` rebuild. With
+  `tests/usd_llm_challenger_v2.test.js`, `tests/usd_llm_challenger_v1.test.js` and
+  `tests/l2l_reclaim_bid_ask.test.js`: 39 of 39 green. The whole unit suite has 7 failing tests in five
+  suites outside this lane (`usd_25f_h1_521_run`, `usd_25f_request`, `usd_l1_fresh_call`,
+  `usd_l1_input_contract`, `usd_l1_market_readiness`); none of them reads a challenger file, and none was
+  touched here.
+

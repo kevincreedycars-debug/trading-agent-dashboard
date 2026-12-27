@@ -1,0 +1,1428 @@
+{
+  "schema": "usd-l1-llm-challenger-v2-ladder-selection",
+  "built_on": "2026-12-27",
+  "research_only": true,
+  "builder": "scripts/prepare_usd_llm_challenger_v2_ladder.js [--check] --package <dir> [--manifest <file>]",
+  "purpose": "the second, separate blinded comparison of USD LLM Analysis Challenger V2: all 41 sessions the archived pre-session ladder can price, prepared in full and NOT run. The sample, the blinding, the exposure map, the mechanics, the control and the engine arm are fixed here before any request exists; the challenger arm needs one paid request and the owner’s approval.",
+  "authority": "research only: no model was called to build this, no workflow was registered, no edge is claimed, and the private tapes never enter this repository",
+  "experiment": {
+    "id": "USD-LLM-ANALYSIS-CHALLENGER-V2-LADDER",
+    "title": "USD LLM Analysis Challenger V2 - 41-session ladder comparison",
+    "status": "PREPARED_NOT_EXECUTED",
+    "research_only": true,
+    "built_on": "2026-12-27",
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2-LADDER|h1-v12|2026-12-27",
+    "benchmark": "DXY",
+    "cohorts": [
+      "engine_miss",
+      "engine_hit"
+    ],
+    "sessions": 41,
+    "session_ids": "L01 to L41",
+    "cutoff_local": "05:00 Europe/London",
+    "engine": "USD Layer 1 intended 25-factor engine, dataset version 12",
+    "l2l_control": "the accepted Phase 22 run, direction both, arming first_per_pair, 41 sessions, no model assessment"
+  },
+  "source": {
+    "dataset": {
+      "series": "usd-l1-london-pit-conditional",
+      "version": 12,
+      "seal_id": "h1-v12",
+      "set_sha256": "e457c60e2a79e60af92cdc4e4503573bacfd2367e19f74d45f435ed69fdfa0af",
+      "sealed_on": "2026-12-27",
+      "window": {
+        "file": "data/usd-layer1-inputs/window-v1.json",
+        "start": "2024-12-01",
+        "end": "2026-11-30",
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30",
+        "sessions": 521
+      }
+    },
+    "v1_selection": "data/usd-layer1-inputs/usd-llm-challenger-v1-selection.json",
+    "v1_selection_sha256": "8fd22a99963ff45c6a769a6c8b011e84b8a3d57cdba4b9d5073bce286080a5b8",
+    "v2_selection": "data/usd-layer1-inputs/usd-llm-challenger-v2-selection.json",
+    "v2_selection_sha256": "4bebccc0551bf82156f3e94aab9cce3e27de49904b213374fb91e539241386ad",
+    "phase22_results": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
+    "phase22_results_sha256": "bfb1b3e0fbe33aaf54149972d31aa9950283131dc9a8ce3381d7d692f2f82b92",
+    "package_manifest_sha256": "20640f6b4241f448b0a413ac56a550d648daea591c7bffc60811e38eadea0f08",
+    "package_directory": "D:/trading-agent-data-gatherer/.local/usd25f/dataset/outcome-execution-20261227",
+    "ladder_index": "data/usd-layer1-backtester/level-snapshots/index.json",
+    "ladder_snapshot": {
+      "file": "l2l-levels-2026-10-04T16-14-19Z.json",
+      "sha256": "a5dc10a32e0ccb50a0eb816b649d1e6cb0dd35a647c04c1e6f03dfb4b4793704",
+      "generated_at_utc": "2026-10-04T16:14:19Z",
+      "levels_per_instrument": {
+        "EURUSD": 22,
+        "XAUUSD": 22,
+        "US100.cash": 22,
+        "BTCUSD": 22
+      }
+    },
+    "adjudication": {
+      "document_id": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04",
+      "sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+      "bytes": 140703,
+      "lines": 780
+    },
+    "blinded_pack": "data/usd-layer1-inputs/usd-llm-challenger-v2-ladder-pack.json",
+    "blinded_pack_sha256": "ad452bbc8b9694799424b60f0ec2e1850ceec466068cddd054ebc85b2f43720f"
+  },
+  "sample": {
+    "sessions": 41,
+    "first": "2026-10-05",
+    "last": "2026-11-30",
+    "rule": "every session the one archived pre-session ladder can price, read from the accepted Phase 22 results (package_intake.level_eligibility.sessions_eligible_for_all_four_list); no level is invented, snapped, widened or extrapolated, and the other sessions of the run are not priced",
+    "engine_called": 6,
+    "engine_trade_answers": 2
+  },
+  "selection_rule": {
+    "sample": "all 41 ladder-eligible sessions; nothing is drawn and nothing is excluded",
+    "blinding": "order the 41 sessions by sha256(seed|blinding|date) ascending and number them L01 to L41, a new seed and a new id space so no ladder session id can be confused with a V2 session id",
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2-LADDER|h1-v12|2026-12-27"
+  },
+  "exposure": {
+    "rule": "a morning counts as exposed when an earlier language-model request in this programme already carried it: the V1 challenger’s 20-morning sample or the V2 challenger’s 64-morning sample. The engine’s own answer and DXY outcome are published for all 41 sessions in the accepted Phase 22 and executable records and are not counted as language-model exposure.",
+    "v1_sample_dates": [
+      "2026-11-02"
+    ],
+    "v1_sample_count": 1,
+    "v2_sample_sessions": [
+      {
+        "session_id": "S24",
+        "date": "2026-10-05"
+      },
+      {
+        "session_id": "S49",
+        "date": "2026-11-06"
+      }
+    ],
+    "v2_sample_count": 2,
+    "exposed_union_dates": [
+      "2026-10-05",
+      "2026-11-02",
+      "2026-11-06"
+    ],
+    "exposed_count": 3,
+    "fresh_count": 38,
+    "engine_called_dates": [
+      "2026-10-05",
+      "2026-10-19",
+      "2026-11-02",
+      "2026-11-06",
+      "2026-11-12",
+      "2026-11-19"
+    ],
+    "engine_called_count": 6
+  },
+  "mechanics": {
+    "module": "lib/layer1_backtesting/usd_llm_challenger_v2_l2l.js",
+    "version": "usd-llm-challenger-v2-l2l-mechanics-v1",
+    "rule_module": "lib/layer1_backtesting/l2l_reclaim.js",
+    "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+    "arming": "first_per_pair",
+    "rules": [
+      "documented_reclaim_5r",
+      "documented_reclaim_3r"
+    ],
+    "side_of_direction": {
+      "BULLISH": "short",
+      "BEARISH": "long",
+      "NO_CALL": null
+    },
+    "side_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+    "gates": {
+      "primary": "directional",
+      "secondary": "trade"
+    },
+    "points": {
+      "EURUSD": 0.00001,
+      "XAUUSD": 0.01,
+      "NAS100": 0.01,
+      "BTCUSD": 0.01
+    },
+    "identical_between_models": true,
+    "levels": "the one archived pre-session ladder snapshot, resolved by the committed provenance rule, for both models",
+    "tapes": "the Phase 22 FTMO five-minute bid/ask tapes, the same reader and the same bars for both models"
+  },
+  "control": {
+    "what": "the standalone unfiltered L2L strategy: the accepted Phase 22 run over the same 41 ladder-eligible sessions with direction both, arming first_per_pair, the archived pre-session ladder and the FTMO bid/ask tapes, and no model assessment of any kind. It is the control the two filtered arms are read against.",
+    "source": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json#headline.l2l",
+    "primary": {
+      "documented_reclaim_5r": {
+        "eligible_sessions": 41,
+        "orders": 129,
+        "trades": 122,
+        "target": 11,
+        "stop": 95,
+        "open": 16,
+        "no_fill": 7,
+        "win_rate_pct": 10.38,
+        "r_net_total": -20.043,
+        "max_drawdown_r": 34.3244,
+        "max_drawdown_pct": 32.27
+      },
+      "documented_reclaim_3r": {
+        "eligible_sessions": 41,
+        "orders": 139,
+        "trades": 132,
+        "target": 32,
+        "stop": 96,
+        "open": 4,
+        "no_fill": 7,
+        "win_rate_pct": 25,
+        "r_net_total": 3.1498,
+        "max_drawdown_r": 13.9138,
+        "max_drawdown_pct": 12.09
+      }
+    },
+    "alternative": {
+      "documented_reclaim_5r": {
+        "eligible_sessions": 41,
+        "orders": 127,
+        "trades": 121,
+        "target": 11,
+        "stop": 93,
+        "open": 17,
+        "no_fill": 6,
+        "win_rate_pct": 10.58,
+        "r_net_total": -13.3074,
+        "max_drawdown_r": 23.6045,
+        "max_drawdown_pct": 22.21
+      },
+      "documented_reclaim_3r": {
+        "eligible_sessions": 41,
+        "orders": 139,
+        "trades": 133,
+        "target": 28,
+        "stop": 101,
+        "open": 4,
+        "no_fill": 6,
+        "win_rate_pct": 21.71,
+        "r_net_total": -13.5308,
+        "max_drawdown_r": 27.9189,
+        "max_drawdown_pct": 24.41
+      }
+    },
+    "note": "the control is a measurement of the mechanics alone. A filtered arm that trails it has been made worse by the filter; a filtered arm that leads it on 41 sessions holds one small sample, not an edge."
+  },
+  "engine_arm": {
+    "status": "SIMULATED",
+    "note": "the engine’s own assessments over all 41 ladder-eligible sessions, run through the same mechanics module on the same ladder and the same tapes. This is the arm the challenger is read against. The engine’s direction and DXY outcome are published for all 41 sessions, so this arm is a record, not a blind forecast.",
+    "engine_called_dates": [
+      "2026-10-05",
+      "2026-10-19",
+      "2026-11-02",
+      "2026-11-06",
+      "2026-11-12",
+      "2026-11-19"
+    ],
+    "engine_trade_dates": [
+      "2026-11-12",
+      "2026-11-19"
+    ],
+    "gates": {
+      "directional": {
+        "model": "engine",
+        "gate": "directional",
+        "arming": "first_per_pair",
+        "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+        "rules": {
+          "documented_reclaim_5r": {
+            "rule": {
+              "id": "documented_reclaim_5r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+              "ladder": "original_levels",
+              "r_multiple": 5
+            },
+            "pooled": {
+              "sessions_tested": 41,
+              "market_sessions_tested": 164,
+              "market_sessions_with_a_setup": 20,
+              "orders": 20,
+              "filled": 19,
+              "target": 4,
+              "stop": 10,
+              "open": 5,
+              "no_fill": 1,
+              "resolved": 14,
+              "win_rate_pct": 28.57,
+              "r_net_total": 11.9118,
+              "max_drawdown_r": 4.5002,
+              "max_drawdown_pct": 4.19
+            },
+            "markets": {
+              "EURUSD": {
+                "label": "EUR/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 6,
+                "setups_armed": 27,
+                "setups_taken": 6,
+                "orders": 6,
+                "filled": 5,
+                "target": 1,
+                "stop": 3,
+                "open": 1,
+                "no_fill": 1,
+                "resolved": 4,
+                "win_rate_pct": 25,
+                "r_net_total": 2.0713,
+                "max_drawdown_r": 1.9287,
+                "max_drawdown_pct": 1.85,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "XAUUSD": {
+                "label": "XAU/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 5,
+                "setups_armed": 24,
+                "setups_taken": 5,
+                "orders": 5,
+                "filled": 5,
+                "target": 1,
+                "stop": 1,
+                "open": 3,
+                "no_fill": 0,
+                "resolved": 2,
+                "win_rate_pct": 50,
+                "r_net_total": 4.5673,
+                "max_drawdown_r": 1.2602,
+                "max_drawdown_pct": 1.25,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "NAS100": {
+                "label": "NAS100",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 4,
+                "setups_armed": 24,
+                "setups_taken": 4,
+                "orders": 4,
+                "filled": 4,
+                "target": 1,
+                "stop": 3,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 4,
+                "win_rate_pct": 25,
+                "r_net_total": 2,
+                "max_drawdown_r": 2,
+                "max_drawdown_pct": 1.92,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "BTCUSD": {
+                "label": "BTC/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 5,
+                "setups_armed": 44,
+                "setups_taken": 5,
+                "orders": 5,
+                "filled": 5,
+                "target": 1,
+                "stop": 3,
+                "open": 1,
+                "no_fill": 0,
+                "resolved": 4,
+                "win_rate_pct": 25,
+                "r_net_total": 3.2732,
+                "max_drawdown_r": 2,
+                "max_drawdown_pct": 2,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              }
+            },
+            "skipped": {
+              "no_direction": 140,
+              "trade_gated": 0,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          },
+          "documented_reclaim_3r": {
+            "rule": {
+              "id": "documented_reclaim_3r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+              "ladder": "levels_plus_midpoints",
+              "r_multiple": 3
+            },
+            "pooled": {
+              "sessions_tested": 41,
+              "market_sessions_tested": 164,
+              "market_sessions_with_a_setup": 21,
+              "orders": 21,
+              "filled": 20,
+              "target": 6,
+              "stop": 14,
+              "open": 0,
+              "no_fill": 1,
+              "resolved": 20,
+              "win_rate_pct": 30,
+              "r_net_total": 4,
+              "max_drawdown_r": 4,
+              "max_drawdown_pct": 4
+            },
+            "markets": {
+              "EURUSD": {
+                "label": "EUR/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 6,
+                "setups_armed": 58,
+                "setups_taken": 6,
+                "orders": 6,
+                "filled": 5,
+                "target": 1,
+                "stop": 4,
+                "open": 0,
+                "no_fill": 1,
+                "resolved": 5,
+                "win_rate_pct": 20,
+                "r_net_total": -1,
+                "max_drawdown_r": 3,
+                "max_drawdown_pct": 2.94,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "XAUUSD": {
+                "label": "XAU/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 6,
+                "setups_armed": 50,
+                "setups_taken": 6,
+                "orders": 6,
+                "filled": 6,
+                "target": 3,
+                "stop": 3,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 6,
+                "win_rate_pct": 50,
+                "r_net_total": 6,
+                "max_drawdown_r": 2,
+                "max_drawdown_pct": 2,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "NAS100": {
+                "label": "NAS100",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 4,
+                "setups_armed": 50,
+                "setups_taken": 4,
+                "orders": 4,
+                "filled": 4,
+                "target": 0,
+                "stop": 4,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 4,
+                "win_rate_pct": 0,
+                "r_net_total": -4,
+                "max_drawdown_r": 4,
+                "max_drawdown_pct": 4,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "BTCUSD": {
+                "label": "BTC/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 5,
+                "setups_armed": 56,
+                "setups_taken": 5,
+                "orders": 5,
+                "filled": 5,
+                "target": 2,
+                "stop": 3,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 5,
+                "win_rate_pct": 40,
+                "r_net_total": 3,
+                "max_drawdown_r": 2,
+                "max_drawdown_pct": 2,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              }
+            },
+            "skipped": {
+              "no_direction": 140,
+              "trade_gated": 0,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          }
+        }
+      },
+      "trade": {
+        "model": "engine",
+        "gate": "trade",
+        "arming": "first_per_pair",
+        "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+        "rules": {
+          "documented_reclaim_5r": {
+            "rule": {
+              "id": "documented_reclaim_5r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+              "ladder": "original_levels",
+              "r_multiple": 5
+            },
+            "pooled": {
+              "sessions_tested": 41,
+              "market_sessions_tested": 164,
+              "market_sessions_with_a_setup": 5,
+              "orders": 5,
+              "filled": 5,
+              "target": 2,
+              "stop": 2,
+              "open": 1,
+              "no_fill": 0,
+              "resolved": 4,
+              "win_rate_pct": 50,
+              "r_net_total": 8.0713,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1
+            },
+            "markets": {
+              "EURUSD": {
+                "label": "EUR/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 2,
+                "setups_armed": 10,
+                "setups_taken": 2,
+                "orders": 2,
+                "filled": 2,
+                "target": 0,
+                "stop": 1,
+                "open": 1,
+                "no_fill": 0,
+                "resolved": 1,
+                "win_rate_pct": 0,
+                "r_net_total": -0.9287,
+                "max_drawdown_r": 1,
+                "max_drawdown_pct": 1,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "XAUUSD": {
+                "label": "XAU/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 1,
+                "setups_armed": 2,
+                "setups_taken": 1,
+                "orders": 1,
+                "filled": 1,
+                "target": 1,
+                "stop": 0,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "win_rate_pct": 100,
+                "r_net_total": 5,
+                "max_drawdown_r": 0,
+                "max_drawdown_pct": 0,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "NAS100": {
+                "label": "NAS100",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 1,
+                "setups_armed": 7,
+                "setups_taken": 1,
+                "orders": 1,
+                "filled": 1,
+                "target": 0,
+                "stop": 1,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "win_rate_pct": 0,
+                "r_net_total": -1,
+                "max_drawdown_r": 1,
+                "max_drawdown_pct": 1,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "BTCUSD": {
+                "label": "BTC/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 1,
+                "setups_armed": 11,
+                "setups_taken": 1,
+                "orders": 1,
+                "filled": 1,
+                "target": 1,
+                "stop": 0,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "win_rate_pct": 100,
+                "r_net_total": 5,
+                "max_drawdown_r": 0,
+                "max_drawdown_pct": 0,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              }
+            },
+            "skipped": {
+              "no_direction": 140,
+              "trade_gated": 16,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          },
+          "documented_reclaim_3r": {
+            "rule": {
+              "id": "documented_reclaim_3r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+              "ladder": "levels_plus_midpoints",
+              "r_multiple": 3
+            },
+            "pooled": {
+              "sessions_tested": 41,
+              "market_sessions_tested": 164,
+              "market_sessions_with_a_setup": 6,
+              "orders": 6,
+              "filled": 6,
+              "target": 3,
+              "stop": 3,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 6,
+              "win_rate_pct": 50,
+              "r_net_total": 6,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1
+            },
+            "markets": {
+              "EURUSD": {
+                "label": "EUR/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 2,
+                "setups_armed": 18,
+                "setups_taken": 2,
+                "orders": 2,
+                "filled": 2,
+                "target": 0,
+                "stop": 2,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 2,
+                "win_rate_pct": 0,
+                "r_net_total": -2,
+                "max_drawdown_r": 2,
+                "max_drawdown_pct": 2,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "XAUUSD": {
+                "label": "XAU/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 2,
+                "setups_armed": 15,
+                "setups_taken": 2,
+                "orders": 2,
+                "filled": 2,
+                "target": 2,
+                "stop": 0,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 2,
+                "win_rate_pct": 100,
+                "r_net_total": 6,
+                "max_drawdown_r": 0,
+                "max_drawdown_pct": 0,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "NAS100": {
+                "label": "NAS100",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 1,
+                "setups_armed": 19,
+                "setups_taken": 1,
+                "orders": 1,
+                "filled": 1,
+                "target": 0,
+                "stop": 1,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "win_rate_pct": 0,
+                "r_net_total": -1,
+                "max_drawdown_r": 1,
+                "max_drawdown_pct": 1,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              },
+              "BTCUSD": {
+                "label": "BTC/USD",
+                "sessions_tested": 41,
+                "sessions_with_a_setup": 1,
+                "setups_armed": 13,
+                "setups_taken": 1,
+                "orders": 1,
+                "filled": 1,
+                "target": 1,
+                "stop": 0,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 1,
+                "win_rate_pct": 100,
+                "r_net_total": 3,
+                "max_drawdown_r": 0,
+                "max_drawdown_pct": 0,
+                "refusals": {
+                  "count": 0,
+                  "by_code": {}
+                }
+              }
+            },
+            "skipped": {
+              "no_direction": 140,
+              "trade_gated": 16,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "challenger_arm": {
+    "status": "NOT_RUN",
+    "needs": "one blinded request carrying the 41 mornings of the blinded pack and the research adjudication whole, then the same mechanics module over the answers",
+    "blocked_on": "the owner’s approval of one more paid request; no request was made in this preparation",
+    "estimate": {
+      "input_tokens_rough": "about 50,000 to 60,000, the 41 blinded mornings and the research document whole in one prompt",
+      "output_tokens_rough": "a few thousand, the JSON answer for 41 mornings plus reasoning tokens at high effort",
+      "basis": "the V2 request sent 74,137 input tokens and 7,960 output tokens for 64 mornings and cost about $1.06"
+    }
+  },
+  "rows": [
+    {
+      "session_id": "L01",
+      "date": "2026-11-10",
+      "blinding_digest": "019f866a8b4dc0905f5bd55298e6a541ca9e97cafc837e84a9a21bb437d7ef2f",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L02",
+      "date": "2026-11-26",
+      "blinding_digest": "01bc72bf6edfefa999de4f56fd4eeff396120d7b4ce9ab1a8afb4b8690c7d133",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L03",
+      "date": "2026-11-18",
+      "blinding_digest": "0c64b42bd73b33694cd325a90913147fd4ba693818e7689291ebb807f5e65f91",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L04",
+      "date": "2026-11-13",
+      "blinding_digest": "0dcfd8e67fe21f5a2f34004980ccf338d96b1577da58fbfc071b302a841011c1",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L05",
+      "date": "2026-10-05",
+      "blinding_digest": "11ca9a6410a3b8cad27f2c57c998cdcc54d9e36a264340c8da417c66c784b6e4",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": "S24",
+      "engine_called": true,
+      "engine": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "miss"
+      }
+    },
+    {
+      "session_id": "L06",
+      "date": "2026-10-21",
+      "blinding_digest": "153b22dce861ada3a56511e06e7149110807d418c70dd9029dd7e78a7fb5de17",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L07",
+      "date": "2026-10-09",
+      "blinding_digest": "1ceb369c0e03c365780d7f27c2a8017acbb60d06d1cbdb39e9afe37152b7bbf3",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L08",
+      "date": "2026-11-03",
+      "blinding_digest": "20724d887480d282d057696b8a2af828da1e288d34f3fe4e2213fab92292ba76",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L09",
+      "date": "2026-11-27",
+      "blinding_digest": "2e89d050255ff2f1659540d8d74cab8c8ef5f91bcc97cf5d175b938a1ca97ce0",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L10",
+      "date": "2026-11-24",
+      "blinding_digest": "384ed8244c0362e2214a522a285b21eee12d84072d6abffe059d7fe53115f5fc",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L11",
+      "date": "2026-10-07",
+      "blinding_digest": "3ce62b369801b5c027f40b67e67909bfee97291fed1be3aae7d957b4758d1cb4",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L12",
+      "date": "2026-11-09",
+      "blinding_digest": "4369ed7578f578d6d737b51ae030b86c7b9527e01e9b00eadbc528860850ac96",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L13",
+      "date": "2026-11-12",
+      "blinding_digest": "44553471938d86acbbde4bcb85af6afc6e6a9b70c6f59e19b6a33d8741851821",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": true,
+      "engine": {
+        "direction": "BULLISH",
+        "band": 3,
+        "trade": true,
+        "outcome": "allowed",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L14",
+      "date": "2026-11-06",
+      "blinding_digest": "48fe803bc8e4b9133f8a65e9c4903bebed7098c8417a3a3b54f9afa9f29b7cd1",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": "S49",
+      "engine_called": true,
+      "engine": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "miss"
+      }
+    },
+    {
+      "session_id": "L15",
+      "date": "2026-10-29",
+      "blinding_digest": "4dac00336cf07ef6c732b6042f2cb21e8525ce0208fc3ce9ee0f015342baf70f",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L16",
+      "date": "2026-10-20",
+      "blinding_digest": "5c8c9c413a32c6dd8e770b526f9914a6ccab7b030f46a6370b2f42c8bdc742e1",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L17",
+      "date": "2026-10-12",
+      "blinding_digest": "6a699aca9c57500cd62fc8f704daddf180da5ad63c7751fa82dc9946b42f2618",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L18",
+      "date": "2026-10-30",
+      "blinding_digest": "6b73be18aac95d3f4cd94e4223a7949f0bbcca4e5d64f46ca84e85c212064815",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L19",
+      "date": "2026-11-23",
+      "blinding_digest": "779ddf75309c25c4b271e3eb24b75043a6286912e0d9489576885ea8ca04a436",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L20",
+      "date": "2026-10-16",
+      "blinding_digest": "79af652a435f9f8342df28b9e3e80b071c42def440dca84a031a39d161099d12",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L21",
+      "date": "2026-10-26",
+      "blinding_digest": "7d95e8b8bae910ac0a52c629b6e9f242bb3f350bcab26dadb02a3c67ac68e751",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L22",
+      "date": "2026-11-04",
+      "blinding_digest": "86c38be08d4da7f47810599eb2cab31c9aedb52e485debdd41b59d8aa9ba6287",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L23",
+      "date": "2026-10-27",
+      "blinding_digest": "88ba3d8c13d51450f3074b3955efa83efec54a8e9184bcb7db74c9d28bc4dd7f",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L24",
+      "date": "2026-11-05",
+      "blinding_digest": "88df983c6cb182b099a56aef0d2e41fa4a3322a8c5324ffcc61b59b98f7f7faf",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L25",
+      "date": "2026-10-22",
+      "blinding_digest": "914530a5906781564fff05b25e2bb91f8b4b4ed796acd41ca6b87ff8bc8de7bb",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L26",
+      "date": "2026-10-08",
+      "blinding_digest": "936c71edb5b20fd9c4f006d64f410771106eb8a9ce40bad49a5239eb10239d25",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L27",
+      "date": "2026-10-15",
+      "blinding_digest": "9dfa7a6321860364bd227fa8bd8ef5c73814d16176cba24409713b68ac5afa37",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L28",
+      "date": "2026-11-25",
+      "blinding_digest": "a292376e46596bc23d6354697c3418a876f50f7c42aba02043a3424ef6a01e81",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L29",
+      "date": "2026-11-11",
+      "blinding_digest": "a3af6382c0fe301c8fbb57e70ee2dce9e3c0c53399990ea307694fd6da785deb",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L30",
+      "date": "2026-10-14",
+      "blinding_digest": "a59d51bbb8e6c23a809c9f2eb60005fcc14f6839564371e054dcff990c69d3df",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L31",
+      "date": "2026-10-13",
+      "blinding_digest": "ac74153b608260503b20ac802cf2d084ce4e0e2be520125cb2d7cdaa0d2b4264",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L32",
+      "date": "2026-10-23",
+      "blinding_digest": "ae1feee50449d3d2c0c87786b0454f8dd3e641503a1650f84c6b68b7ca72efc2",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L33",
+      "date": "2026-11-19",
+      "blinding_digest": "b5b08891f8afbcc16d73e46abe1112f063cf342b7e1ccf4337b370d43415eb25",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": true,
+      "engine": {
+        "direction": "BULLISH",
+        "band": 3,
+        "trade": true,
+        "outcome": "allowed",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L34",
+      "date": "2026-11-02",
+      "blinding_digest": "bb2c6dbed3dd5610b6a633bf0faaf8f705be4866c5a13e4b4e009605c9baf8bb",
+      "ladder_eligible": true,
+      "exposed_v1": true,
+      "exposed_v2_session_id": null,
+      "engine_called": true,
+      "engine": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "miss"
+      }
+    },
+    {
+      "session_id": "L35",
+      "date": "2026-10-06",
+      "blinding_digest": "c0c4fb49203fc2b7bda39b31ed804b13d4cb9b86a807e7ebe1d07ce1194deca4",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L36",
+      "date": "2026-10-19",
+      "blinding_digest": "d71e9f3509035286e9f7006fa79099defb4623896e44a86f2d15e0eaa8528029",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": true,
+      "engine": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "outcome": "abstained",
+        "benchmark_result": "flat"
+      }
+    },
+    {
+      "session_id": "L37",
+      "date": "2026-11-30",
+      "blinding_digest": "e47b7fe4633b722c0fae64d2049e8d7cb8f254fc3217bb5700036bd05608d976",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L38",
+      "date": "2026-11-17",
+      "blinding_digest": "e97894dca314e666aa0ab31cb2ac8689a1dc59f03143ce61628eda81b6e1fbf6",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L39",
+      "date": "2026-10-28",
+      "blinding_digest": "f0c8a938d4d7e19a38537b39f2e46a1eafb050d1df2d2f0552aef75dcaff2d66",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L40",
+      "date": "2026-11-16",
+      "blinding_digest": "f15dc132cf65b0f000ddcadd8000ecc14424d4641b3e86e39b92db4d2244e413",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    },
+    {
+      "session_id": "L41",
+      "date": "2026-11-20",
+      "blinding_digest": "ff9bc744e31fa88178e42556e61e7bd20c364907b197516d8b52695fb43ac08d",
+      "ladder_eligible": true,
+      "exposed_v1": false,
+      "exposed_v2_session_id": null,
+      "engine_called": false,
+      "engine": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "outcome": "blocked",
+        "benchmark_result": "unscored"
+      }
+    }
+  ],
+  "limits": [
+    "41 sessions cannot establish an edge: this comparison is a mechanics and integration reading, sized to the only sessions the ladder can price",
+    "three of the 41 mornings already passed through an earlier language-model request (one in V1, two in V2); those three are named and the 38 fresh mornings are reported apart when the answers exist",
+    "the engine’s answer and DXY outcome are published for all 41 sessions, so the engine arm is a record, not a blind forecast",
+    "a session is armed only on the side the model’s direction names, so a filtered arm reads the model’s calls, not the full ladder distribution",
+    "a no_fill and an open position are never a win or a loss; a stop under one grid point is refused by the rule, never widened",
+    "the OANDA alternative source is quoted in the control only: the filtered arms run on the primary FTMO bid/ask tape, as Phase 22 did"
+  ],
+  "not_claimed": [
+    "that any figure here is an edge, a validated strategy, an approval or a licence to trade",
+    "that the comparison has been run: the challenger arm is NOT_RUN until the owner approves one request",
+    "that a 41-session filtered arm beating the control would mean anything beyond those 41 sessions"
+  ]
+}

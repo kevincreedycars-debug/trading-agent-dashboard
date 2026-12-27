@@ -1,5 +1,9 @@
 # Coordinator handoff: the engine-compatible V2 assessment export and the L2L simulation, 2026-12-27
 
+> Written before the paid run. The export, the L2L results and the Coordinator report now exist on disk;
+> read `COORDINATOR_RESULTS_20261227.md` in this folder for the results, the digests and the arm still
+> awaiting approval.
+
 For the Coordinator. This note describes the assessment export USD LLM Analysis Challenger V2 produces for the
 L2L simulation (conditions C and D of the four-condition plan), so the two L2L mechanics tests can be run on
 Astra's assessments with exactly the execution mechanics the Phase 22 run used.
