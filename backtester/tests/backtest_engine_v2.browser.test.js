@@ -918,6 +918,13 @@ test("the page carries the four-condition backtest over sealed dataset version 1
     // Conditions 3 and 4 are blocked, with no simulated trade, R multiple, drawdown or equity curve.
     assert.match(evidence, /Condition 3, Full L2L 5R mechanics test: blocked, 0 trades, win rate none, drawdown none, an empty equity curve/);
     assert.match(evidence, /Condition 4, Half L2L 3R mechanics test: blocked, 0 trades, win rate none, drawdown none, an empty equity curve/);
+    // Each condition prints three things apart - what the seal collected, whether the model is executable, and
+    // whether that condition can be tested on it - so a blocked condition is never read as a missing input.
+    assert.match(evidence, /Condition 1 readiness/);
+    assert.match(evidence, /Condition 4 readiness/);
+    assert.match(evidence, /collected model inputs: 4554 of 4689 declared input-sessions present in the phase 12 gap ledger's sealed dataset v10 \(135 absent\); the DXY\.cash outcome tape carries 477 of 521 sessions; executable model: usd_candidate_25f_v1 \(decision rules usd-l1-decision-rules-v1\.0\.0, rulebook usd-l1-factor-rulebook-v1\.0\.0, FROZEN_EXPERIMENTAL\)/);
+    assert.match(evidence, /condition readiness: blocked on no sealed five-minute execution tape and no declared pre-session ladder setups/);
+    assert.match(evidence, /condition readiness: scored on three of four markets \(BTC\/USD not scored, 0 of 521 sessions carry an outcome\)/);
     // The gate counts are reconciled where the reader meets them: E2 316 + E3 6 - 4 = 318 blocked.
     assert.match(evidence, /E2 blocked 316 \(closed 312 \+ undefined 4\); E3 blocked 6, of which 4 were already blocked at E2; 316 \+ 6 - 4 = 318 = blocked mornings/);
     assert.match(evidence, /BTC\/USD \(one-hour bars/);

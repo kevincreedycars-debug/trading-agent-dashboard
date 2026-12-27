@@ -226,7 +226,35 @@ test("the evidence is printed in seven sections, in this order, under these titl
   assert.equal(RESULT.evidence[3].lines[1],
     "Sessions run: 521 from 2024-12-02 to 2026-11-30; allowed 17, blocked 318, abstained 186.");
   // The fifth section reads the four-condition report: two scored conditions and the two blocked L2L tests.
-  assert.deepEqual(RESULT.evidence[4].pairs.map((pair) => pair[0]), ["Sessions", "Gate", "Missing data", "L2L tapes"]);
+  assert.deepEqual(RESULT.evidence[4].pairs.map((pair) => pair[0]), [
+    "Sessions", "Gate", "Missing data", "L2L tapes",
+    "Condition 1 readiness", "Condition 2 readiness", "Condition 3 readiness", "Condition 4 readiness"
+  ]);
+  // Each condition states three things apart and never as one number: what the seal collected for the model,
+  // whether the model is executable at all, and whether that condition can be tested on it.
+  const readiness = (id) => RESULT.evidence[4].pairs[3 + id][1];
+  const EXECUTABLE_WORD = "; executable model: usd_candidate_25f_v1 (decision rules usd-l1-decision-rules-v1.0.0, " +
+    "rulebook usd-l1-factor-rulebook-v1.0.0, FROZEN_EXPERIMENTAL); the adapter read 24 of 24 model fields from " +
+    "seal h1-v12 and the offline run allowed 17 of 521 sessions; condition readiness: ";
+  [1, 2, 3, 4].forEach((id) => {
+    assert.match(readiness(id), /^collected model inputs: /);
+    assert.equal(readiness(id).includes(EXECUTABLE_WORD), true, `condition ${id} states the executable model apart`);
+  });
+  assert.match(readiness(1), /4554 of 4689 declared input-sessions present in the phase 12 gap ledger's sealed dataset v10 \(135 absent\); the DXY\.cash outcome tape carries 477 of 521 sessions/);
+  assert.match(readiness(1), /condition readiness: scored$/);
+  assert.match(readiness(2), /BTC\/USD 0 of 521 sessions carry an outcome/);
+  assert.match(readiness(2), /condition readiness: scored on three of four markets \(BTC\/USD not scored, 0 of 521 sessions carry an outcome\)$/);
+  assert.match(readiness(3), /five-minute tape EURUSD 0, XAUUSD 0, NAS100 0, BTCUSD 0 of 521 sessions; pre-session ladder 41 of 521 sessions from 1 archived snapshot stamped 2026-10-04T16:14:19Z carrying 22 rungs; declared setups 0/);
+  assert.match(readiness(3), /condition readiness: blocked on no sealed five-minute execution tape and no declared pre-session ladder setups$/);
+  assert.match(readiness(4), /condition readiness: blocked on the same tapes, ladders and setups the full grid needs, plus the midpoint grid they imply$/);
+  // A blocked condition is not a collected-input count and the executable model is not a passing condition: the
+  // readiness words are the report's own status words, not a score this module invents.
+  const FOUR = read(SPEC.artefacts.fourConditions ? SPEC.artefacts.fourConditions.path
+    : "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json");
+  [1, 2, 3, 4].forEach((id) => {
+    const status = FOUR.conditions.find((condition) => condition.id === id).status;
+    assert.equal(readiness(id).includes(status === "scored" ? "condition readiness: scored" : status === "blocked" ? "condition readiness: blocked" : "condition readiness: scored on three of four"), true);
+  });
   assert.match(RESULT.evidence[4].lines[0], /^Condition 1, USD direction against the FTMO DXY\.cash: /);
   assert.match(RESULT.evidence[4].lines[0], /accuracy 44\.05%, Wilson 95% lower bound 33\.92%/);
   assert.match(RESULT.evidence[4].lines[1], /^Condition 2, direction across EUR\/USD, XAU\/USD, NAS100 and BTC\/USD: /);

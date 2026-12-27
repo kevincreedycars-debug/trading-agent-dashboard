@@ -747,6 +747,68 @@
           int(market.pre_session_ladder.sessions_in_window_it_can_price) + " of " +
           int(audit.sessions_in_window) + " sessions priceable, setups " + int(market.setups_declared);
       }).join("; ") || "none"]);
+
+      // Three states a reader must not merge: what the seal collected for the model, whether the model is
+      // executable at all, and whether a given condition can be tested on it. A blocked condition is not a
+      // missing input, and an executable model is not a passing condition, so each is stated on its own and
+      // the three are never added together.
+      var adapterFields = obj(adapter.fields);
+      var modelState = text(obj(exe.model).key) + " (decision rules " +
+        text(obj(exe.model).version) + ", rulebook " + text(obj(exe.model).rulebook_version) + ", " +
+        text(obj(exe.model).status) + "); the adapter read " + int(count(adapterFields.supplied)) + " of " +
+        int(adapterFields.vocabulary) + " model fields from seal " + text(obj(adapter.seal).seal_id) +
+        " and the offline run allowed " + int(obj(obj(exe.run).outcomes).allowed) + " of " +
+        int(obj(exe.run).sessions) + " sessions";
+      var collectedState = int(totals.records_present) + " of " + int(totals.records_requested) +
+        " declared input-sessions present in the phase 12 gap ledger's sealed dataset v" + text(dataset.version) +
+        " (" + int(totals.records_absent) + " absent)";
+      var statusWords = { scored: "scored", scored_on_three_of_four: "scored on three of four markets", blocked: "blocked" };
+      var readinessWord = function (condition) {
+        var word = statusWords[text(condition.status)] || text(condition.status);
+        if (text(condition.status) === "blocked") { word += " on " + text(condition.blocked_on); }
+        if (text(condition.status) === "scored_on_three_of_four") {
+          word += " (" + arr(condition.unavailable).map(function (entry) {
+            return text(entry.label) + " not scored, " + int(entry.sessions_with_an_outcome) + " of " +
+              int(entry.sessions_required) + " sessions carry an outcome";
+          }).join("; ") + ")";
+        }
+        return word;
+      };
+      var collectedFor = function (condition) {
+        if (condition.id === 1 && condition.outcome_tape) {
+          return collectedState + "; the DXY.cash outcome tape carries " +
+            int(condition.outcome_tape.sessions_in_window) + " of " + int(obj(report.sessions).run) + " sessions";
+        }
+        if (condition.id === 2) {
+          return collectedState + "; outcome tapes read by this condition: " +
+            arr(condition.markets).map(function (market) { return text(market.label); }).join(", ") +
+            arr(condition.unavailable).map(function (entry) {
+              return "; " + text(entry.label) + " " + int(entry.sessions_with_an_outcome) + " of " +
+                int(entry.sessions_required) + " sessions carry an outcome";
+            }).join("");
+        }
+        // The two L2L tests read execution inputs that are not among the model's rows, and the seal holds none
+        // of them for the window: a tape, a ladder and a declared setup are named here as the missing inputs.
+        var auditMarkets = arr(audit.markets);
+        var ladder = obj(auditMarkets.length ? auditMarkets[0].pre_session_ladder : null);
+        var setups = auditMarkets.reduce(function (total, market) {
+          return total + (typeof market.setups_declared === "number" ? market.setups_declared : 0);
+        }, 0);
+        return "the L2L tests read execution inputs the model's rows do not hold: five-minute tape " +
+          auditMarkets.map(function (market) {
+            return text(market.key) + " " + int(market.five_minute_tape.sessions_in_window);
+          }).join(", ") + " of " + int(audit.sessions_in_window) + " sessions; pre-session ladder " +
+          int(ladder.sessions_in_window_it_can_price) + " of " + int(audit.sessions_in_window) +
+          " sessions from " + int(ladder.snapshots_that_can_price_a_session) + " archived snapshot stamped " +
+          text(ladder.snapshot_generated_at_utc) + " carrying " + int(ladder.levels_in_that_snapshot) +
+          " rungs; declared setups " + int(setups);
+      };
+      conditions.forEach(function (condition) {
+        conditionPairs.push(["Condition " + int(condition.id) + " readiness",
+          "collected model inputs: " + collectedFor(condition) +
+          "; executable model: " + modelState +
+          "; condition readiness: " + readinessWord(condition)]);
+      });
       sections.push({
         title: "The four-condition backtest over sealed dataset version " + text(obj(report.source).dataset_version) +
           " (seal " + text(obj(report.source).seal_id) + ")",
