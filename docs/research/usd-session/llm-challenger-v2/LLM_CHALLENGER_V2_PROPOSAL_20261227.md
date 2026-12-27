@@ -1,9 +1,14 @@
 # USD LLM Analysis Challenger V2 - proposal for approval, 2026-12-27
 
-Status: **PROPOSED, not approved, not built, not registered, no call made.** Branch
-`research/usd-llm-challenger-v1-20261227`, worktree `D:/trading-agent-dashboard-codex/.local/worktrees/usd-llm-challenger-v1`.
-V1, its sample, workflow, manifest, notes and execution 8307 are untouched by this proposal and stay
-as recorded. The audit behind it is `LLM_CHALLENGER_V1_PROMPT_AUDIT_20261227.md`.
+Status: **SUPERSEDED IN PART by the owner's build instruction of 2026-12-27 and the built workflow.** This note
+is kept as the proposal that was put for approval; what was built is
+`LLM_CHALLENGER_V2_BUILD_20261227.md`. Where this proposal differs from the build, the build follows the owner's
+instruction: the payload carries the registered research adjudication **whole** (not the projected
+`factor_guidance` block), the sample is the **whole 64-morning pool** with a **balanced primary subset of 54**
+(not 32), the answer contract adds `counter_narrative`, and the four testing conditions include both L2L
+simulations through an offline export. Branch `research/usd-llm-challenger-v1-20261227`; V1, its sample,
+workflow, manifest, notes and execution 8307 stay as recorded. The audit behind the proposal is
+`LLM_CHALLENGER_V1_PROMPT_AUDIT_20261227.md`.
 
 ## What V2 is for
 
