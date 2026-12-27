@@ -123,9 +123,10 @@ test("the page keeps the dashboard's own bar and rail", async () => {
 
 // The Required inputs card opens a sidebar rather than a wall of state: the intended model's 25 factor rows,
 // each with the ledger's own Source word, the engine input word and the agent that answers for it, and one closed
-// disclosure at the foot carrying every count. Every count is sealed dataset version 10's, so the collection
-// feed's version 6 counts, another model's win rate and the older nine-input book are not drawn beside them.
-test("the required-inputs sidebar draws the intended 25 factor rows and counts only version 10", async () => {
+// disclosure at the foot carrying every count. Coverage is the accepted sealed dataset version 12's own, read
+// from its seal record, and the phase 12 ledger's version 10 count is quoted beside it as the ledger's, so the
+// collection feed's version 6 counts, another model's win rate and the older nine-input book are not drawn.
+test("the required-inputs sidebar draws the intended 25 factor rows and counts the accepted dataset version 12", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
@@ -229,7 +230,7 @@ test("the required-inputs sidebar draws the intended 25 factor rows and counts o
     assert.equal(await page.locator("#crProgress").evaluate(node =>
       (node.compareDocumentPosition(document.querySelector("#crBands")) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0), true);
 
-    // Opened, the foot carries the three coverage layers counted apart, the six evidence sections and the rules.
+    // Opened, the foot carries the three coverage layers counted apart, the nine evidence sections and the rules.
     const foot = page.locator("#crProgress .ri-technical");
     await foot.locator("> summary").click();
     assert.equal(await foot.evaluate(node => node.open), true);
@@ -238,25 +239,29 @@ test("the required-inputs sidebar draws the intended 25 factor rows and counts o
     assert.match(evidence, /17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 \(h1-v12\)/);
 
     ["COVERAGE, COUNTED IN LAYERS", "THE EVIDENCE READ, AND THE EARLIER READ IT IS NOT",
-      "DATASET VERSION 10, INPUT BY INPUT", "WHAT THE OFFLINE ADAPTER READ FROM THE SEALED DATASET",
+      "DATASET VERSION 12, INPUT BY INPUT (THE ACCEPTED DATASET)",
+      "THE PHASE 12 GAP LEDGER'S OWN COUNT, DATASET VERSION 10, INPUT BY INPUT",
+      "WHAT THE OFFLINE ADAPTER READ FROM THE SEALED DATASET",
       "WHAT THE OFFLINE RUN RETURNED", "WHAT THIS PROVES", "WHAT IS NOT CLAIMED", "READ FROM",
       "THE RULES THESE TICKS OBEY"].forEach(title => assert.equal(evidence.includes(title), true,
       `the foot must carry the ${title} section`));
-    // Layer one is the sealed dataset's session coverage, layer two the rows complete on their own declared
+    // Layer one is the accepted dataset's session coverage, layer two the rows complete on their own declared
     // inputs, layer three the engine run. Each is named and none is added to another.
-    assert.match(evidence, /4554 of 4689 requested input-sessions present, 135 absent \(2\.88%\) and 135 stale/);
-    assert.match(evidence, /7 of 25 rows have every declared input present and fresh on all 521 sessions/);
+    assert.match(evidence, /4582 of 4689 requested input-sessions present in the accepted sealed dataset v12 \(h1-v12\), sealed 2026-12-27, 107 absent \(2\.28%\)/);
+    assert.match(evidence, /The seal record restates no stale count; the phase 12 gap ledger counted 135 stale input-sessions under the declared freshness rules on its own sealed dataset v10/);
+    assert.match(evidence, /10 of 25 rows have every declared input present on all 521 sessions in the accepted sealed dataset v12; on the phase 12 gap ledger's own dataset v10, 7 of 25 rows had every declared input present and fresh/);
     assert.match(evidence, /17 of 521 sessions allowed by the offline run; the adapter supplied 24 of the 24 model fields/);
     assert.match(evidence, /No row is engine-ready: the offline run allowed 17 of 521 sessions/);
     // The version 6 collection feed is named as the earlier read and nothing above counts it.
     assert.match(evidence, /Earlier read, quoted by no row above: the collection feed/);
     assert.match(evidence, /names dataset version 6/);
-    assert.match(evidence, /Every count above is the version 10 record and not that one/);
+    assert.match(evidence, /Neither the accepted sealed dataset v12 record above nor the phase 12 ledger's version 10 count is that one/);
     assert.equal(/answered an access test/.test(evidence), false, "the feed's route count is not drawn as this card's");
-    // The four artefacts the card read, by path, and the requirement set's own identity.
+    // The seven artefacts the card read, by path, and the requirement set's own identity.
     assert.match(evidence, /usd-l1-intended-25f-implementation-requirements-v1, as of 2026-12-26/);
     ["usd-25f-implementation-requirements-v1.json", "usd-25f-phase12-gap-ledger-v1.json",
-      "usd-25f-intended-executable-v12.json", "usd-25f-collection-feed-v1.json"]
+      "usd-25f-intended-executable-v12.json", "usd-25f-dataset-v12-seal-record-v1.json",
+      "usd-25f-collection-feed-v1.json"]
       .forEach(file => assert.equal(evidence.includes(file), true, `the foot must name ${file}`));
     await foot.locator("> summary").click();
     assert.equal(await foot.evaluate(node => node.open), false, "the disclosure closes again");
@@ -437,7 +442,8 @@ test("an artefact that names another model is refused with expected and received
 // The collection feed is an earlier read on another dataset version, and it is quoted rather than counted. Even
 // when it records that every source route was accepted, that every factor was collected and that every
 // requirement is engine-ready, not one row turns green and no count on the card moves: the rows, the Summary and
-// the three layers are the sealed version 10 artefacts', and the feed's own claim is printed as the earlier read.
+// the three layers are the accepted version 12 seal record's and the ledger's, and the feed's own claim is
+// printed as the earlier read.
 test("the collection feed is quoted and never counted, even when it claims every source was accepted", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
@@ -471,7 +477,7 @@ test("the collection feed is quoted and never counted, even when it claims every
     assert.equal(words.filter(key => key === "not_identified").length, 5);
     assert.equal(words.filter(key => key === "not_asked").length, 8);
 
-    // The count the page prints is the offline run's, which allowed none of the 521 sessions.
+    // The count the page prints is the offline run's, which allowed 17 of the 521 sessions.
     await page.locator("#crChecklist > .ri-technical > summary").click();
     assert.equal(
       await page.locator(".ri-summary-line").evaluate(node => node.textContent),
@@ -484,7 +490,7 @@ test("the collection feed is quoted and never counted, even when it claims every
     const evidence = await page.locator("#crChecklist > .ri-technical").innerText();
     assert.match(evidence, /names dataset version 6/);
     assert.match(evidence, /Its own record is 14 routes, 5 access-tested and 14 source-accepted, 25 factors and 62 requirements/);
-    assert.match(evidence, /Every count above is the version 10 record and not that one/);
+    assert.match(evidence, /Neither the accepted sealed dataset v12 record above nor the phase 12 ledger's version 10 count is that one/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
 });
@@ -718,10 +724,11 @@ test("the challenger keeps its own requirement rows and selection across the tri
   } finally { await browser.close(); server.close(); }
 });
 
-// The Required inputs panel publishes the sealed position of dataset version 10 in three layers that are never
-// added together: what the dataset stores, what a row's own declared inputs complete, and what the offline run
-// allowed. The collection feed's version 6 position is quoted as the earlier read and counted nowhere. The panel
-// survives a width change and a selection change without carrying the feed into another backtest.
+// The Required inputs panel publishes the accepted dataset version 12's sealed position in three layers that are
+// never added together: what the accepted dataset stores, what a row's own declared inputs complete, and what the
+// offline run allowed. The phase 12 ledger's version 10 count is quoted as the ledger's own and the collection
+// feed's version 6 position as the earlier read, both counted nowhere. The panel survives a width change and a
+// selection change without carrying the feed into another backtest.
 test("the USD 25-factor Required inputs panel publishes the sealed position, at every width", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
@@ -743,15 +750,16 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
     await technical.locator("> summary").click();
     await page.waitForFunction(() => document.querySelectorAll("#crChecklist .ri-layer").length === 3);
 
-    // Three coverage layers, counted apart: what the sealed dataset stores, what a row's own declared inputs
+    // Three coverage layers, counted apart: what the accepted dataset stores, what a row's own declared inputs
     // complete, and what the offline run allowed. None is added to another and the last one is zero.
     assert.equal(await page.locator(".ri-layer").count(), 3);
     const values = await page.locator('.ri-layer[data-layer="values"]').evaluate(node => node.textContent);
-    assert.match(values, /Stored in sealed dataset v10/);
-    assert.match(values, /4554 of 4689 requested input-sessions present, 135 absent \(2\.88%\) and 135 stale under the declared freshness rules/);
+    assert.match(values, /Stored in accepted sealed dataset v12/);
+    assert.match(values, /4582 of 4689 requested input-sessions present in the accepted sealed dataset v12 \(h1-v12\), sealed 2026-12-27, 107 absent \(2\.28%\)/);
+    assert.match(values, /The seal record restates no stale count; the phase 12 gap ledger counted 135 stale input-sessions under the declared freshness rules on its own sealed dataset v10/);
     const complete = await page.locator('.ri-layer[data-layer="packaged"]').evaluate(node => node.textContent);
     assert.match(complete, /Complete on the row's own declared inputs/);
-    assert.match(complete, /7 of 25 rows have every declared input present and fresh on all 521 sessions/);
+    assert.match(complete, /10 of 25 rows have every declared input present on all 521 sessions in the accepted sealed dataset v12; on the phase 12 gap ledger's own dataset v10, 7 of 25 rows had every declared input present and fresh/);
     const ready = await page.locator('.ri-layer[data-layer="ready"]').evaluate(node => node.textContent);
     assert.match(ready, /Engine input ready/);
     assert.match(ready, /17 of 521 sessions allowed by the offline run; the adapter supplied 24 of the 24 model fields, so no row is ready/);
@@ -778,21 +786,23 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
       assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
     }
 
-    // Twenty-five rows, none ready, and a row states version 10's coverage of its own declared input beside the
-    // stored observations its bundle carries, so a packaged series count cannot read as the session coverage.
+    // Twenty-five rows, none ready, and a row states the accepted dataset's coverage of its own declared input
+    // beside the ledger's own version 10 count and the stored observations its bundle carries, so a packaged
+    // series count cannot read as the session coverage.
     await page.setViewportSize({ width: 1440, height: 1000 });
     assert.equal(await page.locator(".ri-row").count(), 25);
     const body = page.locator('.ri-row[data-requirement="F2"] .ri-row-body');
     await page.locator('.ri-row[data-requirement="F2"] .ri-row-head').click();
     await page.waitForFunction(() => {
       const node = document.querySelector('.ri-row[data-requirement="F2"] .ri-row-body');
-      return Boolean(node) && !node.hidden && node.textContent.includes("dataset v10");
+      return Boolean(node) && !node.hidden && node.textContent.includes("accepted sealed dataset v12");
     });
     const text = await body.evaluate(node => node.textContent);
-    assert.match(text, /input:front 521 present, 0 absent, 0 stale in dataset v10/);
+    assert.match(text, /input:front 521 present, 0 absent in the accepted sealed dataset v12 \(last record 2026-11-30\)/);
+    assert.match(text, /The phase 12 gap ledger's own count on its sealed dataset v10: input:front 521 present, 0 absent, 0 stale\./);
     assert.match(text, /The sealed bundle packages 458 stored observations of us_2y_yield, which is the packaged side of the bundle and not the session coverage counted above/);
     assert.match(text, /Blocked by G7 publication clock and vintage/);
-    assert.equal(/dataset v6/.test(text), false, "a version 6 count is not drawn in a row read from version 10");
+    assert.equal(/dataset v6/.test(text), false, "a version 6 count is not drawn in a row read from the accepted version 12");
     assert.equal(/answered an access test/.test(text), false, "nor the collection feed's route count");
 
     // Another asset draws no rows at all, and coming back draws them fresh rather than from a cached selection.
@@ -922,7 +932,7 @@ test("the page carries the four-condition backtest over sealed dataset version 1
     // whether that condition can be tested on it - so a blocked condition is never read as a missing input.
     assert.match(evidence, /Condition 1 readiness/);
     assert.match(evidence, /Condition 4 readiness/);
-    assert.match(evidence, /collected model inputs: 4554 of 4689 declared input-sessions present in the phase 12 gap ledger's sealed dataset v10 \(135 absent\); the DXY\.cash outcome tape carries 477 of 521 sessions; executable model: usd_candidate_25f_v1 \(decision rules usd-l1-decision-rules-v1\.0\.0, rulebook usd-l1-factor-rulebook-v1\.0\.0, FROZEN_EXPERIMENTAL\)/);
+    assert.match(evidence, /collected model inputs: 4582 of 4689 declared input-sessions present in the accepted sealed dataset v12 \(h1-v12\), 107 absent; the DXY\.cash outcome tape carries 477 of 521 sessions; executable model: usd_candidate_25f_v1 \(decision rules usd-l1-decision-rules-v1\.0\.0, rulebook usd-l1-factor-rulebook-v1\.0\.0, FROZEN_EXPERIMENTAL\)/);
     assert.match(evidence, /condition readiness: blocked on no sealed five-minute execution tape and no declared pre-session ladder setups/);
     assert.match(evidence, /condition readiness: scored on three of four markets \(BTC\/USD not scored, 0 of 521 sessions carry an outcome\)/);
     // The gate counts are reconciled where the reader meets them: E2 316 + E3 6 - 4 = 318 blocked.

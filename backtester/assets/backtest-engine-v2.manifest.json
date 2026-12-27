@@ -1669,8 +1669,8 @@
             "source": "data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json#factors",
             "why": "No requirement set is registered for the selected backtest, so no row is drawn.",
             "owner": "Model definition: the requirement set has to be registered before a collector can be pointed at it.",
-            "namedBy": "usd-25f-implementation-requirements-v1.json names executable model usd_candidate_25f_v1 (usd-l1-decision-rules-v1.0.0, rulebook usd-l1-factor-rulebook-v1.0.0) and files 25 factor rows; usd-25f-phase12-gap-ledger-v1.json counts those rows on sealed dataset version 10.",
-            "summary_note": "Every count here is read from the artefacts this backtest declares: the intended model's requirement filing, the phase 12 gap ledger counted on sealed dataset version 10, and the offline executable's own adapter over sealed dataset version 11. A row's Source word is the ledger's own access state, mapped through the table below; a bundle the executable refuses is never called Identified. No row is engine-ready: the offline run allowed 17 of 521 sessions (114 research calls, 17 trades), so no row is green and the card is not green. Values stored, inputs packaged and an engine run that consumed them are counted apart in the foot.",
+            "namedBy": "usd-25f-implementation-requirements-v1.json names executable model usd_candidate_25f_v1 (usd-l1-decision-rules-v1.0.0, rulebook usd-l1-factor-rulebook-v1.0.0) and files 25 factor rows; usd-25f-dataset-v12-seal-record-v1.json names the nine declared H1 inputs' packages on the accepted sealed dataset version 12, and usd-25f-phase12-gap-ledger-v1.json counts those rows on its own sealed dataset version 10.",
+            "summary_note": "Every count here is read from the artefacts this backtest declares: the intended model's requirement filing; the accepted dataset's own seal record over sealed dataset version 12, which carries every coverage count on this card; the phase 12 gap ledger for each row's source access state, gap codes, blockers and next action, which it counts on sealed dataset version 10 and is quoted as its own basis; and the offline executable's own adapter and run over sealed dataset version 12. A row's Source word is the ledger's own access state, mapped through the table below; a bundle the executable refuses is never called Identified. No row is engine-ready: the offline run allowed 17 of 521 sessions (109 research calls, 17 trades), so no row is green and the card is not green. Values stored, inputs packaged and an engine run that consumed them are counted apart in the foot.",
             "columns": [
               "Factor name",
               "Source",
@@ -1702,7 +1702,7 @@
               "refused_by_the_executable": "not_identified",
               "no_source_at_the_cutoff": "not_identified",
               "means": {
-                "identified": "The ledger records that the source behind this factor's H1 input is identified on sealed dataset version 10: one source and one instrument on record, with the open items its state names - permission, the publication clock, a vintage or a binding. It does not mean the sessions are stored, that the terms allow them, that a rule is approved or that the engine has read them, and it is never printed for a bundle the executable refuses.",
+                "identified": "The phase 12 gap ledger records that the source behind this factor's H1 input is identified on its own sealed dataset version 10: one source and one instrument on record, with the open items its state names - permission, the publication clock, a vintage or a binding. It does not mean the sessions are stored, that the terms allow them, that a rule is approved or that the engine has read them, and it is never printed for a bundle the executable refuses. Coverage is not read from this word: the sessions an input carries are counted from the accepted dataset's own seal record over version 12.",
                 "in_progress": "The ledger records a candidate in hand rather than an identified source - a source candidate found, or a definition whose binding to the model is still to be written. The blocker is printed under the word. It does not mean an identity is accepted or that a value was collected.",
                 "not_identified": "The evidence records that no identity is on record for this factor: no source was named at the cutoff, two raw source variants conflict and neither is chosen, the row is an internal gate or ledger item with no market source, or the executable refuses the only bundle that carries it.",
                 "unreported": "No artefact reports this factor at all, so the page states that rather than a negative measurement."
@@ -1713,8 +1713,8 @@
               "not_ready": "Not ready",
               "unreported": "Not yet reported",
               "means": {
-                "ready": "A recorded run of this model allowed the morning from the sealed dataset: every gate the run applies passed on every requested session. The offline run of the intended model allowed 0 of 521 sessions, so no row reaches this word.",
-                "not_ready": "The run recorded for this model needed or refused this row's declared input, or the run blocked the morning before any field was read. No row can be Ready while the run blocks every session."
+                "ready": "A recorded run of this model allowed the morning from the sealed dataset: every gate the run applies passed on every requested session. The offline run of the intended model allowed 17 of 521 sessions, so no row reaches this word.",
+                "not_ready": "The run recorded for this model needed or refused this row's declared input, or the run blocked the morning before any field was read. The offline run allowed 17 of 521 sessions and blocked or abstained on the other 504, so no row reaches Ready."
               }
             },
             "expected": {
@@ -1747,6 +1747,10 @@
                 "path": "data/usd-layer1-inputs/usd-25f-intended-executable-v12.json",
                 "label": "Offline executable adapter and its run"
               },
+              "sealRecord": {
+                "path": "data/usd-layer1-inputs/usd-25f-dataset-v12-seal-record-v1.json",
+                "label": "Accepted dataset version 12 seal record (the nine declared H1 inputs' packages and their coverage)"
+              },
               "fourConditions": {
                 "path": "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json",
                 "label": "Four-condition backtest report over dataset version 12 (directional accuracy and the two L2L mechanics tests)"
@@ -1771,7 +1775,7 @@
               },
               "controller": {
                 "label": "Coordinator",
-                "rule": "Every declared input of the row is present and fresh on every requested session, and only the engine run stands between the row and Ready. No row reaches this state on the offline run, which allowed 0 of 521 sessions."
+                "rule": "Every declared input of the row is present and fresh on every requested session, and only the engine run stands between the row and Ready. No row reaches this state on the offline run, which allowed 17 of 521 sessions and blocked or abstained on the other 504."
               },
               "none": {
                 "label": "No agent",
@@ -1780,12 +1784,12 @@
             },
             "rules": [
               "The requirement set is the intended model's own filing: 25 factor rows, joined to the phase 12 gap ledger by the chain id this repository publishes, and never to another model's register.",
-              "The coverage counts on this card are the phase 12 gap ledger's, counted on sealed dataset version 10 (seal h1-v10); the offline run the card reads beside it is over sealed dataset version 12 (seal h1-v12). The collection feed this backtest also declares names dataset version 6 and assignment v0.1.2; it is the earlier read, it is quoted in the foot as that, and no row, word or count draws on it.",
+              "The coverage counts on this card are the accepted dataset's own: the seal record over sealed dataset version 12 (seal h1-v12) names each declared H1 input's package and the sessions it carries. The phase 12 gap ledger is counted on sealed dataset version 10 (seal h1-v10) and is read here for the source access state, the gap codes, the blockers and the next action it records; where its version 10 count is quoted it is named as that ledger's own and as version 10's, never as the accepted version's coverage. The offline run the card reads beside it is over sealed dataset version 12 (seal h1-v12). The collection feed this backtest also declares names dataset version 6 and assignment v0.1.2; it is the earlier read, it is quoted in the foot as that, and no row, word or count draws on it.",
               "A Source word is the ledger's source access state, mapped through the table the manifest declares. An unlisted state is never read as Identified, and a bundle the executable refuses as a model field is never Identified whatever its state says.",
               "A factor no source was named for at the cutoff, where the filing declares no series either, reads Not identified. A row that asks for nothing reads Not asked: the question is absent, not answered negatively.",
               "Engine input ready means a recorded run of this model allowed the morning. The offline run over sealed version 12 verified 15 bundles, supplied 24 of the 24 fields the model declares, refused 1 bundle by name (ice), read the RG-4 gate off the sealed EUR/USD tape (open on 205 sessions) and allowed 17 of 521 sessions. So 0 rows are ready, and nothing on the source side can change that.",
               "The four-condition report is built from this record and the committed evidence and nothing else: conditions 1 and 2 are scored on the sealed EUR/USD, DXY.cash, gold and nasdaq100_cfd series, BTC/USD is declared unscored because no sealed tape carries it, and conditions 3 and 4 (the two L2L mechanics tests) are blocked on a five-minute tape, a pre-session ladder and declared setups - no trade, R multiple, drawdown or equity curve is simulated for them.",
-              "Stored observations are the packaged side of a sealed bundle and are never printed as the session coverage. Session coverage is the ledger's count of records present, absent and stale against the declared freshness rule.",
+              "Stored observations are the packaged side of a sealed bundle and are never printed as the session coverage. Session coverage is the accepted dataset's own count of the records each package carries and the sessions it is missing, read from the seal record over sealed dataset version 12; the freshness of a present record is counted only by the phase 12 gap ledger on its own version 10 and is quoted as the ledger's.",
               "Values stored, inputs complete on a row's own declared inputs, and an engine run that consumed them are counted as three layers in the foot. None is added to another.",
               "A green row would mean the inputs are ready. It is not a claim about the label, the rule, a score, a call or an edge, and no factor is ready while no rule is approved and no PA-1 is signed."
             ]

@@ -1,15 +1,20 @@
 /*
-  Required inputs - the intended USD 25-factor model, read from the version 12 engine read and the version 10 gap ledger.
+  Required inputs - the intended USD 25-factor model, read from the accepted sealed dataset version 12, the
+  version 12 engine read, and the phase 12 gap ledger for the source states it alone records.
 
   The requirement set this file evaluates is the intended model definition
   (usd-25f-implementation-requirements-v1.json): the 25 factor rows, their roles, requirement states and
-  definition states, and the H1 input each row declares. The coverage, the source access state, the gap codes,
-  the blockers and the next action are read from the phase 12 gap ledger
-  (usd-25f-phase12-gap-ledger-v1.json), which counts them on sealed dataset version 10. What the executable
-  actually read - which fields the offline adapter supplied, which bundles it refused by name and what its
-  run returned - is read from usd-25f-intended-executable-v12.json, which pins sealed dataset version 12.
+  definition states, and the H1 input each row declares. Coverage - how many of the 521 sessions each declared
+  H1 input carries, and which sessions are absent - is read from the accepted dataset's own seal record
+  (usd-25f-dataset-v12-seal-record-v1.json), which names the nine declared inputs and their packages on sealed
+  dataset version 12. The source access state, the gap codes, the blockers and the next action are read from
+  the phase 12 gap ledger (usd-25f-phase12-gap-ledger-v1.json), which counts them on sealed dataset version 10;
+  that basis is quoted as the ledger's own and is never printed where a version 12 count is asked for. What the
+  executable actually read - which fields the offline adapter supplied, which bundles it refused by name and
+  what its run returned - is read from usd-25f-intended-executable-v12.json, which pins sealed dataset
+  version 12.
 
-  Two bases are never mixed. The manifest declares the ledger's basis and the engine's seal apart, and each is
+  The bases are never mixed. The manifest declares the ledger's basis and the engine's seal apart, and each is
   compared with the artefact that names it. A row's Source word is the ledger's own source access state, mapped
   through the table the manifest declares, and a bundle the executable refuses is never called identified. A
   row's Engine word is false unless the offline run allowed the morning: the run allowed 17 of 521 sessions and
@@ -70,6 +75,42 @@
   function sealOf(loaded) { return obj(obj(obj(loaded.executable).adapter).seal); }
   function adapterOf(loaded) { return obj(obj(loaded.executable).adapter); }
   function runOf(loaded) { return obj(obj(loaded.executable).run); }
+
+  // The accepted dataset's own seal record: the document the coordinator sealed version 12 on. Coverage is read
+  // from here, one package per declared H1 input, and never from the phase 12 ledger's version 10 count.
+  function sealRecordOf(loaded) { return obj(loaded.sealRecord); }
+  function sealedDatasetOf(loaded) { return obj(sealRecordOf(loaded).dataset); }
+  function sealedVersionWords(loaded) {
+    var dataset = sealedDatasetOf(loaded);
+    return "sealed dataset v" + text(dataset.version) + " (" + text(dataset.seal_id) + "), sealed " +
+      text(dataset.sealed_on);
+  }
+  function sealedPackageFor(input, loaded) {
+    return arr(sealedDatasetOf(loaded).packages).filter(function (entry) { return text(entry.input) === input; })[0] || null;
+  }
+  // The accepted dataset's coverage of the inputs a row declares, or of every input the ledger files when no row
+  // is named. Whatever the seal does not state stays absent from the count rather than being filled in from v10.
+  function sealedCoverageFor(keys, loaded) {
+    var dataset = sealedDatasetOf(loaded);
+    var wanted = arr(keys);
+    var present = 0, absent = 0, inputs = 0;
+    wanted.forEach(function (key) {
+      var pkg = sealedPackageFor(key, loaded);
+      if (!pkg) return;
+      inputs += 1;
+      if (typeof pkg.records === "number") present += pkg.records;
+      if (typeof pkg.missing_in_window === "number") absent += pkg.missing_in_window;
+    });
+    return {
+      inputs: inputs,
+      present: present,
+      absent: absent,
+      requested: present + absent,
+      version: text(dataset.version),
+      seal: text(dataset.seal_id),
+      total: typeof dataset.input_sessions_total === "number" ? dataset.input_sessions_total : null
+    };
+  }
 
   // One value from several artefacts. Where they disagree the disagreement is the value: a panel that picked one
   // of two answers would hide the defect it is meant to report.
@@ -250,15 +291,20 @@
     return table.states[text(row.lf.source_access_state)] || "not_identified";
   }
 
-  // One declared input, as the ledger counts it and the adapter treats it. The stored observations are the
-  // packaged side of the bundle, so they are named as that and never as the session coverage.
+  // One declared input, as the accepted dataset's seal record carries it and as the adapter treats it. The stored
+  // observations are the packaged side of the bundle, so they are named as that and never as the session
+  // coverage. The phase 12 ledger's own count on its sealed dataset version 10 is quoted after the accepted
+  // version's, named as the ledger's, and never stands in its place.
   function legForInput(key, lf, ledger, loaded, version) {
     var input = obj(obj(ledger.inputs)[key]);
     var rule = obj(input.freshness_rule);
     var supplied = suppliedFor(key, loaded);
     var suppliedFields = suppliedRowsFor(key, loaded).map(function (entry) { return text(entry.field); }).filter(Boolean);
     var refused = refusalFor(key, loaded);
-    var records = typeof input.records === "number" ? input.records : null;
+    var sealedPkg = sealedPackageFor(key, loaded);
+    var sealedVersion = sealedDatasetOf(loaded).version;
+    var records = sealedPkg && typeof sealedPkg.records === "number" ? sealedPkg.records : null;
+    var ledgerRecords = typeof input.records === "number" ? input.records : null;
     return {
       id: "input:" + key,
       verdict: refused || !supplied ? "not_named" : "named",
@@ -271,10 +317,15 @@
       published: [text(input.source), text(input.instrument)].filter(Boolean).join(" \u00b7 "),
       sessions: records,
       packagedSessions: records,
-      packagedVersion: version,
+      packagedVersion: sealedVersion,
       packagedEarlier: null,
       access: text(lf.source_access_state_word) + ": " + int(records) + " of " +
-        int(input.sessions_requested) + " requested sessions carry a record in dataset v" + version +
+        int(input.sessions_requested) + " requested sessions carry a record in the accepted sealed dataset v" +
+        sealedVersion + (sealedPkg ? " (" + int(sealedPkg.missing_in_window) + " absent, last record " +
+          text(sealedPkg.last_record) + ")" : "") +
+        (ledgerRecords !== null && ledgerRecords !== records
+          ? "; the phase 12 gap ledger counted " + int(ledgerRecords) + " on its own sealed dataset v" + version
+          : "") +
         (suppliedFields.length ? "; the adapter reads " + suppliedFields.join(", ") + " from it" : "") +
         (supplied && text(supplied.identity) ? " under the label: " + text(supplied.identity) : "") +
         (refused ? "; the adapter refuses it as a model field" : ""),
@@ -291,21 +342,36 @@
   }
 
   // The "Missing" paragraph: every open item this row carries, in the artefacts' own words, and nothing that
-  // reads as a measurement it is not.
-  function reasonFor(row) {
+  // reads as a measurement it is not. The coverage named first is the accepted dataset's own; the phase 12
+  // ledger's count on sealed dataset version 10 follows it, named as that ledger's and as version 10's.
+  function reasonFor(row, loaded) {
     var lf = row.lf;
     var f = row.f;
     var parts = [];
     parts.push("Requirement state " + text(lf.requirement_state) + ", definition " + text(lf.definition_state) +
       ", register " + text(lf.register_status) + ".");
     var declared = arr(lf.declared_inputs);
+    var sealedVersion = text(sealedDatasetOf(loaded).version);
     if (declared.length) {
-      parts.push(arr(lf.declared_inputs_v10).map(function (entry) {
-        return "input:" + text(entry.input) + " " + int(entry.v10_records) + " present, " + int(entry.v10_missing) +
-          " absent, " + int(entry.v10_stale) + " stale in dataset v10";
+      parts.push(declared.map(function (key) {
+        var pkg = sealedPackageFor(key, loaded);
+        if (!pkg) {
+          return "input:" + key + " carries no package in the accepted sealed dataset v" + sealedVersion +
+            ", so no coverage is claimed for it";
+        }
+        return "input:" + key + " " + int(pkg.records) + " present, " + int(pkg.missing_in_window) +
+          " absent in the accepted sealed dataset v" + sealedVersion + " (last record " +
+          text(pkg.last_record) + ")";
       }).join("; ") + ".");
+      if (arr(lf.declared_inputs_v10).length) {
+        parts.push("The phase 12 gap ledger's own count on its sealed dataset v10: " +
+          arr(lf.declared_inputs_v10).map(function (entry) {
+            return "input:" + text(entry.input) + " " + int(entry.v10_records) + " present, " +
+              int(entry.v10_missing) + " absent, " + int(entry.v10_stale) + " stale";
+          }).join("; ") + ".");
+      }
     } else {
-      parts.push("No input is declared for this row in dataset v10.");
+      parts.push("No input is declared for this row in the accepted sealed dataset v" + sealedVersion + ".");
     }
     if (text(lf.stored_series)) {
       parts.push("The sealed bundle packages " + int(lf.stored_observations) + " stored observations of " +
@@ -417,7 +483,7 @@
     row.ownerKey = !row.included ? "none" : (/owner|G8|G10|\bOJ-\d/i.test(blocking) ? "model" : "gatherer");
     row.owner = obj(ctx.owners)[row.ownerKey] || { label: row.ownerKey, rule: "" };
     row.sourceBlocker = text(lf.source_blocker) || arr(lf.blocked_by).join("; ") || null;
-    row.reason = reasonFor(row);
+    row.reason = reasonFor(row, loaded);
     row.nextAction = text(lf.next_action) || "no next action is recorded for this row in the ledger";
     row.verdict = row.excluded ? "excluded" : (row.identified ? "named" : "not_named");
     return row;
@@ -434,8 +500,10 @@
 
 
   // --- The three layers, counted apart ------------------------------------------
-  // What the dataset stores, what a row's own declared inputs complete, and what the engine run allowed are three
-  // different counts. None of them is added to another and the last one is zero on every row.
+  // What the accepted dataset stores, what a row's own declared inputs complete, and what the engine run allowed
+  // are three different counts. None of them is added to another and the last one is zero on every row. The
+  // first two are counted from the accepted dataset's own seal record; the phase 12 ledger's version 10 count
+  // is quoted beside the second as the ledger's own and never stands in for the accepted version's.
   function layersFor(rows, loaded) {
     var ledger = ledgerOf(loaded.ledger);
     var totals = obj(ledger.totals);
@@ -445,7 +513,17 @@
     var outcomes = obj(run.outcomes);
     var fields = obj(adapterOf(loaded).fields);
     var sessions = rows.length ? rows[0].sessions : null;
-    var complete = rows.filter(function (row) {
+    var sealed = sealedCoverageFor(Object.keys(inputs), loaded);
+    var completeSealed = rows.filter(function (row) {
+      var declared = arr(row.lf.declared_inputs);
+      if (!declared.length) { return false; }
+      return declared.every(function (key) {
+        var pkg = sealedPackageFor(key, loaded);
+        return !!pkg && typeof pkg.records === "number" && pkg.records === sessions &&
+          pkg.missing_in_window === 0;
+      });
+    }).length;
+    var completeLedger = rows.filter(function (row) {
       var declared = arr(row.lf.declared_inputs);
       if (!declared.length) { return false; }
       return declared.every(function (key) {
@@ -454,17 +532,22 @@
           input.records_missing === 0 && input.stale_records === 0;
       });
     }).length;
+    var absentPct = sealed.requested ? ((sealed.absent / sealed.requested) * 100).toFixed(2) : "\u2014";
     return {
       values: {
-        label: "Stored in sealed dataset v" + text(dataset.version),
-        word: int(totals.records_present) + " of " + int(totals.records_requested) + " requested input-sessions " +
-          "present, " + int(totals.records_absent) + " absent (" + int(totals.records_absent_pct) + "%) and " +
-          int(totals.records_stale_across_inputs) + " stale under the declared freshness rules"
+        label: "Stored in accepted sealed dataset v" + sealed.version,
+        word: int(sealed.present) + " of " + int(sealed.requested) + " requested input-sessions present in the " +
+          "accepted " + sealedVersionWords(loaded) + ", " + int(sealed.absent) + " absent (" + absentPct + "%). " +
+          "The seal record restates no stale count; the phase 12 gap ledger counted " +
+          int(totals.records_stale_across_inputs) + " stale input-sessions under the declared freshness rules on " +
+          "its own sealed dataset v" + text(dataset.version) + "."
       },
       packaged: {
         label: "Complete on the row's own declared inputs",
-        word: complete + " of " + rows.length + " rows have every declared input present and fresh on all " +
-          int(sessions) + " sessions"
+        word: completeSealed + " of " + rows.length + " rows have every declared input present on all " +
+          int(sessions) + " sessions in the accepted sealed dataset v" + sealed.version + "; on the phase 12 gap " +
+          "ledger's own dataset v" + text(dataset.version) + ", " + completeLedger + " of " + rows.length +
+          " rows had every declared input present and fresh"
       },
       ready: {
         label: "Engine input ready",
@@ -539,6 +622,29 @@
     };
   }
 
+  // The accepted dataset's own coverage, one package per declared H1 input, read from the seal record and not
+  // from the ledger. A package the seal does not carry is left out rather than given the ledger's v10 count.
+  function sealedInputTable(loaded) {
+    var keys = Object.keys(obj(ledgerOf(loaded.ledger).inputs));
+    return {
+      head: ["Input", "Sessions in the sealed window", "Absent", "First record", "Last record", "Digest"],
+      rows: keys.map(function (key) {
+        var pkg = sealedPackageFor(key, loaded);
+        if (!pkg) {
+          return [key, "no package in the sealed dataset", "\u2014", "\u2014", "\u2014", "\u2014"];
+        }
+        return [
+          key,
+          int(pkg.records) + " of " + int((pkg.records || 0) + (pkg.missing_in_window || 0)),
+          int(pkg.missing_in_window),
+          text(pkg.first_record),
+          text(pkg.last_record),
+          text(pkg.sha256) ? String(pkg.sha256).slice(0, 12) + "\u2026" : "\u2014"
+        ];
+      })
+    };
+  }
+
 
   // The foot's sections, in the order a reader checks them: what was read and what was not, the input counts,
   // the adapter, the run, what the run proves and what nobody claims.
@@ -563,23 +669,31 @@
     var feedFactorSummary = obj(feedSummary.factors);
     var sections = [];
 
+    var sealed = obj(loaded.sealRecord);
+    var sealedDataset = sealedDatasetOf(loaded);
+    var sealedPresent = sealedCoverageFor(Object.keys(obj(ledger.inputs)), loaded);
+
     sections.push({
       title: "The evidence read, and the earlier read it is not",
       lines: [
         "Requirement set: " + text(impl.label) + ", as of " + text(impl.as_of) + ", built " + text(impl.built_on) + ".",
+        "Accepted dataset: " + sealedVersionWords(loaded) + ", set sha256 " + text(sealedDataset.set_sha256) +
+          ", readback " + text(sealedDataset.readback_result) + " - the version the offline executable pins (" +
+          text(adapter.dataset_version) + ", " + text(seal.seal_id) + ").",
         "Ledger: " + count(Object.keys(obj(ledger.inputs))) + " inputs, " + int(totals.sessions_requested_per_input) +
           " sessions requested per input, " + int(totals.records_requested) + " requested input-sessions, " +
           int(totals.records_present) + " present and " + int(totals.records_absent) + " absent (" +
           int(totals.records_absent_pct) + "%), counted on dataset version " + text(dataset.version) +
           " sealed " + text(dataset.sealed_on) + " (seal " + text(dataset.seal_id) + ", readback " +
-          text(dataset.readback) + ").",
+          text(dataset.readback) + "). That is the ledger's own basis and not the accepted version's count.",
         "Earlier read, quoted by no row above: the collection feed this backtest also declares names dataset " +
           "version " + text(feedDataset.version) + ", assignment " + text(feedAssignment.id) + " " +
           text(feedAssignment.version) + " and model " + text(feedBacktest.model) + ". Its own record is " +
           int(feedRoutes.total) + " routes, " + int(feedRoutes.access_tested) + " access-tested and " +
           int(feedRoutes.source_accepted) + " source-accepted, " + int(feedFactorSummary.total) +
-          " factors and " + int(obj(feedSummary.requirements).total) + " requirements. Every count above is the " +
-          "version " + text(dataset.version) + " record and not that one."
+          " factors and " + int(obj(feedSummary.requirements).total) + " requirements. Neither the accepted " +
+          "sealed dataset v" + text(sealedDatasetOf(loaded).version) + " record above nor the phase 12 ledger's version " +
+          text(dataset.version) + " count is that one."
       ].filter(Boolean),
       list: arr(ledger.reconciliation).map(function (entry) {
         return text(entry.subject) + ": " + text(entry.resolution);
@@ -594,8 +708,34 @@
       ]
     });
 
+    // The accepted dataset's own coverage, read from the seal record: nine declared H1 inputs, the sessions each
+    // carries in the sealed window, and which of them are absent. This is the coverage the rows and the layers
+    // above count; the ledger's version 10 count follows it, named as the ledger's own.
+    if (Object.keys(sealedDataset).length) {
+      sections.push({
+        title: "Dataset version " + text(sealedDataset.version) + ", input by input (the accepted dataset)",
+        lines: [
+          "Seal record: " + int(sealedDataset.inputs_declared) + " inputs declared, " +
+            int(sealedDataset.inputs_present) + " present and " + count(arr(sealedDataset.inputs_absent)) +
+            " absent; " + int(sealedDataset.input_sessions_total) + " input-sessions across those inputs, " +
+            int(sealedPresent.requested) + " requested (" + int(sealedPresent.present) + " present, " +
+            int(sealedPresent.absent) + " absent), read over the sealed window and reproducing (" +
+            text(sealedDataset.readback_result) + ").",
+          "Inputs covering every session: " +
+            (arr(sealedDataset.inputs_covering_every_session).join(", ") || "none") + ".",
+          "Inputs short: " + (arr(sealedDataset.inputs_short).map(function (entry) {
+            return text(entry.input) + " " + int(entry.missing) + " absent (last record " + text(entry.last_record) + ")";
+          }).join("; ") || "none") + ".",
+          "The seal record restates no stale count: freshness is counted by the phase 12 gap ledger on its own " +
+            "sealed dataset v" + text(dataset.version) + " and is quoted there, never here.",
+          text(obj(sealed.dashboard_reading).ledger_basis)
+        ].filter(Boolean),
+        table: sealedInputTable(loaded)
+      });
+    }
+
     sections.push({
-      title: "Dataset version " + text(dataset.version) + ", input by input",
+      title: "The phase 12 gap ledger's own count, dataset version " + text(dataset.version) + ", input by input",
       lines: [
         "Inputs covering every session: " + (arr(totals.inputs_covering_every_session).join(", ") || "none") + ".",
         "Inputs short: " + (arr(totals.inputs_short).map(function (entry) {
@@ -759,9 +899,9 @@
         int(adapterFields.vocabulary) + " model fields from seal " + text(obj(adapter.seal).seal_id) +
         " and the offline run allowed " + int(obj(obj(exe.run).outcomes).allowed) + " of " +
         int(obj(exe.run).sessions) + " sessions";
-      var collectedState = int(totals.records_present) + " of " + int(totals.records_requested) +
-        " declared input-sessions present in the phase 12 gap ledger's sealed dataset v" + text(dataset.version) +
-        " (" + int(totals.records_absent) + " absent)";
+      var collectedState = int(sealedPresent.present) + " of " + int(sealedPresent.requested) +
+        " declared input-sessions present in the accepted sealed dataset v" + sealedPresent.version +
+        " (" + sealedPresent.seal + "), " + int(sealedPresent.absent) + " absent";
       var statusWords = { scored: "scored", scored_on_three_of_four: "scored on three of four markets", blocked: "blocked" };
       var readinessWord = function (condition) {
         var word = statusWords[text(condition.status)] || text(condition.status);
