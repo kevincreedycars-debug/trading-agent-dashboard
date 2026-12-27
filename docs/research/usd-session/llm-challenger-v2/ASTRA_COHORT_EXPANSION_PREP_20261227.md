@@ -1,8 +1,9 @@
 # Astra cohort expansion — the 88-date prepared request, 2026-12-27
 
-Status: DIAGNOSTIC_ONLY, research only. **Prepared, not sent.** No model was called, no workflow was
-registered, no paid request was made, no dashboard page was changed. One paid request is ready for an
-explicit go-ahead, and two findings below decide what that request should carry.
+Status: DIAGNOSTIC_ONLY, research only. **Prepared, not sent at the close of this prep.** No model was called,
+no workflow was registered, no paid request was made, no dashboard page was changed. One paid request was
+ready for an explicit go-ahead, and two findings below decide what that request should carry. (The owner
+clicked Execute later the same day: execution 8310, §11 last bullet, and `ASTRA_COHORT_RESULTS_20261227.md`.)
 
 ## 1. What the owner asked for and what this note answers
 
@@ -227,3 +228,7 @@ those 5 and on nothing wider from this frame.
   manual trigger. After it: read the execution back, save the `Hand back the answers` item as the
   capture, build the 88-morning compare record and the directional comparison, then the
   additions-only page entry.
+- **Sent and answered (later on 2026-12-27)**: the owner clicked Execute at 23:15:27Z; execution **8310**
+  finished in 120.3 s with every node success, one request, 88,656 input and 10,301 output tokens,
+  **$1.298594** (about $1.30). The answers, the run record and the completed 88-morning comparison are
+  in `ASTRA_COHORT_RESULTS_20261227.md`; the additions-only page entry is the one step still waiting.
