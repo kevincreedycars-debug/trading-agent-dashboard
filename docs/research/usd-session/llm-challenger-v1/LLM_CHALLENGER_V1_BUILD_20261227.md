@@ -201,3 +201,79 @@ the request envelope) and a few thousand output tokens, the JSON answer for twen
 reasoning tokens at high effort. One request. The exact numbers come from the usage block the run
 returns; the per-million price for `gpt-6.3-astra` is not recorded in this repository.
 
+## The one paid run: execution 8307, 2026-12-27
+
+Read back with `GetExecution -Id 8307 -Query includeData=true -Full`. The probe workflow was never
+executed and has been deleted; model availability is settled by the run itself.
+
+- Execution `8307`, status `success`, mode manual, started 16:18:37.286Z, stopped 16:19:09.958Z (32.7
+  seconds), `workflowVersionId 09d977ea-03c9-4553-80f3-d6406f17af5c`. Every node succeeded: load
+  1,517 ms, prepare 25 ms, model 29,502 ms, validate 1,535 ms, compare 22 ms. The model node ran once.
+- Model node: response `resp_0dd1cf24fc61c165006b313a5f4e6087d294a3fc08ad7c74e1`, `model:
+  gpt-6.3-astra`, `status: completed`, `incomplete_details: null`, `reasoning {effort: high, mode:
+  standard, summary: null}`, `tools: []`, `service_tier: default`, `store: true`. Output items:
+  one `reasoning` item then one `message` item, 6,822 characters of JSON. Usage: input 16,605
+  (16,602 of them 30-minute cache writes, 0 cached reads), output 2,074 (359 reasoning), total
+  18,679.
+- Validation: twenty assessments S01 to S20, nothing reordered, no fence stripped, `repairs: []`.
+  Directions BEARISH 7, BULLISH 11, NO_CALL 2 (S08, S16); bands 1: 3, 2: 11, 3: 2, 4: 2, none: 2;
+  trades 4. All twenty were generated and validated on the first reply.
+
+Primary benchmark, DXY, the same polarity and flat band on both sides:
+
+| | engine | Astra |
+| --- | --- | --- |
+| hit | 10 | 8 |
+| miss | 10 | 10 |
+| NO_CALL | 0 (direction held all 20; trade abstained on 18) | 2 |
+| scored | 20 | 18 |
+| accuracy | 50.00% (Wilson lower 95% 29.93%) | 44.44% (Wilson lower 95% 24.56%) |
+
+- Of the engine's ten DXY misses the Astra corrected none: nine stayed a miss and one (S16) became
+  NO_CALL. Of the engine's ten DXY hits it retained eight; S07 flipped to a miss and S08 became
+  NO_CALL.
+- The engine's 10 hit and 10 miss on these mornings is the stratification design (ten engine misses
+  and ten engine hits drawn by the seed), not a measurement of the engine. Both intervals are wide
+  and overlap.
+- Other benchmarks, engine against Astra, accuracy on scored calls: EURUSD 41.67% (12 scored)
+  against 33.33% (12 scored, 3 flat, 3 no outcome, 2 NO_CALL); XAUUSD 56.25% (16) against 64.29%
+  (14); NAS100 61.11% (18) against 70.59% (17).
+- Direction agreement 17 of 20; band identical on 7 of the 18 mornings where both gave one, mean
+  absolute band difference 0.72; trade answers agree on 16 of 20 (both 1, LLM only 3, engine only 1,
+  neither 15).
+
+Conviction bands, DXY, hit of scored:
+
+| band | engine | Astra |
+| --- | --- | --- |
+| 1 | 2 of 3, 66.67% | 0 of 3, 0.00% |
+| 2 | 4 of 11, 36.36% | 6 of 11, 54.55% |
+| 3 | 4 of 6, 66.67% | 0 of 2, 0.00% |
+| 4 | not used | 2 of 2, 100.00% |
+
+- Astra band 3 or 4: 2 of 4, 50.00%; band 1 or 2: 6 of 14, 42.86%. The top bands rest on two
+  mornings each and say nothing on their own.
+- Pooled over the four benchmarks by band (hit of scored): engine band 1 7 of 10 (70.00%), band 2
+  13 of 34 (38.24%), band 3 15 of 22 (68.18%); Astra band 1 2 of 10 (20.00%), band 2 23 of 39
+  (58.97%), band 3 3 of 6 (50.00%), band 4 5 of 6 (83.33%).
+
+Total cost of the run, one request. Published OpenAI rates read on 2026-12-27 from
+`platform.openai.com/docs/pricing` (Standard speed, short context - under 272,000 input tokens):
+`gpt-6.3-astra` $8.00 input, $0.40 cached input, $10.00 30-minute cache write, $40.00 output per
+1M tokens. No tool fee (tools disabled), no background-completion discount (synchronous, default
+tier), no regional uplift.
+
+| tokens | rate | cost |
+| --- | --- | --- |
+| 16,602 30-minute cache write | $10.00 / 1M | $0.166020 |
+| 3 remaining input | $8.00 / 1M | $0.000024 |
+| 2,074 output (359 of them reasoning) | $40.00 / 1M | $0.082960 |
+| total | | $0.249004, about 25 cents |
+
+- If the cache-write tokens had been billed at the plain input rate instead the total would be
+  $0.2158; the figure above follows the published 30-minute write column. Nothing was read from
+  cache, so no cached-input charge arose; a second identical request would read the cache at $0.40
+  per 1M input.
+- `store: true` is the Responses default: the response object, carrying only the blinded prompt and
+  the model's reply, is retained on the OpenAI side under the account's normal retention.
+
