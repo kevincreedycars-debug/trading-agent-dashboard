@@ -112,10 +112,13 @@ What this means for the plan, plainly:
 
 ## 6. The prepared request and its cost
 
-- Design record: `data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-selection.json` (201,487 bytes,
-  sha256 `dad212e1ca4fc55db54dd63a104bb006e02a977ccb8166a5efb9e1ba2da389fc`) — the 88 mornings, their
-  exposure, their cohorts, the per-morning payload digest, the reuse rows, the candidate finding, the
-  answer rows (engine answer plus the five market outcomes per morning) and the ladder overlap.
+- Design record: `data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-selection.json` (204,367 bytes,
+  sha256 `69e07bff3b5e8b313f4a011bfeef57bfa0fea64d715afd682cacdb2dcb6afdae`) — the 88 mornings, their
+  exposure, their cohorts, the per-morning payload digest, the reuse rows, the chronological lookback
+  verification (added 2026-12-27, §11), the candidate finding, the answer rows (engine answer plus the
+  five market outcomes per morning) and the ladder overlap. The pack the prompt is built from is
+  byte-identical to the one this section first pinned (342,478 bytes, same digest), so the prompt digests
+  did not move when the verification block was added.
 - Workflow: `automation/n8n/usd-llm-analysis-challenger-v2-cohort.workflow.json` (335,819 bytes, sha256
   `e881dc8b96e8c15e6991266feee9c08040f16bbbd2224687857fb9ff2dbcecc9`) with its manifest — inactive, one
   manual trigger, one OpenAI node (`gpt-6.3-astra`, Responses API, reasoning effort high, built-in tools
@@ -128,25 +131,31 @@ What this means for the plan, plainly:
   10,950 output tokens: **$1.11 at the plain input rate, $1.28 at the cache-write rate**. Budget
   **about $1.30 for one request**. The exact figure is in the usage block the run returns.
 
-## 7. What is needed before the request can go
+## 7. What was needed before the request can go — answered 2026-12-27
 
-1. **The go-ahead for one paid request of about $1.30 over the 88 mornings** (default: yes). It needs
-   the cohort workflow registered in n8n as inactive and one click, exactly as V2 was run.
-2. **How the 64 purchased answers should be reported** beside the new 88 (default: keep them as a
-   separate, labelled arm — "V2 as purchased, four lookback fields sample-anchored" — and report the
-   88-morning answer as the comparison against the engine).
-3. **Whether the frozen rulebook's 4-business-day bound is to be revisited for the four H.10 fields**
-   (default: no — it is a rule change outside this lane, and until it is made those 164 cells stay
-   absent on both arms alike).
+1. **The go-ahead for one paid request of about $1.30 over the 88 mornings — YES**, given 2026-12-27:
+   "Proceed with the single $1.30 Astra request covering all 88 mornings." Workflow registered inactive
+   and waiting for the one click (§11).
+2. **How the 64 purchased answers should be reported — keep them as a separate, labelled arm**, given
+   2026-12-27: "Preserve the previous 64 assessments as a separately labelled historical experiment."
+3. **Whether the frozen rulebook's 4-business-day bound is to be revisited — NO**, given 2026-12-27:
+   "Retain the existing four-day data-age rule so that Astra and the original baseline are assessed on
+   equivalent information." The 164 candidate cells stay absent on both arms alike.
 
 ## 8. What happens after the answers exist
 
-- a results builder: directional accuracy across the five markets for the engine and Astra, the five
-  conviction bands, data completeness per morning, trade-approved days and abstentions — the same
-  five-market scoring the V2 report used, over the ten balanced cohorts;
-- the simplified Full L2L 5R and Half L2L 3R tests on the mornings that fall in the archived ladder's 41
-  priceable sessions, from the accepted Phase 22 bid/ask tapes, with the engine arm scored by the
-  identical mechanics;
+- **first and on its own**, a results builder: the completed 32/32 directional comparison across all
+  five markets for the engine and Astra, the five conviction bands, trade-approved accuracy,
+  abstentions and matched-date accuracy, over the ten balanced cohorts — the same five-market scoring
+  the V2 report used. The owner's instruction of 2026-12-27 is that the ladder does not delay this;
+- the 64 purchased assessments stay beside it as a separately labelled historical experiment ("V2 as
+  purchased, four lookback fields sample-anchored"); they are not merged into the 88-morning arm and
+  their published numbers are untouched;
+- the simplified Full L2L 5R and Half L2L 3R comparison is **not** run here in its old form: the owner
+  reports the Data Gatherer is resolving the expanded mathematical L2L implementation separately and it
+  will be applied to these Astra predictions afterwards. The 5-morning overlap inside the 41 archived
+  sessions (2026-10-05, 2026-11-02, 2026-11-06, 2026-11-12, 2026-11-19) is recorded for that later
+  application;
 - one additions-only entry on the Backtest Results page once the results are verified, so nothing
   already published is overwritten; that is a separate page change and waits its turn.
 
@@ -160,12 +169,13 @@ those 5 and on nothing wider from this frame.
 
 | check | result |
 | --- | --- |
-| `node scripts/prepare_usd_llm_challenger_v2_cohort.js --check` | ok: design record 201,487 B, pack 342,478 B, 88 mornings, 0 reused |
-| `node scripts/build_usd_llm_challenger_v2_cohort_workflow.js --check` | ok: workflow 335,819 B, prompt 287,199 chars, cost band $1.11–$1.28 |
+| `node scripts/prepare_usd_llm_challenger_v2_cohort.js --check` | ok: design record 204,367 B, pack 342,478 B, 88 mornings, 0 reused, 352 lookback readings matched, 0 mismatches |
+| `node scripts/build_usd_llm_challenger_v2_cohort_workflow.js --check` | ok: workflow 335,819 B (digest unchanged), prompt 287,199 chars, cost band $1.11–$1.28 |
 | `node scripts/build_usd_llm_challenger_v2_workflow.js --check` | ok: the V2 workflow is untouched, 393,234 B, same prompt digests |
-| `node --test tests/usd_llm_challenger_v2_cohort.test.js` | 11 of 11 pass |
+| `node --test tests/usd_llm_challenger_v2_cohort.test.js` | 12 of 12 pass |
 | the five existing challenger suites | 55 of 55 pass |
-| what was NOT done | no registration, no paid call, no dashboard page change, no candidate value in any payload |
+| registration (2026-12-27) | cohort workflow `d4bZMtPctf0q2dh2`, `active: false`, read back node for node and connection for connection; n8n reports no execution |
+| what was NOT done at the close of the prep | no paid call, no dashboard page change, no candidate value in any payload |
 
 ## 10. Not claimed
 
@@ -177,3 +187,43 @@ those 5 and on nothing wider from this frame.
 - no claim that the purchased 64 answers are void: they are what was bought, and the defect is recorded
   against their payload, not rewritten into their result;
 - no claim that the age bound is wrong; it is the frozen rulebook's, and it is applied to both arms.
+
+## 11. The owner's go-ahead, the chronological check and the registration (2026-12-27, later)
+
+- **The owner answered all three questions**: one paid `gpt-6.3-astra` request of about $1.30 over the
+  88 mornings approved; the 64 purchased assessments kept as a separately labelled historical
+  experiment; the 4-business-day data-age rule retained so both arms are assessed on equivalent
+  information; the completed five-market 32/32 comparison delivered first; the ladder left to the
+  Data Gatherer's expanded mathematical implementation, to be applied to these Astra predictions
+  afterwards.
+- **The chronological check he asked for** is `lookbackAnchorsOf` in
+  `lib/layer1_backtesting/usd_llm_challenger_v2_cohort.js`, run by the prep script, recorded in the
+  design record as `lookback_verification` and asserted in `tests/usd_llm_challenger_v2_cohort.test.js`.
+  It recomputes the four fields that are computed from a dated series — `vix_d5_chg`,
+  `fx_eurusd_momentum_1s_pct`, `fx_eurusd_momentum_5s_pct`, `fx_usdjpy_momentum_1s_pct` — straight off
+  the raw sealed records (the VIX level series by session date; each tape's cut-off close), at the
+  position each definition names in the **complete sealed session calendar of 521 sessions**, and
+  compares with the reading the pack carries. **Result: 352 readings checked (88 mornings × 4 fields),
+  352 match, 0 mismatch**, none outside the calendar's lookback. The other 20 fields are read straight
+  off sealed records and do not depend on the date list at all; the reuse test already showed them
+  identical on all 64 purchased mornings.
+- **The check is not vacuous**: the same arithmetic anchored on the mornings in their own order would
+  differ on **352 of the 352 readings**, and a pack with one value nudged by 0.01 fails it — the test
+  does exactly that. The pack itself did not change: 342,478 bytes on disk, same digest, same prompt
+  digests (system `05e01e28…`, user `f9d5cf48…`); only the design record grew, to 204,367 bytes.
+- **Registered, inactive, nothing executed**: the cohort workflow was created through
+  `scripts/n8n_api_call.ps1 -Action CreateWorkflow` (body without the read-only `active` key) as **id
+  `d4bZMtPctf0q2dh2`**, name "USD LLM Analysis Challenger V2 - cohort expansion (disabled, manual,
+  research only)", `active: false`, version id `89a79bac-730c-4a31-b2f8-87ac13f6de3e`, URL
+  `https://silver17.app.n8n.cloud/workflow/d4bZMtPctf0q2dh2`. `GetWorkflow -Full` came back with all
+  eight nodes, every parameter, credential, `retryOnFail: false`, position, connection and setting
+  equal to the committed file — the only differences are the node ids n8n generates itself. The
+  manifest now reads `workflow_id: d4bZMtPctf0q2dh2`, `deployment_status: REGISTERED_INACTIVE` (9,978
+  bytes, sha256 `b885ddf345fdf42e8409474a41ca8ca9cf76c470acfc8243caa4a6480491ea48`); the workflow file
+  is byte-identical (335,819 bytes, sha256
+  `e881dc8b96e8c15e6991266feee9c08040f16bbbd2224687857fb9ff2dbcecc9`).
+  `ListExecutions workflowId=d4bZMtPctf0q2dh2` is an empty list: **no paid call has been made.**
+- **What is waiting**: one click on Execute in n8n, because the public API has no run endpoint for a
+  manual trigger. After it: read the execution back, save the `Hand back the answers` item as the
+  capture, build the 88-morning compare record and the directional comparison, then the
+  additions-only page entry.

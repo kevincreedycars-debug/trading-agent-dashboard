@@ -332,6 +332,14 @@ function buildInputs(root = ROOT) {
     leakage
   });
 
+  const lookbacks = cohort.lookbackAnchorsOf({
+    loaded,
+    sessions: sealedSessions,
+    picks: picks.map((pick) => ({ session_id: pick.session_id, date: pick.date })),
+    pack,
+    cutoffFor: engine.cutoffFor
+  });
+
   const rebuiltV2 = cohort.blindedSessionsOf({
     picks: v2Selection.rows.map((row) => ({ session_id: row.session_id, row: { date: row.date } })),
     fieldsOf,
@@ -361,7 +369,7 @@ function buildInputs(root = ROOT) {
   return {
     cohortManifest, manifest, v2Selection, v2Pack, v1Selection, v2Dates, v1Dates, newRows, loaded, seal, run, score,
     phase22, ladderEligible, adjudication, rulebook, archive, fieldsOf, fieldOrder, pickOrder: picks, picks, pack,
-    reuse, rows, sealedSessions
+    reuse, lookbacks, rows, sealedSessions
   };
 }
 
@@ -438,6 +446,33 @@ function reuseBlockOf(reuse) {
       fields: LOOKBACK_FIELDS.slice()
     },
     rows: reuse
+  };
+}
+
+/**
+ * The chronological-anchor block of the design record: the four computed lookback fields recomputed from the raw
+ * sealed records at the complete sealed session calendar, morning by morning, beside what the morning-order anchor
+ * would have given. Nothing here reads the pack's answer key or a model reply.
+ */
+function lookbackBlockOf(lookbacks) {
+  return {
+    question:
+      'is every lagged observation in this payload calculated from the complete chronological historical series rather than from neighbouring sampled mornings?',
+    anchor: lookbacks.anchor,
+    anchor_sessions: lookbacks.anchor_sessions,
+    mornings_checked: lookbacks.mornings,
+    fields_checked: lookbacks.fields_checked,
+    readings_checked: lookbacks.matched + lookbacks.mismatches,
+    matched: lookbacks.matched,
+    mismatches: lookbacks.mismatches,
+    per_field: lookbacks.per_field,
+    sample_order_would_differ_on: lookbacks.sample_order.mornings_differing,
+    sample_order_note: lookbacks.sample_order.note,
+    rule: lookbacks.rule,
+    finding:
+      lookbacks.mismatches === 0
+        ? `every one of the ${lookbacks.matched} readings the four computed lookback fields carry in the pack is the value the complete sealed session calendar of ${lookbacks.anchor_sessions} sessions gives; anchoring on the mornings in their own order would have given a different reading on ${lookbacks.sample_order.mornings_differing} of them`
+        : `${lookbacks.mismatches} readings do not match the complete-sealed-session recomputation`
   };
 }
 
@@ -520,6 +555,7 @@ function selectionRecordOf(inputs, eligibility) {
       coverage
     },
     reuse: reuseBlockOf(inputs.reuse),
+    lookback_verification: lookbackBlockOf(inputs.lookbacks),
     candidate: eligibility,
     request: {
       mornings: pack.sessions.length,
@@ -632,7 +668,9 @@ function main() {
       pack_bytes: packText.length,
       pack_sha256: sha256(JSON.stringify(inputs.pack)),
       mornings: inputs.pack.sessions.length,
-      reused_mornings: inputs.reuse.filter((row) => row.identical).length
+      reused_mornings: inputs.reuse.filter((row) => row.identical).length,
+      lookback_readings_checked: inputs.lookbacks.matched + inputs.lookbacks.mismatches,
+      lookback_mismatches: inputs.lookbacks.mismatches
     }, null, 2));
     return;
   }
@@ -650,7 +688,9 @@ function main() {
     reused_mornings: inputs.reuse.filter((row) => row.identical).length,
     changed_mornings: inputs.reuse.filter((row) => !row.identical).length,
     coverage: { cells: coverage.cells, supplied: coverage.supplied, absent: coverage.absent, mornings_complete: coverage.mornings_complete },
-    candidate_eligible: eligibility.eligible
+    candidate_eligible: eligibility.eligible,
+    lookback_readings_checked: inputs.lookbacks.matched + inputs.lookbacks.mismatches,
+    lookback_mismatches: inputs.lookbacks.mismatches
   }, null, 2));
 }
 
@@ -668,6 +708,7 @@ module.exports = {
   eligibilityOf,
   coverageOf,
   reuseBlockOf,
+  lookbackBlockOf,
   selectionRecordOf,
   candidateBlockOf,
   buildInputs

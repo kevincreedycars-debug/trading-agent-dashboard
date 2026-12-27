@@ -1551,6 +1551,71 @@
       }
     ]
   },
+  "lookback_verification": {
+    "question": "is every lagged observation in this payload calculated from the complete chronological historical series rather than from neighbouring sampled mornings?",
+    "anchor": "the sealed session calendar of dataset version 12, the list the engine run itself reads",
+    "anchor_sessions": 521,
+    "mornings_checked": 88,
+    "fields_checked": [
+      "vix_d5_chg",
+      "fx_eurusd_momentum_1s_pct",
+      "fx_eurusd_momentum_5s_pct",
+      "fx_usdjpy_momentum_1s_pct"
+    ],
+    "readings_checked": 352,
+    "matched": 352,
+    "mismatches": 0,
+    "per_field": {
+      "vix_d5_chg": {
+        "field": "vix_d5_chg",
+        "anchor": "sealed session calendar",
+        "mornings": 88,
+        "supplied_expected": 88,
+        "absent_expected": 0,
+        "matched": 88,
+        "mismatched": [],
+        "outside_sealed_calendar_lookback": 0,
+        "sample_order_different": 88
+      },
+      "fx_eurusd_momentum_1s_pct": {
+        "field": "fx_eurusd_momentum_1s_pct",
+        "anchor": "sealed session calendar",
+        "mornings": 88,
+        "supplied_expected": 87,
+        "absent_expected": 1,
+        "matched": 88,
+        "mismatched": [],
+        "outside_sealed_calendar_lookback": 0,
+        "sample_order_different": 88
+      },
+      "fx_eurusd_momentum_5s_pct": {
+        "field": "fx_eurusd_momentum_5s_pct",
+        "anchor": "sealed session calendar",
+        "mornings": 88,
+        "supplied_expected": 88,
+        "absent_expected": 0,
+        "matched": 88,
+        "mismatched": [],
+        "outside_sealed_calendar_lookback": 0,
+        "sample_order_different": 88
+      },
+      "fx_usdjpy_momentum_1s_pct": {
+        "field": "fx_usdjpy_momentum_1s_pct",
+        "anchor": "sealed session calendar",
+        "mornings": 88,
+        "supplied_expected": 87,
+        "absent_expected": 1,
+        "matched": 88,
+        "mismatched": [],
+        "outside_sealed_calendar_lookback": 0,
+        "sample_order_different": 88
+      }
+    },
+    "sample_order_would_differ_on": 352,
+    "sample_order_note": "a morning counts here when the morning-order anchor would give a different reading from the chronological one, whether present or absent",
+    "rule": "each of the four lookback fields is recomputed from the raw sealed records at the position its definition names in the complete chronological sealed session calendar, then compared with the reading the blind pack carries for that morning; the same arithmetic is repeated with the mornings in their own order as the calendar, so the audit shows it tells the two anchors apart",
+    "finding": "every one of the 352 readings the four computed lookback fields carry in the pack is the value the complete sealed session calendar of 521 sessions gives; anchoring on the mornings in their own order would have given a different reading on 352 of them"
+  },
   "candidate": {
     "record": {
       "file": "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-candidate-eligibility-v1.json",

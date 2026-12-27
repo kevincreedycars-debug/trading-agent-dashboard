@@ -19,6 +19,8 @@ const builder = require('../scripts/build_usd_llm_challenger_v2_cohort_workflow'
 const execution = require('../lib/layer1_backtesting/usd_25f_intended_execution');
 const dataset = require('../lib/layer1_backtesting/usd_25f_versioned_dataset');
 const v1 = require('../lib/layer1_backtesting/usd_llm_challenger_v1');
+const tapeFields = require('../lib/layer1_backtesting/usd_25f_tape_fields');
+const engine = require('../backtester/lib/usd_layer1_backtester/engine_v1');
 
 const root = path.resolve(__dirname, '..');
 const inputs = path.join(root, 'data', 'usd-layer1-inputs');
@@ -126,6 +128,77 @@ test('the purchased payload carried the sample-order lookback; the rebuild carri
   assert.equal(checked, 88);
 });
 
+test('every lagged observation in the payload comes from the complete chronological series, not from neighbouring mornings', () => {
+  const record = selection.lookback_verification;
+  assert.equal(record.anchor_sessions, 521);
+  assert.equal(record.mornings_checked, 88);
+  assert.equal(record.readings_checked, 352);
+  assert.equal(record.matched, 352);
+  assert.equal(record.mismatches, 0);
+  assert.equal(record.sample_order_would_differ_on, 352);
+  for (const field of prepare.LOOKBACK_FIELDS) {
+    assert.equal(record.per_field[field].matched, 88, field);
+    assert.equal(record.per_field[field].outside_sealed_calendar_lookback, 0, field);
+  }
+
+  // Recomputed here, without the audit function: the VIX change and the EUR/USD five-session change read straight
+  // off the raw sealed records at the position the definition names in the sealed session calendar.
+  const loaded = dataset.loadSealedDataset({ version: 12, root });
+  assert.equal(loaded.ok, true);
+  const sessions = execution.sessionsOf(loaded);
+  assert.equal(sessions.length, 521);
+  const position = new Map(sessions.map((date, index) => [date, index]));
+  const vix = new Map(loaded.byInput.vix.records.map((row) => [row.session_date, row.value]));
+  const bars = tapeFields.barsOf(loaded.byInput.eurusd_h1_tape);
+  const eurusdClose = (date) => {
+    const bar = tapeFields.closeAtOrBefore(bars, Date.parse(engine.cutoffFor(date).session.cutoff_at_utc));
+    return bar ? bar.close : null;
+  };
+  const dateOf = new Map(selection.answer_key.rows.map((row) => [row.session_id, row.date]));
+  let vixChecked = 0;
+  let momentumChecked = 0;
+  for (const session of pack.sessions) {
+    const date = dateOf.get(session.session_id);
+    const index = position.get(date);
+    assert.equal(Number.isInteger(index), true, `${date} is a sealed session`);
+    const vixExpected = v1.present(vix.get(date) - vix.get(sessions[index - 5]));
+    assert.equal(Math.abs(session.observations.vix_d5_chg - vixExpected) < 1e-9, true, `${date} vix_d5_chg`);
+    vixChecked += 1;
+    const from = eurusdClose(sessions[index - 5]);
+    const to = eurusdClose(date);
+    const momentumExpected = from === null || to === null ? null : tapeFields.round((to / from - 1) * 100, 4);
+    const gotMomentum = session.observations.fx_eurusd_momentum_5s_pct;
+    const same = (momentumExpected === null && gotMomentum === null)
+      || (momentumExpected !== null && gotMomentum !== null && Math.abs(gotMomentum - v1.present(momentumExpected)) < 1e-9);
+    assert.equal(same, true, `${date} fx_eurusd_momentum_5s_pct`);
+    momentumChecked += 1;
+  }
+  assert.equal(vixChecked, 88);
+  assert.equal(momentumChecked, 88);
+
+  // The audit has teeth: a pack whose five-session change is replaced by another morning's reading fails.
+  const audit = cohort.lookbackAnchorsOf({
+    loaded,
+    sessions,
+    picks: pack.sessions.map((session) => ({ session_id: session.session_id, date: dateOf.get(session.session_id) })),
+    pack,
+    cutoffFor: engine.cutoffFor
+  });
+  assert.equal(audit.mismatches, 0);
+  assert.equal(audit.matched, 352);
+  const tampered = JSON.parse(JSON.stringify(pack));
+  tampered.sessions[10].observations.vix_d5_chg += 0.01;
+  const failed = cohort.lookbackAnchorsOf({
+    loaded,
+    sessions,
+    picks: pack.sessions.map((session) => ({ session_id: session.session_id, date: dateOf.get(session.session_id) })),
+    pack: tampered,
+    cutoffFor: engine.cutoffFor
+  });
+  assert.equal(failed.mismatches, 1);
+  assert.equal(failed.per_field.vix_d5_chg.mismatched[0].session_id, 'S11');
+});
+
 test('no candidate reading is eligible: every one is stale against the frozen age bound', () => {
   assert.equal(eligibility.schema_version, prepare.ELIGIBILITY_SCHEMA);
   assert.equal(eligibility.union_mornings, 88);
@@ -203,7 +276,7 @@ test('the workflow is inactive, manual, one paid node, and carries no answer key
     assert.equal(text.includes(forbidden), false, `the workflow carries no ${forbidden}`);
   }
   assert.equal(workflowManifest.workflow.active, false);
-  assert.equal(workflowManifest.workflow.deployment_status, 'NOT_REGISTERED');
+  assert.equal(workflowManifest.workflow.deployment_status, 'REGISTERED_INACTIVE');
   assert.equal(workflowManifest.paid_calls.requested, false);
   assert.equal(workflowManifest.paid_calls.approved, false);
   assert.equal(workflowManifest.sample.sessions, 88);
@@ -244,7 +317,11 @@ test('--check rebuilds the design record, the pack and the workflow byte for byt
   assert.equal(JSON.parse(buildOut).ok, true);
 });
 
-test('nothing has been registered, so no paid run can have happened', () => {
-  assert.equal(workflowManifest.workflow.workflow_id, null);
+test('the workflow is registered inactive under the owner-approved id, on the one manual trigger', () => {
+  assert.equal(workflowManifest.workflow.workflow_id, 'd4bZMtPctf0q2dh2');
+  assert.equal(workflowManifest.workflow.deployment_status, 'REGISTERED_INACTIVE');
+  assert.equal(workflowManifest.workflow.active, false);
+  assert.equal(workflow.nodes.filter((node) => /trigger/i.test(node.type)).length, 1);
   assert.equal(workflowManifest.notes.some((line) => /lookback universe/.test(line)), true);
+  assert.equal(workflowManifest.sample.pack_sha256, selection.request.pack_sha256);
 });
