@@ -11171,3 +11171,31 @@ body {
     font-size: 10px;
   }
 }
+
+/* Overview page paint, 2026-12-27. The compact header above paints the canvas itself green: a green-black html
+   colour, a green radial glow in the top left corner and a green-to-black wash down the page. That left the navy
+   cards, panels and side rail sitting on a green field, so the Overview page now carries the rest of the
+   dashboard's charcoal-blue instead. Only the Overview page is scoped, through :has(#overviewView) - the one
+   marker that page alone carries - so every other page loading this sheet keeps the paint it had. The paint stays
+   below the panel fill, which keeps a card and a panel reading as raised surfaces, and the green that carries
+   meaning - the live lamps, the positive performance figures and the buy signals - is left exactly as it was. */
+html:has(#overviewView) {
+  background: #05080d;
+}
+
+body:has(#overviewView) {
+  background:
+    radial-gradient(circle at top left, rgba(94, 161, 255, 0.12), transparent 30%),
+    radial-gradient(circle at top right, rgba(212, 164, 68, 0.05), transparent 26%),
+    linear-gradient(180deg, #04070c 0, #060a10 260px, #070c12 100%);
+}
+
+/* The two glows inside the header band were green as well: the halo behind the globe and the sheen across the
+   hero panel. They take the same blue at the same weight, so the band keeps its depth without the green cast. */
+body:has(#overviewView) .globe-column {
+  background: radial-gradient(circle at center, rgba(94, 161, 255, 0.13), transparent 58%);
+}
+
+body:has(#overviewView) .hero-primary::after {
+  background: linear-gradient(135deg, rgba(94, 161, 255, 0.07), transparent 38%, rgba(212, 164, 68, 0.04) 100%);
+}
