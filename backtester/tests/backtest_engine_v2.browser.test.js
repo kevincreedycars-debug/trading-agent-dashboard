@@ -1,4 +1,4 @@
-// The approved presentation groups technical evidence into a simple three-band flow.
+﻿// The approved presentation groups technical evidence into a simple three-band flow.
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
@@ -121,11 +121,11 @@ test("the page keeps the dashboard's own bar and rail", async () => {
   } finally { await browser.close(); server.close(); }
 });
 
-// The Required inputs card opens a sidebar rather than a wall of state: four columns - what the requirement is,
-// whether its source is identified, whether the engine input is ready, and who answers for it - with the
-// register's cross-cutting data requirements and every technical sentence collapsed behind a disclosure. The
-// drawing leads the page, so the sidebar is a question the reader chooses to ask and can put away three ways.
-test("the required-inputs checklist opens from the drawing, closes, and resets on a new choice", async () => {
+// The Required inputs card opens a sidebar rather than a wall of state: the intended model's 25 factor rows,
+// each with the ledger's own Source word, the engine input word and the agent that answers for it, and one closed
+// disclosure at the foot carrying every count. Every count is sealed dataset version 10's, so the collection
+// feed's version 6 counts, another model's win rate and the older nine-input book are not drawn beside them.
+test("the required-inputs sidebar draws the intended 25 factor rows and counts only version 10", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
@@ -134,129 +134,130 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(url("backtest-engine-v2.html"));
-    await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.waitForFunction(() => document.querySelector("#crHint") &&
+      document.querySelector("#crHint").textContent.includes("evidence sources read"));
 
-    // Closed to begin with: the drawing is what the reader sees, and the card says what pressing it does.
     const card = page.locator('[data-node="required"]');
-    assert.equal(await page.locator("#crProgress").isVisible(), false);
-    assert.equal(await card.getAttribute("aria-expanded"), "false");
-    assert.equal(await card.locator(".cr-node-toggle").innerText(), "Show requirements");
-
-    // Pressed, it opens on the four columns, one row per factor this backtest registers.
     await card.click();
-    assert.equal(await page.locator("#crProgress").isVisible(), true);
-    assert.equal(await card.getAttribute("aria-expanded"), "true");
-    assert.equal(await card.locator(".cr-node-toggle").innerText(), "Hide requirements");
     await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
-    // The panel publishes the identity it drew from, so a reader (and a test) can see it agreed.
+
+    // The head says the published progress figures name another model, and the panel refuses rather than
+    // borrowing them: the identity of the intended filing is a match, so the rows are drawn.
+    assert.equal(await page.locator(".cr-progress-title").innerText(), "The requirement set this backtest registers");
+    assert.match(await page.locator("#crProgress .cr-progress-state").innerText(), /no readiness count is printed/i);
     assert.equal(await page.locator("#crProgress").getAttribute("data-identity"), "match");
+
+    // The 25 rows are the intended book's, in its own order.
     assert.deepEqual(
-      await page.locator(".ri-colhead .ri-col").allTextContents(),
+      await page.locator(".ri-row").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-requirement"))),
+      Array.from({ length: 25 }, (unused, index) => `F${index + 1}`)
+    );
+    assert.deepEqual(
+      await page.locator(".ri-colhead .ri-col").evaluateAll(nodes => nodes.map(node => node.textContent)),
       ["Factor name", "Source", "Engine input", "Responsible agent"]
     );
-    assert.equal(await page.locator(".ri-row").count(), 25);
+    // One legend, and it defines the four words the two state columns print.
+    assert.deepEqual(
+      await page.locator(".ri-legend .ri-legend-item").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-term"))),
+      ["identified", "in_progress", "not_identified", "engine_ready"]
+    );
 
-    // The head names the requirement set - and it publishes no readiness count, because the progress block in
-    // the gatherer status counts another model (the H1 package). The count that does belong to this backtest is
-    // the one the checklist itself draws, from this backtest's own requirement set.
-    assert.equal(await page.locator(".cr-progress-title").innerText(), "The requirement set this backtest registers");
-    const state = await page.locator(".cr-progress-state").innerText();
-    assert.match(state, /^No readiness count is printed: the published progress figures name usd_l1_25f_h1/, "the head refuses another model's counts");
-    assert.match(state, /usd-layer1-challenger-v1/, "and says which model this backtest runs instead");
-    assert.equal(await page.locator(".cr-progress-state").getAttribute("data-state"), "unknown", "a refused count is never drawn as ready or not ready");
+    // The Source word is the ledger's access state mapped through the manifest, and a bundle the executable
+    // refuses is never called Identified whatever its state says.
+    const rows = await page.locator(".ri-row").evaluateAll(nodes => nodes.map(node => ({
+      requirement: node.getAttribute("data-requirement"),
+      name: node.querySelector(".ri-row-label").textContent,
+      state: node.querySelector(".ri-cell-source .ri-word").getAttribute("data-source-state"),
+      word: node.querySelector(".ri-cell-source .ri-word").textContent,
+      tone: node.querySelector(".ri-cell-source .ri-word").getAttribute("data-tone"),
+      engine: node.querySelector(".ri-cell-engine .ri-word").textContent,
+      owner: node.querySelector(".ri-cell-owner").textContent,
+      blocker: node.querySelector(".ri-word-blocker") ? node.querySelector(".ri-word-blocker").textContent : null
+    })));
+    const byRequirement = Object.fromEntries(rows.map(row => [row.requirement, row]));
+    const wordCount = word => rows.filter(row => row.word === word).length;
+    assert.equal(wordCount("Identified"), 11);
+    assert.equal(wordCount("In progress"), 1);
+    assert.equal(wordCount("Not identified"), 5);
+    assert.equal(wordCount("Not asked"), 8);
+    assert.equal(rows.length, 11 + 1 + 5 + 8);
+    assert.equal(rows.every(row => row.engine === "Not ready"), true,
+      "no row is engine-ready while the offline run allows 17 of 521 sessions");
+    assert.equal(wordCount("Not asked"), rows.filter(row => row.state === null).length,
+      "a factor that is not asked for has no state word of its own");
+    assert.equal(byRequirement.F1.state, "identified");
+    assert.equal(byRequirement.F16.state, "in_progress");
+    assert.equal(byRequirement.F16.tone, "part");
+    // The one bundle the executable still refuses - ice for F11 - is in the book and does not read Identified.
+    // F6 (gold) and F10 (equities) left that list when the sealed gold and qqq bundles were read under the labels
+    // the frozen rulebook puts on them, so both now read Identified with their labels printed beside the row.
+    ["F11"].forEach(factor => assert.equal(byRequirement[factor].word, "Not identified"));
+    ["F6", "F10"].forEach(factor => assert.equal(byRequirement[factor].word, "Identified"));
 
-    // Nothing is drawn above or below the factor list: no second requirement table, no count line and no stage
-    // summary. Everything of that kind is behind the one closed "Technical details" disclosure at the foot.
-    assert.equal(await page.locator("#crChecklist .creq").count(), 0, "the card's requirements view is the factor list");
-    assert.equal(await page.locator("#crChecklist .ri-summary-line").isVisible(), false);
-    assert.equal(await page.locator("#crChecklist > .ri-technical").evaluate(node => node.open), false);
-    assert.equal(await page.locator("#crChecklist details[open]").count(), 0);
+    // The blocker sentence is printed under the word only where work is under way, attributed to the ledger.
+    assert.deepEqual(rows.filter(row => row.blocker).map(row => row.requirement), ["F16"]);
+    assert.match(byRequirement.F16.blocker, /positioning report/);
+    const blockers = page.locator(".ri-word-blocker");
+    assert.equal(await blockers.count(), 1);
+    assert.equal(await blockers.first().getAttribute("data-source-blocker"), "ledger");
 
-    // Each row states its own answer in words, not only in colour: three source words and two engine words.
-    const first = page.locator('.ri-row[data-requirement="live.f1-vix-level"]');
-    assert.equal(await first.getAttribute("data-status"), "partial");
-    const firstText = await first.innerText();
-    assert.match(firstText, /F1/);
-    assert.match(firstText, /Identified/);
-    assert.match(firstText, /Not ready/);
-    assert.match(firstText, /Data gathering agent/);
-    assert.equal(await first.locator(".ri-cell-source .ri-word").getAttribute("data-source-state"), "identified");
-    const unidentified = page.locator('.ri-row[data-requirement="live.f3-us-de-2y-spread-delta"]');
-    assert.equal(await unidentified.getAttribute("data-status"), "blocked");
-    assert.match(await unidentified.innerText(), /In progress/);
-    assert.match(await unidentified.innerText(), /Astra/);
-    // A factor whose own requirement names an input no artefact resolves is not identified, even when it carries
-    // legs that are: F18 has DGS2 collected and its 3M bill leg has two identities on record, so the word says
-    // what is still open and the sentence under it names the declared input and who moves next.
-    const frontEnd = page.locator('.ri-row[data-requirement="rates.us-front-end-delta"]');
-    assert.equal(await frontEnd.getAttribute("data-status"), "blocked");
-    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").innerText(), "Not identified");
-    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").getAttribute("data-source-state"), "not_identified");
-    assert.equal(await frontEnd.locator(".ri-cell-source .ri-word").getAttribute("data-tone"), "none");
-    const frontBlocker = frontEnd.locator(".ri-cell-source .ri-word-blocker");
-    assert.match(await frontBlocker.innerText(), /named 3M bill series/, "the blocker names the declared input");
-    assert.match(await frontBlocker.innerText(), /CH-F18/, "the blocker names the requirement it reads");
-    assert.equal(await frontBlocker.getAttribute("data-source-blocker"), "gap", "a gap sentence is not a stage note");
-    // The three source words cover the whole list between them, and no row claims an engine input is ready.
-    const sourceWords = await page.locator(".ri-cell-source .ri-word").allInnerTexts();
-    const tally = sourceWords.reduce((seen, word) => { seen[word] = (seen[word] || 0) + 1; return seen; }, {});
-    assert.deepEqual(Object.keys(tally).sort(), ["Identified", "In progress", "Not identified"]);
-    assert.equal(Object.values(tally).reduce((sum, count) => sum + count, 0), 25);
-    assert.deepEqual([...new Set(await page.locator(".ri-cell-engine .ri-word").allInnerTexts())], ["Not ready"]);
+    // The responsible agent is the one who answers for the row next: the gatherer where a source is open, the
+    // model where a definition is not yet bound, and nobody where the row asks for nothing.
+    const owners = [...new Set(rows.map(row => row.owner))];
+    owners.forEach(owner => assert.match(owner, /^(Data gathering agent|Astra|No agent)$/));
+    assert.equal(rows.filter(row => row.owner === "No agent").length, 8, "a row that asks for nothing has no agent");
 
-    // A row opens on the two answers a reader came for, and its technical material stays closed inside it.
-    assert.equal(await first.locator(".ri-row-body").isVisible(), false);
-    await first.locator(".ri-row-head").click();
-    assert.equal(await first.locator(".ri-row-body").isVisible(), true);
-    const body = await first.locator(".ri-row-body").innerText();
-    assert.match(body, /^MISSING/i);
-    assert.match(body, /486 of 521 requested trading days carry a value/);
-    assert.match(body, /NEXT ACTION/i);
-    assert.equal(await first.locator(".ri-row-body > details").evaluate(node => node.open), false, "the row's evidence is closed");
-    assert.equal(await first.locator(".ri-row-body > details > summary").innerText(), "Technical details");
-
-    // The event-scoped requirements reach only the rows that ask for an event or a calendar: four rows carry a
-    // longer dependency list and the other twenty-one do not. Every row is opened, because a row's body is built
-    // the first time it is asked for, and each row's own disclosure is opened to read it.
-    const eventRow = page.locator('.ri-row[data-requirement="live.f7-economic-surprise"]');
-    await eventRow.locator(".ri-row-head").click();
-    for (const head of await page.locator(".ri-row-head").all()) {
-      if (await head.getAttribute("aria-expanded") === "false") { await head.click(); }
-    }
-    for (const node of await page.locator(".ri-row-body > details").all()) {
-      if (!(await node.evaluate(item => item.open))) await node.locator("> summary").click();
-    }
-    assert.equal(await page.locator(".ri-row-body").filter({ hasText: "3 OF 18 OPEN" }).count(), 21);
-    assert.equal(await page.locator(".ri-row-body").filter({ hasText: "5 OF 23 OPEN" }).count(), 4);
-
-    // The foot's one disclosure names the counts, the storage position, the coverage layers, the loader
-    // connection, the finding in the evidence, the source routes and the requirements the other cards own.
-    const foot = page.locator("#crChecklist > .ri-technical");
-    await foot.locator("> summary").click();
-    const evidence = await foot.innerText();
-    assert.match(evidence, /Summary: 0 of 25 ready/);
-    assert.match(evidence, /7 identified, not ready/);
-    assert.match(evidence, /18 without an established identity/);
-    assert.match(evidence, /evidence published 2026-12-02/);
-    assert.match(evidence, /5 shared requirements outstanding/);
-    assert.match(evidence, /486 of 521 trading days carry a value on the longest measured series/);
-    assert.match(evidence, /521 of 521 requested session-inputs are stored in dataset v6/);
-    assert.match(evidence, /earlier dataset v3 read of 6 session-inputs, preserved as historical evidence/);
-    assert.match(evidence, /0 of 521 mornings carry every declared input/);
-    assert.match(evidence, /the loader read 6 packages with different ids/);
-    assert.match(evidence, /not a statement that live storage is broken/);
-    assert.match(evidence, /1 model-definition requirement in the register, 1 outstanding/);
-    assert.match(evidence, /13 label and evaluation requirements in the register, 9 outstanding/);
-    assert.match(evidence, /inputs ready is not the same claim as model ready/);
-    assert.match(evidence, /5 of 14 source routes answered an access test/);
-    ["LED-10", "EV-01", "EV-03", "EV-07", "X-12"].forEach(id => assert.match(evidence, new RegExp(id)));
-    ["requirements.register.json", "contract-v1.json", "gatherer-status-v2.json", "gatherer-input-path-v1.json"]
-      .forEach(file => assert.match(evidence, new RegExp(file.replace(/\./g, "\\."))));
-
+    // Nothing that counts, stages or advises is drawn above the rows: the panel is the factor list, and every
+    // count sits behind the one closed disclosure directly below it.
+    assert.equal(await page.locator("#crProgress .ri-summary-line").isVisible(), false);
+    const shape = await page.evaluate(() => {
+      const host = document.querySelector("#crChecklist");
+      const names = [...host.children].map(node => node.className);
+      return {
+        names,
+        list: names.indexOf("ri-list"),
+        foot: names.findIndex(name => name.includes("ri-technical")),
+        open: host.querySelector(".ri-technical").open,
+        feed: host.querySelectorAll(".ri-feed").length
+      };
+    });
+    assert.equal(shape.foot, shape.list + 1, "one disclosure, directly below the factor rows");
+    assert.equal(shape.foot, shape.names.length - 1, "and it is the last thing in the panel");
+    assert.equal(shape.open, false, "closed until asked for");
+    assert.equal(shape.feed, 0, "the collection feed is quoted in the foot, never drawn as a second storage position");
     // The sidebar is drawn above the drawing it was asked for from, so the reader is not sent past it.
     assert.equal(await page.locator("#crProgress").evaluate(node =>
       (node.compareDocumentPosition(document.querySelector("#crBands")) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0), true);
-    assert.match(await foot.innerText(), /as of 2026-12-03/);
+
+    // Opened, the foot carries the three coverage layers counted apart, the six evidence sections and the rules.
+    const foot = page.locator("#crProgress .ri-technical");
+    await foot.locator("> summary").click();
+    assert.equal(await foot.evaluate(node => node.open), true);
+    const evidence = await foot.innerText();
+    assert.match(evidence, /Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked/);
+    assert.match(evidence, /17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 \(h1-v12\)/);
+
+    ["COVERAGE, COUNTED IN LAYERS", "THE EVIDENCE READ, AND THE EARLIER READ IT IS NOT",
+      "DATASET VERSION 10, INPUT BY INPUT", "WHAT THE OFFLINE ADAPTER READ FROM THE SEALED DATASET",
+      "WHAT THE OFFLINE RUN RETURNED", "WHAT THIS PROVES", "WHAT IS NOT CLAIMED", "READ FROM",
+      "THE RULES THESE TICKS OBEY"].forEach(title => assert.equal(evidence.includes(title), true,
+      `the foot must carry the ${title} section`));
+    // Layer one is the sealed dataset's session coverage, layer two the rows complete on their own declared
+    // inputs, layer three the engine run. Each is named and none is added to another.
+    assert.match(evidence, /4554 of 4689 requested input-sessions present, 135 absent \(2\.88%\) and 135 stale/);
+    assert.match(evidence, /7 of 25 rows have every declared input present and fresh on all 521 sessions/);
+    assert.match(evidence, /17 of 521 sessions allowed by the offline run; the adapter supplied 24 of the 24 model fields/);
+    assert.match(evidence, /No row is engine-ready: the offline run allowed 17 of 521 sessions/);
+    // The version 6 collection feed is named as the earlier read and nothing above counts it.
+    assert.match(evidence, /Earlier read, quoted by no row above: the collection feed/);
+    assert.match(evidence, /names dataset version 6/);
+    assert.match(evidence, /Every count above is the version 10 record and not that one/);
+    assert.equal(/answered an access test/.test(evidence), false, "the feed's route count is not drawn as this card's");
+    // The four artefacts the card read, by path, and the requirement set's own identity.
+    assert.match(evidence, /usd-l1-intended-25f-implementation-requirements-v1, as of 2026-12-26/);
+    ["usd-25f-implementation-requirements-v1.json", "usd-25f-phase12-gap-ledger-v1.json",
+      "usd-25f-intended-executable-v12.json", "usd-25f-collection-feed-v1.json"]
+      .forEach(file => assert.equal(evidence.includes(file), true, `the foot must name ${file}`));
     await foot.locator("> summary").click();
     assert.equal(await foot.evaluate(node => node.open), false, "the disclosure closes again");
     // The scored figures and the older book's consumption belong to another model, so they are not printed under
@@ -303,11 +304,10 @@ test("the required-inputs checklist opens from the drawing, closes, and resets o
 });
 
 
-// "The audit did not measure it" and "the model has defined it as fixed" are two different statements, and the
-// sidebar keeps them apart: a series with no measurement is never read as ready or as a zero, and the shared line
-// is the register's own status rather than a remembered count. Two served records are rewritten in flight, so
-// both are read from the page's own output.
-test("a missing measurement is never read as ready, and the shared line follows the register as it stands", async () => {
+// The ledger's own state is the whole evidence for the Source column: a state the manifest does not list is never
+// read as Identified, and a row with no state on record is not filled in from the row beside it. Two ledger rows
+// are rewritten in flight, so both words are read from the page's own output.
+test("a ledger state the manifest does not list is never read as Identified", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
@@ -315,24 +315,15 @@ test("a missing measurement is never read as ready, and the shared line follows 
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("**/data/usd-layer1-inputs/gatherer-status-v2.json*", async route => {
+    await page.route("**/data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json*", async route => {
       const response = await route.fetch();
       const body = await response.json();
-      const unmeasured = body.progress.missing.series.find(row => row.id === "cboe_vix_close");
-      Object.assign(unmeasured, {
-        access: "present",
-        collection: "not_reported",
-        sessions: null,
-        reason: "the audit published no close for this window"
-      });
-      await route.fulfill({ response, json: body });
-    });
-    await page.route("**/requirements.register.json*", async route => {
-      const response = await route.fetch();
-      const body = await response.json();
-      // One data requirement is answered, so the line that counts the open ones moves by exactly one.
-      const answered = body.requirements.find(requirement => requirement.id === "EV-01");
-      answered.status = "FIXED";
+      const listed = body.ledger.factors.find(row => row.factor_id === "F1");
+      const blank = body.ledger.factors.find(row => row.factor_id === "F2");
+      assert.ok(listed && blank, "the ledger carries the two rows this test rewrites");
+      // F1: a state the manifest's table does not list. F2: no state on record at all.
+      listed.source_access_state = "a_state_the_manifest_does_not_list";
+      blank.source_access_state = null;
       await route.fulfill({ response, json: body });
     });
     await page.goto(url("backtest-engine-v2.html"));
@@ -340,25 +331,37 @@ test("a missing measurement is never read as ready, and the shared line follows 
     await page.locator('[data-node="required"]').click();
     await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
 
-    // No measurement: the row says so in words and stays out of green. It is not a zero and not a closure.
-    const vix = page.locator('.ri-row[data-requirement="live.f1-vix-level"]');
-    assert.equal(await vix.getAttribute("data-status"), "partial");
-    await vix.locator(".ri-row-head").click();
-    const body = await vix.locator(".ri-row-body").innerText();
-    assert.match(body, /no published status measures this series/);
-    assert.doesNotMatch(body, /Every declared input is packaged/);
-    // The series-level sentence is technical, so it is one press further down, in the row's own disclosure.
-    await vix.locator(".ri-row-body > details > summary").click();
-    assert.match(await vix.locator(".ri-row-body > details").innerText(), /not measured against the requested period/);
-
-    // The shared line counts the register as it now stands, and the answered requirement is no longer named.
-    const foot = page.locator("#crChecklist > .ri-technical");
-    await foot.locator("> summary").click();
-    assert.equal(await page.locator(".ri-shared-line").innerText(), "Shared requirements: 4 outstanding.");
-    assert.match(await page.locator(".ri-summary-line").innerText(), /4 shared requirements outstanding/);
-    const shared = await page.locator('.ri-block[data-shared="true"]').innerText();
-    assert.doesNotMatch(shared, /EV-01/);
-    assert.match(shared, /LED-10/);
+    // Two rows that read Identified from the sealed artefacts fall to the negative word, and neither is queued as
+    // work in progress: an unlisted state is not a promise and an absent one is not a match.
+    const states = await page.locator(".ri-row").evaluateAll(nodes => nodes.map(node => {
+      const word = node.querySelector(".ri-cell-source .ri-word");
+      return {
+        row: node.dataset.requirement,
+        status: node.dataset.status,
+        state: word.dataset.sourceState || "not_asked",
+        label: word.textContent.trim()
+      };
+    }));
+    const count = key => states.filter(row => row.state === key).length;
+    assert.deepEqual(states.map(row => row.row), Array.from({ length: 25 }, (unused, index) => `F${index + 1}`));
+    assert.equal(count("identified"), 9);
+    assert.equal(count("in_progress"), 1);
+    assert.equal(count("not_identified"), 7);
+    assert.equal(count("not_asked"), 8);
+    for (const id of ["F1", "F2"]) {
+      const row = states.find(entry => entry.row === id);
+      assert.equal(row.state, "not_identified", `${id} must fall to the negative word`);
+      assert.equal(row.label, "Not identified");
+      assert.equal(row.status, "blocked");
+    }
+    assert.equal(await page.locator('.ri-row[data-status="partial"]').count(), 9);
+    assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
+    // The one summary sentence moves by exactly those two rows and counts nothing from the collection feed.
+    assert.equal(
+      await page.locator(".ri-summary-line").evaluate(node => node.textContent),
+      "Summary: 0 of 25 ready \u00b7 9 identified, not ready \u00b7 8 without an established identity \u00b7 8 not asked" +
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 (h1-v12)."
+    );
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
 });
@@ -373,7 +376,8 @@ test("an unreadable requirement artefact is named and no row is drawn from a rem
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("**/requirements.register.json*", route => route.fulfill({ status: 503, body: "unavailable" }));
+    await page.route("**/data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json*",
+      route => route.fulfill({ status: 503, body: "unavailable" }));
     await page.goto(url("backtest-engine-v2.html"));
     await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
     await page.locator('[data-node="required"]').click();
@@ -381,7 +385,7 @@ test("an unreadable requirement artefact is named and no row is drawn from a rem
     await page.waitForFunction(() => document.querySelectorAll(".ri-error").length > 0);
     const failure = await page.locator("#crChecklist .ri-error").innerText();
     assert.match(failure, /The requirement set could not be read, so no tick is drawn/);
-    assert.match(failure, /requirements\.register\.json/);
+    assert.match(failure, /usd-25f-implementation-requirements-v1\.json/);
     assert.match(failure, /HTTP 503/);
     assert.equal(await page.locator(".ri-row").count(), 0);
     assert.equal(await page.locator(".ri-tick").count(), 0);
@@ -399,10 +403,11 @@ test("an artefact that names another model is refused with expected and received
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("**/data/usd-layer1-inputs/gatherer-status-v2.json*", async route => {
+    await page.route("**/data/usd-layer1-inputs/usd-25f-intended-executable-v12.json*", async route => {
       const response = await route.fetch();
       const body = await response.json();
-      body.identity.executable_model = { id: "usd_l1_25f_h1", version: "usd_l1_25f_h1" };
+      // An adapter that executed another model's rules is another model, whatever the page selected.
+      body.model.key = "usd_l1_25f_h1";
       await route.fulfill({ response, json: body });
     });
     await page.goto(url("backtest-engine-v2.html"));
@@ -412,7 +417,7 @@ test("an artefact that names another model is refused with expected and received
 
     assert.match(await page.locator(".ri-identity .ri-block-title").textContent(), /^Backtest identity mismatch$/);
     const text = await page.locator(".ri-identity").textContent();
-    assert.match(text, /model: expected usd-layer1-challenger-v1, received usd_l1_25f_h1/);
+    assert.match(text, /model: expected usd_candidate_25f_v1, received usd_l1_25f_h1 and usd_candidate_25f_v1/);
     assert.equal(await page.locator(".ri-identity-pair").count() > 0, true);
     // Nothing is drawn from an artefact that names another backtest.
     assert.equal(await page.locator(".ri-row").count(), 0);
@@ -429,9 +434,11 @@ test("an artefact that names another model is refused with expected and received
   } finally { await browser.close(); server.close(); }
 });
 
-// The status currently records a development run of the legacy 25-factor book and of H1. A page that counted it
-// would show this backtest's rows as engine-ready on another model's run, so it is quoted and refused.
-test("a recorded run of the legacy book cannot turn a row green, even when the status claims it consumed the dataset", async () => {
+// The collection feed is an earlier read on another dataset version, and it is quoted rather than counted. Even
+// when it records that every source route was accepted, that every factor was collected and that every
+// requirement is engine-ready, not one row turns green and no count on the card moves: the rows, the Summary and
+// the three layers are the sealed version 10 artefacts', and the feed's own claim is printed as the earlier read.
+test("the collection feed is quoted and never counted, even when it claims every source was accepted", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
@@ -439,32 +446,45 @@ test("a recorded run of the legacy book cannot turn a row green, even when the s
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("**/data/usd-layer1-inputs/gatherer-status-v2.json*", async route => {
+    await page.route("**/data/usd-layer1-inputs/usd-25f-collection-feed-v1.json*", async route => {
       const response = await route.fetch();
       const body = await response.json();
-      body.progress.engine.consumed = true;
-      body.progress.engine.connected = 9;
-      body.progress.engine.denominator = 9;
+      // The feed claims the whole book: every route accepted, every factor collected, every requirement ready.
+      body.summary.routes.source_accepted = 14;
+      Object.assign(body.summary.factors, { collected: 25, engine_ready: 25, ready: 25 });
+      Object.assign(body.summary.requirements, { collected: 62, engine_ready: 62, ready: 62 });
       await route.fulfill({ response, json: body });
     });
     await page.goto(url("backtest-engine-v2.html"));
     await page.waitForFunction(() => document.querySelector("#crHint").textContent.includes("evidence sources read"));
     await page.locator('[data-node="required"]').click();
-    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length === 25);
 
-    // The selection itself still matches, so the rows are drawn - and not one of them is ready.
+    // The selection still matches and the rows are drawn - and not one of them is ready on the feed's word.
     assert.equal(await page.locator(".ri-identity").count(), 0);
     assert.equal(await page.locator(".ri-row").count(), 25);
-    await page.locator("#crChecklist > .ri-technical > summary").click();
-    assert.match(await page.locator(".ri-summary-line").innerText(), /Summary: 0 of 25 ready/);
     assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
+    assert.equal(await page.locator('[data-engine-state="ready"]').count(), 0);
+    const words = await page.locator(".ri-row .ri-cell-source .ri-word").evaluateAll(nodes => nodes.map(node => node.dataset.sourceState || "not_asked"));
+    assert.equal(words.filter(key => key === "identified").length, 11, "the feed's collection does not identify a row");
+    assert.equal(words.filter(key => key === "in_progress").length, 1);
+    assert.equal(words.filter(key => key === "not_identified").length, 5);
+    assert.equal(words.filter(key => key === "not_asked").length, 8);
 
-    // The evidence names the run it refused, in the status's own terms.
+    // The count the page prints is the offline run's, which allowed none of the 521 sessions.
+    await page.locator("#crChecklist > .ri-technical > summary").click();
+    assert.equal(
+      await page.locator(".ri-summary-line").evaluate(node => node.textContent),
+      "Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked" +
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 (h1-v12)."
+    );
+    assert.match(await page.locator('.ri-layer[data-layer="ready"]').innerText(), /17 of 521 sessions allowed/);
+
+    // The feed's claim is printed as the earlier read, in the feed's own numbers, and explicitly not as the count.
     const evidence = await page.locator("#crChecklist > .ri-technical").innerText();
-    assert.match(evidence, /the recorded run is not this model's run/i);
-    assert.match(evidence, /usd_candidate_25f_v1/i);
-    assert.match(evidence, /not usd-layer1-challenger-v1/i);
-    assert.match(evidence, /no row is ready from it/i);
+    assert.match(evidence, /names dataset version 6/);
+    assert.match(evidence, /Its own record is 14 routes, 5 access-tested and 14 source-accepted, 25 factors and 62 requirements/);
+    assert.match(evidence, /Every count above is the version 10 record and not that one/);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
 });
@@ -478,7 +498,7 @@ test("a slow read cannot draw under another selection, and a reload keeps the ch
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("**/requirements.register.json*", async route => {
+    await page.route("**/data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json*", async route => {
       const response = await route.fetch();
       await new Promise(resolve => setTimeout(resolve, 1200));
       await route.fulfill({ response });
@@ -488,7 +508,7 @@ test("a slow read cannot draw under another selection, and a reload keeps the ch
     await page.locator('[data-node="required"]').click();
     assert.equal(await page.locator("#crProgress").isVisible(), true);
 
-    // The selection changes while the register is still being read: the checklist goes with it.
+    // The selection changes while the requirement set is still being read: the checklist goes with it.
     await page.selectOption("#crAsset", "EUR");
     assert.equal(await page.locator("#crProgress").isVisible(), false);
     assert.equal(await page.locator(".ri-row").count(), 0);
@@ -669,7 +689,8 @@ test("the challenger keeps its own requirement rows and selection across the tri
     // The challenger's own requirement set, as the diagram draws it before the handoff.
     const before = await page.locator(".ri-row").evaluateAll(nodes => nodes.map(node => node.dataset.requirement));
     assert.equal(before.length, 25);
-    assert.ok(before.includes("live.f1-vix-level"), `the register's own chain ids: ${before.slice(0, 3).join(", ")}`);
+    assert.deepEqual(before, Array.from({ length: 25 }, (unused, index) => `F${index + 1}`),
+      "the book's own 25 rows, in the ledger's order");
 
     // Out: the panel answers with the identity gap, and draws none of its own factors.
     const href = await page.locator("#crProgress [data-target=\"historical-data-panel\"]").first().getAttribute("href");
@@ -697,10 +718,10 @@ test("the challenger keeps its own requirement rows and selection across the tri
   } finally { await browser.close(); server.close(); }
 });
 
-// The Required inputs panel publishes the sealed storage position of dataset version 6, keeps the panel's own
-// version 3 read as labelled history, and never prints six stored sessions as the present state. The access
-// count names what it measures: four routes answered an access test, none is a source-accepted route. The
-// panel survives a width change and a selection change without carrying the feed into another backtest.
+// The Required inputs panel publishes the sealed position of dataset version 10 in three layers that are never
+// added together: what the dataset stores, what a row's own declared inputs complete, and what the offline run
+// allowed. The collection feed's version 6 position is quoted as the earlier read and counted nowhere. The panel
+// survives a width change and a selection change without carrying the feed into another backtest.
 test("the USD 25-factor Required inputs panel publishes the sealed position, at every width", async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
@@ -720,72 +741,59 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
     const technical = page.locator("#crChecklist > .ri-technical");
     assert.equal(await technical.evaluate(node => node.open), false);
     await technical.locator("> summary").click();
-    await page.waitForFunction(() => {
-      const line = document.querySelector(".ri-feed .ri-feed-line");
-      return Boolean(line) && line.textContent.includes("answered an access test");
-    });
+    await page.waitForFunction(() => document.querySelectorAll("#crChecklist .ri-layer").length === 3);
 
-    // Three stages, each with a word: storage, export and engine consumption.
-    assert.equal(await page.locator(".ri-feed .ri-stage").count(), 3);
-    const stages = (await page.locator(".ri-feed .ri-stage").evaluateAll(nodes => nodes.map(node => node.textContent))).join("\n");
-    assert.match(stages, /521 of 521 requested session starts are stored in dataset version 6/);
-    assert.match(stages, /Export prepared/);
-    assert.match(stages, /Not loaded by the engine/);
+    // Three coverage layers, counted apart: what the sealed dataset stores, what a row's own declared inputs
+    // complete, and what the offline run allowed. None is added to another and the last one is zero.
+    assert.equal(await page.locator(".ri-layer").count(), 3);
+    const values = await page.locator('.ri-layer[data-layer="values"]').evaluate(node => node.textContent);
+    assert.match(values, /Stored in sealed dataset v10/);
+    assert.match(values, /4554 of 4689 requested input-sessions present, 135 absent \(2\.88%\) and 135 stale under the declared freshness rules/);
+    const complete = await page.locator('.ri-layer[data-layer="packaged"]').evaluate(node => node.textContent);
+    assert.match(complete, /Complete on the row's own declared inputs/);
+    assert.match(complete, /7 of 25 rows have every declared input present and fresh on all 521 sessions/);
+    const ready = await page.locator('.ri-layer[data-layer="ready"]').evaluate(node => node.textContent);
+    assert.match(ready, /Engine input ready/);
+    assert.match(ready, /17 of 521 sessions allowed by the offline run; the adapter supplied 24 of the 24 model fields, so no row is ready/);
+    const layerText = await page.locator(".ri-layer").evaluateAll(nodes => nodes.map(node => node.textContent).join(" "));
+    assert.equal(/version 6/.test(layerText), false, "no stored count on the card is version 6's");
+    assert.equal(/answered an access test/.test(layerText), false, "nor the feed's route count");
 
-    // The counts name their denominators, and access tested is not source accepted.
-    const lines = await page.locator(".ri-feed .ri-feed-line").evaluateAll(nodes => nodes.map(node => node.textContent));
-    assert.match(lines[0], /5 of 14 source routes answered an access test with the requested sample/);
-    assert.match(lines[0], /0 of 14 are source-accepted/);
-    assert.match(lines[0], /1 carries a sealed dataset/);
-    assert.match(lines[1], /25 factors, 62 requirements: 0 factors collected, 0 factors engine-ready/);
-    const feedText = await page.locator(".ri-feed").evaluate(node => node.textContent);
-    assert.match(feedText, /Access tested: the endpoint returned the requested sample/);
-    assert.match(feedText, /Source accepted: the source's suitability for the named instrument and its permissions are both established/);
-    // The German leg answered an access test on 2026-12-07, its source was decided the same day, and its
-    // publication clock is still unverified: the row says all three.
-    assert.match(feedText, /Access tested, publication clock unverified/);
-    assert.match(feedText, /ZAR 2\.0-year derived yield/);
-    assert.match(feedText, /Astra answers F3-CLOCK/);
-    assert.match(feedText, /Deutsche Bundesbank/);
+    // The one summary sentence carries the same position, so the page cannot print two answers.
+    assert.equal(
+      await page.locator(".ri-summary-line").evaluate(node => node.textContent),
+      "Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked" +
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 (h1-v12)."
+    );
+    // Closed again, so the factor rows are measured at each width without an open foot in the way.
+    await technical.locator("> summary").click();
 
-    // The earlier position is labelled as history, not published as the current one.
-    const history = await page.locator(".ri-feed .ri-feed-history").evaluate(node => node.textContent);
-    assert.match(history, /Dataset version 3 held 6 of 521 requested session-inputs/);
-    assert.match(history, /preserved as historical evidence and superseded by version 6/);
-    const earlier = await page.locator(".ri-feed p", { hasText: "Earlier read, not the storage position" }).first().evaluate(node => node.textContent);
-    assert.match(earlier, /dataset version 3 with 6 packaged session/);
+    // Every width: the panel is a page block, so it stacks rather than sending the reader sideways.
+    for (const width of [1440, 1180, 860, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForFunction(() => document.querySelectorAll(".ri-row").length === 25);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false,
+        `the panel must not send the reader sideways at ${width}px`);
+      assert.equal(await page.locator(".ri-row").first().isVisible(), true, `the first row is drawn at ${width}px`);
+      assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
+    }
 
-    // Twenty-five rows, none ready, and the DGS2 row states the stored position beside the measurement.
+    // Twenty-five rows, none ready, and a row states version 10's coverage of its own declared input beside the
+    // stored observations its bundle carries, so a packaged series count cannot read as the session coverage.
+    await page.setViewportSize({ width: 1440, height: 1000 });
     assert.equal(await page.locator(".ri-row").count(), 25);
-    assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
-    const body = page.locator('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-body');
-    await page.locator('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-head').click();
+    const body = page.locator('.ri-row[data-requirement="F2"] .ri-row-body');
+    await page.locator('.ri-row[data-requirement="F2"] .ri-row-head').click();
     await page.waitForFunction(() => {
-      const node = document.querySelector('.ri-row[data-requirement="live.f2-us-2y-delta"] .ri-row-body');
-      return Boolean(node) && !node.hidden && node.textContent.includes("dataset v6");
+      const node = document.querySelector('.ri-row[data-requirement="F2"] .ri-row-body');
+      return Boolean(node) && !node.hidden && node.textContent.includes("dataset v10");
     });
     const text = await body.evaluate(node => node.textContent);
-    assert.match(text, /521 of 521 requested trading days carry a stored package in dataset v6/);
-    assert.match(text, /a stored package is not a ready morning/);
-    assert.match(text, /earlier dataset v3 read of 6/);
-    assert.equal(/only 6 of them are packaged/.test(text), false);
-    assert.equal(/\(480 are not\)/.test(text), false);
-    // The per-series packaging count is one press further down, in the row's own disclosure.
-    await body.locator("> details > summary").click();
-    assert.match(await body.evaluate(node => node.textContent), /521 of 521 inside dataset v6/);
-
-    // The foot's coverage layers carry the same position, so the page cannot print two answers.
-    const layers = await page.locator('.ri-layer[data-layer="packaged"]').evaluate(node => node.textContent);
-    assert.match(layers, /521 of 521 requested session-inputs are stored in dataset v6/);
-
-    // A phone width: the panel is a page block, so it stacks rather than sending the reader sideways.
-    await page.keyboard.press("Escape");
-    await page.setViewportSize({ width: 390, height: 900 });
-    await page.locator('[data-node="required"]').click();
-    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    assert.equal(await page.locator(".ri-row").first().isVisible(), true);
-    assert.equal(await page.locator('.ri-row[data-status="ready"]').count(), 0);
+    assert.match(text, /input:front 521 present, 0 absent, 0 stale in dataset v10/);
+    assert.match(text, /The sealed bundle packages 458 stored observations of us_2y_yield, which is the packaged side of the bundle and not the session coverage counted above/);
+    assert.match(text, /Blocked by G7 publication clock and vintage/);
+    assert.equal(/dataset v6/.test(text), false, "a version 6 count is not drawn in a row read from version 10");
+    assert.equal(/answered an access test/.test(text), false, "nor the collection feed's route count");
 
     // Another asset draws no rows at all, and coming back draws them fresh rather than from a cached selection.
     await page.selectOption("#crAsset", "EUR");
@@ -794,7 +802,7 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
     await page.selectOption("#crAsset", "USD");
     await page.waitForFunction(() => document.querySelectorAll(".cr-node").length > 0);
     await page.locator('[data-node="required"]').click();
-    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length === 25);
     assert.equal(await page.locator(".ri-row").count(), 25);
     assert.deepEqual(errors, []);
   } finally {
@@ -875,5 +883,57 @@ test("the required inputs panel defines its four words", async () => {
     server.close();
   }
 });
+
+// The page the reader opens is the version 12 page: the Required inputs foot carries the four-condition report
+// built over sealed dataset version 12 (h1-v12) - the FTMO DXY.cash accuracy, the three scored markets with
+// BTC/USD declared unscored, and the two L2L mechanics tests reported blocked - and it never prints a legacy
+// model's win rate or a historical dataset as this model's.
+test("the page carries the four-condition backtest over sealed dataset version 12 and no legacy result", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url("backtest-engine-v2.html"));
+    await page.waitForFunction(() => document.querySelector("#crHint") &&
+      document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    const foot = page.locator("#crProgress .ri-technical");
+    await foot.locator("> summary").click();
+    const evidence = await foot.innerText();
+
+    // The section is present, titled with the sealed version the report names, and the report file is cited.
+    assert.equal(evidence.includes("THE FOUR-CONDITION BACKTEST OVER SEALED DATASET VERSION 12 (SEAL H1-V12)"), true);
+    assert.equal(evidence.includes("usd-25f-v12-four-condition-report-v1.json"), true);
+    // Condition 1: the broker DXY.cash accuracy, with its own denominator and lower bound.
+    assert.match(evidence, /Condition 1, USD direction against the FTMO DXY\.cash: DXY\.cash \(FTMO spot CFD\): 109 calls, 84 scored \(37 hit, 47 miss\), 18 flat, 7 with no outcome; accuracy 44\.05%, Wilson 95% lower bound 33\.92% against the frozen flat band 0\.086%/);
+    // Condition 2: three markets scored, each with its own band, and BTC/USD named unscored.
+    assert.match(evidence, /Condition 2, direction across EUR\/USD, XAU\/USD, NAS100 and BTC\/USD: EUR\/USD: 109 calls, 69 scored \(32 hit, 37 miss\), 20 flat, 20 with no outcome; accuracy 46\.38%/);
+    assert.match(evidence, /XAU\/USD \(OANDA broker spot quote\): 109 calls, 85 scored \(50 hit, 35 miss\), 21 flat, 3 with no outcome; accuracy 58\.82%/);
+    assert.match(evidence, /NAS100 \(OANDA NAS100_USD broker CFD quote\): 109 calls, 89 scored \(46 hit, 43 miss\), 14 flat, 6 with no outcome; accuracy 51\.69%/);
+    assert.match(evidence, /BTC\/USD is not scored: sealed dataset version 12 carries no BTC\/USD series of any timeframe/);
+    // Conditions 3 and 4 are blocked, with no simulated trade, R multiple, drawdown or equity curve.
+    assert.match(evidence, /Condition 3, Full L2L 5R mechanics test: blocked, 0 trades, win rate none, drawdown none, an empty equity curve/);
+    assert.match(evidence, /Condition 4, Half L2L 3R mechanics test: blocked, 0 trades, win rate none, drawdown none, an empty equity curve/);
+    // The gate counts are reconciled where the reader meets them: E2 316 + E3 6 - 4 = 318 blocked.
+    assert.match(evidence, /E2 blocked 316 \(closed 312 \+ undefined 4\); E3 blocked 6, of which 4 were already blocked at E2; 316 \+ 6 - 4 = 318 = blocked mornings/);
+    assert.match(evidence, /BTC\/USD \(one-hour bars/);
+    assert.equal(evidence.includes("of 521 sessions"), true);
+    // No legacy result, no historical dataset and no other model's score is printed as this one's.
+    assert.equal(/Win rate - verified/.test(evidence), false);
+    assert.equal(/Legacy book consumption/.test(evidence), false);
+    assert.equal(/seal h1-v10\)/.test(evidence), true, "the gap ledger's own basis is still named as version 10");
+    assert.match(evidence, /read dataset version 12 through the engine's own reader: 15 sealed bundles verified against seal h1-v12/);
+    assert.match(evidence, /usd-25f-intended-executable-v12\.json/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 
 

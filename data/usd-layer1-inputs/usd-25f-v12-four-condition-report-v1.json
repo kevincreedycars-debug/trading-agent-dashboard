@@ -1,0 +1,1032 @@
+{
+  "schema_version": "usd-l1-usd-25f-four-condition-report-v1",
+  "built_on": "2026-12-27",
+  "research_only": true,
+  "builder": "scripts/build_usd_25f_v12_four_condition_report.js [--check]",
+  "purpose": "the four conditions agreed for the final USD 25-factor backtest, read off the version 12 record and the committed evidence: two directional conditions, scored on the sealed outcome series, and the two L2L mechanics simulations, blocked with the exact coverage they are missing",
+  "authority": "research only: no rule approved, no PA-1 signed, no trade placed, no edge claimed; an abstention is neither a hit nor a miss and a blocked morning never enters a denominator",
+  "source": {
+    "executable_record": "data/usd-layer1-inputs/usd-25f-intended-executable-v12.json",
+    "executable_sha256": "75bb75a2431ad6c3841cfbfa80ccce8337b1385e04b3bdc8151bbd4866cf8c13",
+    "seal_record": "data/usd-layer1-inputs/usd-25f-dataset-v12-seal-record-v1.json",
+    "seal_record_sha256": "fae35fad6be8e8d4e6b01f729b197f51c3753df0a0423360f04cb6f1e68d0987",
+    "seal_id": "h1-v12",
+    "dataset_version": 12,
+    "seal_sha256": "4b07ff268498e8daa138c681ccd891bea2e88d701204a250792810883fdea4df",
+    "window": {
+      "first_session": "2024-12-02",
+      "last_session": "2026-11-30",
+      "sessions": 521
+    },
+    "model": {
+      "version": "usd-l1-decision-rules-v1.0.0"
+    },
+    "scoring_version": "usd-l1-intended-25f-scoring-v1",
+    "scoring_contract": {
+      "source": "lib/layer1_backtesting/scoring_contract.js (FROZEN_BEFORE_SCORING) and run-v1.json#run.splits, flat_bands",
+      "splits": {
+        "development": {
+          "start": "2024-01-02",
+          "end": "2025-03-31"
+        },
+        "validation": {
+          "start": "2025-04-01",
+          "end": "2025-10-31"
+        },
+        "holdout": {
+          "start": "2025-11-01",
+          "end": "2026-12-31"
+        }
+      },
+      "flat_treatment": "a move inside the frozen band is excluded from the denominator and counted separately",
+      "abstention": "an abstention is neither a hit nor a miss; a called abstention still scores, because the direction was issued",
+      "blocked": "a blocked morning never enters a denominator, even when a band was computed",
+      "uncertainty": "every accuracy is printed with its denominator and a Wilson 95% lower bound"
+    }
+  },
+  "sessions": {
+    "run": 521,
+    "outcomes": {
+      "allowed": 17,
+      "blocked": 318,
+      "abstained": 186
+    },
+    "calls": 109,
+    "bullish": 54,
+    "bearish": 55,
+    "trades": 17,
+    "abstentions": {
+      "total": 186,
+      "deadband_no_call": 94,
+      "called_but_abstained": 92
+    },
+    "bands": {
+      "1": 15,
+      "2": 65,
+      "3": 25,
+      "4": 4,
+      "5": 0
+    },
+    "blocked_with_a_band": 1,
+    "sessions_with_all_twelve_signals": 278,
+    "calls_on_all_twelve_signals": 54
+  },
+  "gate_reconciliation": {
+    "sessions": 521,
+    "outcomes": {
+      "allowed": 17,
+      "blocked": 318,
+      "abstained": 186
+    },
+    "failed_checks": {
+      "E2": 316,
+      "E5": 411,
+      "E3": 6,
+      "E6": 93
+    },
+    "E2": {
+      "sessions_blocked": 316,
+      "gate_closed": 312,
+      "gate_undefined": 4,
+      "rule": "E2 blocks a morning whose RG-4 volatility gate is closed or undefined at the 05:00 London cutoff; the gate is read off the sealed EUR/USD one-hour tape",
+      "check": true
+    },
+    "E3": {
+      "sessions_blocked": 6,
+      "also_blocked_at_E2": 4,
+      "E3_only": 2,
+      "rule": "E3 blocks a morning whose vote belongs to a direction row that may not vote on it (a missing or stale input); its own provenance list is in the record"
+    },
+    "blocked_union": {
+      "formula": "E2 + E3 - sessions failing both = blocked mornings",
+      "arithmetic": "316 + 6 - 4 = 318",
+      "blocked_outcome": 318,
+      "holds": true
+    },
+    "gate_states": {
+      "open": 205,
+      "closed": 312,
+      "undefined": 4
+    },
+    "blocked_with_a_band": 1,
+    "E5_and_E6": {
+      "E5": 411,
+      "E6": 93,
+      "note": "E5 (the family vote leaves the deadband and nets away from zero) and E6 (the provisional trade rule) abstain rather than block, and the run records them on blocked mornings too, so they are never added to a blocked count"
+    },
+    "by_outcome_and_failed_check": {
+      "abstained|E5": 94,
+      "abstained|E6": 92,
+      "allowed|": 17,
+      "blocked|E2+E3+E5": 4,
+      "blocked|E2+E5": 312,
+      "blocked|E3+E5": 1,
+      "blocked|E3+E6": 1
+    }
+  },
+  "conditions": [
+    {
+      "id": 1,
+      "key": "usd_direction_ftmo_dxy_cash",
+      "title": "USD directional accuracy against the FTMO DXY.cash",
+      "status": "scored",
+      "outcome_tape": {
+        "sealed_input": "ice",
+        "records": 477,
+        "sessions_in_window": 477,
+        "first_record": "2024-12-12",
+        "last_record": "2026-11-11",
+        "sha256": "f4053bc27023a92b3cf56bf92f37c54da10653bc96a7e6d4727feb9df0ec69d3",
+        "provenance": "the FTMO DXY.cash one-hour export the sealed ice bundle carries; not the ICE cash DXY, whose licence stays open"
+      },
+      "benchmark": {
+        "key": "DXY",
+        "label": "DXY.cash (FTMO spot CFD)",
+        "instrument": "FTMO DXY.cash one-hour tape (sealed ice bundle)",
+        "is_official_benchmark": null,
+        "usd_bullish_predicts": "UP",
+        "flat_band_pct": 0.086,
+        "flat_band_source": "run-v1.json#results.dxy_broker_cfd.flat_band_pct (the lane's own frozen band)",
+        "read": "the sealed record's own 05:00-to-05:00 simple return between its two boundary operands, keyed to the session the opening operand belongs to",
+        "note": null,
+        "calls": 109,
+        "hit": 37,
+        "miss": 47,
+        "flat": 18,
+        "no_outcome": 7,
+        "scored": 84,
+        "accuracy_pct": 44.05,
+        "wilson_lower_95_pct": 33.92,
+        "by_band": {
+          "1": {
+            "hit": 7,
+            "miss": 6,
+            "flat": 2,
+            "no_outcome": 0,
+            "scored": 13,
+            "accuracy": 0.5385,
+            "wilson_lower_95": 0.2914,
+            "calls": 15
+          },
+          "2": {
+            "hit": 22,
+            "miss": 28,
+            "flat": 10,
+            "no_outcome": 5,
+            "scored": 50,
+            "accuracy": 0.44,
+            "wilson_lower_95": 0.3116,
+            "calls": 65
+          },
+          "3": {
+            "hit": 8,
+            "miss": 10,
+            "flat": 5,
+            "no_outcome": 2,
+            "scored": 18,
+            "accuracy": 0.4444,
+            "wilson_lower_95": 0.2456,
+            "calls": 25
+          },
+          "4": {
+            "hit": 0,
+            "miss": 3,
+            "flat": 1,
+            "no_outcome": 0,
+            "scored": 3,
+            "accuracy": 0,
+            "wilson_lower_95": 0,
+            "calls": 4
+          }
+        },
+        "by_split": {
+          "development": {
+            "hit": 6,
+            "miss": 11,
+            "flat": 0,
+            "no_outcome": 1,
+            "scored": 17,
+            "accuracy": 0.3529,
+            "wilson_lower_95": 0.1731,
+            "calls": 18
+          },
+          "holdout": {
+            "hit": 21,
+            "miss": 24,
+            "flat": 12,
+            "no_outcome": 3,
+            "scored": 45,
+            "accuracy": 0.4667,
+            "wilson_lower_95": 0.3293,
+            "calls": 60
+          },
+          "validation": {
+            "hit": 10,
+            "miss": 12,
+            "flat": 6,
+            "no_outcome": 3,
+            "scored": 22,
+            "accuracy": 0.4545,
+            "wilson_lower_95": 0.2692,
+            "calls": 31
+          }
+        },
+        "by_data_completeness": {
+          "definition": "a morning with all twelve voting signals usable (usable_signals = 12) is 100 % verified required data; every other called morning is reported beside it and never mixed into it",
+          "all_twelve_signals": {
+            "calls": 54,
+            "hit": 21,
+            "miss": 20,
+            "flat": 9,
+            "no_outcome": 4,
+            "scored": 41,
+            "accuracy_pct": 51.22,
+            "wilson_lower_95_pct": 36.48
+          },
+          "short_of_twelve": {
+            "calls": 55,
+            "hit": 16,
+            "miss": 27,
+            "flat": 9,
+            "no_outcome": 3,
+            "scored": 43,
+            "accuracy_pct": 37.21,
+            "wilson_lower_95_pct": 24.38
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "key": "direction_four_markets",
+      "title": "Directional accuracy across EUR/USD, XAU/USD, NAS100 and BTC/USD",
+      "status": "scored_on_three_of_four",
+      "markets": [
+        {
+          "key": "EURUSD",
+          "label": "EUR/USD",
+          "instrument": "OANDA EUR/USD one-hour tape (sealed eurusd_h1_tape)",
+          "is_official_benchmark": null,
+          "usd_bullish_predicts": "DOWN",
+          "flat_band_pct": 0.1,
+          "flat_band_source": "run-v1.json#run.flat_bands.EURUSD.flat_band_pct (20th percentile of the development-window absolute move, frozen before scoring)",
+          "read": "the closed bar at the 05:00 London cut-off and the closed bar at the next local date's 05:00 (inputs.priceAtCompletedBar: no bar that had not completed is read)",
+          "note": null,
+          "calls": 109,
+          "hit": 32,
+          "miss": 37,
+          "flat": 20,
+          "no_outcome": 20,
+          "scored": 69,
+          "accuracy_pct": 46.38,
+          "wilson_lower_95_pct": 35.11,
+          "by_band": {
+            "1": {
+              "hit": 5,
+              "miss": 3,
+              "flat": 4,
+              "no_outcome": 3,
+              "scored": 8,
+              "accuracy": 0.625,
+              "wilson_lower_95": 0.3057,
+              "calls": 15
+            },
+            "2": {
+              "hit": 18,
+              "miss": 20,
+              "flat": 11,
+              "no_outcome": 16,
+              "scored": 38,
+              "accuracy": 0.4737,
+              "wilson_lower_95": 0.3248,
+              "calls": 65
+            },
+            "3": {
+              "hit": 9,
+              "miss": 11,
+              "flat": 4,
+              "no_outcome": 1,
+              "scored": 20,
+              "accuracy": 0.45,
+              "wilson_lower_95": 0.2582,
+              "calls": 25
+            },
+            "4": {
+              "hit": 0,
+              "miss": 3,
+              "flat": 1,
+              "no_outcome": 0,
+              "scored": 3,
+              "accuracy": 0,
+              "wilson_lower_95": 0,
+              "calls": 4
+            }
+          },
+          "by_split": {
+            "development": {
+              "hit": 4,
+              "miss": 6,
+              "flat": 4,
+              "no_outcome": 4,
+              "scored": 10,
+              "accuracy": 0.4,
+              "wilson_lower_95": 0.1682,
+              "calls": 18
+            },
+            "holdout": {
+              "hit": 17,
+              "miss": 22,
+              "flat": 12,
+              "no_outcome": 9,
+              "scored": 39,
+              "accuracy": 0.4359,
+              "wilson_lower_95": 0.293,
+              "calls": 60
+            },
+            "validation": {
+              "hit": 11,
+              "miss": 9,
+              "flat": 4,
+              "no_outcome": 7,
+              "scored": 20,
+              "accuracy": 0.55,
+              "wilson_lower_95": 0.3421,
+              "calls": 31
+            }
+          },
+          "by_data_completeness": {
+            "definition": "a morning with all twelve voting signals usable (usable_signals = 12) is 100 % verified required data; every other called morning is reported beside it and never mixed into it",
+            "all_twelve_signals": {
+              "calls": 54,
+              "hit": 18,
+              "miss": 20,
+              "flat": 14,
+              "no_outcome": 2,
+              "scored": 38,
+              "accuracy_pct": 47.37,
+              "wilson_lower_95_pct": 32.48
+            },
+            "short_of_twelve": {
+              "calls": 55,
+              "hit": 14,
+              "miss": 17,
+              "flat": 6,
+              "no_outcome": 18,
+              "scored": 31,
+              "accuracy_pct": 45.16,
+              "wilson_lower_95_pct": 29.16
+            }
+          }
+        },
+        {
+          "key": "XAUUSD",
+          "label": "XAU/USD (OANDA broker spot quote)",
+          "instrument": "OANDA XAU/USD one-hour boundary prices (sealed gold bundle operands)",
+          "is_official_benchmark": false,
+          "usd_bullish_predicts": "DOWN",
+          "flat_band_pct": 0.152,
+          "flat_band_source": "run-v1.json#run.flat_bands.XAUUSD.flat_band_pct (20th percentile of the development-window absolute 05:00-to-05:00 move, frozen before scoring)",
+          "read": "the boundary price the sealed gold record's own operands carry at the session's 05:00 London print and at the next session's, and the one-session simple return between them",
+          "note": "a broker spot quote labelled as such: not an official bullion benchmark and not a licensed series (BLK-20-1 open)",
+          "calls": 109,
+          "hit": 50,
+          "miss": 35,
+          "flat": 21,
+          "no_outcome": 3,
+          "scored": 85,
+          "accuracy_pct": 58.82,
+          "wilson_lower_95_pct": 48.2,
+          "by_band": {
+            "1": {
+              "hit": 11,
+              "miss": 2,
+              "flat": 2,
+              "no_outcome": 0,
+              "scored": 13,
+              "accuracy": 0.8462,
+              "wilson_lower_95": 0.5776,
+              "calls": 15
+            },
+            "2": {
+              "hit": 23,
+              "miss": 24,
+              "flat": 15,
+              "no_outcome": 3,
+              "scored": 47,
+              "accuracy": 0.4894,
+              "wilson_lower_95": 0.3528,
+              "calls": 65
+            },
+            "3": {
+              "hit": 14,
+              "miss": 8,
+              "flat": 3,
+              "no_outcome": 0,
+              "scored": 22,
+              "accuracy": 0.6364,
+              "wilson_lower_95": 0.4295,
+              "calls": 25
+            },
+            "4": {
+              "hit": 2,
+              "miss": 1,
+              "flat": 1,
+              "no_outcome": 0,
+              "scored": 3,
+              "accuracy": 0.6667,
+              "wilson_lower_95": 0.2077,
+              "calls": 4
+            }
+          },
+          "by_split": {
+            "development": {
+              "hit": 10,
+              "miss": 4,
+              "flat": 3,
+              "no_outcome": 1,
+              "scored": 14,
+              "accuracy": 0.7143,
+              "wilson_lower_95": 0.4535,
+              "calls": 18
+            },
+            "holdout": {
+              "hit": 27,
+              "miss": 21,
+              "flat": 11,
+              "no_outcome": 1,
+              "scored": 48,
+              "accuracy": 0.5625,
+              "wilson_lower_95": 0.4227,
+              "calls": 60
+            },
+            "validation": {
+              "hit": 13,
+              "miss": 10,
+              "flat": 7,
+              "no_outcome": 1,
+              "scored": 23,
+              "accuracy": 0.5652,
+              "wilson_lower_95": 0.3681,
+              "calls": 31
+            }
+          },
+          "by_data_completeness": {
+            "definition": "a morning with all twelve voting signals usable (usable_signals = 12) is 100 % verified required data; every other called morning is reported beside it and never mixed into it",
+            "all_twelve_signals": {
+              "calls": 54,
+              "hit": 27,
+              "miss": 14,
+              "flat": 11,
+              "no_outcome": 2,
+              "scored": 41,
+              "accuracy_pct": 65.85,
+              "wilson_lower_95_pct": 50.55
+            },
+            "short_of_twelve": {
+              "calls": 55,
+              "hit": 23,
+              "miss": 21,
+              "flat": 10,
+              "no_outcome": 1,
+              "scored": 44,
+              "accuracy_pct": 52.27,
+              "wilson_lower_95_pct": 37.94
+            }
+          }
+        },
+        {
+          "key": "NAS100",
+          "label": "NAS100 (OANDA NAS100_USD broker CFD quote)",
+          "instrument": "OANDA NAS100_USD one-hour boundary prices (sealed nasdaq100_cfd bundle operands)",
+          "is_official_benchmark": false,
+          "usd_bullish_predicts": "DOWN",
+          "flat_band_pct": 0.21,
+          "flat_band_source": "run-v1.json#run.flat_bands.NAS100.flat_band_pct (20th percentile of the development-window absolute 05:00-to-05:00 move, frozen before scoring)",
+          "read": "the boundary price the sealed nasdaq100_cfd record's own operands carry at the session's 05:00 London print and at the next session's, and the one-session simple return between them",
+          "note": "a broker contract for difference labelled as such: not the Nasdaq-100 index (NDX) level, not an official index value and not the QQQ close (BLK-20-2 open)",
+          "calls": 109,
+          "hit": 46,
+          "miss": 43,
+          "flat": 14,
+          "no_outcome": 6,
+          "scored": 89,
+          "accuracy_pct": 51.69,
+          "wilson_lower_95_pct": 41.45,
+          "by_band": {
+            "1": {
+              "hit": 5,
+              "miss": 6,
+              "flat": 2,
+              "no_outcome": 2,
+              "scored": 11,
+              "accuracy": 0.4545,
+              "wilson_lower_95": 0.2127,
+              "calls": 15
+            },
+            "2": {
+              "hit": 27,
+              "miss": 26,
+              "flat": 8,
+              "no_outcome": 4,
+              "scored": 53,
+              "accuracy": 0.5094,
+              "wilson_lower_95": 0.3788,
+              "calls": 65
+            },
+            "3": {
+              "hit": 13,
+              "miss": 9,
+              "flat": 3,
+              "no_outcome": 0,
+              "scored": 22,
+              "accuracy": 0.5909,
+              "wilson_lower_95": 0.3873,
+              "calls": 25
+            },
+            "4": {
+              "hit": 1,
+              "miss": 2,
+              "flat": 1,
+              "no_outcome": 0,
+              "scored": 3,
+              "accuracy": 0.3333,
+              "wilson_lower_95": 0.0615,
+              "calls": 4
+            }
+          },
+          "by_split": {
+            "development": {
+              "hit": 8,
+              "miss": 7,
+              "flat": 1,
+              "no_outcome": 2,
+              "scored": 15,
+              "accuracy": 0.5333,
+              "wilson_lower_95": 0.3012,
+              "calls": 18
+            },
+            "holdout": {
+              "hit": 20,
+              "miss": 25,
+              "flat": 11,
+              "no_outcome": 4,
+              "scored": 45,
+              "accuracy": 0.4444,
+              "wilson_lower_95": 0.3094,
+              "calls": 60
+            },
+            "validation": {
+              "hit": 18,
+              "miss": 11,
+              "flat": 2,
+              "no_outcome": 0,
+              "scored": 29,
+              "accuracy": 0.6207,
+              "wilson_lower_95": 0.44,
+              "calls": 31
+            }
+          },
+          "by_data_completeness": {
+            "definition": "a morning with all twelve voting signals usable (usable_signals = 12) is 100 % verified required data; every other called morning is reported beside it and never mixed into it",
+            "all_twelve_signals": {
+              "calls": 54,
+              "hit": 22,
+              "miss": 21,
+              "flat": 8,
+              "no_outcome": 3,
+              "scored": 43,
+              "accuracy_pct": 51.16,
+              "wilson_lower_95_pct": 36.75
+            },
+            "short_of_twelve": {
+              "calls": 55,
+              "hit": 24,
+              "miss": 22,
+              "flat": 6,
+              "no_outcome": 3,
+              "scored": 46,
+              "accuracy_pct": 52.17,
+              "wilson_lower_95_pct": 38.14
+            }
+          }
+        }
+      ],
+      "unavailable": [
+        {
+          "key": "BTCUSD",
+          "label": "BTC/USD",
+          "status": "not_scored_no_sealed_outcome_tape",
+          "instrument": "BTC/USD, 05:00 Europe/London to 05:00 Europe/London session move",
+          "timeframe": "one-hour bars (the timeframe this scoring contract reads on every other market)",
+          "date_range": {
+            "first_session": "2024-12-02",
+            "last_session": "2026-11-30"
+          },
+          "sessions_required": 521,
+          "sessions_with_an_outcome": 0,
+          "covered_bundles": [],
+          "missing_coverage": "sealed dataset version 12 carries no BTC/USD series of any timeframe: its 15 packages are vix, front, spread, real, broad, ice, gold, qqq, calendar, eurusd_h1_tape, usdjpy_h1_tape, usdjpy_d1_pct, usdchf_d1_pct, vix_lookback_prints and nasdaq100_cfd. No BTC/USD move can be read, so the contract scores nothing for it rather than borrowing a series from another lane"
+        }
+      ],
+      "note": "one contract for all four: a USD-bullish call predicts a quote-convention market down (EUR/USD, XAU/USD, NAS100) and the USD index up (DXY.cash); no accuracy is blended across markets, and every figure carries its own denominator, frozen flat band and Wilson 95 % lower bound"
+    },
+    {
+      "id": 3,
+      "key": "l2l_full_5r",
+      "title": "Full L2L 5R mechanics test",
+      "status": "blocked",
+      "rule": {
+        "module": "lib/layer1_backtesting/l2l_simulation.js",
+        "rule": "full_5r",
+        "ladder": "original_levels",
+        "target_r": 5,
+        "stop_r": 1,
+        "label": "the original level ladder, entry on a touch of the level, a 1R stop behind the entry and a 5R target"
+      },
+      "trades": 0,
+      "win_rate": null,
+      "r_gross_total": null,
+      "r_net_total": null,
+      "max_drawdown_pct": null,
+      "equity_curve": [],
+      "blocked_on": "no sealed five-minute execution tape and no declared pre-session ladder setups",
+      "audit": "l2l_availability"
+    },
+    {
+      "id": 4,
+      "key": "l2l_half_3r",
+      "title": "Half L2L 3R mechanics test",
+      "status": "blocked",
+      "rule": {
+        "module": "lib/layer1_backtesting/l2l_simulation.js",
+        "rule": "half_3r",
+        "ladder": "levels_plus_midpoints",
+        "target_r": 3,
+        "stop_r": 1,
+        "label": "the original ladder plus the midpoint of every adjacent pair, the same entry and stop, and a 3R target"
+      },
+      "trades": 0,
+      "win_rate": null,
+      "r_gross_total": null,
+      "r_net_total": null,
+      "max_drawdown_pct": null,
+      "equity_curve": [],
+      "blocked_on": "the same tapes, ladders and setups the full grid needs, plus the midpoint grid they imply",
+      "audit": "l2l_availability"
+    }
+  ],
+  "l2l_availability": {
+    "verdict": "blocked_no_simulation_run",
+    "why": "the two frozen L2L tests need a declared execution tape and a declared level ladder with setups for each market. The seal holds no five-minute tape for any session in the window, only one archived pre-session ladder exists and it can price 41 of the 521 sessions (six of them called), and no setup - which line to arm, and against which line - has ever been declared, so the engine records setups_declared: 0 and walks nothing rather than choosing a level",
+    "sessions_in_window": 521,
+    "markets": [
+      {
+        "key": "EURUSD",
+        "label": "EUR/USD",
+        "outcome_tape": {
+          "input": "eurusd_h1_tape",
+          "records": 13341,
+          "sessions_in_window": 0,
+          "bytes": 1326306,
+          "sha256": "55ee1dbb11893ff7af4146125a8c8507d59875efd40845d939c0f7882b7fa48d"
+        },
+        "one_hour_tape_with_ohlc": {
+          "sealed_input": "eurusd_h1_tape",
+          "bars": 13341,
+          "note": "the sealed tape is one-hour open/high/low/close, so a path could be walked on it"
+        },
+        "five_minute_tape": {
+          "sealed_inputs": [],
+          "sessions_in_window": 0,
+          "bars": 0
+        },
+        "matrix_ladder_symbol": "EURUSD",
+        "matrix_ladder_note": null,
+        "pre_session_ladder": {
+          "snapshots_that_can_price_a_session": 1,
+          "snapshot_file": "l2l-levels-2026-10-04T16-14-19Z.json",
+          "snapshot_generated_at_utc": "2026-10-04T16:14:19Z",
+          "levels_in_that_snapshot": 22,
+          "first_session_this_can_price": "2026-10-05",
+          "sessions_in_window_it_can_price": 41,
+          "called_sessions_in_window_it_can_price": 6
+        },
+        "setups_declared": 0,
+        "paths_walked": 0,
+        "trades": 0,
+        "win_rate": null,
+        "r_gross_total": null,
+        "r_net_total": null,
+        "max_drawdown_pct": null,
+        "equity_curve": [],
+        "status": "blocked",
+        "archived_five_minute_replay": {
+          "instrument": "EURUSD",
+          "bars": 576,
+          "first_bar_utc": "2026-11-04T21:30:00.000Z",
+          "last_bar_utc": "2026-11-06T21:50:00.000Z",
+          "has_bid_ask": false,
+          "ladder_levels": 22,
+          "ladder_marked_at_utc": "2026-10-04T16:14:19Z",
+          "pre_session_for_the_saved_sessions": false,
+          "blocker": "no bid/ask series and no pre-session ladder"
+        }
+      },
+      {
+        "key": "XAUUSD",
+        "label": "XAU/USD",
+        "outcome_tape": {
+          "input": "gold",
+          "records": 514,
+          "sessions_in_window": 514,
+          "bytes": 1576339,
+          "sha256": "c110fec03cff1ba05fad255a936d8eb3c89b38135a8c6877d0c14359b1b9f97a"
+        },
+        "one_hour_tape_with_ohlc": {
+          "sealed_input": null,
+          "bars": 0,
+          "note": "the sealed gold bundle holds 05:00 London boundary prices on its operands, not bars: no high or low exists to walk a stop or a target through"
+        },
+        "five_minute_tape": {
+          "sealed_inputs": [],
+          "sessions_in_window": 0,
+          "bars": 0
+        },
+        "matrix_ladder_symbol": "XAUUSD",
+        "matrix_ladder_note": null,
+        "pre_session_ladder": {
+          "snapshots_that_can_price_a_session": 1,
+          "snapshot_file": "l2l-levels-2026-10-04T16-14-19Z.json",
+          "snapshot_generated_at_utc": "2026-10-04T16:14:19Z",
+          "levels_in_that_snapshot": 22,
+          "first_session_this_can_price": "2026-10-05",
+          "sessions_in_window_it_can_price": 41,
+          "called_sessions_in_window_it_can_price": 6
+        },
+        "setups_declared": 0,
+        "paths_walked": 0,
+        "trades": 0,
+        "win_rate": null,
+        "r_gross_total": null,
+        "r_net_total": null,
+        "max_drawdown_pct": null,
+        "equity_curve": [],
+        "status": "blocked",
+        "archived_five_minute_replay": {
+          "instrument": "XAUUSD",
+          "bars": 576,
+          "first_bar_utc": "2026-11-04T19:20:00.000Z",
+          "last_bar_utc": "2026-11-06T21:45:00.000Z",
+          "has_bid_ask": false,
+          "ladder_levels": 22,
+          "ladder_marked_at_utc": "2026-10-04T16:14:19Z",
+          "pre_session_for_the_saved_sessions": false,
+          "blocker": "no bid/ask series and no pre-session ladder"
+        }
+      },
+      {
+        "key": "NAS100",
+        "label": "NAS100 (OANDA NAS100_USD broker CFD quote)",
+        "outcome_tape": {
+          "input": "nasdaq100_cfd",
+          "records": 521,
+          "sessions_in_window": 521,
+          "bytes": 1672300,
+          "sha256": "6d5d4ec5f1c1245f49a7d430619e87396491169df8478a5bbb260014f6ce27bb"
+        },
+        "one_hour_tape_with_ohlc": {
+          "sealed_input": null,
+          "bars": 0,
+          "note": "the sealed nasdaq100_cfd bundle holds 05:00 London boundary prices on its operands, not bars; the OANDA NAS100_USD one-hour tape is staged in the gatherer checkout and is not a sealed package"
+        },
+        "five_minute_tape": {
+          "sealed_inputs": [],
+          "sessions_in_window": 0,
+          "bars": 0
+        },
+        "matrix_ladder_symbol": "US100.cash",
+        "matrix_ladder_note": null,
+        "pre_session_ladder": {
+          "snapshots_that_can_price_a_session": 1,
+          "snapshot_file": "l2l-levels-2026-10-04T16-14-19Z.json",
+          "snapshot_generated_at_utc": "2026-10-04T16:14:19Z",
+          "levels_in_that_snapshot": 22,
+          "first_session_this_can_price": "2026-10-05",
+          "sessions_in_window_it_can_price": 41,
+          "called_sessions_in_window_it_can_price": 6
+        },
+        "setups_declared": 0,
+        "paths_walked": 0,
+        "trades": 0,
+        "win_rate": null,
+        "r_gross_total": null,
+        "r_net_total": null,
+        "max_drawdown_pct": null,
+        "equity_curve": [],
+        "status": "blocked",
+        "archived_five_minute_replay": {
+          "instrument": "US100.cash",
+          "bars": 576,
+          "first_bar_utc": "2026-11-04T19:20:00.000Z",
+          "last_bar_utc": "2026-11-06T21:45:00.000Z",
+          "has_bid_ask": false,
+          "ladder_levels": 22,
+          "ladder_marked_at_utc": "2026-10-04T16:14:19Z",
+          "pre_session_for_the_saved_sessions": false,
+          "blocker": "no bid/ask series and no pre-session ladder"
+        }
+      },
+      {
+        "key": "BTCUSD",
+        "label": "BTC/USD",
+        "outcome_tape": null,
+        "one_hour_tape_with_ohlc": {
+          "sealed_input": null,
+          "bars": 0,
+          "note": "no BTC/USD series of any timeframe is a sealed package"
+        },
+        "five_minute_tape": {
+          "sealed_inputs": [],
+          "sessions_in_window": 0,
+          "bars": 0
+        },
+        "matrix_ladder_symbol": "BTCUSD",
+        "matrix_ladder_note": null,
+        "pre_session_ladder": {
+          "snapshots_that_can_price_a_session": 1,
+          "snapshot_file": "l2l-levels-2026-10-04T16-14-19Z.json",
+          "snapshot_generated_at_utc": "2026-10-04T16:14:19Z",
+          "levels_in_that_snapshot": 22,
+          "first_session_this_can_price": "2026-10-05",
+          "sessions_in_window_it_can_price": 41,
+          "called_sessions_in_window_it_can_price": 6
+        },
+        "setups_declared": 0,
+        "paths_walked": 0,
+        "trades": 0,
+        "win_rate": null,
+        "r_gross_total": null,
+        "r_net_total": null,
+        "max_drawdown_pct": null,
+        "equity_curve": [],
+        "status": "blocked",
+        "archived_five_minute_replay": {
+          "instrument": "BTCUSD",
+          "bars": 576,
+          "first_bar_utc": "2026-11-05T13:15:00.000Z",
+          "last_bar_utc": "2026-11-07T15:30:00.000Z",
+          "has_bid_ask": false,
+          "ladder_levels": 22,
+          "ladder_marked_at_utc": "2026-10-04T16:14:19Z",
+          "pre_session_for_the_saved_sessions": false,
+          "blocker": "no bid/ask series and no pre-session ladder"
+        }
+      }
+    ],
+    "ladder_evidence": {
+      "rule": "A session may be priced only by the latest archived snapshot whose own stamp (and, where recorded, whose git commit) is earlier than that session's 05:00 London start. A snapshot marked after a session can never price it, so re-marking the ladder cannot back-date history.",
+      "why_this_exists": "data/l2l-levels.json is a live marking tool file: it is re-marked in place, so today's copy cannot establish what was in the file before an old session. The snapshots below are the dated copies that can.",
+      "snapshots": [
+        {
+          "file": "l2l-levels-2026-10-04T16-14-19Z.json",
+          "sha256": "a5dc10a32e0ccb50a0eb816b649d1e6cb0dd35a647c04c1e6f03dfb4b4793704",
+          "generated_at_utc": "2026-10-04T16:14:19Z",
+          "levels_per_instrument": {
+            "EURUSD": 22,
+            "XAUUSD": 22,
+            "US100.cash": 22,
+            "BTCUSD": 22
+          },
+          "latest_mark_at_utc": "2026-10-04T15:28:46.601Z",
+          "first_session_this_can_price": "2026-10-05"
+        }
+      ]
+    },
+    "five_minute_archive": {
+      "schema_version": "usd-l1-m5-archive-status-v1",
+      "generated_at": "2026-11-10T20:57:54.915Z",
+      "status": "started",
+      "coverage": {
+        "instruments_required": 4,
+        "instruments_with_m5_bars": 4,
+        "instruments_with_bid_ask": 0,
+        "instruments_with_a_marked_ladder": 4,
+        "sessions_held": [
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06"
+        ],
+        "sessions_without_truncation": [
+          "2026-11-05"
+        ],
+        "saved_feed_snapshots": 1
+      },
+      "note": "Started, not finished. The archive is useful because it fixes the contract a five-minute tape has to meet before any line-to-line trade is priced, and because one complete session now demonstrably reproduces the trades a replay recorded from the same bars.",
+      "missing": [
+        "a bid/ask five-minute series for any of the four markets: the saved feed stores mid OHLC plus a spread column",
+        "a pre-session snapshot of the level ladder each morning, as the setup was drawn before the open",
+        "continuous collection: two and a half days of one saved snapshot is a sample, not an archive",
+        "the same proof for gold, NAS100 and BTC/USD: only the EUR/USD replay has recorded trades to check against"
+      ]
+    },
+    "blocking_rule": "trade_path_run.js: which level to arm, and against which line, is an unresolved research decision; a dataset that carries no setups therefore records setups_declared: 0 and walks nothing instead of choosing a level for you. l2l_reclaim.js: marked lines are data; the backtest never invents, snaps or interpolates one",
+    "what_would_unblock": [
+      "a five-minute tape for each traded market across the sessions to be tested (the repository's archive contract is recorded in data/usd-layer1-backtester/m5-archive-status.json: mid OHLC plus a spread column, no bid/ask)",
+      "a pre-session level ladder snapshot for each morning, archived before its 05:00 London cutoff (level-snapshots/index.json already fixes the rule: a snapshot marked after a session can never price it)",
+      "a declared setup per ladder line - the entry line, its stop and its direction - as the dataset's own data, because the engine refuses to choose one",
+      "for the documented reclaim rule, closed five-minute candles: its legs are established on M5 and an hourly tape cannot resolve held, left and reclaimed"
+    ]
+  },
+  "missing_data": [
+    {
+      "condition": 2,
+      "instrument": "BTC/USD",
+      "timeframe": "one-hour bars (the timeframe this scoring contract reads on every other market)",
+      "date_range": {
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30"
+      },
+      "sessions_required": 521,
+      "sessions_covered": 0,
+      "missing_coverage": "sealed dataset version 12 carries no BTC/USD series of any timeframe: its 15 packages are vix, front, spread, real, broad, ice, gold, qqq, calendar, eurusd_h1_tape, usdjpy_h1_tape, usdjpy_d1_pct, usdchf_d1_pct, vix_lookback_prints and nasdaq100_cfd. No BTC/USD move can be read, so the contract scores nothing for it rather than borrowing a series from another lane"
+    },
+    {
+      "condition": "3 and 4",
+      "instrument": "EUR/USD",
+      "timeframe": "five-minute bars (the confirmation and execution timeframe of the L2L rules)",
+      "date_range": {
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30"
+      },
+      "sessions_required": 521,
+      "sessions_covered": 0,
+      "missing_coverage": "EUR/USD: 0 of 521 sessions carry a sealed five-minute tape; the seal holds 13341 one-hour OHLC bars for EURUSD, which can resolve a path only at hourly resolution"
+    },
+    {
+      "condition": "3 and 4",
+      "instrument": "XAU/USD",
+      "timeframe": "five-minute bars (the confirmation and execution timeframe of the L2L rules)",
+      "date_range": {
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30"
+      },
+      "sessions_required": 521,
+      "sessions_covered": 0,
+      "missing_coverage": "XAU/USD: 0 of 521 sessions carry a sealed five-minute tape; the sealed gold bundle holds 05:00 London boundary prices on its operands, not bars: no high or low exists to walk a stop or a target through"
+    },
+    {
+      "condition": "3 and 4",
+      "instrument": "NAS100 (OANDA NAS100_USD broker CFD quote)",
+      "timeframe": "five-minute bars (the confirmation and execution timeframe of the L2L rules)",
+      "date_range": {
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30"
+      },
+      "sessions_required": 521,
+      "sessions_covered": 0,
+      "missing_coverage": "NAS100 (OANDA NAS100_USD broker CFD quote): 0 of 521 sessions carry a sealed five-minute tape; the sealed nasdaq100_cfd bundle holds 05:00 London boundary prices on its operands, not bars; the OANDA NAS100_USD one-hour tape is staged in the gatherer checkout and is not a sealed package"
+    },
+    {
+      "condition": "3 and 4",
+      "instrument": "BTC/USD",
+      "timeframe": "five-minute bars (the confirmation and execution timeframe of the L2L rules)",
+      "date_range": {
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30"
+      },
+      "sessions_required": 521,
+      "sessions_covered": 0,
+      "missing_coverage": "BTC/USD: 0 of 521 sessions carry a sealed five-minute tape; no BTC/USD series of any timeframe is a sealed package"
+    },
+    {
+      "condition": "3 and 4",
+      "instrument": "EUR/USD, XAU/USD, NAS100, BTC/USD",
+      "timeframe": "pre-session level ladder snapshot",
+      "date_range": {
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30"
+      },
+      "sessions_required": 521,
+      "sessions_covered": 41,
+      "missing_coverage": "one archived snapshot (l2l-levels-2026-10-04T16-14-19Z.json, generated 2026-10-04T16:14:19Z, 22 levels per instrument) can price only the 41 sessions that start on or after 2026-10-05 (6 of them called); no ladder snapshot exists for the earlier sessions"
+    },
+    {
+      "condition": "3 and 4",
+      "instrument": "EUR/USD, XAU/USD, NAS100, BTC/USD",
+      "timeframe": "declared setup per ladder line (entry, stop, direction)",
+      "date_range": {
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30"
+      },
+      "sessions_required": 521,
+      "sessions_covered": 0,
+      "missing_coverage": "no setup has ever been archived: which line to arm, and against which line, is an unresolved research decision the engine refuses to make on a dataset's behalf"
+    }
+  ],
+  "not_claimed": [
+    "that any figure here is an approval, a validated edge or a licensed series: the outcome scoring is research arithmetic on declared benchmarks",
+    "that the DXY.cash or NAS100 series is an official benchmark: both are broker quotes (FTMO spot CFD and OANDA CFD) labelled as such",
+    "that the L2L tests were simulated: they are blocked, and no trade, R multiple, drawdown or equity curve has been computed for them",
+    "that a tape from another lane (the legacy five-minute archive, another instrument's series, a different timeframe) may stand in for a missing one"
+  ]
+}

@@ -1664,13 +1664,13 @@
             },
           "requirements": {
             "state": "registered",
-            "kind": "chains",
-            "label": "25 registered chains, 62 requirements",
-            "source": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json#chains",
+            "kind": "intended",
+            "label": "The intended USD 25-factor model, 25 factor rows",
+            "source": "data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json#factors",
             "why": "No requirement set is registered for the selected backtest, so no row is drawn.",
             "owner": "Model definition: the requirement set has to be registered before a collector can be pointed at it.",
-            "namedBy": "gatherer-status-v2.json#identity binds candidate USD-L1-LONDON-PIT-CONDITIONAL and executable model usd-layer1-challenger-v1, which is the model this backtest's specification names.",
-            "summary_note": "Every count here is read from the artefacts this backtest declares. A row is ready only when every declared input is packaged on every requested trading day and a run of this model selected that dataset version. A tick on the source is an identity, not a collection: values measured, values packaged and a run that consumed them are counted apart.",
+            "namedBy": "usd-25f-implementation-requirements-v1.json names executable model usd_candidate_25f_v1 (usd-l1-decision-rules-v1.0.0, rulebook usd-l1-factor-rulebook-v1.0.0) and files 25 factor rows; usd-25f-phase12-gap-ledger-v1.json counts those rows on sealed dataset version 10.",
+            "summary_note": "Every count here is read from the artefacts this backtest declares: the intended model's requirement filing, the phase 12 gap ledger counted on sealed dataset version 10, and the offline executable's own adapter over sealed dataset version 11. A row's Source word is the ledger's own access state, mapped through the table below; a bundle the executable refuses is never called Identified. No row is engine-ready: the offline run allowed 17 of 521 sessions (114 research calls, 17 trades), so no row is green and the card is not green. Values stored, inputs packaged and an engine run that consumed them are counted apart in the foot.",
             "columns": [
               "Factor name",
               "Source",
@@ -1682,24 +1682,29 @@
               "in_progress": "In progress",
               "not_identified": "Not identified",
               "unreported": "Not yet reported",
-              "in_progress_states": [
-                "partial",
-                "source_candidate_found",
-                "checking_access",
-                "collecting",
-                "access_verified",
-                "access_verified_identity_pending",
-                "access_verified_convention_unverified",
-                "access_verified_clock_unverified",
-                "access_verified_schedule_unverified",
-                "access_verified_consensus_unverified",
-                "access_verified_calendar_unverified",
-                "access_partial_history"
-              ],
+              "states": {
+                "identified_public_history_permission_open": "identified",
+                "identified_stored_clock_open": "identified",
+                "identified_public_history_clock_open": "identified",
+                "identified_authenticated_audit_permission_open": "identified",
+                "identified_primary_access_vintage_open": "identified",
+                "identified_primary_access_schedule_vintages_open": "identified",
+                "identified_stored_optional_binding_open": "identified",
+                "identified_stored_original_vintage_open": "identified",
+                "statement_archive_reconciled_extractor_open": "identified",
+                "foreign_scope_open": "identified",
+                "exact_recommended_series_verified_binding_open": "identified",
+                "derived_model_binding_open": "in_progress",
+                "specific_positioning_candidate_verified_variable_open": "in_progress",
+                "raw_source_variant_conflict": "not_identified",
+                "internal_ledger_model_binding_open": "not_identified"
+              },
+              "refused_by_the_executable": "not_identified",
+              "no_source_at_the_cutoff": "not_identified",
               "means": {
-                "identified": "An artefact names the exact source identity for every series the factor declares. It does not mean the values were collected, that the terms allow them, that they were verified or that the engine has read them.",
-                "in_progress": "Work is under way on this factor's own source route and a specific candidate identity is in hand - evidenced where a returned sample, a reconciled print, a stored observation or a committed capture touches it, named where only the register or the research record names it. The blocker is printed under the word. It does not mean an identity is accepted, that the terms allow storage, or that a value was collected.",
-                "not_identified": "The evidence records that no candidate identity is on record for this factor, so no collector can be pointed at it.",
+                "identified": "The ledger records that the source behind this factor's H1 input is identified on sealed dataset version 10: one source and one instrument on record, with the open items its state names - permission, the publication clock, a vintage or a binding. It does not mean the sessions are stored, that the terms allow them, that a rule is approved or that the engine has read them, and it is never printed for a bundle the executable refuses.",
+                "in_progress": "The ledger records a candidate in hand rather than an identified source - a source candidate found, or a definition whose binding to the model is still to be written. The blocker is printed under the word. It does not mean an identity is accepted or that a value was collected.",
+                "not_identified": "The evidence records that no identity is on record for this factor: no source was named at the cutoff, two raw source variants conflict and neither is chosen, the row is an internal gate or ledger item with no market source, or the executable refuses the only bundle that carries it.",
                 "unreported": "No artefact reports this factor at all, so the page states that rather than a negative measurement."
               }
             },
@@ -1708,8 +1713,8 @@
               "not_ready": "Not ready",
               "unreported": "Not yet reported",
               "means": {
-                "ready": "Every declared input is packaged on every requested trading day and a run of this model selected that dataset version.",
-                "not_ready": "No run of this model has loaded the packaged input, so nothing on the source side can make this row ready."
+                "ready": "A recorded run of this model allowed the morning from the sealed dataset: every gate the run applies passed on every requested session. The offline run of the intended model allowed 0 of 521 sessions, so no row reaches this word.",
+                "not_ready": "The run recorded for this model needed or refused this row's declared input, or the run blocked the morning before any field was read. No row can be Ready while the run blocks every session."
               }
             },
             "expected": {
@@ -1720,275 +1725,65 @@
             "binding": {
               "asset": "USD",
               "backtest": "usd-25-factor-research",
-              "candidate": "USD-L1-LONDON-PIT-CONDITIONAL",
-              "candidate_version": "0.1.0",
-              "model": { "id": "usd-layer1-challenger-v1", "version": "usd-layer1-challenger-v1" },
-              "assignment": { "id": "usd-l1-london-pit-conditional", "version": "v0.1.2" },
-              "requirements": { "version": "v0.1.2", "chains": 25, "requirements": 62 },
-              "dataset": { "id": "dgs2-session-package-v1", "version": "3" },
-              "storage": {
-                "current": {
-                  "version": "6",
-                  "packages": 521,
-                  "requested": 521,
-                  "sealed_at_utc": "2026-12-06T21:25:35.830Z",
-                  "seal_file": "datasets/front.v6.seal.json",
-                  "clock_verified": 0
-                },
-                "history": [
-                  {
-                    "version": "3",
-                    "packages": 6,
-                    "sealed_on": "2026-12-03T20:42:24.988Z",
-                    "reading": "historical"
-                  }
-                ],
-                "note": "the dataset binding above is the identity the published status and the loader name, so it stays version 3 until that status artefact is re-certified; the sealed storage position is version 6, and the collection feed quotes it. Version 3's six packages are preserved as historical evidence and are never quoted as the current storage position."
-              }
+              "model": {
+                "id": "usd_candidate_25f_v1",
+                "version": "usd-l1-decision-rules-v1.0.0",
+                "rulebook": "usd-l1-factor-rulebook-v1.0.0"
+              },
+              "factors": 25,
+              "dataset": { "seal": "h1-v12", "version": 12 },
+              "ledger": { "seal": "h1-v10", "version": 10 }
             },
             "artefacts": {
               "requirements": {
-                "path": "docs/data-gatherer/assignments/usd-l1-london-pit-conditional/v0.1.2/requirements.register.json",
-                "label": "Requirements register (v0.1.2)"
+                "path": "data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json",
+                "label": "Intended model implementation requirements (25 factor rows)"
               },
-              "contract": {
-                "path": "data/usd-layer1-inputs/contract-v1.json",
-                "label": "Model input contract"
+              "ledger": {
+                "path": "data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json",
+                "label": "Phase 12 gap ledger, counted on dataset version 10"
               },
-              "status": {
-                "path": "data/usd-layer1-inputs/gatherer-status-v2.json",
-                "label": "Gatherer status"
+              "executable": {
+                "path": "data/usd-layer1-inputs/usd-25f-intended-executable-v12.json",
+                "label": "Offline executable adapter and its run"
               },
-              "assignment": {
-                "path": "data/usd-layer1-inputs/gatherer-assignment-v1.json",
-                "label": "Published identity map"
-              },
-              "inputPath": {
-                "path": "data/usd-layer1-inputs/gatherer-input-path-v1.json",
-                "label": "Engine input path"
+              "fourConditions": {
+                "path": "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json",
+                "label": "Four-condition backtest report over dataset version 12 (directional accuracy and the two L2L mechanics tests)"
               },
               "collection": {
                 "path": "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json",
-                "label": "Collection, export and engine-consumption feed"
-              }
-            },
-            "collection": {
-              "title": "What is stored, exported and loaded",
-              "stages": {
-                "storage": "Storage",
-                "export": "Export to the engine",
-                "engine": "Engine consumption"
-              },
-              "columns": [
-                "Factor",
-                "Access",
-                "Collection",
-                "Engine input",
-                "Owner",
-                "Next action"
-              ],
-              "note": "Storage, export and engine consumption are drawn as three stages of their own. 'Access tested' means the endpoint returned the requested sample; 'source accepted' needs suitability and permissions, and no route reaches it yet; 'collected' needs every declared input packaged on every requested session. A tested route is not an accepted source, a verified access route is not a collection, a sealed dataset is not an engine input, and a prepared export is not a run: none of them may turn a row or this card green.",
-              "storage_note": "The storage stage quotes the sealed dataset version the collection feed names. Where the panel's own status still cites dataset version 3, it is labelled as the earlier read and kept as historical evidence.",
-              "vocabulary": {
-                "access_tested": "The endpoint returned the requested sample. No licence, storage right or redistribution right is implied.",
-                "source_accepted": "The source's suitability for the named instrument and its permissions are both established.",
-                "collected": "Every declared input of a factor is present and packaged on every requested session.",
-                "engine_ready": "The selected model's engine has loaded the export and recorded a run that consumed it."
+                "label": "Collection feed (earlier read, dataset version 6)"
               }
             },
             "owners": {
               "gatherer": {
                 "label": "Data gathering agent",
-                "rule": "The requirement and the source identity are frozen; the trading days are not all collected or packaged."
+                "rule": "The identity is on record; what is open is the source, the publication clock, the vintage, the permission or the sessions not yet stored on the sealed dataset."
               },
               "model": {
                 "label": "Astra",
-                "rule": "The source identity behind a declared dependency is not frozen, or no requirement set is registered for the model, so no collector can be pointed at it."
+                "rule": "What is open is the model's own: a definition or a binding to the model, an owner decision, or a mapping named G8 or G10 in the ledger's blocker."
               },
               "controller": {
                 "label": "Coordinator",
-                "rule": "Every declared input is present on every requested trading day and packaged; the engine has not recorded a run of this model that consumed it."
+                "rule": "Every declared input of the row is present and fresh on every requested session, and only the engine run stands between the row and Ready. No row reaches this state on the offline run, which allowed 0 of 521 sessions."
               },
               "none": {
                 "label": "No agent",
-                "rule": "The book excludes the factor, so it asks for nothing."
+                "rule": "No separate observation is required, the factor is inactive, or the book excludes it, so the row asks for nothing."
               }
-            },
-            "identity": {
-              "cboe_vix_close": {
-                "identity": "fred / VIXCLS, daily close",
-                "verdict": "named",
-                "identified": true,
-                "statusId": "cboe_vix_close",
-                "coverageKey": "fred|VIXCLS",
-                "basis": "contract-v1 names Cboe / VIX spot close for vix_level and vix_d5_chg, and the status measures fred VIXCLS on those same two fields, reporting a value on 486 of 521 requested sessions. No competing VIX identity is on record."
-              },
-              "h15_dgs2": {
-                "identity": "fred / DGS2, H.15 release 18, ALFRED vintages",
-                "verdict": "named",
-                "identified": true,
-                "statusId": "h15_dgs2",
-                "coverageKey": "fred|DGS2",
-                "basis": "The one published identity map matches: gatherer component us_2y_yield = contract series h15_dgs2 = H1 input front. 521 of 521 requested sessions are stored in dataset version 6, sealed at 2026-12-06T21:25:35.830Z, with clock_verified false on every one of them; the published status's binding still names dataset version 3, whose six packages are kept as historical evidence rather than quoted as the current position."
-              },
-              "treasury_real_yield_10y": {
-                "identity": "fred / DFII10",
-                "verdict": "named",
-                "identified": true,
-                "statusId": "treasury_real_yield_10y",
-                "coverageKey": "fred|DFII10",
-                "basis": "contract-v1 names US Treasury / Daily Treasury Real Yield Curve, 10 Yr column for us_10y_real_d5_bps, and the status measures fred DFII10 on that same field, reporting a value on 486 of 521 requested sessions. DFII10 is FRED's distribution of the Treasury curve, so the two name one series."
-              },
-              "bundesbank_bbsis_2y": {
-                "identity": "Deutsche Bundesbank BBSIS, D.I.ZST.ZI.EUR.S1311.B.A604.R02XX.R.A.A._Z._Z.A (2.0-year)",
-                "verdict": "named",
-                "identified": true,
-                "statusId": null,
-                "basis": "contract-v1 names Deutsche Bundesbank BBSIS and the exact 2.0-year Svensson series id for de_2y_yield, and the H1 package names the same leg under the spread input. No status coverage row measures the German leg on its own, so the identity is named and unmeasured."
-              },
-              "derived_us_de_2y_spread": {
-                "identity": "derived: DGS2 minus a German 2Y zero-coupon spot",
-                "verdict": "derived_unidentified",
-                "identified": false,
-                "statusId": "derived_us_de_2y_spread",
-                "basis": "The status reports a value on 467 of 521 sessions, and the contract names both legs (DGS2 minus the Bundesbank 2.0-year Svensson spot). The spread has no print of its own: it is computed from two series, so it is drawn as derived rather than as one named instrument."
-              },
-              "h10_broad_dollar": {
-                "identity": "fred / DTWEXBGS",
-                "verdict": "named",
-                "identified": true,
-                "statusId": "h10_broad_dollar",
-                "coverageKey": "fred|DTWEXBGS",
-                "basis": "contract-v1 names Federal Reserve H.10 / DTWEXBGS (memo row 1, BROAD) for broad_dollar_d5_pct, and the status measures fred DTWEXBGS on that field, reporting a value on 379 of 521 requested sessions. It is a broad dollar index, not ICE DXY: the contract records the difference in U3."
-              },
-              "h10_usdjpy": {
-                "identity": "fred / DEXJPUS, published as the H1 input usdjpy_d5_pct",
-                "verdict": "named",
-                "identified": true,
-                "statusId": null,
-                "coverageKey": "fred|DEXJPUS",
-                "basis": "The H1 input contract names fred DEXJPUS for the USD/JPY return, so the identity is published. contract-v1 still carries the series as not_implemented and the status reports no session measurement."
-              },
-              "h10_usdchf": {
-                "identity": null,
-                "verdict": "not_named",
-                "identified": false,
-                "statusId": null,
-                "basis": "contract-v1 carries the series as not_implemented. No provider or series id for USD/CHF appears in the coverage contract, the H1 input contract or the status."
-              },
-              "nasdaq_qqq_official_close": {
-                "identity": "instrument named, source not published",
-                "verdict": "instrument_only",
-                "identified": false,
-                "statusId": "nasdaq_qqq_official_close",
-                "basis": "The status names QQQ's official close, reports 486 of 521 sessions and access 'open', but publishes no provider or series id, while the contract names Nasdaq / QQQ ETF official closing price and records in U4 that QQQ is not the index the book reads. QQQ, Nasdaq-100 and NQ futures are not interchangeable."
-              },
-              "nasdaq100_h1_tape": {
-                "identity": "oanda / oanda_nas100_usd_h1.csv, published as the H1 input nasdaq100_d5_pct",
-                "verdict": "contested",
-                "identified": false,
-                "statusId": null,
-                "coverageKey": "oanda|oanda_nas100_usd_h1.csv",
-                "basis": "The contract declares a cached NAS100 hourly tape for nasdaq100_d5_pct, the H1 package names oanda's nasdaq100 tape, and the status measures the QQQ official close. contract-v1 records in U4 that the book reads the index while H1 requires QQQ: three equity identities, none frozen."
-              },
-              "xauusd_h1_tape": {
-                "identity": "contract: a one-hour tape labelled as the Coinbase quote; H1 input: oanda / oanda_xau_usd_h1.csv; panel: lbma_gold_pm_usd",
-                "verdict": "contested",
-                "identified": false,
-                "statusId": null,
-                "coverageKey": "oanda|oanda_xau_usd_h1.csv",
-                "basis": "Three different gold identities exist across the contract, the H1 input contract and the panel: a cached XAU/USD tape labelled as the Coinbase quote, oanda's tape, and the LBMA PM auction. contract-v1 records the conflict in U2, and the panel measures the LBMA PM auction on 0 of 521 sessions."
-              },
-              "lbma_gold_pm_usd": {
-                "identity": "IBA LBMA Gold Price PM auction, USD",
-                "verdict": "named_licensed",
-                "identified": true,
-                "statusId": "lbma_gold_pm_usd",
-                "basis": "The status names the instance and reports access 'licensed' with 0 of 521 sessions. Its ready blocker states it is licensed in this checkout, so it cannot be collected from here."
-              },
-              "ice_dxy_0500_fixing": {
-                "identity": "ICE US Dollar Index 05:00 London fixing",
-                "verdict": "named_unmeasured",
-                "identified": false,
-                "statusId": "ice_dxy_0500_fixing",
-                "basis": "The contract names ICE / US Dollar Index spot and records it as licensed with no fixing in this checkout (U3). The ready blockers state that ice_dxy_0500_fixing has no measurement of the source the contract names, and the status carries 0 of 521 sessions."
-              },
-              "eurusd_h1_tape": {
-                "identity": "fred / DEXUSEU, a daily H.10 rate, published as the H1 input eurusd_d5_pct",
-                "verdict": "frequency_mismatch",
-                "identified": false,
-                "statusId": null,
-                "coverageKey": "fred|DEXUSEU",
-                "basis": "The book needs a one-hour tape: the field's age profile is intraday_bar and its maximum age is one session. The only published identity is a daily reference rate, and contract-v1 carries the tape as cached_absent."
-              },
-              "us_release_schedule": {
-                "identity": "BLS, BEA and Federal Reserve release schedules",
-                "verdict": "rule_defect",
-                "identified": false,
-                "statusId": "us_release_schedule",
-                "basis": "Only FOMC schedules are archived. U6 records that the freshness rule cannot pass on the observation clock even with a correct calendar, and the status reports 0 of 521 sessions with access 'absent'."
-              },
-              "fomc_statement_archive": {
-                "identity": "FOMC statements, release-clocked",
-                "verdict": "archive_only",
-                "identified": false,
-                "statusId": null,
-                "basis": "The contract names Federal Reserve / 23 archived FOMC statements, each with its stated release time, and the archive artefact exists (data/usd-layer1-backtester/f8-fomc-statements-v1.json). No artefact ties a pre-cutoff bias reading to this archive, so it is drawn as an archive rather than as an identified series."
-              },
-              "us_economic_surprise": {
-                "identity": null,
-                "verdict": "not_named",
-                "identified": false,
-                "statusId": null,
-                "basis": "contract-v1 carries the series as absent, and the assignment records historical consensus as ABSENT_HTTP_403."
-              }
-            },
-            "shared": {
-              "label": "Shared requirements",
-              "homeByCategory": {
-                "target": "scoring",
-                "label": "scoring",
-                "universe": "scoring",
-                "leakage": "scoring",
-                "evaluation": "scoring",
-                "session": "scoring",
-                "model_artefact": "model",
-                "revision": "input",
-                "missing_policy": "input",
-                "clock": "input",
-                "provenance": "input",
-                "text": "input",
-                "event": "input",
-                "calendar": "input",
-                "positioning": "input",
-                "duplicates": "input",
-                "access": "input",
-                "storage": "input",
-                "metadata": "input",
-                "series": "input",
-                "transform": "input"
-              },
-              "homeById": {
-                "TGT-05": "scoring",
-                "TGT-06": "scoring"
-              },
-              "homes": {
-                "input": "Required inputs",
-                "model": "Choose a model",
-                "scoring": "Score and publish"
-              },
-              "rule": "A cross-cutting requirement carries no chain id, so it is read against the dependencies its own subject governs: one about an event or a calendar is drawn against the rows whose requirement is about an event or a calendar, and every other data requirement governs any stored value and is drawn against every row. A row is never green while a dependency of it is open, and the Required inputs card is not green while any applicable data requirement is. A model-definition or scoring requirement is not drawn here at all: it stays on the card that owns it, and only its count and its ids are reported there."
             },
             "rules": [
-              "Source identified: every series a requirement declares resolves to one exact provider and series identity in a published artefact, and no competing identity for the same instrument is on record.",
-              "Engine input ready: every declared input is present on every one of the 521 requested sessions through the engine's own input path, and the engine has recorded a run of this model that selected that dataset version.",
-              "A requirement is read from its declared dependencies, not from its number: one source can serve several requirements and one requirement can need several sources.",
-              "A green row means the inputs are ready. It is not a claim about the label, the rule, a score, a call or an edge.",
-              "Partial coverage stays partial. A series with 486 of 521 sessions is not rounded up, and a missing measurement is never read as complete or as an undefined requirement.",
-              "A requirement set belongs to the model its own artefacts name. The register names candidate USD-L1-LONDON-PIT-CONDITIONAL, whose executable model is usd-layer1-challenger-v1, so its chains are drawn for this backtest and for no other selection.",
-              "A loader connection is not readiness. The loader can read six stored packages of dataset v3 while no morning of the requested period is ready, and both facts are reported apart. The proof is dated by the artefact that recorded it and is marked outdated only when a dataset, package or engine identity it tested has changed, never because a calendar day has passed.",
-              "A cross-cutting requirement is not a row, and it is not dropped either: it feeds readiness through the dependencies it governs. An open data requirement keeps the rows it applies to, and the Required inputs card, out of green.",
-              "A model-definition or scoring requirement is never counted in the shared line: it stays on the card that owns it, with its ids and its outstanding count printed there."
+              "The requirement set is the intended model's own filing: 25 factor rows, joined to the phase 12 gap ledger by the chain id this repository publishes, and never to another model's register.",
+              "The coverage counts on this card are the phase 12 gap ledger's, counted on sealed dataset version 10 (seal h1-v10); the offline run the card reads beside it is over sealed dataset version 12 (seal h1-v12). The collection feed this backtest also declares names dataset version 6 and assignment v0.1.2; it is the earlier read, it is quoted in the foot as that, and no row, word or count draws on it.",
+              "A Source word is the ledger's source access state, mapped through the table the manifest declares. An unlisted state is never read as Identified, and a bundle the executable refuses as a model field is never Identified whatever its state says.",
+              "A factor no source was named for at the cutoff, where the filing declares no series either, reads Not identified. A row that asks for nothing reads Not asked: the question is absent, not answered negatively.",
+              "Engine input ready means a recorded run of this model allowed the morning. The offline run over sealed version 12 verified 15 bundles, supplied 24 of the 24 fields the model declares, refused 1 bundle by name (ice), read the RG-4 gate off the sealed EUR/USD tape (open on 205 sessions) and allowed 17 of 521 sessions. So 0 rows are ready, and nothing on the source side can change that.",
+              "The four-condition report is built from this record and the committed evidence and nothing else: conditions 1 and 2 are scored on the sealed EUR/USD, DXY.cash, gold and nasdaq100_cfd series, BTC/USD is declared unscored because no sealed tape carries it, and conditions 3 and 4 (the two L2L mechanics tests) are blocked on a five-minute tape, a pre-session ladder and declared setups - no trade, R multiple, drawdown or equity curve is simulated for them.",
+              "Stored observations are the packaged side of a sealed bundle and are never printed as the session coverage. Session coverage is the ledger's count of records present, absent and stale against the declared freshness rule.",
+              "Values stored, inputs complete on a row's own declared inputs, and an engine run that consumed them are counted as three layers in the foot. None is added to another.",
+              "A green row would mean the inputs are ready. It is not a claim about the label, the rule, a score, a call or an edge, and no factor is ready while no rule is approved and no PA-1 is signed."
             ]
           }
           }

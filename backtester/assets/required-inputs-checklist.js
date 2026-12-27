@@ -30,6 +30,12 @@
   if (!MODEL && typeof require === "function") {
     try { MODEL = require("./required-inputs-model.js"); } catch (error) { MODEL = null; }
   }
+  // The intended model's requirement set is evaluated by its own module, which knows the three version 10
+  // artefacts it is read from. Loaded the same way, so a node test needs no page.
+  var INTENDED = root.RequiredInputsIntended || null;
+  if (!INTENDED && typeof require === "function") {
+    try { INTENDED = require("./required-inputs-intended.js"); } catch (error) { INTENDED = null; }
+  }
   var token = 0;
 
   function el(tag, className, text) {
@@ -115,6 +121,17 @@
   // status measures; the status is the coverage; the assignment map and the input path are the identity and
   // loader evidence. A missing artefact is passed as null, and the model reports it rather than assuming zero.
   function build(loaded, spec, backtest) {
+    // A requirement set of kind "intended" is the 25-factor book read from sealed dataset version 10. It is
+    // evaluated by the module that knows its artefacts and its three separate counts; the register path below
+    // is kept for a requirement set of the other kind and is never reached for this one.
+    if (spec && (spec.kind === "intended" || spec.kind === "legacy")) {
+      if (!INTENDED) {
+        throw new Error("required-inputs-intended.js is not loaded, so the requirement set cannot be evaluated.");
+      }
+      var intended = INTENDED.build(loaded, spec, backtest);
+      intended.spec = spec;
+      return intended;
+    }
     var view = { owners: spec.owners || {}, identity: spec.identity || {} };
     var expected = expectation(spec, backtest);
     // The identity is checked before a row is built: a register that belongs to another backtest is not a
@@ -168,7 +185,10 @@
   // --- The sentence, then the four columns ------------------------------
   function summaryBlock(result, spec) {
     var wrap = el("div", "ri-block");
-    wrap.append(el("p", "ri-summary-line", MODEL.headline(result.sum) + "."));
+    // The intended model writes its own summary sentence, one word per count it took; the legacy path composes
+    // one from its own counts. Either way the sentence is the panel's and is not re-worded here.
+    var sentence = (result.sum && result.sum.sentence) || result.sentence || MODEL.headline(result.sum);
+    wrap.append(el("p", "ri-summary-line", sentence + "."));
     wrap.append(el("p", "ri-quiet", spec.summary_note ||
       "Every count here is read from the artefacts this backtest declares. A row is ready only when every declared input is packaged on every requested session and a run of this model selected that dataset version."));
     return wrap;
@@ -512,6 +532,22 @@
   function sourceState(row, spec, feed) {
     var words = wordsFor(spec);
     if (!row.included) { return { label: null, tone: "muted", key: "not_applicable" }; }
+    // A row read from the sealed dataset carries the word the requirement set's own table gives its ledger
+    // state, so the word is the manifest's and not this file's: a bundle the adapter refuses is forced to the
+    // negative word, and a state the table does not list falls to the negative word rather than to progress.
+    if (row.sourceKey) {
+      var key = String(row.sourceKey);
+      var tone = key === "identified" ? "done" : key === "in_progress" ? "part" : "none";
+      return {
+        label: words[key] || words.not_identified,
+        tone: tone,
+        key: key,
+        attribution: "ledger",
+        // Only work under way has to say what is holding it: an identity on record needs no blocker printed
+        // under the word, and the negative word carries its sentence in the row's own evidence.
+        blocker: key === "in_progress" ? (row.sourceBlocker || row.nextAction || null) : null
+      };
+    }
     if (row.identified) { return { label: words.identified, tone: "done", key: "identified" }; }
     var factor = feedFactor(feed, row);
     var state = factor && factor.access ? String(factor.access.state || "") : "";
@@ -583,7 +619,7 @@
       var blocker = el("span", "ri-word-blocker", state.blocker);
       // The attribution names where the sentence came from: the gap record, a candidate's investigation, or the
       // row's route stage. A gap sentence is not a stage note, so it is marked apart rather than reported as one.
-      blocker.setAttribute("data-source-blocker", state.identityGap ? "gap" : (state.investigation || "stage"));
+      blocker.setAttribute("data-source-blocker", state.identityGap ? "gap" : (state.investigation || state.attribution || "stage"));
       blocker.title = (state.candidate ? state.candidate + " \u2014 " : "") + state.blocker;
       cell.append(blocker);
     }
@@ -894,9 +930,58 @@
     return wrap;
   }
 
+  // One section of the intended model's own proof. It is drawn as the requirement set wrote it - its lines, its
+  // pairs, its list and its table - so a count printed here is the artefact's sentence and never this file's.
+  function evidenceTable(table) {
+    var node = el("table", "ri-feed-table");
+    var thead = el("thead");
+    var head = el("tr");
+    (table.head || []).forEach(function (label) {
+      var cell = el("th", null, label);
+      cell.scope = "col";
+      head.append(cell);
+    });
+    thead.append(head);
+    node.append(thead);
+    var tbody = el("tbody");
+    (table.rows || []).forEach(function (cells) {
+      var row = el("tr", "ri-feed-row");
+      (cells || []).forEach(function (value, index) {
+        if (index === 0) {
+          var name = el("th", "ri-feed-factor", value);
+          name.scope = "row";
+          row.append(name);
+          return;
+        }
+        row.append(el("td", null, value));
+      });
+      tbody.append(row);
+    });
+    node.append(tbody);
+    return node;
+  }
+
+  function evidenceBlocks(sections) {
+    return (sections || []).map(function (section) {
+      var wrap = block(section.title);
+      (section.lines || []).forEach(function (line) { wrap.append(el("p", "ri-leg-line", line)); });
+      if ((section.pairs || []).length) { wrap.append(kv(section.pairs)); }
+      if ((section.list || []).length) {
+        var list = el("ul", "ri-list");
+        section.list.forEach(function (entry) { list.append(el("li", null, entry)); });
+        wrap.append(list);
+      }
+      if (section.table) { wrap.append(evidenceTable(section.table)); }
+      return wrap;
+    });
+  }
+
   function footBlocks(result, spec) {
-    return [layersBlock(result), loaderBlock(result), otherCardsBlock(result),
-      provenanceBlock(spec), rulesBlock(spec)].filter(Boolean);
+    var blocks = [layersBlock(result), loaderBlock(result), otherCardsBlock(result)];
+    // The intended model's requirement set brings its own foot: the evidence it was read from, the counts each
+    // layer took, what the offline adapter read and what the run returned. Nothing of it is summarised twice.
+    if (result.evidence) { blocks = blocks.concat(evidenceBlocks(result.evidence)); }
+    return blocks.concat([provenanceBlock(spec), rulesBlock(spec)]).filter(Boolean);
   }
 
 
@@ -1014,7 +1099,10 @@
     foot.append(el("summary", null, "Technical details"));
     var more = el("div", "ri-evidence-list");
     more.append(summaryBlock(result, spec));
-    var feedBlock = collectionBlock(result, spec);
+    // The intended model quotes the collection feed as the earlier read inside its own foot and nowhere else: its
+    // rows, routes and stages are version 6's record, so drawing them beside version 10's counts would put two
+    // storage positions on one page. The legacy path below draws the feed as its own block.
+    var feedBlock = result.evidence ? null : collectionBlock(result, spec);
     if (feedBlock) { more.append(feedBlock); }
     var shared = sharedBlock(result);
     if (shared) { more.append(shared); }
