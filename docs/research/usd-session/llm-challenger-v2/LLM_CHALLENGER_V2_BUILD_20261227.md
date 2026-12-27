@@ -282,3 +282,21 @@ For both analysis engines, per the Compare node and the L2L artefact:
 - **Tests**: `tests/usd_llm_challenger_v2_input_coverage.test.js` 14 tests; 63 of 63 across this file and the six
   existing challenger suites. The proposed expanded scope (A1-A6) is recorded in the audit file and the note; no
   paid request was made and the ladder stays paused.
+
+## Addendum, 2026-12-27 evening: four lookback fields on this payload are sample-anchored
+
+Recorded when the 88-date cohort expansion rebuilt every purchased session from sealed dataset version 12
+(`docs/research/usd-session/llm-challenger-v2/ASTRA_COHORT_EXPANSION_PREP_20261227.md`, section 5):
+
+- this build called `execution.fieldsOf(loaded, sampleDates)` with the 64 sample dates. `fieldsOf` treats the
+  list it is given as the session calendar, so its lookbacks index the sample. The engine run reads
+  `execution.fieldsOf(loaded, execution.sessionsOf(loaded))`, the 521 sealed sessions;
+- on the payload execution 8308 carried, `vix_d5_chg` is the change against the VIX level five sampled
+  mornings back (64 of 64 mornings differ from the five-session change), `fx_eurusd_momentum_5s_pct` the
+  cut-off close against five sampled mornings back (64 of 64), `fx_eurusd_momentum_1s_pct` and
+  `fx_usdjpy_momentum_1s_pct` the change against the previous sampled morning (51 of 64 each). The other 20
+  fields match the engine's own values on every morning;
+- the committed workflow, the prompt digests and the result stand as bought and are not edited. No purchased
+  answer can be reused on a corrected payload, so the cohort expansion requests all 88 mornings on the
+  session-calendar read. A rebuild of this workflow with the lookback argument fixed is deliberately **not**
+  done here: the file is the record of what was run.

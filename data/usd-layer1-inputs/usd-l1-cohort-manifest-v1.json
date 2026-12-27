@@ -1,0 +1,4908 @@
+{
+  "schema_version": "usd-l1-cohort-manifest-v1",
+  "built_on": "2026-12-27",
+  "research_only": true,
+  "builder": ".local/cohort-analysis-20261227/analyze.js",
+  "purpose": "five balanced 32-hit / 32-miss directional comparison cohorts (DXY, EUR/USD, Gold, Nasdaq, BTC/USD) drawn from the frozen v12 backtest, date-deduplicated across markets, with every required morning classified as already assessed by Astra V2 (run 8308), previously exposed to Astra V1, or requiring new analysis",
+  "authority": "read-only derivation over frozen artefacts; no new data collection, no new model call, no change to any committed result",
+  "frame": {
+    "rule": "every morning of the sealed version 12 run on which the engine issued a research direction and was not blocked (the frozen 109 directional calls)",
+    "sessions_in_run": 521,
+    "directional_calls": 109,
+    "bullish": 54,
+    "bearish": 55,
+    "blocked_with_a_direction": 1,
+    "trade_answering_mornings": 17,
+    "trade_answering_note": "the 17 allowed mornings answer a trade; they are a subset of the 109 calls (92 calls do not answer a trade) and are listed separately below, not mixed into the cohorts",
+    "splits": {
+      "development": [
+        "2024-01-02",
+        "2025-03-31"
+      ],
+      "validation": [
+        "2025-04-01",
+        "2025-10-31"
+      ],
+      "holdout": [
+        "2025-11-01",
+        "2026-12-31"
+      ]
+    },
+    "per_market": {
+      "DXY": {
+        "calls": 109,
+        "hit": 37,
+        "miss": 47,
+        "flat": 18,
+        "no_outcome": 7,
+        "scored": 84,
+        "accuracy_pct": 44.05,
+        "wilson_lower_95_pct": 33.92,
+        "by_exposure": {
+          "V2": {
+            "hit": 27,
+            "miss": 37,
+            "flat": 0,
+            "no_outcome": 0
+          },
+          "V1": {
+            "hit": 10,
+            "miss": 10,
+            "flat": 0,
+            "no_outcome": 0
+          },
+          "NEW": {
+            "hit": 0,
+            "miss": 0,
+            "flat": 18,
+            "no_outcome": 7
+          }
+        }
+      },
+      "EURUSD": {
+        "calls": 109,
+        "hit": 32,
+        "miss": 37,
+        "flat": 20,
+        "no_outcome": 20,
+        "scored": 69,
+        "accuracy_pct": 46.38,
+        "wilson_lower_95_pct": 35.11,
+        "by_exposure": {
+          "V2": {
+            "hit": 23,
+            "miss": 26,
+            "flat": 5,
+            "no_outcome": 10
+          },
+          "V1": {
+            "hit": 5,
+            "miss": 7,
+            "flat": 3,
+            "no_outcome": 5
+          },
+          "NEW": {
+            "hit": 4,
+            "miss": 4,
+            "flat": 12,
+            "no_outcome": 5
+          }
+        }
+      },
+      "XAUUSD": {
+        "calls": 109,
+        "hit": 50,
+        "miss": 35,
+        "flat": 21,
+        "no_outcome": 3,
+        "scored": 85,
+        "accuracy_pct": 58.82,
+        "wilson_lower_95_pct": 48.2,
+        "by_exposure": {
+          "V2": {
+            "hit": 30,
+            "miss": 21,
+            "flat": 13,
+            "no_outcome": 0
+          },
+          "V1": {
+            "hit": 9,
+            "miss": 7,
+            "flat": 4,
+            "no_outcome": 0
+          },
+          "NEW": {
+            "hit": 11,
+            "miss": 7,
+            "flat": 4,
+            "no_outcome": 3
+          }
+        }
+      },
+      "NAS100": {
+        "calls": 109,
+        "hit": 46,
+        "miss": 43,
+        "flat": 14,
+        "no_outcome": 6,
+        "scored": 89,
+        "accuracy_pct": 51.69,
+        "wilson_lower_95_pct": 41.45,
+        "by_exposure": {
+          "V2": {
+            "hit": 25,
+            "miss": 28,
+            "flat": 8,
+            "no_outcome": 3
+          },
+          "V1": {
+            "hit": 11,
+            "miss": 7,
+            "flat": 1,
+            "no_outcome": 1
+          },
+          "NEW": {
+            "hit": 10,
+            "miss": 8,
+            "flat": 5,
+            "no_outcome": 2
+          }
+        }
+      },
+      "BTCUSD": {
+        "calls": 109,
+        "hit": 39,
+        "miss": 40,
+        "flat": 28,
+        "no_outcome": 2,
+        "scored": 79,
+        "accuracy_pct": 49.37,
+        "wilson_lower_95_pct": 38.63,
+        "by_exposure": {
+          "V2": {
+            "hit": 20,
+            "miss": 27,
+            "flat": 16,
+            "no_outcome": 1
+          },
+          "V1": {
+            "hit": 5,
+            "miss": 6,
+            "flat": 8,
+            "no_outcome": 1
+          },
+          "NEW": {
+            "hit": 14,
+            "miss": 7,
+            "flat": 4,
+            "no_outcome": 0
+          }
+        }
+      }
+    },
+    "frozen_agreement": "all five per-market totals reproduce the frozen reports exactly (DXY 37/47/18/7, EURUSD 32/37/20/20, XAUUSD 50/35/21/3, NAS100 46/43/14/6, BTCUSD 39/40/28/2)"
+  },
+  "exposure_classes": {
+    "V2": "already assessed by the Astra V2 challenger in run 8308 (64 DXY-scored mornings: the whole untested pool of the 84-morning DXY frame)",
+    "V1": "previously exposed to the Astra V1 challenger (20 DXY-scored mornings, drawn from the same 84-morning frame)",
+    "NEW": "called by the engine but never put to any Astra challenger (25 mornings)",
+    "overlap": "V1 and V2 are disjoint (0 shared dates) and together cover exactly the 84 DXY-scored mornings of the 109 calls"
+  },
+  "boundary_convention": {
+    "status": "mixed per market; reported, not harmonised",
+    "DXY": "the sealed record's own 05:00-to-05:00 simple return between its two boundary operands, keyed to the session the opening operand belongs to",
+    "EURUSD": "the closed bar at the 05:00 London cut-off and the closed bar at the next local date's 05:00 (inputs.priceAtCompletedBar: no bar that had not completed is read)",
+    "XAUUSD": "the boundary price the sealed gold record's own operands carry at the session's 05:00 London print and at the next session's, and the one-session simple return between them",
+    "NAS100": "the boundary price the sealed nasdaq100_cfd record's own operands carry at the session's 05:00 London print and at the next session's, and the one-session simple return between them",
+    "BTCUSD": "the close of the one-hour bar opening at the session's 05:00 London cutoff and the close of the one-hour bar opening at its endpoint (inputs.priceAtHour on the collected hourly series: the read the sealed record scored its other markets with), and the simple return between them",
+    "note": "the three sealed-boundary markets (DXY, Gold, Nasdaq) and the two hourly-tape markets (EUR/USD at priceAtCompletedBar, BTC/USD at priceAtHour) do not read the session boundary the same way; the cohorts inherit that asymmetry, so a cross-market difference in hit or miss counts is not a like-for-like comparison on its own"
+  },
+  "selection_rule": {
+    "seed": "USD-L1-COHORT-BALANCED-32x32|h1-v12|2026-12-27",
+    "step_1_universe": "the union of the 64 V2 dates, the V1 dates the design keeps and the minimum fresh set; the union is closed before any cohort is drawn",
+    "step_2_fresh_set": "the smallest set of NEW dates that closes every bucket gap left by all exposed dates (V2 + V1); every NEW EUR/USD hit is forced, the remaining fresh dates are enumerated exhaustively",
+    "step_3_v1_fill": "for each fresh set, every V1 date in a bucket only V1 can still close is forced; the smallest free V1 fill that lifts every bucket to 32 is added",
+    "step_4_union": "among the designs with the minimum 8 fresh dates, the one with the fewest total dates wins; ties are broken by the lowest sha256(seed|fresh|comma-joined fresh dates)",
+    "step_5_cohorts": "within each market/side bucket of the union, order the eligible dates by exposure class (V2 first, then V1, then NEW) and then by sha256(seed|market|side|date) ascending; keep the first 32",
+    "step_5_rationale": "ranking V2 first keeps each cohort inside already-assessed mornings wherever the bucket allows it, so no fresh morning is spent on a bucket that does not need one"
+  },
+  "design_space": {
+    "eligible_per_bucket_in_frame": {
+      "DXY|hit": 37,
+      "DXY|miss": 47,
+      "EURUSD|hit": 32,
+      "EURUSD|miss": 37,
+      "XAUUSD|hit": 50,
+      "XAUUSD|miss": 35,
+      "NAS100|hit": 46,
+      "NAS100|miss": 43,
+      "BTCUSD|hit": 39,
+      "BTCUSD|miss": 40
+    },
+    "fresh_gap_per_bucket_after_all_exposed_dates": {
+      "DXY|hit": 0,
+      "DXY|miss": 0,
+      "EURUSD|hit": 4,
+      "EURUSD|miss": 0,
+      "XAUUSD|hit": 0,
+      "XAUUSD|miss": 4,
+      "NAS100|hit": 0,
+      "NAS100|miss": 0,
+      "BTCUSD|hit": 7,
+      "BTCUSD|miss": 0
+    },
+    "forced_fresh_dates_eurusd_hits": [
+      "2025-05-05",
+      "2025-06-16",
+      "2026-01-26",
+      "2026-11-12"
+    ],
+    "fresh_sets_of_minimum_size_closing_every_gap": 36,
+    "feasible_designs": 36,
+    "minimum_fresh_dates_lower_bound": 8,
+    "minimum_fresh_dates": 8,
+    "minimum_union_dates": 88,
+    "minimum_union_dates_scope": "the smallest union reachable with the fewest fresh dates (8); an exhaustive dp over the 21 non-forced NEW dates and the 20 V1 dates confirms that fewer fresh dates cannot fill the ten cohorts, and that no design with 8 fresh dates needs fewer than 16 V1 dates",
+    "minimum_union_dates_confirmed_by_dp": 88,
+    "designs_at_the_minimum": 21,
+    "smallest_union_ignoring_the_fresh_first_rule": {
+      "union_dates": 86,
+      "by_class": {
+        "V2": 64,
+        "V1": 9,
+        "NEW": 13
+      },
+      "fresh_dates": [
+        "2025-04-14",
+        "2025-05-05",
+        "2025-06-06",
+        "2025-06-16",
+        "2025-06-23",
+        "2025-07-17",
+        "2026-01-26",
+        "2026-02-12",
+        "2026-06-08",
+        "2026-06-09",
+        "2026-06-19",
+        "2026-11-12",
+        "2026-11-19"
+      ],
+      "v1_dates": [
+        "2025-04-23",
+        "2025-09-15",
+        "2026-04-10",
+        "2026-05-08",
+        "2026-05-19",
+        "2026-07-15",
+        "2026-09-01",
+        "2026-09-14",
+        "2026-11-02"
+      ],
+      "buckets_where_a_fresh_morning_is_spent_while_an_exposed_v1_morning_for_that_bucket_is_left_out": {
+        "EURUSD|miss": 4,
+        "XAUUSD|miss": 7,
+        "NAS100|hit": 1,
+        "NAS100|miss": 1,
+        "BTCUSD|hit": 8,
+        "BTCUSD|miss": 4
+      },
+      "fresh_slots_spent_while_an_exposed_v1_morning_is_left_out": 25,
+      "reason": "the union is 2 dates smaller but needs 5 more fresh mornings, and spends 25 cohort slots on fresh mornings in 6 buckets where an exposed V1 morning for the same bucket was left out of the union"
+    },
+    "chosen_design_digest": "07a3e0e7612645f7016ae63d2e221a6541893c485e15f251a80a8e08848dda67",
+    "eligible_per_bucket_in_union": {
+      "DXY|hit": 35,
+      "DXY|miss": 45,
+      "EURUSD|hit": 32,
+      "EURUSD|miss": 32,
+      "XAUUSD|hit": 40,
+      "XAUUSD|miss": 32,
+      "NAS100|hit": 40,
+      "NAS100|miss": 35,
+      "BTCUSD|hit": 32,
+      "BTCUSD|miss": 32
+    },
+    "binding_constraints": [
+      "DXY has zero fresh capacity: the 84 DXY-scored mornings are exactly the 64 V2 plus 20 V1 exposed dates, so no NEW morning can enter either DXY bucket",
+      "EUR/USD hit is fully consumed: exactly 32 EUR/USD hits exist in the 109 calls (23 V2, 5 V1, 4 NEW), so all 32 are forced into that cohort and the 4 NEW ones are forced into the union",
+      "BTC/USD hit needs the most fresh mornings (gap 7): 39 of the 109 calls are BTC/USD hits, 25 of them already exposed, and 14 of the 25 NEW dates are BTC/USD hits",
+      "EUR/USD hit, EUR/USD miss, XAU/USD miss, BTC/USD hit and BTC/USD miss have exactly 32 eligible dates inside the union, so those five cohorts use every eligible union date"
+    ],
+    "rejected_alternatives": [
+      {
+        "union_dates": 86,
+        "by_class": {
+          "V2": 64,
+          "V1": 9,
+          "NEW": 13
+        },
+        "fresh_dates": [
+          "2025-04-14",
+          "2025-05-05",
+          "2025-06-06",
+          "2025-06-16",
+          "2025-06-23",
+          "2025-07-17",
+          "2026-01-26",
+          "2026-02-12",
+          "2026-06-08",
+          "2026-06-09",
+          "2026-06-19",
+          "2026-11-12",
+          "2026-11-19"
+        ],
+        "v1_dates": [
+          "2025-04-23",
+          "2025-09-15",
+          "2026-04-10",
+          "2026-05-08",
+          "2026-05-19",
+          "2026-07-15",
+          "2026-09-01",
+          "2026-09-14",
+          "2026-11-02"
+        ],
+        "kept_v2_dates": "all 64 V2 dates, as in the chosen design",
+        "buckets_where_a_fresh_morning_is_spent_while_an_exposed_v1_morning_is_left_out": {
+          "EURUSD|miss": 4,
+          "XAUUSD|miss": 7,
+          "NAS100|hit": 1,
+          "NAS100|miss": 1,
+          "BTCUSD|hit": 8,
+          "BTCUSD|miss": 4
+        },
+        "reason": "a 2-date smaller union, but it costs 5 more fresh mornings and spends them in buckets where an exposed V1 morning for the same bucket is available; the cohorts exist to compare directional calls, so the design minimises new analysis first",
+        "source": "analyze.js minUnionDp(1): exhaustive dp over the 21 non-forced NEW dates and the 20 V1 dates"
+      },
+      {
+        "union_dates": 83,
+        "by_class": {
+          "V2": 56,
+          "V1": 19,
+          "NEW": 8
+        },
+        "reason": "reachable only by dropping 8 committed V2 dates; the chosen design keeps all 64 V2 assessments for 5 more union dates",
+        "source": ".local/cohort-analysis-20261227/optimize.js sections 4 to 7"
+      }
+    ]
+  },
+  "union": {
+    "dates": 88,
+    "by_class": {
+      "V2": 64,
+      "V1": 16,
+      "NEW": 8
+    },
+    "by_split": {
+      "dev": 17,
+      "val": 24,
+      "holdout": 47,
+      "outside": 0
+    },
+    "by_class_and_split": {
+      "V2|dev": 16,
+      "V1|dev": 1,
+      "V2|val": 16,
+      "V1|val": 4,
+      "NEW|val": 4,
+      "V2|holdout": 32,
+      "V1|holdout": 11,
+      "NEW|holdout": 4
+    },
+    "fresh_dates": [
+      "2025-05-05",
+      "2025-06-06",
+      "2025-06-16",
+      "2025-07-17",
+      "2026-01-26",
+      "2026-02-13",
+      "2026-11-12",
+      "2026-11-19"
+    ],
+    "fresh_dates_forced_by_eurusd_hit": [
+      "2025-05-05",
+      "2025-06-16",
+      "2026-01-26",
+      "2026-11-12"
+    ],
+    "fresh_dates_added_for_btcusd_hit": [
+      "2025-06-06",
+      "2025-07-17",
+      "2026-02-13",
+      "2026-11-19"
+    ],
+    "v1_dates_forced": [
+      "2025-04-23",
+      "2025-08-22",
+      "2025-09-15",
+      "2025-11-27",
+      "2026-04-10",
+      "2026-05-08",
+      "2026-05-19",
+      "2026-07-15",
+      "2026-07-30",
+      "2026-09-01",
+      "2026-09-11",
+      "2026-09-14",
+      "2026-11-02"
+    ],
+    "v1_dates_fill": [
+      "2025-01-28",
+      "2025-05-13",
+      "2026-07-28"
+    ],
+    "v1_dates_dropped": [
+      "2025-08-04",
+      "2025-10-31",
+      "2026-06-15",
+      "2026-09-30"
+    ],
+    "dates_unused_by_any_cohort": [],
+    "cohorts_per_date_histogram": {
+      "1": 3,
+      "2": 13,
+      "3": 22,
+      "4": 25,
+      "5": 25
+    },
+    "mean_cohorts_per_date": 3.636
+  },
+  "cohorts": {
+    "DXY|hit": {
+      "bucket": "DXY|hit",
+      "market": "DXY",
+      "side": "hit",
+      "n": 32,
+      "eligible_in_union": 35,
+      "eligible_in_frame": 37,
+      "exposure_mix": {
+        "V2": 27,
+        "V1": 5,
+        "NEW": 0
+      },
+      "by_split": {
+        "dev": 6,
+        "val": 8,
+        "holdout": 18,
+        "outside": 0
+      },
+      "dates": [
+        "2024-12-19",
+        "2024-12-23",
+        "2025-01-16",
+        "2025-01-21",
+        "2025-01-28",
+        "2025-02-04",
+        "2025-07-10",
+        "2025-08-05",
+        "2025-08-21",
+        "2025-09-03",
+        "2025-09-04",
+        "2025-09-22",
+        "2025-10-08",
+        "2025-10-30",
+        "2025-11-03",
+        "2025-11-12",
+        "2025-11-26",
+        "2025-11-28",
+        "2025-12-15",
+        "2026-01-06",
+        "2026-01-27",
+        "2026-03-20",
+        "2026-04-09",
+        "2026-04-15",
+        "2026-04-20",
+        "2026-05-08",
+        "2026-08-03",
+        "2026-09-01",
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-24",
+        "2026-10-01"
+      ],
+      "selection_order": [
+        {
+          "date": "2025-08-05",
+          "exposure": "V2",
+          "digest": "064f0520f1b83f3a77eb28b79ff436867338caaa579c61791ae3dbccf1ea9f10"
+        },
+        {
+          "date": "2026-03-20",
+          "exposure": "V2",
+          "digest": "15a5cafc9a1916cb3e98610548302fad6ade25b3d91a14bf1601c545c4e490c4"
+        },
+        {
+          "date": "2026-04-20",
+          "exposure": "V2",
+          "digest": "19a656ff253448b8d66b334bac9b445d455977a651e8a5b97a3be881b89456df"
+        },
+        {
+          "date": "2025-01-16",
+          "exposure": "V2",
+          "digest": "1d5ac362418c39502b6470519715c13f01d1cb41a9d9dcc1a3fcb2981a62286c"
+        },
+        {
+          "date": "2026-10-01",
+          "exposure": "V2",
+          "digest": "1fb06c39f61e14c010462e175894f764104b9aaffb5eaa0c30adfb997c833e1d"
+        },
+        {
+          "date": "2025-11-03",
+          "exposure": "V2",
+          "digest": "2a15c876401eb6a6bf2cbfaf9f357e4ee3d76ac6c702b1c9b3111baed791ddc7"
+        },
+        {
+          "date": "2025-12-15",
+          "exposure": "V2",
+          "digest": "2d9dd6c195fb3df04d95c9857a3ba0982b89061a68cc84302b9e47d906fc2973"
+        },
+        {
+          "date": "2025-11-12",
+          "exposure": "V2",
+          "digest": "2dbc575a70f61ad63563978dabe68e3ce79d4823ffdae64a3d6de00b313ef63d"
+        },
+        {
+          "date": "2025-02-04",
+          "exposure": "V2",
+          "digest": "387a373bc682422abfdc19fc155a944babe4899615c680a1eccffb403b0f58fe"
+        },
+        {
+          "date": "2024-12-19",
+          "exposure": "V2",
+          "digest": "4a9cd0df9cc5266a0a4e9948fa938536ee302d41ccfc5c341e2fdc6b2cf63ea0"
+        },
+        {
+          "date": "2025-11-26",
+          "exposure": "V2",
+          "digest": "5fbc538e062b3fa2e58f1b70d36f549d059b95fa44e19d7452e372c4a8cd2176"
+        },
+        {
+          "date": "2026-04-15",
+          "exposure": "V2",
+          "digest": "6ddbdebe88ee18424484514c16b4ebd5499b2d2aa2f4ff095d5bcb779313e6a8"
+        },
+        {
+          "date": "2025-10-08",
+          "exposure": "V2",
+          "digest": "70034deb39c7cea2c73596fbbe5604586ca43313b8f3ae793ab71a30f0afa498"
+        },
+        {
+          "date": "2026-01-27",
+          "exposure": "V2",
+          "digest": "7622ac5d9118394b4decf72a3f096b3f0aacec1d65fc2d7451de2b40dfc3a87d"
+        },
+        {
+          "date": "2025-09-04",
+          "exposure": "V2",
+          "digest": "76b45802deda227f45c544c1032f916f7850dff339fa1546110c3fd568a2bb40"
+        },
+        {
+          "date": "2026-04-09",
+          "exposure": "V2",
+          "digest": "83c06f59152eebf49a05fee1131783812099f29a160c2c312248275655f9b9f5"
+        },
+        {
+          "date": "2026-01-06",
+          "exposure": "V2",
+          "digest": "966a7937ccd8a13c91f15613f1a4e8ef5bb5cce3b2469e2746036725f87b328d"
+        },
+        {
+          "date": "2025-09-03",
+          "exposure": "V2",
+          "digest": "a94698ae1d8cfc3ba05a22dd2b1e3e02ee5669f65dc56990516800bfad9d0dad"
+        },
+        {
+          "date": "2024-12-23",
+          "exposure": "V2",
+          "digest": "a9e27a92897e1a0beb1943f6fd7abdf0f9cad40c1725513b010e3644408d3d02"
+        },
+        {
+          "date": "2025-11-28",
+          "exposure": "V2",
+          "digest": "c5eb121ed1c05fa8758c1facbeafec79af3f8d803406c9de4eb4b622fa5be640"
+        },
+        {
+          "date": "2026-09-24",
+          "exposure": "V2",
+          "digest": "cceb7c205809d1ded7f0ebd60dc3708e82664abde1f1ddd5bd864803b2cabb7b"
+        },
+        {
+          "date": "2025-07-10",
+          "exposure": "V2",
+          "digest": "d1573e468e792385e26c7ccd84dd358ca617a2c44559fb57aba2301587507c69"
+        },
+        {
+          "date": "2026-08-03",
+          "exposure": "V2",
+          "digest": "d525a8904f818013b14de64f055add7580ff32e6f41e6845e7e4784ae895d9aa"
+        },
+        {
+          "date": "2025-01-21",
+          "exposure": "V2",
+          "digest": "da2b22991c210ec50281f66b0f4316f70d5413c0a7c512796bb725038b3ccf60"
+        },
+        {
+          "date": "2025-08-21",
+          "exposure": "V2",
+          "digest": "db3c3bbbff101cf3c83122600470ff33a657ac774ed0ee58e967223b1f392872"
+        },
+        {
+          "date": "2025-10-30",
+          "exposure": "V2",
+          "digest": "df8f97866c5f81afe074544142c5b327fbf2d9bbc3818d5f083027da6cac4960"
+        },
+        {
+          "date": "2025-09-22",
+          "exposure": "V2",
+          "digest": "e75ca71d3e431411833cc2713f90b4753c49773500bc9b842f219aeb2bbe540c"
+        },
+        {
+          "date": "2026-09-14",
+          "exposure": "V1",
+          "digest": "007a63c28faca57919b17188b6fa8e262abd1819c85a4284415205ca3d6fbe68"
+        },
+        {
+          "date": "2026-09-01",
+          "exposure": "V1",
+          "digest": "1f8f571e2480282e8558108c06d4c66a0752d6567fa41362e8537621b1905cf0"
+        },
+        {
+          "date": "2026-05-08",
+          "exposure": "V1",
+          "digest": "64b15eb02c4503ca70fed4631a85d11b5d19bdf0fb8daa263aba69c0a0c38954"
+        },
+        {
+          "date": "2026-09-11",
+          "exposure": "V1",
+          "digest": "751d3d3777929858409b43ad96e2d4618df8da9a01c5dd7f416e7fbce3d2862b"
+        },
+        {
+          "date": "2025-01-28",
+          "exposure": "V1",
+          "digest": "959abb7a908c023d18223f7259155a0986e8692abf45905be01c39e24d0cb550"
+        }
+      ],
+      "left_out": [
+        "2025-09-15",
+        "2026-05-19",
+        "2026-07-15"
+      ]
+    },
+    "DXY|miss": {
+      "bucket": "DXY|miss",
+      "market": "DXY",
+      "side": "miss",
+      "n": 32,
+      "eligible_in_union": 45,
+      "eligible_in_frame": 47,
+      "exposure_mix": {
+        "V2": 32,
+        "V1": 0,
+        "NEW": 0
+      },
+      "by_split": {
+        "dev": 9,
+        "val": 6,
+        "holdout": 17,
+        "outside": 0
+      },
+      "dates": [
+        "2025-01-02",
+        "2025-01-07",
+        "2025-01-22",
+        "2025-02-17",
+        "2025-02-21",
+        "2025-03-03",
+        "2025-03-05",
+        "2025-03-24",
+        "2025-03-31",
+        "2025-04-04",
+        "2025-04-25",
+        "2025-05-26",
+        "2025-08-25",
+        "2025-09-18",
+        "2025-09-19",
+        "2026-01-05",
+        "2026-01-13",
+        "2026-01-29",
+        "2026-03-04",
+        "2026-03-09",
+        "2026-03-17",
+        "2026-03-19",
+        "2026-03-23",
+        "2026-04-01",
+        "2026-04-08",
+        "2026-04-21",
+        "2026-05-20",
+        "2026-07-14",
+        "2026-07-29",
+        "2026-08-31",
+        "2026-09-17",
+        "2026-10-05"
+      ],
+      "selection_order": [
+        {
+          "date": "2026-04-08",
+          "exposure": "V2",
+          "digest": "0d20ea5b3baed9323b6d35de34a617e9a9c140a26411bf67700040bdccdda800"
+        },
+        {
+          "date": "2026-10-05",
+          "exposure": "V2",
+          "digest": "110065428506a30caa5e78805ec4d65f598559ea349930a3c34094327f21914e"
+        },
+        {
+          "date": "2025-01-22",
+          "exposure": "V2",
+          "digest": "12e16c95c6988d97c4ab2b4052b801ac5be06640b59e73acfaad15586f26cda2"
+        },
+        {
+          "date": "2025-03-24",
+          "exposure": "V2",
+          "digest": "1dd39781aafe9f55f78c05bed76d91097d0cf6ca39da051e8a73633bcddba681"
+        },
+        {
+          "date": "2025-01-02",
+          "exposure": "V2",
+          "digest": "25473890ba2ef4257c21581a7d5742c7105e27b07ae860a080bd8085dfff67d6"
+        },
+        {
+          "date": "2026-03-17",
+          "exposure": "V2",
+          "digest": "3e27b36f54d0b3143ad6f7bdc1834377105d1d9e2d348fbbe9cd354135279ebb"
+        },
+        {
+          "date": "2025-04-04",
+          "exposure": "V2",
+          "digest": "4375cc3b25bb5ab9ef4ecee1a64ae40d0b6c4dc4acb9ff3edc7a83da20c246c3"
+        },
+        {
+          "date": "2025-09-18",
+          "exposure": "V2",
+          "digest": "43db84117f9f0052e57399a95c231e57e2d5e5d004f9b939158a514ebb2ba8e2"
+        },
+        {
+          "date": "2026-05-20",
+          "exposure": "V2",
+          "digest": "4531cdeaeeba026497165dd73bcde77fe7321bc4da407a667963fa20d58c3e56"
+        },
+        {
+          "date": "2025-04-25",
+          "exposure": "V2",
+          "digest": "4b5ae1401afd30d0b60595c7224940c380a29f319ed7ba9acab43f89f058d310"
+        },
+        {
+          "date": "2025-05-26",
+          "exposure": "V2",
+          "digest": "61bd45ed95b7dec3d6d1de96db1ad304d4fd18ae9bd75e432b67b71a40b5db39"
+        },
+        {
+          "date": "2026-07-14",
+          "exposure": "V2",
+          "digest": "64712ef4def2c72177894e90e169f9c66ad3fa0a67ca4bd080c22c71222433d1"
+        },
+        {
+          "date": "2026-04-01",
+          "exposure": "V2",
+          "digest": "687a383e78a3b9f31d49f4ed75a4007905541d9e8c130526517dd937e86aa72c"
+        },
+        {
+          "date": "2025-02-21",
+          "exposure": "V2",
+          "digest": "6dbb7e41b69827ae6f693bc048487e51da2f148f94139a481ce483967ca3a733"
+        },
+        {
+          "date": "2026-01-29",
+          "exposure": "V2",
+          "digest": "735be608ab9d12f6706237bd22a8aaf7003c8f39190dcd746e5b65012f4c5860"
+        },
+        {
+          "date": "2025-08-25",
+          "exposure": "V2",
+          "digest": "7675c48ef1896844b5a7aa3fe163a6fb0f4f3516c6ae61fa467703c379a8696d"
+        },
+        {
+          "date": "2026-08-31",
+          "exposure": "V2",
+          "digest": "88c2bce7e8184cc842860aee3b88dee882f0b5803189855ae990e5019bb308da"
+        },
+        {
+          "date": "2026-01-13",
+          "exposure": "V2",
+          "digest": "8a927148a9f2bfdc85585d099fd5ce939e227768143082c0b28744e218a020d7"
+        },
+        {
+          "date": "2026-01-05",
+          "exposure": "V2",
+          "digest": "8d0ac4687d81ae9b5fafa5a86065fafbadda65f66e4778da2450752884fa8600"
+        },
+        {
+          "date": "2026-03-09",
+          "exposure": "V2",
+          "digest": "9212c486ea8293ede99cca8a1f246db76c5f5536f8dcd9c4473d7432470e6175"
+        },
+        {
+          "date": "2025-02-17",
+          "exposure": "V2",
+          "digest": "927ec6d7b392d0ea592875411edda60f1c90ddde78a9529f26eb1c61fdb5868a"
+        },
+        {
+          "date": "2025-09-19",
+          "exposure": "V2",
+          "digest": "94ddef5acf94eae5b82d0f1e442f508c05007baccc981ca2de7afd8ef56c3e0d"
+        },
+        {
+          "date": "2026-07-29",
+          "exposure": "V2",
+          "digest": "970e7b52232545f0a6b80d6ac9f3d3f8e7cea6a09e17d6c5e7f1913c7eb92287"
+        },
+        {
+          "date": "2026-09-17",
+          "exposure": "V2",
+          "digest": "9cfb7adb969e317b853c145ed36e1c7ed9b86597e2fc0bf7699f6ccc1d79a532"
+        },
+        {
+          "date": "2026-03-04",
+          "exposure": "V2",
+          "digest": "9e4832b9accb2201c9f9fe6eaa0ea435836f2c6590d60926876ea9030c829140"
+        },
+        {
+          "date": "2025-03-05",
+          "exposure": "V2",
+          "digest": "ba479508cf1c0d2b46e6b2c911ddd0e422d2057769908e7d427dc781fdb57fa8"
+        },
+        {
+          "date": "2025-03-31",
+          "exposure": "V2",
+          "digest": "baa6ca88bc6b3b95b01ac210ce2bb876d2cd3461d39939dea18526ea3a35513e"
+        },
+        {
+          "date": "2026-04-21",
+          "exposure": "V2",
+          "digest": "bd9e82d47465c5eacddf4c53edb6d5ecc3fa022a6873af62e5ddda8dc4d7d1fc"
+        },
+        {
+          "date": "2025-03-03",
+          "exposure": "V2",
+          "digest": "c592a67adf0c343da49391169cd4dcd90afb3f03b5299727683afe5fccc59186"
+        },
+        {
+          "date": "2025-01-07",
+          "exposure": "V2",
+          "digest": "c751020f05f4f62a445fb559685b4a87e71c9b92b33c682f67ee6ab4e4944cfa"
+        },
+        {
+          "date": "2026-03-19",
+          "exposure": "V2",
+          "digest": "d5aaa806721e6d90b6ce221447834a62263a754c7a32483ed509ccd267f8068f"
+        },
+        {
+          "date": "2026-03-23",
+          "exposure": "V2",
+          "digest": "d8a98d288d00637c82532314bdb89a54f701b2f85bfc4daf7c2b65733a1b9f16"
+        }
+      ],
+      "left_out": [
+        "2024-12-20",
+        "2025-02-28",
+        "2025-04-23",
+        "2025-04-24",
+        "2025-05-13",
+        "2025-08-22",
+        "2025-10-03",
+        "2025-11-27",
+        "2026-04-10",
+        "2026-07-28",
+        "2026-07-30",
+        "2026-11-02",
+        "2026-11-06"
+      ]
+    },
+    "EURUSD|hit": {
+      "bucket": "EURUSD|hit",
+      "market": "EURUSD",
+      "side": "hit",
+      "n": 32,
+      "eligible_in_union": 32,
+      "eligible_in_frame": 32,
+      "exposure_mix": {
+        "V2": 23,
+        "V1": 5,
+        "NEW": 4
+      },
+      "by_split": {
+        "dev": 4,
+        "val": 11,
+        "holdout": 17,
+        "outside": 0
+      },
+      "dates": [
+        "2024-12-19",
+        "2024-12-23",
+        "2025-01-21",
+        "2025-02-04",
+        "2025-05-05",
+        "2025-06-16",
+        "2025-07-10",
+        "2025-08-05",
+        "2025-08-21",
+        "2025-09-03",
+        "2025-09-04",
+        "2025-09-15",
+        "2025-09-22",
+        "2025-10-08",
+        "2025-10-30",
+        "2025-11-03",
+        "2025-11-12",
+        "2025-11-26",
+        "2025-12-15",
+        "2026-01-06",
+        "2026-01-26",
+        "2026-01-27",
+        "2026-04-09",
+        "2026-04-15",
+        "2026-04-20",
+        "2026-05-19",
+        "2026-07-15",
+        "2026-08-03",
+        "2026-09-01",
+        "2026-09-14",
+        "2026-10-01",
+        "2026-11-12"
+      ],
+      "selection_order": [
+        {
+          "date": "2026-10-01",
+          "exposure": "V2",
+          "digest": "03c920b8f00fcc8a70635fda07c07755cdd5994ef83ba63d4575a3698abc1d2a"
+        },
+        {
+          "date": "2025-09-04",
+          "exposure": "V2",
+          "digest": "0d4928d2598299862ec35245c321759e2b50d40d9bb408134f8ef7b01285cbd9"
+        },
+        {
+          "date": "2025-10-30",
+          "exposure": "V2",
+          "digest": "2be25e77b7c0c7277690aa9df86cfe571e7c315f193a5033472c4ba90371af3c"
+        },
+        {
+          "date": "2026-04-15",
+          "exposure": "V2",
+          "digest": "5d808708cc144cddc00cbfa3d5ec3e810bd23dd99ef88b83c9e28fe0514ffb42"
+        },
+        {
+          "date": "2026-08-03",
+          "exposure": "V2",
+          "digest": "67de850609487510ff1e209129e293c5c702c13697edf6d16372e2adc052e4dc"
+        },
+        {
+          "date": "2026-04-20",
+          "exposure": "V2",
+          "digest": "6ac39e550e8d717b6da808b5f4f54d4a544d86bd36b344062af5cf65a0773f0d"
+        },
+        {
+          "date": "2025-09-22",
+          "exposure": "V2",
+          "digest": "6ec67fba4e27834f738b8730430f6b57a8a331551500d9a68beed5db211ae3d3"
+        },
+        {
+          "date": "2025-07-10",
+          "exposure": "V2",
+          "digest": "722b1ffbdb87b7e087d0583bb6fae8232c6b4f71884bd8d069bac6602684c6a9"
+        },
+        {
+          "date": "2024-12-23",
+          "exposure": "V2",
+          "digest": "874786bef488ec43f2e5514666f9ca24f71b2a2229e9f53f387af3039f3c3b7c"
+        },
+        {
+          "date": "2025-02-04",
+          "exposure": "V2",
+          "digest": "87ebee4faf60855b0745191b9b1b9a1f5f0ca8f7f6fc4e9b54a6bf39158d7ae1"
+        },
+        {
+          "date": "2025-08-05",
+          "exposure": "V2",
+          "digest": "9ec3ca64b1d860f5feec95947fff042186f0c25b2fc9c4df584c31f67ea12d18"
+        },
+        {
+          "date": "2025-11-03",
+          "exposure": "V2",
+          "digest": "a09bc1e2d5011bae1134afc50fdd668dc7e1669619c388f064e7faf59c293c85"
+        },
+        {
+          "date": "2025-08-21",
+          "exposure": "V2",
+          "digest": "c10ed9e6132d4a39992df9275e1132b725e171005f55674e3057baffb28305a5"
+        },
+        {
+          "date": "2024-12-19",
+          "exposure": "V2",
+          "digest": "c3824136755ab3076f41372ea2888ee0ecaadaca3109bdf57ec55521a666b927"
+        },
+        {
+          "date": "2026-01-06",
+          "exposure": "V2",
+          "digest": "d16f9a3ffc30f37ad4c96fd7fd396d53c21ee4a72df0c01afd82faca2dea8c3f"
+        },
+        {
+          "date": "2025-09-03",
+          "exposure": "V2",
+          "digest": "d33974f3b9f06d426b39dcd39fa0ad2cd1a763c791a2e409857627c1f4a182e8"
+        },
+        {
+          "date": "2025-01-21",
+          "exposure": "V2",
+          "digest": "d3da4046cb6b8dca4321f6853c072e3afe8db9f22645c127866cb99597cc547b"
+        },
+        {
+          "date": "2026-01-27",
+          "exposure": "V2",
+          "digest": "e5684a03b273be2f6237c327eeb082d243f2f5e3fccecb56eef1c76b0c2cab5d"
+        },
+        {
+          "date": "2025-10-08",
+          "exposure": "V2",
+          "digest": "e581f38bfe98bed637b163c455c201cd8962424a609b014fa0510021f0230ee8"
+        },
+        {
+          "date": "2026-04-09",
+          "exposure": "V2",
+          "digest": "e87a238c2da0046d3db363f608fa6e2c2b1b553e53790c1597e779e16268932c"
+        },
+        {
+          "date": "2025-12-15",
+          "exposure": "V2",
+          "digest": "fafd27e6885cfe2ef909f9f245d1aa8601fb618c6591f5945eedf36b3e8a2658"
+        },
+        {
+          "date": "2025-11-12",
+          "exposure": "V2",
+          "digest": "fba4a8f2e05d169b6bfccdd9b3201ac2202b223c47bf683e3906467b690b3d50"
+        },
+        {
+          "date": "2025-11-26",
+          "exposure": "V2",
+          "digest": "fff898d9f058139620d6b4794f73fca1e7c3039781828ba5ae1e958bd83d131e"
+        },
+        {
+          "date": "2026-09-14",
+          "exposure": "V1",
+          "digest": "3cf3a3d74f7a14193b1963efcbc50229a9d4cdb488e5691b91e8ea64ea26bb56"
+        },
+        {
+          "date": "2026-09-01",
+          "exposure": "V1",
+          "digest": "6aa9dd8e64a9ab7966499349bcaac3cf7b2e1587dacba799ccb9d68c83b47782"
+        },
+        {
+          "date": "2026-05-19",
+          "exposure": "V1",
+          "digest": "94f99d95863a000e95c87044587e47a7a5a13bea967f0706986dcb873be25570"
+        },
+        {
+          "date": "2025-09-15",
+          "exposure": "V1",
+          "digest": "b4a257d484c4359d5347fd939b03b9b511026c8258195e5fd0b0eb2225a941c7"
+        },
+        {
+          "date": "2026-07-15",
+          "exposure": "V1",
+          "digest": "b98123293606e21cf600079c6b5fde585c8e9fa945ac4b01c0c68f01d4b9f813"
+        },
+        {
+          "date": "2025-06-16",
+          "exposure": "NEW",
+          "digest": "10d76f43d318d616a3863d57611c701945a4724ba5c18368ba509a68c20aca21"
+        },
+        {
+          "date": "2026-01-26",
+          "exposure": "NEW",
+          "digest": "9f9660d725c3698a63cd07b00898e9980791a734d90cb05e0d007e7414f2a83c"
+        },
+        {
+          "date": "2026-11-12",
+          "exposure": "NEW",
+          "digest": "b53b60c608dc603d743194b094c42da6ce8001793e37e4d9efc1d2c429f12a5d"
+        },
+        {
+          "date": "2025-05-05",
+          "exposure": "NEW",
+          "digest": "c8286571040d29b70ceba194171bca8cd2048684518ba57cae0baf29838907ec"
+        }
+      ],
+      "left_out": []
+    },
+    "EURUSD|miss": {
+      "bucket": "EURUSD|miss",
+      "market": "EURUSD",
+      "side": "miss",
+      "n": 32,
+      "eligible_in_union": 32,
+      "eligible_in_frame": 37,
+      "exposure_mix": {
+        "V2": 26,
+        "V1": 5,
+        "NEW": 1
+      },
+      "by_split": {
+        "dev": 6,
+        "val": 6,
+        "holdout": 20,
+        "outside": 0
+      },
+      "dates": [
+        "2025-01-02",
+        "2025-01-07",
+        "2025-02-17",
+        "2025-03-03",
+        "2025-03-05",
+        "2025-03-24",
+        "2025-04-23",
+        "2025-04-24",
+        "2025-05-13",
+        "2025-05-26",
+        "2025-08-25",
+        "2025-09-18",
+        "2026-01-05",
+        "2026-01-13",
+        "2026-01-29",
+        "2026-03-04",
+        "2026-03-09",
+        "2026-03-17",
+        "2026-03-19",
+        "2026-03-23",
+        "2026-04-01",
+        "2026-04-21",
+        "2026-05-20",
+        "2026-07-14",
+        "2026-07-28",
+        "2026-07-29",
+        "2026-07-30",
+        "2026-08-31",
+        "2026-09-17",
+        "2026-10-05",
+        "2026-11-02",
+        "2026-11-19"
+      ],
+      "selection_order": [
+        {
+          "date": "2026-03-04",
+          "exposure": "V2",
+          "digest": "010ab006ccf079f6d86049d65d9a2b6a9058c848e8247f3db893ec81a0ba5426"
+        },
+        {
+          "date": "2026-05-20",
+          "exposure": "V2",
+          "digest": "05dc52c23746c9f0e7c8e83889bdc67bfab18b52ccffb7b4360627204a23d4d6"
+        },
+        {
+          "date": "2025-08-25",
+          "exposure": "V2",
+          "digest": "0c54f6a503cced4af147b2259c2c0c3ff311049d359d78d10d7b9cf4fdb4b83e"
+        },
+        {
+          "date": "2026-03-19",
+          "exposure": "V2",
+          "digest": "16a2d15dc108b2625845ff83f653c23172e7ccfaaf7fefebc329ab3e178b5ede"
+        },
+        {
+          "date": "2026-01-05",
+          "exposure": "V2",
+          "digest": "20a71198f098f577655e562e2a7de855c446221740864b61f904c804d889ea07"
+        },
+        {
+          "date": "2026-01-13",
+          "exposure": "V2",
+          "digest": "29eed5268a4eb3d07e4929e153bf4251155a0bf30d00808ffbe88dc42ec41c8f"
+        },
+        {
+          "date": "2026-04-01",
+          "exposure": "V2",
+          "digest": "312d8b523e8af36d0af35c3de64693fb853a41ec7c2a2fa45f12eb9e8892c4d5"
+        },
+        {
+          "date": "2026-10-05",
+          "exposure": "V2",
+          "digest": "41e2b9d3f3db880ecd5a468daa3374ea6d1f819a017fc19f97b1ecb3b78e50c9"
+        },
+        {
+          "date": "2026-03-17",
+          "exposure": "V2",
+          "digest": "4361dde62ded5bcfc139cd5bff664409884b978022bf5785f4c84d3feaa2d6de"
+        },
+        {
+          "date": "2025-04-24",
+          "exposure": "V2",
+          "digest": "44129d8d25f7ff6174dc253e93e999f6c88ac748e8530e632ca176b952918ffd"
+        },
+        {
+          "date": "2025-03-03",
+          "exposure": "V2",
+          "digest": "44798015da5092147eb61b5d173f1a2d0d01cc006244f1134834466f1f4e88b4"
+        },
+        {
+          "date": "2025-03-24",
+          "exposure": "V2",
+          "digest": "452b4a6f3ea0745d8e03ea763683ca00bd974ba7caccee007c65e89f30fc25a0"
+        },
+        {
+          "date": "2025-01-07",
+          "exposure": "V2",
+          "digest": "52a4b54a88458d428d4e9eb79d7068ebe460b9e166d981d528d2b7f97145bf07"
+        },
+        {
+          "date": "2026-03-09",
+          "exposure": "V2",
+          "digest": "567762243ce45e9022cdad7390214fa1b367d2c99c6dd62833137813e7ca3cfa"
+        },
+        {
+          "date": "2026-01-29",
+          "exposure": "V2",
+          "digest": "5bad3962defd39b1fecf63cdb25397a536236d6a3e55b9aa31d114fcbb8674c3"
+        },
+        {
+          "date": "2025-01-02",
+          "exposure": "V2",
+          "digest": "6d3a1f4145b4e9e25e8a5d748ba25b35fbe1ce9e93dc73b8e56af533e7c7b702"
+        },
+        {
+          "date": "2026-09-17",
+          "exposure": "V2",
+          "digest": "6f71c1883ff791dea4c374e38ae2df2fd2ce9af548baade306871772d1c58ba8"
+        },
+        {
+          "date": "2025-02-17",
+          "exposure": "V2",
+          "digest": "724207e127ff369d9eaf9983002dd77b45efe5cc516d29df1633689d5492f476"
+        },
+        {
+          "date": "2026-03-23",
+          "exposure": "V2",
+          "digest": "77f0e02091bfe7bcda2e7bbcd77a39486c6da4a516b82d01a6dc5e154b74449f"
+        },
+        {
+          "date": "2026-08-31",
+          "exposure": "V2",
+          "digest": "78a9e7181c142f6d03be090fe204cb46f49c0aebb79621af00c55180f72524ea"
+        },
+        {
+          "date": "2026-07-29",
+          "exposure": "V2",
+          "digest": "8f8598aeeac15b5c60d95c142bd411707042005e27b4b7b732bdebed4a2023d5"
+        },
+        {
+          "date": "2026-04-21",
+          "exposure": "V2",
+          "digest": "972127675983ee0490f4bfcc9c93ededcf70327a4b166bc0b90d96fe24db7ca6"
+        },
+        {
+          "date": "2025-03-05",
+          "exposure": "V2",
+          "digest": "b17b5b2e4929afcfae6ed42a09f9bdbf849630cf889e9aa0a6f544039286b7ad"
+        },
+        {
+          "date": "2025-09-18",
+          "exposure": "V2",
+          "digest": "cd848c5c84d6a4b4c5d151fa0080771d6e8ca2683e3bd7c5a4d8cf4be770e514"
+        },
+        {
+          "date": "2026-07-14",
+          "exposure": "V2",
+          "digest": "eb39b02f1ae36e0db6da255db6682758afcfda541fe55754eb31ca7512d83b67"
+        },
+        {
+          "date": "2025-05-26",
+          "exposure": "V2",
+          "digest": "edc28115861bc95dd6ab8ef858b965a7eb95b026709e5c7750a50e608fd94499"
+        },
+        {
+          "date": "2026-11-02",
+          "exposure": "V1",
+          "digest": "13fda2e0daa1cda096b3bdf17e25913c5dbcf32fee09c6d4c8c8b411de28a21c"
+        },
+        {
+          "date": "2025-04-23",
+          "exposure": "V1",
+          "digest": "590c804a9243876102870d68ed18fa7ce914f32a28485ece65ef05dfbf6924c1"
+        },
+        {
+          "date": "2026-07-28",
+          "exposure": "V1",
+          "digest": "62b364410f4b27ca4460c3a4737558a76096ec64d1a2f8d2405c3f59575548c8"
+        },
+        {
+          "date": "2025-05-13",
+          "exposure": "V1",
+          "digest": "b389fca3fc6a018113d45876e1a40c18260681f56fe54222ae3b5342541c5b2b"
+        },
+        {
+          "date": "2026-07-30",
+          "exposure": "V1",
+          "digest": "e40e937ec39f49b570e045a5723461e4c7036519df1faa4b52980cf7bea7cdf3"
+        },
+        {
+          "date": "2026-11-19",
+          "exposure": "NEW",
+          "digest": "a7cf0a0c106071da24f019df86548316aaddfa8aaedea73b3e490172e9a728e1"
+        }
+      ],
+      "left_out": []
+    },
+    "XAUUSD|hit": {
+      "bucket": "XAUUSD|hit",
+      "market": "XAUUSD",
+      "side": "hit",
+      "n": 32,
+      "eligible_in_union": 40,
+      "eligible_in_frame": 50,
+      "exposure_mix": {
+        "V2": 30,
+        "V1": 2,
+        "NEW": 0
+      },
+      "by_split": {
+        "dev": 9,
+        "val": 7,
+        "holdout": 16,
+        "outside": 0
+      },
+      "dates": [
+        "2024-12-19",
+        "2024-12-23",
+        "2025-01-02",
+        "2025-01-07",
+        "2025-01-16",
+        "2025-01-21",
+        "2025-02-04",
+        "2025-02-17",
+        "2025-03-31",
+        "2025-04-25",
+        "2025-08-21",
+        "2025-09-04",
+        "2025-09-19",
+        "2025-09-22",
+        "2025-10-03",
+        "2025-10-08",
+        "2025-11-03",
+        "2025-11-12",
+        "2025-11-27",
+        "2025-11-28",
+        "2026-01-13",
+        "2026-01-27",
+        "2026-03-17",
+        "2026-03-19",
+        "2026-03-20",
+        "2026-03-23",
+        "2026-04-09",
+        "2026-05-19",
+        "2026-08-03",
+        "2026-09-24",
+        "2026-10-05",
+        "2026-11-06"
+      ],
+      "selection_order": [
+        {
+          "date": "2026-08-03",
+          "exposure": "V2",
+          "digest": "031c8ede07fa6b1b4cee39230f1cfd66d2c778ce1c983579ef0d6aff2a908405"
+        },
+        {
+          "date": "2025-08-21",
+          "exposure": "V2",
+          "digest": "0da9b84c6fd0e64b73078b7cb21a7037841a0b04ef87bcf5dbdda4a2bbcfeff8"
+        },
+        {
+          "date": "2026-03-17",
+          "exposure": "V2",
+          "digest": "26cf04341cf5c47d089bfad57dd3d38eefeef6c442bbd603c25733bea271012e"
+        },
+        {
+          "date": "2025-02-04",
+          "exposure": "V2",
+          "digest": "2ef2ccbbc9346cc4b36fd5cee01b6979bb8624d62ee473493c1134292bbc8021"
+        },
+        {
+          "date": "2025-01-02",
+          "exposure": "V2",
+          "digest": "34aa7e925faaf8a6a4c5c0bf94d5df0d95b31c6b9ebad8178a7174bfdd138d73"
+        },
+        {
+          "date": "2026-11-06",
+          "exposure": "V2",
+          "digest": "3e14e486590fcf7e278311048c5e224a955ef81c2b9aec6ccaa030beddf32a4e"
+        },
+        {
+          "date": "2026-03-23",
+          "exposure": "V2",
+          "digest": "5187fc9ad74b297c5665691887027b386a8c0fa4c43d45ee5a94dbaf70f7fdb3"
+        },
+        {
+          "date": "2025-09-22",
+          "exposure": "V2",
+          "digest": "55b9c7d1eec4e6a6bbe3b633945cae7bc34b633604b64d04154666d30d0eca1b"
+        },
+        {
+          "date": "2026-01-13",
+          "exposure": "V2",
+          "digest": "5a42130c9ac6c3e585d1922b40787026ecbd6fd8dc5fdd10b11ec9e4585f18a8"
+        },
+        {
+          "date": "2026-01-27",
+          "exposure": "V2",
+          "digest": "5aaf939b7f75af7c12c35a301efc420af2207e7805f738c5040ee83dee12dd52"
+        },
+        {
+          "date": "2024-12-23",
+          "exposure": "V2",
+          "digest": "6b8ec8c16ca3a7f3f2ba02910e1cae765e134fc57ed481586f81ab534d8949b0"
+        },
+        {
+          "date": "2025-01-21",
+          "exposure": "V2",
+          "digest": "7bd16d9cea564062e24b0dc58916e70343e5f9fc4c47d6aaf8ada570ba719844"
+        },
+        {
+          "date": "2025-01-16",
+          "exposure": "V2",
+          "digest": "7f01b4343ebba748edf7579238c54ac921d69eb7144cf9400c4e97deb5f3f60a"
+        },
+        {
+          "date": "2025-09-04",
+          "exposure": "V2",
+          "digest": "7fe9311a3614ec8b9b5050c0a4c7b88ef513a55e05a1c15f95777ab8ca161c40"
+        },
+        {
+          "date": "2024-12-19",
+          "exposure": "V2",
+          "digest": "945f16bbb6b32fdb9f8b2a6c832c0493eabf76a8ed27d5bf88ff48851fa8bd0c"
+        },
+        {
+          "date": "2025-11-03",
+          "exposure": "V2",
+          "digest": "94653258934a20047beb01e835159103b6fd1e7f2b2dc159c426c9857884ede1"
+        },
+        {
+          "date": "2026-03-20",
+          "exposure": "V2",
+          "digest": "949fc6fd7df1429b1004b5a12eb6efdaca621a83e4605d1d09650f6163373b01"
+        },
+        {
+          "date": "2025-11-28",
+          "exposure": "V2",
+          "digest": "9c70bff3b868c362360b94eb9ad4ba9a6a086e3fdc84bc0f05633fa782b52615"
+        },
+        {
+          "date": "2026-03-19",
+          "exposure": "V2",
+          "digest": "a43b3694f5b1b35288ca81466a5a702b9b0e5e464b3b59d9cdc54c5742a3a73a"
+        },
+        {
+          "date": "2025-03-31",
+          "exposure": "V2",
+          "digest": "abc7a55731bea3115e2550574384a8d02e51f093010fa92d7bed76ccee52665c"
+        },
+        {
+          "date": "2025-02-17",
+          "exposure": "V2",
+          "digest": "af74972499589b2ba7f7c202943e21e2ece76b776536225aa07057cc90ce1fec"
+        },
+        {
+          "date": "2026-09-24",
+          "exposure": "V2",
+          "digest": "b4752f6998a012d106648917820a506ddbc992cfbae4e015409049b6b6ac51ad"
+        },
+        {
+          "date": "2025-04-25",
+          "exposure": "V2",
+          "digest": "b5e5995edfb5c44fc27345c2ac41790d4ae0b339b5c1b2c53db2136b28d020b6"
+        },
+        {
+          "date": "2025-11-12",
+          "exposure": "V2",
+          "digest": "b839da2f345ff6c4f197fcf49346d177a0d0ae67bd5468042344871355628091"
+        },
+        {
+          "date": "2025-10-03",
+          "exposure": "V2",
+          "digest": "bc4a6a4cced6254ef0a745f92d545adc4e355a1bac179e99c4aea8dbfbb2b401"
+        },
+        {
+          "date": "2025-10-08",
+          "exposure": "V2",
+          "digest": "c31290f7eddbff6eed407dcf3b28763a1d4326fb6033e69253d2302c9e0c5a5f"
+        },
+        {
+          "date": "2026-04-09",
+          "exposure": "V2",
+          "digest": "ca36ed4377cf6310bb17d8fc712f5a1be1144136c9a67b5fa615d5bc110454c1"
+        },
+        {
+          "date": "2025-09-19",
+          "exposure": "V2",
+          "digest": "cc22e845dffedbdaa930264e17c13325b9e385d5a39b3c1f3d53ca77e00c2395"
+        },
+        {
+          "date": "2026-10-05",
+          "exposure": "V2",
+          "digest": "cd8dae9e1cc71c376f94d205bffa9af258082077d1c9ed6a54fe5dd3d838d6b5"
+        },
+        {
+          "date": "2025-01-07",
+          "exposure": "V2",
+          "digest": "ce428e912b64bf7fe1212589f22ecd60e7a1aac69e80ec8daeaab1c06758149e"
+        },
+        {
+          "date": "2025-11-27",
+          "exposure": "V1",
+          "digest": "20cc14a6236e5b8a71808123060db307bc7c08ff376304db6b0b86ed665a38a2"
+        },
+        {
+          "date": "2026-05-19",
+          "exposure": "V1",
+          "digest": "67a49a0fc98f53ca154b298af7e42bed25a70c13ce458c7f937ba92a52f8e757"
+        }
+      ],
+      "left_out": [
+        "2025-01-28",
+        "2025-05-13",
+        "2025-09-15",
+        "2026-07-28",
+        "2026-09-01",
+        "2026-09-14",
+        "2026-11-12",
+        "2026-11-19"
+      ]
+    },
+    "XAUUSD|miss": {
+      "bucket": "XAUUSD|miss",
+      "market": "XAUUSD",
+      "side": "miss",
+      "n": 32,
+      "eligible_in_union": 32,
+      "eligible_in_frame": 35,
+      "exposure_mix": {
+        "V2": 21,
+        "V1": 7,
+        "NEW": 4
+      },
+      "by_split": {
+        "dev": 4,
+        "val": 10,
+        "holdout": 18,
+        "outside": 0
+      },
+      "dates": [
+        "2024-12-20",
+        "2025-02-21",
+        "2025-03-03",
+        "2025-03-05",
+        "2025-04-04",
+        "2025-04-23",
+        "2025-05-05",
+        "2025-05-26",
+        "2025-06-06",
+        "2025-06-16",
+        "2025-07-10",
+        "2025-07-17",
+        "2025-08-22",
+        "2025-10-30",
+        "2025-11-26",
+        "2025-12-15",
+        "2026-01-05",
+        "2026-01-29",
+        "2026-03-04",
+        "2026-03-09",
+        "2026-04-08",
+        "2026-04-10",
+        "2026-04-21",
+        "2026-05-08",
+        "2026-05-20",
+        "2026-07-14",
+        "2026-07-29",
+        "2026-07-30",
+        "2026-08-31",
+        "2026-09-11",
+        "2026-09-17",
+        "2026-11-02"
+      ],
+      "selection_order": [
+        {
+          "date": "2024-12-20",
+          "exposure": "V2",
+          "digest": "0e5730eafbd6ec501184130213aacf7ed27299e33c76f1e5241502f264f29ff9"
+        },
+        {
+          "date": "2025-02-21",
+          "exposure": "V2",
+          "digest": "17eef16a25b156e4277c96f4eeb41c562bd166bb3aa9964933272e45ea114058"
+        },
+        {
+          "date": "2025-03-03",
+          "exposure": "V2",
+          "digest": "192873de9babb816c42a5b01419ee6ca696401fb52e60b070f7abf870f9f560c"
+        },
+        {
+          "date": "2025-04-04",
+          "exposure": "V2",
+          "digest": "1b2f1a7ab9adc3fc333123d0425e73d27626a218a7a8ffc03d748b731df219fc"
+        },
+        {
+          "date": "2026-04-08",
+          "exposure": "V2",
+          "digest": "1c445d9473f193a35f88dc6af24be7f4db597a7a2a1d93486f56ff9a2f30257e"
+        },
+        {
+          "date": "2025-12-15",
+          "exposure": "V2",
+          "digest": "3653ac84a43ac31030ac11c54958e716802eec6b1e9d0d0a400759f53e507447"
+        },
+        {
+          "date": "2026-01-29",
+          "exposure": "V2",
+          "digest": "39b625c1789c97eae32681b2d2c1a2463d7b6eaef518c59311afcf223eadd590"
+        },
+        {
+          "date": "2025-07-10",
+          "exposure": "V2",
+          "digest": "3f8a8babeae0911c1437d873feb3c09126c7756d7e1ed5bbc0198709eaa74ae4"
+        },
+        {
+          "date": "2026-04-21",
+          "exposure": "V2",
+          "digest": "47c2248ed595d0a7cc92a836df0227929bd59753e13c2b3546a4bab0cf01fd15"
+        },
+        {
+          "date": "2026-03-09",
+          "exposure": "V2",
+          "digest": "4d8a4c70f6e1d254328534e637e1c3aa2020138ff4337367fdaee108ba01c610"
+        },
+        {
+          "date": "2026-03-04",
+          "exposure": "V2",
+          "digest": "4dc18bf76045af798d03302ca0c564cd6bd4715ff862c6a465df04438e831a78"
+        },
+        {
+          "date": "2026-07-14",
+          "exposure": "V2",
+          "digest": "5d49aeac52a0d1c586bbf3f1b4242c9c54610b805ad34ce1ec87435fa3604e7a"
+        },
+        {
+          "date": "2026-07-29",
+          "exposure": "V2",
+          "digest": "6a9c2dcccca3a362439542b861b69675b71b715a4f1045a2d7b19f56696f7e00"
+        },
+        {
+          "date": "2026-08-31",
+          "exposure": "V2",
+          "digest": "7d201cd449b88eceb40f45e28684c9979c29a0f75192d6a435e40fdcb7bf37fc"
+        },
+        {
+          "date": "2025-11-26",
+          "exposure": "V2",
+          "digest": "a2d0cd9e97c47e4f49083745157b711e567999a4f038d67c10772883308fa8bd"
+        },
+        {
+          "date": "2025-05-26",
+          "exposure": "V2",
+          "digest": "a81d7e9d30925f200bd667ce52f6b2cb4cbff36d48deb22e0b4649fbb4bf9c9c"
+        },
+        {
+          "date": "2025-03-05",
+          "exposure": "V2",
+          "digest": "b7811c555762424cea6efd107bc34d9a01283d62e8b017c250f195fac8986ece"
+        },
+        {
+          "date": "2026-01-05",
+          "exposure": "V2",
+          "digest": "b78ab85f3f2d06eda202857a6b36be60bb0b4ef4562d7292bd76549eb804d03a"
+        },
+        {
+          "date": "2026-09-17",
+          "exposure": "V2",
+          "digest": "bff4119316fc3f5fb862e21e30d92a63f67b99fda12cabbe7d19942cb840e201"
+        },
+        {
+          "date": "2026-05-20",
+          "exposure": "V2",
+          "digest": "c7ff9dab8cfc40d27640c70a7ad6a1445044e293d5a3a91071c236bb9416ade8"
+        },
+        {
+          "date": "2025-10-30",
+          "exposure": "V2",
+          "digest": "e468f7538723982db16b9efd6e80aa1b6ba58e713b0c678f50054be3b0135cd1"
+        },
+        {
+          "date": "2026-09-11",
+          "exposure": "V1",
+          "digest": "028e0af40954c0a87153cb76db940ea25993682abd6bc31a1f821be5c06455e1"
+        },
+        {
+          "date": "2025-08-22",
+          "exposure": "V1",
+          "digest": "0f1a612e4ea70406226ce3a020338b69158da8139921e12cf4f59fc181f73729"
+        },
+        {
+          "date": "2025-04-23",
+          "exposure": "V1",
+          "digest": "46994e032354f10a3ad2cbb259892dc5a1e022895fc10950191e0a2e5f38ed36"
+        },
+        {
+          "date": "2026-05-08",
+          "exposure": "V1",
+          "digest": "5c946ad40b4b7cb6652c7cfca791827fbe2d3d89027a0f60da1d8ae79372e4ed"
+        },
+        {
+          "date": "2026-07-30",
+          "exposure": "V1",
+          "digest": "66b46b3c9c440f0a31b3d8396445b73aaf9b41059b2f272edc4abc4fdeed5c28"
+        },
+        {
+          "date": "2026-11-02",
+          "exposure": "V1",
+          "digest": "862da11a7c99077d4ff788a96d9ce845f82c3f68818bc29b790aa4c2f4b4a381"
+        },
+        {
+          "date": "2026-04-10",
+          "exposure": "V1",
+          "digest": "edeee96420512898df88531d5f6a81089c36830ebfa24b4ade2a90785ba8540d"
+        },
+        {
+          "date": "2025-06-16",
+          "exposure": "NEW",
+          "digest": "7f75f61169ce8d960b8af95058d0abee7914ff2e4e0a59e3d17443a4b81dd638"
+        },
+        {
+          "date": "2025-06-06",
+          "exposure": "NEW",
+          "digest": "a0a570ed11db3fb258bf5a01131b9aa2cdeddb967b3d0c6f7700be13752653ed"
+        },
+        {
+          "date": "2025-07-17",
+          "exposure": "NEW",
+          "digest": "c4f1456ede41cf25d2deb709d9bed8827f0967ebf2793a086ef689d13f3540ba"
+        },
+        {
+          "date": "2025-05-05",
+          "exposure": "NEW",
+          "digest": "e87db6d815369b3524d23465aec262708a338ce8a4e6c75e08de792db6856908"
+        }
+      ],
+      "left_out": []
+    },
+    "NAS100|hit": {
+      "bucket": "NAS100|hit",
+      "market": "NAS100",
+      "side": "hit",
+      "n": 32,
+      "eligible_in_union": 40,
+      "eligible_in_frame": 46,
+      "exposure_mix": {
+        "V2": 25,
+        "V1": 7,
+        "NEW": 0
+      },
+      "by_split": {
+        "dev": 8,
+        "val": 10,
+        "holdout": 14,
+        "outside": 0
+      },
+      "dates": [
+        "2024-12-19",
+        "2025-01-21",
+        "2025-01-22",
+        "2025-01-28",
+        "2025-02-04",
+        "2025-02-21",
+        "2025-03-03",
+        "2025-03-24",
+        "2025-04-23",
+        "2025-04-24",
+        "2025-04-25",
+        "2025-08-21",
+        "2025-09-03",
+        "2025-09-04",
+        "2025-09-18",
+        "2025-09-19",
+        "2025-09-22",
+        "2025-10-08",
+        "2025-11-03",
+        "2025-11-26",
+        "2026-01-27",
+        "2026-03-20",
+        "2026-04-09",
+        "2026-04-15",
+        "2026-04-20",
+        "2026-05-08",
+        "2026-05-19",
+        "2026-07-28",
+        "2026-07-29",
+        "2026-09-01",
+        "2026-11-02",
+        "2026-11-06"
+      ],
+      "selection_order": [
+        {
+          "date": "2025-11-03",
+          "exposure": "V2",
+          "digest": "0538671e60d54a0f425c54f4af39c4a0de26c3d8ff959085ad2bf0e47d259f53"
+        },
+        {
+          "date": "2025-09-04",
+          "exposure": "V2",
+          "digest": "18a329eab5df2735943c393e05bf6f7ec9af61b30a89815865eec2c724aabf20"
+        },
+        {
+          "date": "2025-08-21",
+          "exposure": "V2",
+          "digest": "2113d72b8eed6b4bcfc507add822c1b37f8a2e546265a09c82eaa96ee5709d9e"
+        },
+        {
+          "date": "2025-01-21",
+          "exposure": "V2",
+          "digest": "34f5c77392a3ef075793993f39314638339a30aee6342c997debcc1819d1ba5d"
+        },
+        {
+          "date": "2026-01-27",
+          "exposure": "V2",
+          "digest": "42bd361727b01281d564080406fb72731adba47ce9a6b1f1ffdd2c37dbc8b8a7"
+        },
+        {
+          "date": "2025-01-22",
+          "exposure": "V2",
+          "digest": "4c87da817d07b107a0b85bc37954c5d715066b6dbcb6e8ccb452744404578b5b"
+        },
+        {
+          "date": "2025-04-25",
+          "exposure": "V2",
+          "digest": "4ed56440b15ec5b12f9a7eb195df093bcc827347a5349b4ca6978e4d8341fc23"
+        },
+        {
+          "date": "2026-07-29",
+          "exposure": "V2",
+          "digest": "5d006a824ade03a7e6ed2a704ec5ba6df780d7f39857dad7696b3e97082e9509"
+        },
+        {
+          "date": "2026-04-09",
+          "exposure": "V2",
+          "digest": "5e31358c085aa3bc40c04143ff46442395c2ee0aa24fd6419525bbdb3410da71"
+        },
+        {
+          "date": "2025-03-03",
+          "exposure": "V2",
+          "digest": "651b37c484559b3900f83ca661e2540760bf622539de286484f13d32aeea453d"
+        },
+        {
+          "date": "2025-09-03",
+          "exposure": "V2",
+          "digest": "80e46ccf03b28c9460cc9da5b41d322e602f71c03de6a6463618a2b1f9d86744"
+        },
+        {
+          "date": "2025-02-21",
+          "exposure": "V2",
+          "digest": "81664bfc2bc1bcc6059c5a527faba407280b25b61f1409a88469cfc322c71d34"
+        },
+        {
+          "date": "2026-11-06",
+          "exposure": "V2",
+          "digest": "82f6cef631756b8a508f30243f24a7b5062555924b916f1af5f8c7b8cf0d7b07"
+        },
+        {
+          "date": "2025-03-24",
+          "exposure": "V2",
+          "digest": "8782a60452e360d11763398a1006841381845bbd769bd84397fbf7a0831d3bec"
+        },
+        {
+          "date": "2025-11-26",
+          "exposure": "V2",
+          "digest": "a3c8b7c2dd40bd405af5e2e52a1d1bf002e5cc2d4642e049f02560f8f0438fba"
+        },
+        {
+          "date": "2025-09-18",
+          "exposure": "V2",
+          "digest": "a485ca1b7184552f97ffe9519a56e882cb91fb90368c856e5df9e31eeeaf0998"
+        },
+        {
+          "date": "2025-10-08",
+          "exposure": "V2",
+          "digest": "a4b334db3ee50a6f50a42d6f99913921c876a57f2cde9edbfd45ef4aa193e909"
+        },
+        {
+          "date": "2024-12-19",
+          "exposure": "V2",
+          "digest": "abc0481189058974992fdd4fcc036bd96128a7b65fab7db70e36ae9fa4639d85"
+        },
+        {
+          "date": "2025-09-22",
+          "exposure": "V2",
+          "digest": "b8c43ac103290410d206c93ce58d7b8f121c2e2a0f51953db9619168b62101f3"
+        },
+        {
+          "date": "2026-03-20",
+          "exposure": "V2",
+          "digest": "ba6f855adc4d09d1bd8fabde2d0e1979bc4287d80ca4a332de7631c10e889591"
+        },
+        {
+          "date": "2025-09-19",
+          "exposure": "V2",
+          "digest": "c24975facd6830d25a4ae648eed86142171a4634db1a3adcde282b37c067f43c"
+        },
+        {
+          "date": "2025-02-04",
+          "exposure": "V2",
+          "digest": "e38d829434e4fe682644cfb1fddd8d354472dc9f2c648f87d57085e4694afb3f"
+        },
+        {
+          "date": "2026-04-20",
+          "exposure": "V2",
+          "digest": "f1c8ef2c221edf74808489ceb32a3e6eaa69c9eb111bcecbb9b053aaf11d094e"
+        },
+        {
+          "date": "2025-04-24",
+          "exposure": "V2",
+          "digest": "fbbb97f8436599059e5748a2403c6202a75f1cdb5b33b35d7ca72c635ace3409"
+        },
+        {
+          "date": "2026-04-15",
+          "exposure": "V2",
+          "digest": "fd69f2db29744973a7b36f375a46b0d65904ad425ea9c8e78e161e61ef5e6c4a"
+        },
+        {
+          "date": "2025-04-23",
+          "exposure": "V1",
+          "digest": "0dc82cb8ef75c99b53f28eb849004dc9388c4c9f65a9cbb8045031667620af17"
+        },
+        {
+          "date": "2026-07-28",
+          "exposure": "V1",
+          "digest": "4d3f16ca2e826d66b56792c9cc48a0dff59b614d47ebf85db94406ef164e6492"
+        },
+        {
+          "date": "2026-05-08",
+          "exposure": "V1",
+          "digest": "581ab4ef3655dff8a752ad12636cd3230c1b59ea66295eecb906944c64d00187"
+        },
+        {
+          "date": "2026-11-02",
+          "exposure": "V1",
+          "digest": "9edacd46619e261bd8edc0215c880e1df7716e068d24e5d181c6d821fcea3ce7"
+        },
+        {
+          "date": "2026-09-01",
+          "exposure": "V1",
+          "digest": "e1c2a4b97cc89e6bd760c5dc736b16b18f5a8c46ef4e7e192e8e28a9bee69237"
+        },
+        {
+          "date": "2025-01-28",
+          "exposure": "V1",
+          "digest": "e5c01e800f910367d6ee775e026f865b0402bc21126c33bfadfa8047d4201717"
+        },
+        {
+          "date": "2026-05-19",
+          "exposure": "V1",
+          "digest": "e5c0d3adff2cc1d7aa84679e67acdf3732bf77725f580a68cec0c123404cc002"
+        }
+      ],
+      "left_out": [
+        "2025-05-05",
+        "2025-06-06",
+        "2025-06-16",
+        "2025-07-17",
+        "2025-09-15",
+        "2026-01-26",
+        "2026-02-13",
+        "2026-11-19"
+      ]
+    },
+    "NAS100|miss": {
+      "bucket": "NAS100|miss",
+      "market": "NAS100",
+      "side": "miss",
+      "n": 32,
+      "eligible_in_union": 35,
+      "eligible_in_frame": 43,
+      "exposure_mix": {
+        "V2": 28,
+        "V1": 4,
+        "NEW": 0
+      },
+      "by_split": {
+        "dev": 7,
+        "val": 6,
+        "holdout": 19,
+        "outside": 0
+      },
+      "dates": [
+        "2024-12-20",
+        "2024-12-23",
+        "2025-01-02",
+        "2025-01-07",
+        "2025-01-16",
+        "2025-02-28",
+        "2025-03-05",
+        "2025-04-04",
+        "2025-05-26",
+        "2025-08-05",
+        "2025-08-22",
+        "2025-08-25",
+        "2025-10-03",
+        "2025-12-15",
+        "2026-01-05",
+        "2026-01-06",
+        "2026-01-29",
+        "2026-03-04",
+        "2026-03-09",
+        "2026-03-17",
+        "2026-03-23",
+        "2026-04-08",
+        "2026-05-20",
+        "2026-07-14",
+        "2026-07-15",
+        "2026-07-30",
+        "2026-08-03",
+        "2026-08-31",
+        "2026-09-14",
+        "2026-09-17",
+        "2026-09-24",
+        "2026-10-05"
+      ],
+      "selection_order": [
+        {
+          "date": "2026-01-29",
+          "exposure": "V2",
+          "digest": "01217d3998e75c56d27aefd854fb30dd740ec2c4bcf1f5398e770348ffd82645"
+        },
+        {
+          "date": "2025-08-05",
+          "exposure": "V2",
+          "digest": "097cb4966dd001ad60f1c1acbe652d37f6189ba02fd81ca53ea650c945098418"
+        },
+        {
+          "date": "2026-09-17",
+          "exposure": "V2",
+          "digest": "1eb656861966bd9791e8e528ff384776e14becfefd4374ed59998869a65b5cd9"
+        },
+        {
+          "date": "2026-03-23",
+          "exposure": "V2",
+          "digest": "39b5f7236685c9277638284633c509d958870455dc3e63f8ddab155381af03ad"
+        },
+        {
+          "date": "2026-04-08",
+          "exposure": "V2",
+          "digest": "3f146f35ba31ab16a7061a3d6114bbc91e645292252d7d894ab9862aefd15a39"
+        },
+        {
+          "date": "2026-01-05",
+          "exposure": "V2",
+          "digest": "4746ba0762958b9a6779dfe4066337a658d4b320c9d3ee2cce51b378b3e8aae7"
+        },
+        {
+          "date": "2026-08-03",
+          "exposure": "V2",
+          "digest": "4c694751fe0ed44ed6dba7f6d8584632cb6b43a44a0c4579ab699c7bd69a8341"
+        },
+        {
+          "date": "2025-10-03",
+          "exposure": "V2",
+          "digest": "525c6e91c4cd6f3969ba6ba10c163a5a010ed9e406db9e2a5a501bfdce4c13bb"
+        },
+        {
+          "date": "2026-03-04",
+          "exposure": "V2",
+          "digest": "5b2a555777fbbdecd011301b28f03dbe7511093db6ccf542b8db1b4c6aa23d02"
+        },
+        {
+          "date": "2025-04-04",
+          "exposure": "V2",
+          "digest": "67cdd16501f8ca6796f760dafec51deeefce56021cc01cbe8722d8648c092a9e"
+        },
+        {
+          "date": "2026-08-31",
+          "exposure": "V2",
+          "digest": "68bac918bcffcf63af01933dcdbe7a8bf463d12c1df08c0f76bd2300ec0ee0b8"
+        },
+        {
+          "date": "2026-10-05",
+          "exposure": "V2",
+          "digest": "78657c94bc2fbf2edf961ff780ed2ba446c0ca4f69b9f1e3f16d850d3107fd1c"
+        },
+        {
+          "date": "2025-01-16",
+          "exposure": "V2",
+          "digest": "84366d1c3dee5574030244293486147145b234df91258d9e8380533d77f64eae"
+        },
+        {
+          "date": "2025-01-02",
+          "exposure": "V2",
+          "digest": "893f2fe0d4caaae68f4dbe90873447547ce22b3028c2c4bce7b015a5cb52216c"
+        },
+        {
+          "date": "2024-12-23",
+          "exposure": "V2",
+          "digest": "8c07bf6ecc64f0c5a208837cd91047a2d4f7ebd904285de4a925de9ec2335e38"
+        },
+        {
+          "date": "2024-12-20",
+          "exposure": "V2",
+          "digest": "92e147950dc0dd9ac2e72d82d77dd13bf8fb60b83f08d69eeb3a769fe3979db9"
+        },
+        {
+          "date": "2026-01-06",
+          "exposure": "V2",
+          "digest": "9556c50c94e425079b179d77cc30613dca625e2ba1902efd601137dd77a63ff7"
+        },
+        {
+          "date": "2025-02-28",
+          "exposure": "V2",
+          "digest": "98c42c2b885a4d0f09cbf5188c7be71504ffe1153f392ff5508629a99cdbbda3"
+        },
+        {
+          "date": "2025-08-25",
+          "exposure": "V2",
+          "digest": "9975908803fcd316334bfa1c45bf3bad5b5379d0bb2eb81519bcd937b493b44d"
+        },
+        {
+          "date": "2026-03-09",
+          "exposure": "V2",
+          "digest": "9b834ce6c17cf36fe469180fbff9112aafc7456477562cca9c5fa46b7c0bacb9"
+        },
+        {
+          "date": "2025-05-26",
+          "exposure": "V2",
+          "digest": "9f8f905a11ebc536bafe63ec7be439b1bbc342e496e0dc6c40024e60fa4dd78b"
+        },
+        {
+          "date": "2026-07-14",
+          "exposure": "V2",
+          "digest": "a5b4eb0b65df97a20e283350eb08e9a9edf190f94be44051fd2fc21e594dd522"
+        },
+        {
+          "date": "2026-09-24",
+          "exposure": "V2",
+          "digest": "a80b4e9c73248768df27af54022f4a14302925138163bad273589b0a7ab1e043"
+        },
+        {
+          "date": "2026-03-17",
+          "exposure": "V2",
+          "digest": "af8a8e4c5708ba197e572d766314536d1671909fcefabc88c0f13f9eb9383d03"
+        },
+        {
+          "date": "2025-12-15",
+          "exposure": "V2",
+          "digest": "b9b7b1488bb0d1a44a7be58f362daa381bb070b41d6c9132496acac26b8002e5"
+        },
+        {
+          "date": "2025-01-07",
+          "exposure": "V2",
+          "digest": "dd16749833f88f62b33c445c3469af238b3ac1a6cf89cd583ca310200b45599e"
+        },
+        {
+          "date": "2026-05-20",
+          "exposure": "V2",
+          "digest": "f33f866222138c97479d72650b297c2a2f14355927eb25c7b7f68fa2843b0f4d"
+        },
+        {
+          "date": "2025-03-05",
+          "exposure": "V2",
+          "digest": "f9d4fe9ebec2e537be8477cc335502d4949364a92e670314e8ec6f9937cfa9e6"
+        },
+        {
+          "date": "2026-07-30",
+          "exposure": "V1",
+          "digest": "21194cb0ae7b341d55548ee7312698dc9b12fab85fdd00686ad119682c2e6e3a"
+        },
+        {
+          "date": "2026-09-14",
+          "exposure": "V1",
+          "digest": "4d43a1b9770fc72703f211d19057325a7e840f67bc3b3828c58377d6d7c1ca5d"
+        },
+        {
+          "date": "2026-07-15",
+          "exposure": "V1",
+          "digest": "969bf9ba93324b689c15a37da8440be07f7f6c3a7d31cef8b4b25de99edd04f8"
+        },
+        {
+          "date": "2025-08-22",
+          "exposure": "V1",
+          "digest": "bcf4aab6344883159725d66c0c5407133942afa75bb584eb7eaaff1c83a0b5f7"
+        }
+      ],
+      "left_out": [
+        "2025-05-13",
+        "2026-04-10",
+        "2026-11-12"
+      ]
+    },
+    "BTCUSD|hit": {
+      "bucket": "BTCUSD|hit",
+      "market": "BTCUSD",
+      "side": "hit",
+      "n": 32,
+      "eligible_in_union": 32,
+      "eligible_in_frame": 39,
+      "exposure_mix": {
+        "V2": 20,
+        "V1": 5,
+        "NEW": 7
+      },
+      "by_split": {
+        "dev": 8,
+        "val": 6,
+        "holdout": 18,
+        "outside": 0
+      },
+      "dates": [
+        "2024-12-19",
+        "2024-12-23",
+        "2025-01-02",
+        "2025-01-16",
+        "2025-01-21",
+        "2025-02-21",
+        "2025-03-03",
+        "2025-03-31",
+        "2025-04-04",
+        "2025-06-06",
+        "2025-06-16",
+        "2025-07-17",
+        "2025-08-21",
+        "2025-10-03",
+        "2025-11-03",
+        "2025-11-26",
+        "2025-11-27",
+        "2026-01-06",
+        "2026-01-13",
+        "2026-01-26",
+        "2026-01-27",
+        "2026-02-13",
+        "2026-04-09",
+        "2026-04-10",
+        "2026-04-15",
+        "2026-04-20",
+        "2026-04-21",
+        "2026-05-08",
+        "2026-09-01",
+        "2026-11-02",
+        "2026-11-12",
+        "2026-11-19"
+      ],
+      "selection_order": [
+        {
+          "date": "2024-12-23",
+          "exposure": "V2",
+          "digest": "0d8ca98b5e99441948df8a5b5850aa13ab9110d822c18dad96b8481cc0f2a002"
+        },
+        {
+          "date": "2025-01-02",
+          "exposure": "V2",
+          "digest": "1fe1d6ab1932312f26335008ed5760b3010ed1bc54f143d1d249ebaec7673389"
+        },
+        {
+          "date": "2025-01-16",
+          "exposure": "V2",
+          "digest": "22c709a5743597db91ee6026a422c92b81a36306a932bd1343498c75d85f7916"
+        },
+        {
+          "date": "2026-01-06",
+          "exposure": "V2",
+          "digest": "40916117b10c4860467db636c61565f4c883bccdb53f77f96df09bd2178e874e"
+        },
+        {
+          "date": "2026-04-09",
+          "exposure": "V2",
+          "digest": "4a008063f2ea579d4fd7a26a168759d26e5cfb715f8e3067de47722c1ff391f7"
+        },
+        {
+          "date": "2026-04-15",
+          "exposure": "V2",
+          "digest": "4aa3cd38b2f4bf3846f628dab7e55193fd64e2f9b0449119ceee6dd78e1d1b1c"
+        },
+        {
+          "date": "2024-12-19",
+          "exposure": "V2",
+          "digest": "685040e8482999ed307cf5156704eed19c17400f012ee01dbe920052cd5c3391"
+        },
+        {
+          "date": "2026-01-13",
+          "exposure": "V2",
+          "digest": "69ca43a251456f167cdc28de6c11bf508f0d90805c7201a6758471a78e434dd0"
+        },
+        {
+          "date": "2025-04-04",
+          "exposure": "V2",
+          "digest": "7e6cf37f5226d4c8a6c7eba2dc1a7a273b96d3542ab14e8acf724e4b9733c637"
+        },
+        {
+          "date": "2025-02-21",
+          "exposure": "V2",
+          "digest": "a0bf9687c954c830c6a19c79d21de0ba6c7f46af1fac7cd67bbe523702928480"
+        },
+        {
+          "date": "2025-01-21",
+          "exposure": "V2",
+          "digest": "aa4b0d96dd1796c259a0773cdfc81144bba16a55bdef47cdeb10dbe56886f4b2"
+        },
+        {
+          "date": "2025-03-31",
+          "exposure": "V2",
+          "digest": "b7cccb124a31f6ae95e887578ad2d8266851bc9c69d4d9b99c09158c94c18cf3"
+        },
+        {
+          "date": "2026-04-21",
+          "exposure": "V2",
+          "digest": "ca4bd672061a858f21b2e5eb1fd160aacb3fff1256e1a700afdb2aab6c64cd39"
+        },
+        {
+          "date": "2026-04-20",
+          "exposure": "V2",
+          "digest": "d855894dd853083a887357d4efe949e8c3b6bac02fab5e851738468723dfc8cc"
+        },
+        {
+          "date": "2026-01-27",
+          "exposure": "V2",
+          "digest": "db8549666f555fda85b271d2e8d8f1dc8c4e356e63b2c5f43e41d8d16ac8ca8b"
+        },
+        {
+          "date": "2025-11-03",
+          "exposure": "V2",
+          "digest": "e21cd7dccd5512b69a2af89a1861597f443990b65dd85e0c0ee59b23c69143d4"
+        },
+        {
+          "date": "2025-11-26",
+          "exposure": "V2",
+          "digest": "e8a89e8d37006757c8c4bf88eb7c4dbfc92bcb34b641ea55b9c5d6d7b1a10886"
+        },
+        {
+          "date": "2025-03-03",
+          "exposure": "V2",
+          "digest": "ee1010a93c0dfa5b60d18ddd5ae21dfb58cc9a5d211bcea2a090e11f8b22ca9d"
+        },
+        {
+          "date": "2025-08-21",
+          "exposure": "V2",
+          "digest": "f96d2c88c0636c2aad841665060b866228d4f3c0647648a8fd57bfa494a9997a"
+        },
+        {
+          "date": "2025-10-03",
+          "exposure": "V2",
+          "digest": "f9f778b911584950aa8db05a090084a6e7d334bcadf8fa503b412aa93c70ac73"
+        },
+        {
+          "date": "2026-04-10",
+          "exposure": "V1",
+          "digest": "21e7743c551473fa62cd001c61f4d721888ffa3e5f6073840689867dcf032c6a"
+        },
+        {
+          "date": "2026-05-08",
+          "exposure": "V1",
+          "digest": "35885155abfcae148a769c617a39d6c41c5ef3784ec31c1a6fcb7c7fac6b3091"
+        },
+        {
+          "date": "2025-11-27",
+          "exposure": "V1",
+          "digest": "9988198c7c251f5037129e43b0ca7acaeabd059a286af2d5b74fd416d13d7f7e"
+        },
+        {
+          "date": "2026-11-02",
+          "exposure": "V1",
+          "digest": "ae52e6a9f66c3ef455e87f579c482b042d7ab87b93171d08aa3031fcd8c36eb5"
+        },
+        {
+          "date": "2026-09-01",
+          "exposure": "V1",
+          "digest": "ea8e6ae03dc504c2433227e57ada756999d827151f01474305bf49f0edafe934"
+        },
+        {
+          "date": "2026-11-19",
+          "exposure": "NEW",
+          "digest": "0a1c1fa0275bd2418f2010499b6b0ea3cf08954c4150384435b9aedf7edc4206"
+        },
+        {
+          "date": "2025-07-17",
+          "exposure": "NEW",
+          "digest": "1e48d8dae70996c7cf0038314baae9b58e3532a06370043dcda32e4e29fb4219"
+        },
+        {
+          "date": "2026-02-13",
+          "exposure": "NEW",
+          "digest": "246fffc7480549d30b7cab4bef1ac465b95f3761d3d4aaff3b3104ab474c0352"
+        },
+        {
+          "date": "2026-01-26",
+          "exposure": "NEW",
+          "digest": "65347e64d5f08809352256eff38392facf59ed8a1f5de94a29bc2da5afc8cc3c"
+        },
+        {
+          "date": "2025-06-16",
+          "exposure": "NEW",
+          "digest": "7dd181ff1ee765482135cb38939ecbac34d34674f6bcc2743ef48a5b81c43f2d"
+        },
+        {
+          "date": "2025-06-06",
+          "exposure": "NEW",
+          "digest": "e819a045ac28bf6f66ea99d2a0f16817660ca349ee2577ce17a4019a0520152d"
+        },
+        {
+          "date": "2026-11-12",
+          "exposure": "NEW",
+          "digest": "fb867826df45b688530fa713c4ea2455b9445f18eac84b1e972da4f93e9c7068"
+        }
+      ],
+      "left_out": []
+    },
+    "BTCUSD|miss": {
+      "bucket": "BTCUSD|miss",
+      "market": "BTCUSD",
+      "side": "miss",
+      "n": 32,
+      "eligible_in_union": 32,
+      "eligible_in_frame": 40,
+      "exposure_mix": {
+        "V2": 27,
+        "V1": 5,
+        "NEW": 0
+      },
+      "by_split": {
+        "dev": 7,
+        "val": 9,
+        "holdout": 16,
+        "outside": 0
+      },
+      "dates": [
+        "2024-12-20",
+        "2025-01-07",
+        "2025-01-22",
+        "2025-01-28",
+        "2025-02-04",
+        "2025-02-17",
+        "2025-03-05",
+        "2025-04-23",
+        "2025-04-25",
+        "2025-05-13",
+        "2025-07-10",
+        "2025-08-05",
+        "2025-08-22",
+        "2025-08-25",
+        "2025-09-19",
+        "2025-09-22",
+        "2025-11-28",
+        "2025-12-15",
+        "2026-01-05",
+        "2026-01-29",
+        "2026-03-04",
+        "2026-03-09",
+        "2026-03-23",
+        "2026-04-01",
+        "2026-04-08",
+        "2026-05-20",
+        "2026-07-14",
+        "2026-07-28",
+        "2026-08-03",
+        "2026-08-31",
+        "2026-09-17",
+        "2026-10-01"
+      ],
+      "selection_order": [
+        {
+          "date": "2026-08-03",
+          "exposure": "V2",
+          "digest": "16c60dd7f7f267873f8d7b954852e509744c4e3d5eac5fd11d11176ae8014a40"
+        },
+        {
+          "date": "2025-09-19",
+          "exposure": "V2",
+          "digest": "18a348a0c1f7231abc8d2d158b496b347538fde6ecd76cb6ee3e88d008b1d45d"
+        },
+        {
+          "date": "2025-02-04",
+          "exposure": "V2",
+          "digest": "20a013cd27b118535fa87dcac90dae78120084b2b87e1e89dfd288db43e1a785"
+        },
+        {
+          "date": "2026-07-14",
+          "exposure": "V2",
+          "digest": "32d5e4d1c68eda2894c1cb0e081765deef589888ea1c791730a2439b95ca605a"
+        },
+        {
+          "date": "2026-08-31",
+          "exposure": "V2",
+          "digest": "4b7402b686e8e49330b53d6df8ba535b9f5229262eb153d502c531290dd93a95"
+        },
+        {
+          "date": "2025-11-28",
+          "exposure": "V2",
+          "digest": "4f739f9d320ead2c7d636272d2d0aac1068b5571d318748a2ba717bd4cc895f1"
+        },
+        {
+          "date": "2025-12-15",
+          "exposure": "V2",
+          "digest": "507475be9fe6347fa9d5b0f6f9efef72d03f05582059a5e5145a04a5e7f8e798"
+        },
+        {
+          "date": "2025-09-22",
+          "exposure": "V2",
+          "digest": "63c93153bc7e08f153f4a33b249bebd8551a63ef6c67dd5f365d952f2aa6290a"
+        },
+        {
+          "date": "2026-09-17",
+          "exposure": "V2",
+          "digest": "64123847c5d19ce021b73ef50ae64d5c8c15be3d60a640448372677c78e8d996"
+        },
+        {
+          "date": "2026-04-08",
+          "exposure": "V2",
+          "digest": "6dd7ce060b2c57ee742e5e7f82a8b73c6bda9f9be7b0a292fd6d8bdbd8e76139"
+        },
+        {
+          "date": "2025-01-22",
+          "exposure": "V2",
+          "digest": "86e0e42160a79833714db7418b64d6e5c8dcdb37c28351f5ab47a41c08088522"
+        },
+        {
+          "date": "2025-08-05",
+          "exposure": "V2",
+          "digest": "8b696e22c0384134abefb71a47b0ab779c414a0d92090d8d72b478e167b2cf0d"
+        },
+        {
+          "date": "2026-01-29",
+          "exposure": "V2",
+          "digest": "8bd013ef0945db7b370ec8b7bbfa757acfdaf1d952ccc11768e12fbf75b202b0"
+        },
+        {
+          "date": "2026-04-01",
+          "exposure": "V2",
+          "digest": "92be0bbacfa66ed11c4c0ca95240171f58adeec758d0a264ea6b96fa2d30a630"
+        },
+        {
+          "date": "2025-02-17",
+          "exposure": "V2",
+          "digest": "993b8e748f9c4101bc8d7df7594e58984adea0487d7901d9fb57c4281eea96a1"
+        },
+        {
+          "date": "2025-04-25",
+          "exposure": "V2",
+          "digest": "9d8ad602844bec1f7bfe1fcfedbc05495cc5a3f1e33f2106597ec05ec961cb35"
+        },
+        {
+          "date": "2025-07-10",
+          "exposure": "V2",
+          "digest": "a879a44a3950da481c07c22f46c53cb5cff0781c1d7412773725030485f6ebad"
+        },
+        {
+          "date": "2026-05-20",
+          "exposure": "V2",
+          "digest": "d7d086e8126236ff90d9af27efabad61bc9406aef1aef795c30d2e10fc2b75a9"
+        },
+        {
+          "date": "2026-10-01",
+          "exposure": "V2",
+          "digest": "dfb83bd337dfa6d54b8035d116dd0458e802d78cc76aad4947b2fe9e8be4f6bf"
+        },
+        {
+          "date": "2026-01-05",
+          "exposure": "V2",
+          "digest": "dfeee9b435f2e3a77ce4b8f8fc0259ddae249a5c08bd96831de7554a77b9a891"
+        },
+        {
+          "date": "2026-03-09",
+          "exposure": "V2",
+          "digest": "e2579fe28a59098753e9bcec53fb31cf26beadf5bb329191cb41a145cd8ba0ff"
+        },
+        {
+          "date": "2025-08-25",
+          "exposure": "V2",
+          "digest": "e56c6730b6bbf4236299fe9876f909eebd094fc3edd9b07cfed8ff3392176469"
+        },
+        {
+          "date": "2025-03-05",
+          "exposure": "V2",
+          "digest": "e96d4b04d09bf02eb8404c51059d81a92467c5290bb92e112160a2b93511d4c5"
+        },
+        {
+          "date": "2024-12-20",
+          "exposure": "V2",
+          "digest": "ef31d16588386f2f3091625556a69c2abc03f6a2e34fddbe434f957bdeb4d11a"
+        },
+        {
+          "date": "2025-01-07",
+          "exposure": "V2",
+          "digest": "f5d3b13ed78fb8d9daacbafd471a522311f561a6f46a9553e51a2fa7e011261c"
+        },
+        {
+          "date": "2026-03-04",
+          "exposure": "V2",
+          "digest": "f80f36ceffec3b33170a9d32e9d8e96e741ae4a395e9fc3b0cf57beafe70e443"
+        },
+        {
+          "date": "2026-03-23",
+          "exposure": "V2",
+          "digest": "f99e6058201ab59dc5c015ae864365b4d7752b6d4406a6dd9e79527777610c8d"
+        },
+        {
+          "date": "2026-07-28",
+          "exposure": "V1",
+          "digest": "2d608c91ed31eac210788c1a4875037c8cba733a2a0a6b40ad0b197e0b652b83"
+        },
+        {
+          "date": "2025-08-22",
+          "exposure": "V1",
+          "digest": "5fa4a35156057f26af1112f009f74384f8548482a71dcc9fd4b3bd4e20960ab3"
+        },
+        {
+          "date": "2025-01-28",
+          "exposure": "V1",
+          "digest": "9d18f3dc29d11f52e8f26482dbb756d5fa53e53a6157faddc90e1056e7d68fbc"
+        },
+        {
+          "date": "2025-05-13",
+          "exposure": "V1",
+          "digest": "d854dc04282561b2bb10c8a2f23a1320db9b23ee2469a07140306ffc06d7a297"
+        },
+        {
+          "date": "2025-04-23",
+          "exposure": "V1",
+          "digest": "e97d1231e795f4ee3d2f272e920b611ecfc191c41ab865b6939fcabf2ad241e4"
+        }
+      ],
+      "left_out": []
+    }
+  },
+  "trade_answer_days": {
+    "count": 17,
+    "rule": "the frozen run's outcome \"allowed\": the engine answered a trade and every one of the twelve signals was usable, the band was 3 or above, the gate was open and the event family could vote",
+    "dates": [
+      "2024-12-19",
+      "2025-04-23",
+      "2025-04-24",
+      "2025-09-04",
+      "2025-09-18",
+      "2026-01-27",
+      "2026-01-28",
+      "2026-03-17",
+      "2026-03-19",
+      "2026-04-21",
+      "2026-05-19",
+      "2026-05-20",
+      "2026-05-21",
+      "2026-06-09",
+      "2026-09-17",
+      "2026-11-12",
+      "2026-11-19"
+    ],
+    "in_union": [
+      "2024-12-19",
+      "2025-04-23",
+      "2025-04-24",
+      "2025-09-04",
+      "2025-09-18",
+      "2026-01-27",
+      "2026-03-17",
+      "2026-03-19",
+      "2026-04-21",
+      "2026-05-19",
+      "2026-05-20",
+      "2026-09-17",
+      "2026-11-12",
+      "2026-11-19"
+    ],
+    "not_in_union": [
+      "2026-01-28",
+      "2026-05-21",
+      "2026-06-09"
+    ],
+    "rows": [
+      {
+        "date": "2024-12-19",
+        "direction": "BULLISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|hit",
+          "EURUSD|hit",
+          "XAUUSD|hit",
+          "NAS100|hit",
+          "BTCUSD|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "hit",
+          "EURUSD": "hit",
+          "XAUUSD": "hit",
+          "NAS100": "hit",
+          "BTCUSD": "hit"
+        }
+      },
+      {
+        "date": "2025-04-23",
+        "direction": "BEARISH",
+        "exposure": "V1",
+        "cohorts": [
+          "EURUSD|miss",
+          "XAUUSD|miss",
+          "NAS100|hit",
+          "BTCUSD|miss"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "miss",
+          "EURUSD": "miss",
+          "XAUUSD": "miss",
+          "NAS100": "hit",
+          "BTCUSD": "miss"
+        }
+      },
+      {
+        "date": "2025-04-24",
+        "direction": "BEARISH",
+        "exposure": "V2",
+        "cohorts": [
+          "EURUSD|miss",
+          "NAS100|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "miss",
+          "EURUSD": "miss",
+          "XAUUSD": "flat",
+          "NAS100": "hit",
+          "BTCUSD": "flat"
+        }
+      },
+      {
+        "date": "2025-09-04",
+        "direction": "BEARISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|hit",
+          "EURUSD|hit",
+          "XAUUSD|hit",
+          "NAS100|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "hit",
+          "EURUSD": "hit",
+          "XAUUSD": "hit",
+          "NAS100": "hit",
+          "BTCUSD": "flat"
+        }
+      },
+      {
+        "date": "2025-09-18",
+        "direction": "BEARISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|miss",
+          "EURUSD|miss",
+          "NAS100|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "miss",
+          "EURUSD": "miss",
+          "XAUUSD": "flat",
+          "NAS100": "hit",
+          "BTCUSD": "flat"
+        }
+      },
+      {
+        "date": "2026-01-27",
+        "direction": "BEARISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|hit",
+          "EURUSD|hit",
+          "XAUUSD|hit",
+          "NAS100|hit",
+          "BTCUSD|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "hit",
+          "EURUSD": "hit",
+          "XAUUSD": "hit",
+          "NAS100": "hit",
+          "BTCUSD": "hit"
+        }
+      },
+      {
+        "date": "2026-01-28",
+        "direction": "BEARISH",
+        "exposure": "NEW",
+        "cohorts": [],
+        "in_union": false,
+        "outcomes": {
+          "DXY": "flat",
+          "EURUSD": "flat",
+          "XAUUSD": "hit",
+          "NAS100": "flat",
+          "BTCUSD": "miss"
+        }
+      },
+      {
+        "date": "2026-03-17",
+        "direction": "BULLISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|miss",
+          "EURUSD|miss",
+          "XAUUSD|hit",
+          "NAS100|miss"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "miss",
+          "EURUSD": "miss",
+          "XAUUSD": "hit",
+          "NAS100": "miss",
+          "BTCUSD": "flat"
+        }
+      },
+      {
+        "date": "2026-03-19",
+        "direction": "BULLISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|miss",
+          "EURUSD|miss",
+          "XAUUSD|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "miss",
+          "EURUSD": "miss",
+          "XAUUSD": "hit",
+          "NAS100": "flat",
+          "BTCUSD": "flat"
+        }
+      },
+      {
+        "date": "2026-04-21",
+        "direction": "BEARISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|miss",
+          "EURUSD|miss",
+          "XAUUSD|miss",
+          "BTCUSD|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "miss",
+          "EURUSD": "miss",
+          "XAUUSD": "miss",
+          "NAS100": "flat",
+          "BTCUSD": "hit"
+        }
+      },
+      {
+        "date": "2026-05-19",
+        "direction": "BULLISH",
+        "exposure": "V1",
+        "cohorts": [
+          "EURUSD|hit",
+          "XAUUSD|hit",
+          "NAS100|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "hit",
+          "EURUSD": "hit",
+          "XAUUSD": "hit",
+          "NAS100": "hit",
+          "BTCUSD": "flat"
+        }
+      },
+      {
+        "date": "2026-05-20",
+        "direction": "BULLISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|miss",
+          "EURUSD|miss",
+          "XAUUSD|miss",
+          "NAS100|miss",
+          "BTCUSD|miss"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "miss",
+          "EURUSD": "miss",
+          "XAUUSD": "miss",
+          "NAS100": "miss",
+          "BTCUSD": "miss"
+        }
+      },
+      {
+        "date": "2026-05-21",
+        "direction": "BULLISH",
+        "exposure": "NEW",
+        "cohorts": [],
+        "in_union": false,
+        "outcomes": {
+          "DXY": "flat",
+          "EURUSD": "flat",
+          "XAUUSD": "flat",
+          "NAS100": "miss",
+          "BTCUSD": "flat"
+        }
+      },
+      {
+        "date": "2026-06-09",
+        "direction": "BULLISH",
+        "exposure": "NEW",
+        "cohorts": [],
+        "in_union": false,
+        "outcomes": {
+          "DXY": "flat",
+          "EURUSD": "miss",
+          "XAUUSD": "hit",
+          "NAS100": "hit",
+          "BTCUSD": "hit"
+        }
+      },
+      {
+        "date": "2026-09-17",
+        "direction": "BULLISH",
+        "exposure": "V2",
+        "cohorts": [
+          "DXY|miss",
+          "EURUSD|miss",
+          "XAUUSD|miss",
+          "NAS100|miss",
+          "BTCUSD|miss"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "miss",
+          "EURUSD": "miss",
+          "XAUUSD": "miss",
+          "NAS100": "miss",
+          "BTCUSD": "miss"
+        }
+      },
+      {
+        "date": "2026-11-12",
+        "direction": "BULLISH",
+        "exposure": "NEW",
+        "cohorts": [
+          "EURUSD|hit",
+          "BTCUSD|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "unscored",
+          "EURUSD": "hit",
+          "XAUUSD": "hit",
+          "NAS100": "miss",
+          "BTCUSD": "hit"
+        }
+      },
+      {
+        "date": "2026-11-19",
+        "direction": "BULLISH",
+        "exposure": "NEW",
+        "cohorts": [
+          "EURUSD|miss",
+          "BTCUSD|hit"
+        ],
+        "in_union": true,
+        "outcomes": {
+          "DXY": "unscored",
+          "EURUSD": "miss",
+          "XAUUSD": "hit",
+          "NAS100": "hit",
+          "BTCUSD": "hit"
+        }
+      }
+    ],
+    "note": "the cohorts are drawn on directional calls, not on trade answers; the 3 trade-answering mornings outside the union are all NEW dates that no bucket needed"
+  },
+  "union_dates": [
+    {
+      "date": "2024-12-19",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2024-12-20",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2024-12-23",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-01-02",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-01-07",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-01-16",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|hit",
+        "XAUUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "flat",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-01-21",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-01-22",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "NAS100|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "flat",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-01-28",
+      "exposure": "V1",
+      "split": "dev",
+      "cohorts": [
+        "DXY|hit",
+        "NAS100|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "flat",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-02-04",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-02-17",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "flat",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-02-21",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "XAUUSD|miss",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-02-28",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "NAS100|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "flat",
+        "NAS100": "miss",
+        "BTCUSD": "unscored"
+      }
+    },
+    {
+      "date": "2025-03-03",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-03-05",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-03-24",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-03-31",
+      "exposure": "V2",
+      "split": "dev",
+      "cohorts": [
+        "DXY|miss",
+        "XAUUSD|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "flat",
+        "XAUUSD": "hit",
+        "NAS100": "unscored",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-04-04",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-04-23",
+      "exposure": "V1",
+      "split": "val",
+      "cohorts": [
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-04-24",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "EURUSD|miss",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-04-25",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|miss",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-05-05",
+      "exposure": "NEW",
+      "split": "val",
+      "cohorts": [
+        "EURUSD|hit",
+        "XAUUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "flat",
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-05-13",
+      "exposure": "V1",
+      "split": "val",
+      "cohorts": [
+        "EURUSD|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-05-26",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-06-06",
+      "exposure": "NEW",
+      "split": "val",
+      "cohorts": [
+        "XAUUSD|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "unscored",
+        "EURUSD": "unscored",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-06-16",
+      "exposure": "NEW",
+      "split": "val",
+      "cohorts": [
+        "EURUSD|hit",
+        "XAUUSD|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "unscored",
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-07-10",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "flat",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-07-17",
+      "exposure": "NEW",
+      "split": "val",
+      "cohorts": [
+        "XAUUSD|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "flat",
+        "EURUSD": "flat",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-08-05",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "flat",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-08-21",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-08-22",
+      "exposure": "V1",
+      "split": "val",
+      "cohorts": [
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-08-25",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "flat",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-09-03",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-09-04",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-09-15",
+      "exposure": "V1",
+      "split": "val",
+      "cohorts": [
+        "EURUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-09-18",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-09-19",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|miss",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-09-22",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-10-03",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "XAUUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-10-08",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-10-30",
+      "exposure": "V2",
+      "split": "val",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "flat",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-11-03",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-11-12",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "flat",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2025-11-26",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|miss",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-11-27",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "XAUUSD|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "flat",
+        "XAUUSD": "hit",
+        "NAS100": "unscored",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2025-11-28",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "XAUUSD|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "unscored",
+        "XAUUSD": "hit",
+        "NAS100": "unscored",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2025-12-15",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-01-05",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-01-06",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "flat",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-01-13",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "flat",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-01-26",
+      "exposure": "NEW",
+      "split": "holdout",
+      "cohorts": [
+        "EURUSD|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "flat",
+        "EURUSD": "hit",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-01-27",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-01-29",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-02-13",
+      "exposure": "NEW",
+      "split": "holdout",
+      "cohorts": [
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "flat",
+        "EURUSD": "unscored",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-03-04",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-03-09",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-03-17",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|hit",
+        "NAS100|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-03-19",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "flat",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-03-20",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "XAUUSD|hit",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "unscored",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-03-23",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-04-01",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "flat",
+        "NAS100": "unscored",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-04-08",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "flat",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-04-09",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-04-10",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "XAUUSD|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-04-15",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-04-20",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "flat",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-04-21",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "flat",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-05-08",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "XAUUSD|miss",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "unscored",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-05-19",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-05-20",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-07-14",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-07-15",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "EURUSD|hit",
+        "NAS100|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "flat",
+        "NAS100": "miss",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-07-28",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "EURUSD|miss",
+        "NAS100|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-07-29",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-07-30",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-08-03",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "XAUUSD|hit",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-08-31",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-09-01",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-09-11",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "XAUUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "unscored",
+        "XAUUSD": "miss",
+        "NAS100": "flat",
+        "BTCUSD": "unscored"
+      }
+    },
+    {
+      "date": "2026-09-14",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "NAS100|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-09-17",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|miss",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "miss",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-09-24",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "XAUUSD|hit",
+        "NAS100|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "flat",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-10-01",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|hit",
+        "EURUSD|hit",
+        "BTCUSD|miss"
+      ],
+      "outcomes": {
+        "DXY": "hit",
+        "EURUSD": "hit",
+        "XAUUSD": "flat",
+        "NAS100": "flat",
+        "BTCUSD": "miss"
+      }
+    },
+    {
+      "date": "2026-10-05",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "DXY|miss",
+        "EURUSD|miss",
+        "XAUUSD|hit",
+        "NAS100|miss"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-11-02",
+      "exposure": "V1",
+      "split": "holdout",
+      "cohorts": [
+        "EURUSD|miss",
+        "XAUUSD|miss",
+        "NAS100|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "miss",
+        "XAUUSD": "miss",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-11-06",
+      "exposure": "V2",
+      "split": "holdout",
+      "cohorts": [
+        "XAUUSD|hit",
+        "NAS100|hit"
+      ],
+      "outcomes": {
+        "DXY": "miss",
+        "EURUSD": "unscored",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "flat"
+      }
+    },
+    {
+      "date": "2026-11-12",
+      "exposure": "NEW",
+      "split": "holdout",
+      "cohorts": [
+        "EURUSD|hit",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "unscored",
+        "EURUSD": "hit",
+        "XAUUSD": "hit",
+        "NAS100": "miss",
+        "BTCUSD": "hit"
+      }
+    },
+    {
+      "date": "2026-11-19",
+      "exposure": "NEW",
+      "split": "holdout",
+      "cohorts": [
+        "EURUSD|miss",
+        "BTCUSD|hit"
+      ],
+      "outcomes": {
+        "DXY": "unscored",
+        "EURUSD": "miss",
+        "XAUUSD": "hit",
+        "NAS100": "hit",
+        "BTCUSD": "hit"
+      }
+    }
+  ],
+  "provenance": {
+    "intended_executable_v12": {
+      "canonical_path": "data/usd-layer1-inputs/usd-25f-intended-executable-v12.json",
+      "sha256": "75bb75a2431ad6c3841cfbfa80ccce8337b1385e04b3bdc8151bbd4866cf8c13",
+      "bytes": 582190,
+      "pinned_commit": "555c46b95",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": "intended-executable-v12.json",
+      "scratch_copy_sha256": "340e06524d8f54b8cef7d4cd0bd0a980855e44854f6e8eb0476d020f5004c618",
+      "scratch_copy_note": "re-serialised copy: byte-different from the canonical blob, JSON deep-equal (verified 2026-12-27)"
+    },
+    "v12_four_condition_report": {
+      "canonical_path": "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json",
+      "sha256": "b5f8a558e7334937adbc674dddbeba6bc67e997f9f871458d975c2cbcbfb9e73",
+      "bytes": 39254,
+      "pinned_commit": "555c46b95",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": "v12-four-condition-report.json",
+      "scratch_copy_sha256": "ccc415159c400e9b23e79d49f9e3bd66000b55f102b49ab6458cef8d1fe7dc5f",
+      "scratch_copy_note": "re-serialised copy: byte-different from the canonical blob, JSON deep-equal (verified 2026-12-27)"
+    },
+    "v12_phase22_execution_results": {
+      "canonical_path": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
+      "sha256": "bfb1b3e0fbe33aaf54149972d31aa9950283131dc9a8ce3381d7d692f2f82b92",
+      "bytes": 1466379,
+      "pinned_commit": "555c46b95",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": "v12-phase22-execution-results.json",
+      "scratch_copy_sha256": "44c2a13a43d9622da143ef59eaa034627288e7f386c5631858990f025b7f2ff2",
+      "scratch_copy_note": "re-serialised copy: byte-different from the canonical blob, JSON deep-equal (verified 2026-12-27)"
+    },
+    "dataset_v12_seal_record": {
+      "canonical_path": "data/usd-layer1-inputs/usd-25f-dataset-v12-seal-record-v1.json",
+      "sha256": "fae35fad6be8e8d4e6b01f729b197f51c3753df0a0423360f04cb6f1e68d0987",
+      "bytes": 51798,
+      "pinned_commit": "555c46b95",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": null,
+      "scratch_copy_sha256": null,
+      "scratch_copy_note": null
+    },
+    "astra_v1_selection": {
+      "canonical_path": "data/usd-layer1-inputs/usd-llm-challenger-v1-selection.json",
+      "sha256": "8fd22a99963ff45c6a769a6c8b011e84b8a3d57cdba4b9d5073bce286080a5b8",
+      "bytes": 41669,
+      "pinned_commit": "555c46b95",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": "v1-selection.json",
+      "scratch_copy_sha256": "25fae1bb64d3ba85f2b47598a1a21dfa042d7e1ef159851b8238a13878f92abf",
+      "scratch_copy_note": "re-serialised copy: byte-different from the canonical blob, JSON deep-equal (verified 2026-12-27)"
+    },
+    "astra_v2_selection": {
+      "canonical_path": "data/usd-layer1-inputs/usd-llm-challenger-v2-selection.json",
+      "sha256": "4bebccc0551bf82156f3e94aab9cce3e27de49904b213374fb91e539241386ad",
+      "bytes": 103630,
+      "pinned_commit": "555c46b95",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": "v2-selection.json",
+      "scratch_copy_sha256": "9741af1579982a04ae95d0f09fa706639161afcffdf1cf2e4febe56e5d38efeb",
+      "scratch_copy_note": "re-serialised copy: byte-different from the canonical blob, JSON deep-equal (verified 2026-12-27)"
+    },
+    "astra_v2_assessment_export": {
+      "canonical_path": "data/usd-layer1-inputs/usd-llm-challenger-v2-assessment-export.json",
+      "sha256": "4fe3a7c87cc9af6e7ad33d3aec139296d574b6623d7d119b2deb985f790a487f",
+      "bytes": 73578,
+      "pinned_commit": "c0350037b",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": "v2-assessment-export.json",
+      "scratch_copy_sha256": "946074fa489d30bee52a772d82c6376e59919061ee2022b0b56a2629d65d1259",
+      "scratch_copy_note": "re-serialised copy: byte-different from the canonical blob, JSON deep-equal (verified 2026-12-27)"
+    },
+    "astra_v2_run_8308_record": {
+      "canonical_path": "data/usd-layer1-inputs/usd-llm-challenger-v2-run-8308-record.json",
+      "sha256": "bc0419c3d27223e068ebf3bb3010c63381637ef040f37cca074febd12ab66b3d",
+      "bytes": 1193,
+      "pinned_commit": "c0350037b",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": "run-8308-record.json",
+      "scratch_copy_sha256": "0fbbd3ff826c3bd4d82faae8fcda1b84fcf85146f6e677069fa4d8b4186e90d5",
+      "scratch_copy_note": "re-serialised copy: byte-different from the canonical blob, JSON deep-equal (verified 2026-12-27)"
+    },
+    "astra_v2_run_8308_compare": {
+      "canonical_path": "data/usd-layer1-inputs/usd-llm-challenger-v2-run-8308-compare.json",
+      "sha256": "20aa046185610962bdae7bb190207bb75776020ccde6b08606aad75d22de11da",
+      "bytes": 360081,
+      "pinned_commit": "c0350037b",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": "v2-run-8308-compare.json",
+      "scratch_copy_sha256": "02a7e1fcffd1ffd148176d5050d8617bb52644cf1c08b484e2e9a9847cb73609",
+      "scratch_copy_note": "re-serialised copy: byte-different from the canonical blob, JSON deep-equal (verified 2026-12-27)"
+    },
+    "astra_v2_report": {
+      "canonical_path": "data/usd-layer1-inputs/usd-llm-challenger-v2-report.json",
+      "sha256": "c29698eaeaa9fa5f4b0498084602d3a9878e19415ee5fa77768e60dc3028999d",
+      "bytes": 144753,
+      "pinned_commit": "c0350037b",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": null,
+      "scratch_copy_sha256": null,
+      "scratch_copy_note": null
+    },
+    "astra_v2_l2l_results": {
+      "canonical_path": "data/usd-layer1-inputs/usd-llm-challenger-v2-l2l-results.json",
+      "sha256": "fbe61cd35566ca335ed3c51862038ebac67e68cc2fa15c390c06b804072f0084",
+      "bytes": 109151,
+      "pinned_commit": "c0350037b",
+      "canonical_blob_checked_here": true,
+      "scratch_copy_read_by_this_script": null,
+      "scratch_copy_sha256": null,
+      "scratch_copy_note": null
+    }
+  },
+  "checks": [
+    {
+      "check": "directional_calls_109",
+      "ok": true,
+      "detail": "calls 109"
+    },
+    {
+      "check": "bullish_54_bearish_55",
+      "ok": true,
+      "detail": "54/55"
+    },
+    {
+      "check": "trade_answer_days_17",
+      "ok": true,
+      "detail": "trade days 17"
+    },
+    {
+      "check": "v1_v2_disjoint",
+      "ok": true,
+      "detail": "overlap 0"
+    },
+    {
+      "check": "v1_plus_v2_is_the_84_dxy_scored",
+      "ok": true,
+      "detail": "84 DXY-scored mornings"
+    },
+    {
+      "check": "union_88_unique",
+      "ok": true,
+      "detail": "union 88"
+    },
+    {
+      "check": "union_keeps_all_64_v2",
+      "ok": true,
+      "detail": "V2 in union 64"
+    },
+    {
+      "check": "cohort_size_32_DXY|hit",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_DXY|miss",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_EURUSD|hit",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_EURUSD|miss",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_XAUUSD|hit",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_XAUUSD|miss",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_NAS100|hit",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_NAS100|miss",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_BTCUSD|hit",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_size_32_BTCUSD|miss",
+      "ok": true,
+      "detail": "n 32"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_DXY|hit",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_DXY|hit",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_DXY|miss",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_DXY|miss",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_EURUSD|hit",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_EURUSD|hit",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_EURUSD|miss",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_EURUSD|miss",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_XAUUSD|hit",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_XAUUSD|hit",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_XAUUSD|miss",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_XAUUSD|miss",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_NAS100|hit",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_NAS100|hit",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_NAS100|miss",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_NAS100|miss",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_BTCUSD|hit",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_BTCUSD|hit",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "cohort_belongs_to_bucket_BTCUSD|miss",
+      "ok": true,
+      "detail": "all dates are union dates on that side"
+    },
+    {
+      "check": "cohort_prefers_exposed_BTCUSD|miss",
+      "ok": true,
+      "detail": "no exposed date left out while a later class was taken"
+    },
+    {
+      "check": "union_dates_all_used",
+      "ok": true,
+      "detail": "unused 0"
+    },
+    {
+      "check": "eurusd_hit_all_32_forced",
+      "ok": true,
+      "detail": "32 of 32"
+    },
+    {
+      "check": "dxy_fresh_capacity_zero",
+      "ok": true,
+      "detail": "no DXY fresh gap"
+    },
+    {
+      "check": "fresh_set_closes_every_gap",
+      "ok": true,
+      "detail": "every bucket >= 32"
+    },
+    {
+      "check": "fresh_set_is_minimum_size",
+      "ok": true,
+      "detail": "lower bound 8, dp 8, chosen 8"
+    },
+    {
+      "check": "union_minimum_at_that_fresh_size",
+      "ok": true,
+      "detail": "dp 88, enumeration 88"
+    },
+    {
+      "check": "smaller_union_costs_more_fresh",
+      "ok": true,
+      "detail": "86 dates at 13 fresh vs 88 at 8"
+    },
+    {
+      "check": "smaller_union_spends_fresh_where_v1_was_available",
+      "ok": true,
+      "detail": "buckets EURUSD|miss XAUUSD|miss NAS100|hit NAS100|miss BTCUSD|hit BTCUSD|miss"
+    },
+    {
+      "check": "provenance_canonical_sha_recorded",
+      "ok": true,
+      "detail": "11 artefacts"
+    }
+  ],
+  "not_claimed": [
+    "no claim that these cohorts are a fresh blind test: 80 of the 88 union dates have already been put to an Astra challenger (64 V2, 16 V1) and only the 8 fresh dates are unseen",
+    "no claim that 88 is the smallest union under every reading of the objective: it is the smallest union reachable with the fewest fresh mornings (8); an 86-date union exists if 13 fresh mornings are allowed, and it was rejected because it spends fresh mornings in buckets where an exposed V1 morning was available",
+    "no claim about the 83-date alternative quoted from optimize.js beyond what that script reported: optimize.js was superseded and does not reproduce it on the frozen inputs (.local/cohort-analysis-20261227/optimize.js)",
+    "no claim that the five markets read the session boundary identically",
+    "no new data collection, no new model call, no re-scoring of any frozen outcome",
+    "no change to the frozen per-market reports, the V1 or V2 selections, or run 8308"
+  ]
+}
