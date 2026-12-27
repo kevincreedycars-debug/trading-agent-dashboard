@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backtest Results &mdash; the 25-factor engine, Astra V1 and Astra V2</title>
+<meta name="description" content="Backtest Results: the sealed USD 25-factor engine's directional accuracy and its two L2L reclaim simulations on 41 ladder-eligible sessions, beside the twenty-session Astra V1 diagnostic and the Astra V2 proposal. Performance overview, analysis engine comparison, market performance, strategy performance, equity curves and the trade replay gallery. Research only.">
+<!-- Visual work in this project consults $trading-dashboard-aesthetic-rules and $dashboard-layout-safety-rules first. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261117-header-tidy">
+<style>
+/* This page's own rules. Everything here is scoped under .br-page or a br- class so nothing it says about its own
+   cards can reach the shared rail, the shared bar or another page. The palette is the dashboard's own: cream panels
+   on the navy band, mono figures, one accent per engine rather than per row. */
+.br-page{max-width:1240px;margin:0 auto;padding:26px clamp(14px,3vw,34px) 64px;min-width:0}
+.br-head{display:flex;gap:24px;justify-content:space-between;align-items:flex-start;margin:0 0 16px;min-width:0}
+.br-head>*{min-width:0}
+.br-head h1{font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:clamp(26px,3.4vw,38px);line-height:1.12;margin:6px 0 10px}
+.br-lede{margin:0;max-width:76ch;color:var(--ink-mid);font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.br-links{display:flex;flex-direction:column;gap:6px;font-size:13px;white-space:nowrap}
+.br-links a{color:var(--blue);text-decoration:none;overflow-wrap:anywhere}
+.br-links a:hover,.br-links a:focus-visible{text-decoration:underline}
+.br-filterbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+.br-filter{display:flex;flex-direction:column;gap:5px;min-width:0}
+.br-filter label{font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.br-filter select{width:100%;min-width:0;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);font:13px/1.35 "IBM Plex Sans",system-ui,sans-serif}
+.br-filter select:focus-visible{outline:2px solid var(--navy-mid);outline-offset:1px}
+.br-filterbar-note{grid-column:1/-1;margin:0;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.br-status{margin:14px 0 0;color:var(--muted);font-size:13px}
+.br-status[data-tone="error"]{color:var(--red)}
+.br-caveat{margin:16px 0 0;padding:12px 14px;border-left:4px solid var(--gold);border-radius:8px;background:var(--gold-bg);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+.br-section{margin-top:22px;padding:18px 18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0;overflow-wrap:anywhere}
+.br-section>h2{margin:0 0 4px;font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:20px;line-height:1.2}
+.br-section>h2 .br-num{color:var(--gold);font-family:"IBM Plex Mono",Consolas,monospace;font-size:14px}
+.br-section-note{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}
+.br-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(186px,1fr));gap:12px;margin-top:12px}
+.br-card{padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0;overflow-wrap:anywhere}
+.br-card h3{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.br-card .br-figure{font-family:"IBM Plex Mono",Consolas,monospace;font-size:23px;font-weight:600;line-height:1.2}
+.br-card .br-figure.is-negative{color:var(--red)}
+.br-card .br-figure.is-positive{color:var(--green)}
+.br-card p{margin:6px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45}
+.br-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.br-table th,.br-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.br-table thead th{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.br-table tbody th{font-weight:600;color:var(--ink)}
+.br-table td.br-num,.br-table th.br-num{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12.5px;font-variant-numeric:tabular-nums}
+.br-table tr.is-muted td,.br-table tr.is-muted th{color:var(--ink-faint)}
+.br-pill{display:inline-block;padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-family:"IBM Plex Mono",Consolas,monospace;font-size:11px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.br-pill.run{color:var(--green);border-color:#9cc7b0;background:#eef7f1}
+.br-pill.pending{color:var(--gold);border-color:#dcc389;background:var(--gold-bg)}
+.br-pill.none{color:var(--red);border-color:#dcb0b0;background:#fbeeee}
+.br-pill.sealed{color:var(--navy-mid);border-color:#b9c7df;background:var(--navy-pale)}
+.br-note{margin:10px 0 0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.br-note code{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px}
+.br-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:12px}
+.br-panel{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0;overflow-wrap:anywhere}
+.br-panel h3{margin:0 0 8px;font-size:13px;font-weight:600}
+.br-panel h4{margin:10px 0 4px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.br-panel ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55}
+.br-panel li{margin-bottom:4px}
+.br-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:14px;margin-top:12px}
+.br-chart{padding:10px 12px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0;overflow-wrap:anywhere}
+.br-chart h3{margin:0 0 2px;font-size:12.5px;font-weight:600}
+.br-chart p{margin:0 0 6px;color:var(--muted);font-size:11.5px;font-family:"IBM Plex Mono",Consolas,monospace}
+.br-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.br-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;color:var(--muted)}
+.br-legend span{display:inline-flex;align-items:center;gap:6px}
+.br-swatch{display:inline-block;width:14px;height:3px;border-radius:2px}
+.br-gallery-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
+.br-chip{padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--ink-mid);font:12px/1.3 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}
+.br-chip[aria-pressed="true"]{border-color:var(--navy-mid);background:var(--navy-pale);color:var(--navy);font-weight:600}
+.br-chip:focus-visible{outline:2px solid var(--navy-mid);outline-offset:1px}
+.br-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(272px,1fr));gap:14px}
+.br-trade{padding:12px 13px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0;overflow-wrap:anywhere}
+.br-trade h3{margin:0;font-size:13px;font-weight:600}
+.br-trade .br-trade-meta{margin:2px 0 8px;color:var(--muted);font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px}
+.br-trade.is-target{border-left:4px solid var(--green)}
+.br-trade.is-stop{border-left:4px solid var(--red)}
+.br-trade.is-open{border-left:4px solid var(--neutral)}
+.br-trade svg{display:block;width:100%;height:auto}
+.br-trade dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0 0;font-size:12px}
+.br-trade dt{color:var(--muted)}
+.br-trade dd{margin:0;font-family:"IBM Plex Mono",Consolas,monospace;font-size:11.5px;overflow-wrap:anywhere}
+.br-empty{margin:10px 0 0;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px}
+.br-disclosure{margin-top:22px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.br-disclosure summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.br-disclosure ul{margin:10px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55}
+.br-foot{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.55}
+.br-foot code{font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px}
+@media(max-width:860px){.br-head{flex-direction:column;gap:10px}.br-links{flex-direction:row;flex-wrap:wrap;gap:12px}}
+@media(max-width:720px){.br-page{padding:18px 12px 44px}.br-split,.br-charts,.br-gallery{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<!-- SHARED-NAV:START -->
+<header class="topbar site-nav">
+  <div class="topbar-brand">Asset Directional Movement Dashboard</div>
+  <div class="topbar-meta">
+    <span id="currentDate">Loading date...</span>
+    <span
+      id="topbarClock"
+      class="topbar-dual-clock"
+      role="status"
+      aria-live="polite"
+      title="UK time automatically switches between GMT and BST. ET automatically switches between EST and EDT."
+    >UK --:-- | ET --:--</span>
+  </div>
+</header>
+<aside class="side-rail site-nav" aria-label="Primary navigation">
+  <div class="side-rail-head">
+    <span class="side-rail-mark">ADM</span>
+    <span class="side-rail-label">Control Room</span>
+  </div>
+  <nav class="tab-bar side-rail-tabs" aria-label="Site navigation">
+    <span class="side-rail-group">Operate</span>
+    <a class="tab-button" href="index.html#overview" target="_top">Overview</a>
+    <a class="tab-button" href="index.html#USD" target="_top">USD</a>
+    <a class="tab-button" href="index.html#EUR" target="_top">EUR</a>
+    <a class="tab-button" href="gold.html#direction" target="_top">Gold</a>
+    <a class="tab-button" href="index.html#SILVER" target="_top">Silver</a>
+    <a class="tab-button" href="index.html#NQ" target="_top">NQ</a>
+    <a class="tab-button" href="index.html#BTC" target="_top">BTC</a>
+    <a class="tab-button" href="index.html#WTI" target="_top">WTI</a>
+    <a class="tab-button" href="index.html#GBP" target="_top">GBP</a>
+    <a class="tab-button" href="index.html#layer2" target="_top">Pair Analysis</a>
+    <span class="side-rail-group">Live</span>
+    <a class="tab-button" href="index.html#live-trading" target="_top">Live Trading</a>
+    <a class="tab-button" href="index.html#live-ctrader-copier" target="_top">Live cTrader Copier</a>
+    <span class="side-rail-group">Evidence</span>
+    <a class="side-rail-link" href="backtest-engine-v2.html" target="_top">Backtest Engine v2</a>
+    <a class="side-rail-link" href="backtest-results.html" target="_top">View Backtest Results</a>
+    <a class="side-rail-link" href="backtest-engine-board.html" target="_top">Task Board</a>
+    <a class="tab-button" href="index.html#research-library" target="_top">Research Library</a>
+    <a class="tab-button" href="index.html#backtesting" target="_top">Backtesting</a>
+    <a class="tab-button" href="index.html#backtest" target="_top">Backtest / Accuracy</a>
+    <a class="tab-button" href="index.html#backtest-engine" target="_top">Backtest Engine</a>
+    <a class="tab-button" href="index.html#research-proof-map" target="_top">Research Proof Map</a>
+    <a class="tab-button" href="index.html#factor-edge-lab" target="_top">Factor Edge Lab</a>
+    <a class="tab-button" href="index.html#shadow-logic-backtest" target="_top">Shadow Logic Backtest</a>
+    <span class="side-rail-group">System</span>
+    <a class="tab-button" href="index.html#architecture" target="_top">Architecture</a>
+    <a class="tab-button" href="index.html#live-trade-logic" target="_top">Live Trade Logic</a>
+    <details class="side-rail-details">
+      <summary class="side-rail-link side-rail-details-summary">Old documentation</summary>
+      <div class="side-rail-details-body">
+        <a class="side-rail-link" href="dashboard-northstar.html" target="_top">North Star Brief</a>
+        <a class="side-rail-link" href="standing-dashboard.html" target="_top">Standing Dashboard</a>
+        <a class="side-rail-link" href="gold.html" target="_top">Gold</a>
+        <a class="side-rail-link" href="backtest-flow.html" target="_top">Backtest Flow</a>
+        <a class="side-rail-link" href="layer1-call-flow.html" target="_top">Call Map</a>
+        <a class="side-rail-link" href="usd-layer1-call-flow.html" target="_top">USD Call Map</a>
+        <a class="side-rail-link" href="usd-layer1-logic.html" target="_top">USD Logic Dossier</a>
+        <a class="side-rail-link" href="what-moves-gold.html" target="_top">What moves gold</a>
+      </div>
+    </details>
+  </nav>
+  <div class="side-rail-foot">
+    <span class="side-rail-status-dot" aria-hidden="true"></span>
+    <span>Published dashboard</span>
+  </div>
+</aside>
+<style id="shared-nav-css">
+/* Values copied from the published styles.css nav subset (.topbar*, .side-rail*, .tab-bar, .tab-button),
+   scoped to .site-nav so no page's own rules can leak in or be disturbed. The bar is the compact strip it
+   became when its page links moved into the rail's Old documentation section: brand, date and the two clocks
+   only. The rail splits in two again by structure: inside .dashboard-frame it is the grid column it already
+   was (sticky, 42px under the bar); as a direct child of <body> it is fixed to the left edge and the following
+   blocks are shifted clear. Under 901px the rail becomes the horizontal strip it already becomes on the
+   dashboard, and the block still adds nothing that needs a script. */
+.site-nav.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:42px;padding:0 24px;background:rgba(5,8,13,.92);border-bottom:1px solid rgba(255,255,255,.06);backdrop-filter:blur(18px)}
+.site-nav.topbar .topbar-brand{color:#f5f8fc;font-family:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.site-nav.topbar .topbar-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.site-nav.topbar .topbar-meta span{border:1px solid rgba(255,255,255,.08);border-radius:999px;color:#d8e4f3;background:rgba(7,11,17,.84);font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;padding:3px 9px;white-space:nowrap}
+.site-nav.topbar .topbar-dual-clock{font-variant-numeric:tabular-nums}
+.site-nav.side-rail{display:flex;flex-direction:column;min-width:0;padding:18px 12px 16px;border-right:1px solid rgba(142,169,198,.15);background:linear-gradient(180deg,rgba(12,18,27,.98),rgba(7,12,19,.99))}
+.site-nav .side-rail-head{display:flex;align-items:center;gap:10px;min-width:0;padding:0 8px 18px;border-bottom:1px solid rgba(142,169,198,.13)}
+.site-nav .side-rail-mark{display:grid;place-items:center;width:32px;height:32px;border:1px solid rgba(236,182,85,.42);border-radius:8px;background:rgba(185,137,39,.12);color:#f2c86f;font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;font-weight:700;letter-spacing:.04em}
+.site-nav .side-rail-label,.site-nav .side-rail-group,.site-nav .side-rail-foot{font-family:"IBM Plex Mono",Consolas,monospace;text-transform:uppercase}
+.site-nav .side-rail-label{min-width:0;color:#e9f0f8;font-size:12px;font-weight:700;letter-spacing:.06em;overflow-wrap:anywhere}
+.site-nav .side-rail-tabs{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0;margin:0;padding:15px 0;overflow-y:auto;overflow-x:hidden;border:0;border-radius:0;background:transparent;box-shadow:none}
+.site-nav .side-rail-group{display:block;margin:14px 8px 6px;color:#7c92a9;font-size:12px;font-weight:700;letter-spacing:.1em}
+.site-nav .side-rail-group:first-child{margin-top:0}
+.site-nav .side-rail-tabs .tab-button{position:relative;display:block;width:100%;min-width:0;min-height:38px;margin:0;padding:9px 14px 9px 18px;border:1px solid transparent;border-radius:8px;background:transparent;color:#a8b9ca;font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.01em;line-height:1.25;text-align:left;text-decoration:none;text-transform:none;white-space:normal;overflow-wrap:anywhere;word-break:break-word;cursor:pointer}
+.site-nav .side-rail-tabs .tab-button::before{content:"";position:absolute;top:8px;bottom:8px;left:0;width:3px;border-radius:0 4px 4px 0;background:transparent}
+.site-nav .side-rail-tabs .tab-button:hover{border-color:rgba(116,155,198,.22);background:rgba(78,113,150,.13);color:#f2f7fb}
+.site-nav .side-rail-tabs .tab-button.active{border-color:rgba(212,164,68,.2);background:linear-gradient(90deg,rgba(190,139,41,.22),rgba(190,139,41,.06));color:#f3cf81;box-shadow:inset 0 1px 0 rgba(255,228,159,.06)}
+.site-nav .side-rail-tabs .tab-button.active::before{background:#e4af4d}
+/* The rail's outbound entries keep a tab's shape, so the rail still reads as one column, but the marker bar is
+   the link blue and an arrow sits at the right edge where a tab shows nothing. */
+.site-nav .side-rail-tabs .side-rail-link{position:relative;display:block;width:100%;min-width:0;min-height:38px;margin:0;padding:9px 28px 9px 18px;border:1px solid transparent;border-radius:8px;background:transparent;color:#a8b9ca;font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.01em;line-height:1.25;text-align:left;text-decoration:none;white-space:normal;overflow-wrap:anywhere;word-break:break-word;cursor:pointer}
+.site-nav .side-rail-tabs .side-rail-link::before{content:"";position:absolute;top:8px;bottom:8px;left:0;width:3px;border-radius:0 4px 4px 0;background:rgba(94,161,255,.8)}
+.site-nav .side-rail-tabs .side-rail-link::after{content:"\2197";position:absolute;top:50%;right:11px;transform:translateY(-50%);color:#7fade8;font-family:"IBM Plex Mono",Consolas,monospace;font-size:12px;line-height:1}
+.site-nav .side-rail-tabs .side-rail-link:hover,.site-nav .side-rail-tabs .side-rail-link:focus-visible{border-color:rgba(94,161,255,.3);background:rgba(78,113,150,.18);color:#f2f7fb}
+/* Keyboard focus, drawn inside the entry. Both shapes of the rail clip their own overflow - the column hides
+   anything past its width, the strip anything past its height - so a ring outside the box is cut away and a
+   keyboard reader sees nothing move. One rule over the bar and the rail, so focus speaks with one voice there. */
+.site-nav :is(a,button,summary):focus-visible{outline:2px solid #a8c8ff;outline-offset:-2px}
+/* Old documentation: a native details disclosure keeps the eight retired bar links one click away without
+   a script and without spending bar width. The summary takes a rail item's shape, the chevron replaces the
+   outbound arrow (nothing leaves the dashboard until a child link is chosen), and the links keep the full
+   side-rail-link treatment so they read as the same column, indented under their heading. */
+.site-nav .side-rail-details{display:block;min-width:0;margin:0}
+.site-nav .side-rail-tabs .side-rail-details-summary{list-style:none;padding-right:30px}
+.site-nav .side-rail-tabs .side-rail-details-summary::-webkit-details-marker{display:none}
+.site-nav .side-rail-tabs .side-rail-details-summary::after{content:"\25BE";font-size:12px;transition:transform 160ms ease}
+.site-nav .side-rail-details[open] > .side-rail-details-summary::after{transform:translateY(-50%) rotate(180deg)}
+.site-nav .side-rail-details-body{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px;padding-left:10px}
+.site-nav .side-rail-details-body .side-rail-link{min-height:32px;padding-top:7px;padding-bottom:7px;font-size:12px}
+.site-nav .side-rail-details-body .side-rail-link::before{top:7px;bottom:7px;background:rgba(94,161,255,.45)}
+.site-nav .side-rail-foot{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 8px 0;border-top:1px solid rgba(142,169,198,.13);color:#8095aa;font-size:12px;font-weight:600;letter-spacing:.06em;overflow-wrap:anywhere}
+.site-nav .side-rail-status-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#48c69a;box-shadow:0 0 12px rgba(72,198,154,.62)}
+@media (min-width:901px){
+.site-nav.side-rail{position:sticky;top:42px;height:calc(100vh - 42px)}
+body > aside.site-nav.side-rail{position:fixed;left:0;top:42px;width:232px;height:calc(100vh - 42px);z-index:19;overflow-y:auto}
+body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232px)}
+}
+@media (max-width:900px){
+.site-nav.side-rail{position:sticky;top:42px;z-index:19;display:block;width:100%;height:auto;padding:0;border-right:0;border-bottom:1px solid rgba(142,169,198,.16)}
+.site-nav .side-rail-head,.site-nav .side-rail-foot,.site-nav .side-rail-group{display:none}
+.site-nav .side-rail-tabs{display:flex;flex-direction:row;gap:6px;margin:0;padding:9px 16px;box-sizing:border-box;max-width:100%;overflow-x:auto;overflow-y:hidden}
+.site-nav .side-rail-tabs .tab-button{flex:0 0 auto;width:auto;min-height:34px;padding:8px 12px;border-radius:7px;white-space:nowrap}
+.site-nav .side-rail-tabs .tab-button::before{top:auto;right:9px;bottom:0;left:9px;width:auto;height:2px;border-radius:2px 2px 0 0}
+.site-nav .side-rail-tabs .side-rail-link{flex:0 0 auto;width:auto;min-height:34px;padding:8px 12px;border-radius:7px;white-space:nowrap}
+.site-nav .side-rail-tabs .side-rail-link::before{top:auto;right:9px;bottom:0;left:9px;width:auto;height:2px;border-radius:2px 2px 0 0}
+.site-nav .side-rail-tabs .side-rail-link::after{display:none}
+/* In the strip the disclosure is one more chip. Opened, its links become a compact two-column panel over the
+   page rather than a part of the strip: fixed placement keeps all eight on screen whether the strip is
+   scrolled to its start or to its end, and the strip itself never grows into the page. */
+.site-nav .side-rail-details{flex:0 0 auto;width:auto}
+.site-nav .side-rail-tabs .side-rail-details-summary{width:auto;min-height:34px;padding:8px 12px;white-space:nowrap}
+.site-nav .side-rail-details-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;width:min(280px,calc(100vw - 32px));margin:4px 0 0;padding:4px;border:1px solid rgba(94,161,255,.22);border-radius:9px;background:#0a1018}
+.site-nav .side-rail-details[open] > .side-rail-details-body{position:fixed;top:99px;right:12px;left:auto;z-index:24;width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 111px);margin:0;overflow-y:auto;box-shadow:0 18px 36px rgba(0,0,0,.48)}
+.site-nav .side-rail-details-body .side-rail-link{min-height:32px;padding:7px 8px;font-size:12px;white-space:normal}
+.site-nav .side-rail-details-body .side-rail-link::before{top:auto;right:7px;bottom:0;left:7px;width:auto;height:2px}
+}
+@media (max-width:780px){
+.site-nav.topbar{position:static;flex-wrap:wrap;min-height:0;gap:6px;padding:8px 14px}
+.site-nav.topbar .topbar-brand,.site-nav.topbar .topbar-meta{width:100%;justify-content:flex-start}
+.site-nav.topbar .topbar-brand{white-space:normal;overflow-wrap:anywhere}
+.site-nav .side-rail-details[open] > .side-rail-details-body{top:120px;right:8px;width:min(300px,calc(100vw - 16px));max-height:calc(100vh - 132px)}
+}
+</style>
+<!-- SHARED-NAV:END -->
+<!-- SHARED-CLOCK:START -->
+<script>
+// The date and dual clock carried by every standalone shared header.
+//
+// This file is not served. backtester/scripts/build_shared_nav.js inlines it immediately below the
+// SHARED-NAV block on each standalone page, so a page such as gold-factor-wip.html can keep its promise
+// to load nothing outside itself while still showing the same live date and UK/ET times as index.html.
+// The dashboard does not receive this copy: script.js already drives both nodes there.
+(() => {
+  const dateNode = document.getElementById("currentDate");
+  const clockNode = document.getElementById("topbarClock");
+  if (!dateNode && !clockNode) return;
+
+  const ukClockFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+  const etClockFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/New_York",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+  const ukZoneFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZoneName: "short"
+  });
+  const etZoneFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/New_York",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZoneName: "short"
+  });
+  const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  function zoneAbbreviation(formatter, date) {
+    const parts = formatter.formatToParts(date);
+    return parts.find((part) => part.type === "timeZoneName")?.value || "";
+  }
+
+  function render() {
+    const now = new Date();
+    const ukTime = ukClockFormatter.format(now);
+    const etTime = etClockFormatter.format(now);
+    const ukZone = zoneAbbreviation(ukZoneFormatter, now);
+    const etZone = zoneAbbreviation(etZoneFormatter, now);
+
+    if (clockNode) {
+      clockNode.textContent = `UK ${ukTime} | ET ${etTime}`;
+      clockNode.setAttribute("aria-label", `UK time ${ukTime} ${ukZone}. Eastern Time ${etTime} ${etZone}.`);
+      clockNode.setAttribute("title", `UK time automatically switches between GMT and BST. ET automatically switches between EST and EDT. Currently ${ukZone} and ${etZone}.`);
+    }
+    if (dateNode) dateNode.textContent = dateFormatter.format(now);
+  }
+
+  render();
+  window.setInterval(render, 1000);
+})();
+</script>
+<!-- SHARED-CLOCK:END -->
+
+
+<main class="br-page" id="backtestResults" data-backtest-results-page="true">
+  <header class="br-head">
+    <div>
+      <p class="eyebrow">USD Layer 1 · Backtest Results · Research only</p>
+      <h1>Backtest Results</h1>
+      <p class="br-lede">The sealed USD 25-factor engine's own results and the analysis engines measured beside it, each
+        kept in its own experiment and its own dataset version: directional accuracy, the two L2L reclaim simulations on
+        the 41 ladder-eligible sessions, their equity curves, and the trade replay gallery. Every figure is read from a
+        committed artefact when the page opens; nothing is typed here and nothing is fetched from a vendor.</p>
+    </div>
+    <nav class="br-links" aria-label="Related pages and evidence">
+      <a href="backtest-engine-v2.html">Backtest Engine v2 control room ↗</a>
+      <a href="index.html#backtesting">Backtesting tab ↗</a>
+      <a href="data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json">Phase 22 results artefact ↗</a>
+      <a href="data/usd-layer1-inputs/usd-llm-challenger-v1-diagnostic-v1.json">Astra V1 diagnostic artefact ↗</a>
+    </nav>
+  </header>
+
+  <section class="br-filterbar" id="brFilters" aria-label="Filters">
+    <div class="br-filter">
+      <label for="brDataset">Dataset version</label>
+      <select id="brDataset" data-br-filter="dataset"></select>
+    </div>
+    <div class="br-filter">
+      <label for="brEngine">Analysis engine</label>
+      <select id="brEngine" data-br-filter="engine"></select>
+    </div>
+    <div class="br-filter">
+      <label for="brMarket">Market</label>
+      <select id="brMarket" data-br-filter="market"></select>
+    </div>
+    <div class="br-filter">
+      <label for="brStrategy">Strategy</label>
+      <select id="brStrategy" data-br-filter="strategy"></select>
+    </div>
+    <p class="br-filterbar-note" id="brFilterNote"></p>
+  </section>
+
+  <p class="br-status" id="brStatus" role="status" aria-live="polite">Reading the published results…</p>
+  <div id="brCaveats"></div>
+
+  <section class="br-section" id="section-overview" data-br-section="performance-overview" aria-labelledby="brOverviewTitle">
+    <h2 id="brOverviewTitle"><span class="br-num">01</span> Performance overview</h2>
+    <p class="br-section-note">Directional accuracy, trades, win rate, net R and drawdown, each from the experiment its
+      own card names. A directional accuracy and an L2L simulation are two different experiments on two different
+      denominators and are never added together here.</p>
+    <div id="brOverviewBody"></div>
+  </section>
+
+  <section class="br-section" id="section-comparison" data-br-section="analysis-engine-comparison" aria-labelledby="brComparisonTitle">
+    <h2 id="brComparisonTitle"><span class="br-num">02</span> Analysis engine comparison</h2>
+    <p class="br-section-note">The programmatic 25-factor engine, Astra V1 and the Astra V2 proposal, side by side on the
+      one experiment that put them on the same mornings.</p>
+    <div id="brComparisonBody"></div>
+  </section>
+
+  <section class="br-section" id="section-markets" data-br-section="market-performance" aria-labelledby="brMarketsTitle">
+    <h2 id="brMarketsTitle"><span class="br-num">03</span> Market performance</h2>
+    <p class="br-section-note">DXY, EUR/USD, gold, Nasdaq and BTC/USD, each on its own denominator, its own frozen flat
+      band and its own Wilson lower bound. No accuracy is blended across markets.</p>
+    <div id="brMarketsBody"></div>
+  </section>
+
+  <section class="br-section" id="section-strategies" data-br-section="strategy-performance" aria-labelledby="brStrategiesTitle">
+    <h2 id="brStrategiesTitle"><span class="br-num">04</span> Strategy performance</h2>
+    <p class="br-section-note">Standalone and direction-filtered Full L2L 5R and Half L2L 3R. The standalone rows are the
+      Phase 22 simulation on the 41 ladder-eligible sessions; a direction-filtered pass has no published result and says
+      so rather than borrowing a number.</p>
+    <div id="brStrategiesBody"></div>
+  </section>
+
+  <section class="br-section" id="section-curves" data-br-section="equity-curves" aria-labelledby="brCurvesTitle">
+    <h2 id="brCurvesTitle"><span class="br-num">05</span> Equity curves</h2>
+    <p class="br-section-note">Cumulative R started at 100 units, in date order, from the Phase 22 artefact: one curve
+      per strategy and market, plus the pooled curve. Nothing is smoothed and nothing is rescaled to money.</p>
+    <div id="brCurvesBody"></div>
+  </section>
+
+  <section class="br-section" id="section-gallery" data-br-section="trade-replay-gallery" aria-labelledby="brGalleryTitle">
+    <h2 id="brGalleryTitle"><span class="br-num">06</span> Trade replay gallery</h2>
+    <p class="br-section-note">Every filled L2L path the Phase 22 artefact publishes, as a schematic built from its own
+      prices: the reclaim line, the entry, the stop and the target, and where the trade ended. The private five-minute
+      tape is not in this repository, so the shape between the marks is not drawn.</p>
+    <div id="brGalleryBody"></div>
+  </section>
+
+  <details class="br-disclosure" id="brSources">
+    <summary>Where every figure comes from, and what this page does not claim</summary>
+    <div id="brSourcesBody"></div>
+  </details>
+
+  <footer class="br-foot" id="brFooter"></footer>
+</main>
+
+<script src="backtester/assets/backtest-results.js?v=20261227-results-dashboard"></script>
+</body>
+</html>
