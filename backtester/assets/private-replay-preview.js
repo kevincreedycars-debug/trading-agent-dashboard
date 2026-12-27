@@ -48,8 +48,22 @@
 
   function json(url) {
     return fetch(url, { cache: "no-store" }).then(function (response) {
-      return response.json().then(function (body) {
-        return { ok: response.ok, status: response.status, body: body };
+      return response.text().then(function (raw) {
+        var parsed = null;
+        try { parsed = JSON.parse(raw); } catch (error) { parsed = null; }
+        if (parsed) return { ok: response.ok, status: response.status, body: parsed };
+        // A host that does not serve the loopback endpoints answers with a page, not JSON: say so in words rather
+        // than letting a parse error surface, and draw nothing.
+        return {
+          ok: false,
+          status: response.status,
+          body: {
+            ok: false,
+            error: response.status === 404
+              ? url + " is not served on this host. The private preview runs on loopback only: npm run preview:private-replay."
+              : url + " answered HTTP " + response.status + "."
+          }
+        };
       });
     });
   }
