@@ -6,8 +6,9 @@
 // On 2026-12-27 that paint was replaced with the charcoal-blue the rest of the dashboard already uses, scoped with
 // :has(#overviewView) so the pages that share this stylesheet keep their own paint. What is asserted here is that
 // the page still paints navy and not green, that the two glows inside the header band are blue as well, that the
-// panels still hold their own darker fill so the separation survives, and that no html or body rule in the shared
-// stylesheet goes green again.
+// panels still hold their own darker fill so the separation survives, and that the Overview's own canvas paint stays
+// scoped, green-free and later in the sheet than the shared green rule it answers - the shared rule itself stays,
+// because the other pages that load this sheet still paint with it.
 //
 // Measured over the repository root before the change: the page canvas painted rgb(16, 44, 37) at 1440px and
 // rgb(19, 48, 40) at 390px, green leading blue by 7 and 8. After it: rgb(22, 35, 49) and rgb(25, 38, 53), blue
