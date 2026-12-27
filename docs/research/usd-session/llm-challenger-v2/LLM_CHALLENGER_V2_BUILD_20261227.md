@@ -191,8 +191,20 @@ For both analysis engines, per the Compare node and the L2L artefact:
   were brought onto this branch from `origin/main` byte for byte in their own commit; no other lane's files
   were touched.
 - **What is waiting**: one paid `gpt-6.3-astra` request over the 64 mornings, sent by pressing Execute on the
-  inactive workflow after the owner's go-ahead; then the execution read back, the export built, C and D run, and
-  the comparative report written into these notes.
+  inactive workflow after the owner's go-ahead. After the run, in this order:
+  1. `& scripts/n8n_api_call.ps1 -Action ListExecutions -Query 'workflowId=V43a5gWNOy585o74&limit=5'` and then
+     `-Action GetExecution -Id <id> -Full` to read the execution back (one execution only; the workflow is
+     manual, with no trigger of any kind);
+  2. save the `Compare against the engine` item as JSON and run
+     `node scripts/export_usd_llm_challenger_v2_assessments.js --run <run.json>`;
+  3. `node scripts/build_usd_llm_challenger_v2_l2l.js --package <phase22 package> --manifest <p22-manifest.json>`
+     for C and D, then write the four-condition table into these notes.
+- **State at the close of this build** (2026-12-27, branch `research/usd-llm-challenger-v1-20261227`, not
+  pushed): working tree clean; `node --test tests/usd_llm_challenger_v2.test.js
+  tests/usd_llm_challenger_v1.test.js tests/l2l_reclaim_bid_ask.test.js tests/l2l_reclaim.test.js` 27 of 27;
+  both `--check` builds and the read-only preview pass; the workflow as served by n8n matches the committed
+  file node for node and connection for connection (8 nodes, `active: false`, version id
+  `b317381e-1c53-4524-b41a-5fcb095f4280`), and n8n reports **no execution** of `V43a5gWNOy585o74`.
 
 ## Guardrails and not claimed
 
