@@ -18,7 +18,7 @@ cohorts. This note delivers the first five of the eight steps and reports where 
 | 4. reuse purchased assessments only where the payload is identical | **tested**: none of the 64 can be reused, for a reason this note names |
 | 5. confirm the API cost and prepare the workflow | **done**: one request, about $1.11 to $1.28, workflow built and disabled |
 | 6. accuracy across five markets, five conviction bands, completeness, trade days, abstentions | builder to be written once the answers exist |
-| 7. the simplified Full L2L 5R and Half L2L 3R tests | the ladder prices 41 sessions; the overlap with the 88 is named; offline simulation after the run |
+| 7. the simplified Full L2L 5R and Half L2L 3R tests | **5 of the 88 mornings** fall in the 41 sessions the archived ladder can price; offline simulation after the run, on those 5 only |
 | 8. integrate into the Backtest Results page without overwriting anything | not started: there is no result to publish yet, and one page change at a time |
 
 ## 2. The cohort manifest
@@ -149,6 +149,12 @@ What this means for the plan, plainly:
   identical mechanics;
 - one additions-only entry on the Backtest Results page once the results are verified, so nothing
   already published is overwritten; that is a separate page change and waits its turn.
+
+Two counts the comparison will be read against, both on the engine arm of the 88 from the sealed run:
+14 of the 88 mornings are trade-answering mornings, and the engine's own bands are 1: 13, 2: 52, 3: 20,
+4: 3, 5: 0. The ladder overlap is thin: only 5 mornings (2026-10-05, 2026-11-02, 2026-11-06, 2026-11-12,
+2026-11-19) sit inside the 41 sessions the archived ladder prices, so the L2L mechanics can be quoted on
+those 5 and on nothing wider from this frame.
 
 ## 9. Verification
 
