@@ -283,8 +283,11 @@ test('the committed report names the ladder arm, the control and the files behin
   assert.deepEqual([report.ladder.control.primary.documented_reclaim_5r.orders, report.ladder.control.primary.documented_reclaim_5r.r_net_total], [129, -20.043]);
   assert.deepEqual([report.ladder.control.primary.documented_reclaim_3r.orders, report.ladder.control.primary.documented_reclaim_3r.r_net_total], [139, 3.1498]);
   assert.equal(report.ladder.challenger_arm.status, 'NOT_RUN');
-  assert.match(report.ladder.challenger_arm.blocked_on, /approval of one more paid request/);
-  assert.equal(report.next_step.state, 'prepared_not_executed');
+  assert.match(report.ladder.challenger_arm.blocked_on, /paused by the owner on 2026-12-27/);
+  assert.equal(report.ladder.challenger_arm.paused_on, '2026-12-27');
+  assert.equal(report.next_step.state, 'paused_by_owner');
+  assert.equal(report.next_step.paused_by, 'owner');
+  assert.match(report.next_step.paused_because, /full-range retrospective L2L grid reconstruction/);
   assert.deepEqual(Object.keys(report.next_step.prepared_artefacts).sort(), ['pack', 'selection']);
   // Every provenance entry is the file as it sits on disk.
   assert.deepEqual(Object.keys(report.provenance).sort(), ['assessment_export', 'compare', 'l2l_results', 'ladder_pack', 'ladder_selection', 'run_record']);

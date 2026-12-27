@@ -463,7 +463,10 @@ function documentOf(inputs) {
     l2l: l2lOf(l2lResults),
     ladder: ladderOf(selection),
     next_step: {
-      state: 'prepared_not_executed',
+      state: 'paused_by_owner',
+      paused_on: selection.challenger_arm.paused_on,
+      paused_by: selection.challenger_arm.paused_by,
+      paused_because: selection.challenger_arm.paused_because,
       what: 'one further blinded request over the 41 ladder-eligible mornings, then the identical L2L mechanics over the challenger answers, read against the engine arm and the standalone control on the same 41 mornings',
       needs: selection.challenger_arm.needs,
       blocked_on: selection.challenger_arm.blocked_on,
@@ -481,7 +484,7 @@ function documentOf(inputs) {
     },
     not_claimed: [
       'that any figure here is an edge, a validated strategy, an approval, a licence to trade, a position or an order',
-      'that the 41-session comparison has been run: the challenger arm is NOT_RUN until the owner approves one further paid request',
+      'that the 41-session comparison has been run: the challenger arm is NOT_RUN; the owner paused the proposed further paid request on 2026-12-27',
       'that the corrected and new error lists say anything beyond the 64 mornings they are drawn from',
       'that the two-morning mechanics test is a performance reading: it shows the same mechanics wire up for both models, nothing more'
     ],
