@@ -71,6 +71,19 @@ Expected first integration tasks:
 4. Create/update the matching `workflows/*.md` file for each workflow.
 5. Do not edit workflows until exports exist.
 
+## Daily Trade Review previews: read the list, never the full-page shot
+
+A full-page screenshot of the review's mail is about 9,000 px tall and is refused by the reader, which answers with one
+error and no picture. `.clinerules` at the repository root states the rule that follows from it and the two commands
+that make it work; read it before touching anything under `reports/trade-review/` or `.local/tmp/**/shots`:
+
+1. never open a full-page screenshot;
+2. open only the files named on `previews.txt`, in the order they are named;
+3. a preview build with no `previews.txt` has failed - run
+   `node scripts/shoot-trade-review-previews.js --out <build>\preview --pages <build>\trade-review-<day>.html --mail <build>\mail\email.html`
+   (or `node scripts/crop-trade-review-previews.js --out <dir> <image.png> ...` for shots that already exist) and read
+   what it rejected.
+
 ## Safety Rules
 
 1. Always make the smallest targeted change possible.

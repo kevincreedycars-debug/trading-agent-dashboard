@@ -1,0 +1,51 @@
+# Reading a Daily Trade Review preview: the list, and only the list
+
+A full-page screenshot of the review's mail body is about 9,000 px tall. A reader refuses an image over 4,000 px on
+either side, and a refused image comes back as one error and no picture at all - so opening the shot costs a turn and
+shows nothing. That is how every mail preview failed until 2026-12-26.
+
+## The rule
+
+1. **Never open a full-page screenshot.** Not `mail-desktop.png`, not `mail-mobile.png`, not `email-mobile.png`,
+   `email-desktop.png`, `email-v2-mobile-full.png` or any PNG taller than 2,000 px - whether it came from a shoot
+   folder (`.local/tmp/**/shots`, `.local/tmp/**/mail`, `reports/**`) or from anywhere else. Read `previews.txt` and
+   open what it names; if a shot has no sections beside it, make them first (below).
+2. **Open the files named on `previews.txt` in the order they are named, and nothing else.** The sections are numbered
+   `-partNofM.png` in reading order: mail at 700 px, mail at 375 px, then the pages. Every file on that list has been
+   measured from its own PNG header and is inside both limits.
+3. **A preview with no `previews.txt` is a failed preview, not a finished one.** Do not work around it by opening the
+   shots: run the command below and read what it rejected.
+
+## The commands
+
+```powershell
+# the whole preview in one command: shoot the mail at 700 and 375 px (2x) and the pages named, then cut and list
+node scripts/shoot-trade-review-previews.js --out <build>\preview --pages <build>\trade-review-<day>.html --mail <build>\mail\email.html --page 1
+
+# shots that already exist: cut the tall ones and write the list, in the order named
+node scripts/crop-trade-review-previews.js --out <dir> <image.png> [<image.png> ...]
+```
+
+Both write `<out>\previews\previews.txt` (absolute paths, reading order, nothing else in the file) and
+`previews.json` beside it, which records every source, every section's rows, and anything rejected. Exit 0 means every
+file is on the list and inside both limits; 1 means something was rejected and **no list exists** - an older one is
+removed rather than left stale; 2 means the command line was wrong.
+
+Preview builds must end with `previews.txt`. `.local/tmp/preview-2026-12-25/build.ps1` does: it shoots and lists after
+the build and exits non-zero if there is no list.
+
+## What the sections are
+
+- `--max-height` 2,000 px: a section is cut on a row that holds no ink (quiet across the width and light), so no line
+  of text is sliced. A cut that cannot find such a row inside the window still cuts at the cap and the manifest says
+  `"cut_on_blank_row": false` - read `previews.json` to see which.
+- `--max-side` 4,000 px: the hard ceiling on either side of any file on the list. An image already inside both limits
+  is listed as it is, uncut and uncopied; a source wider than the ceiling is refused, because cutting cannot make a
+  wide image narrow.
+- The source images are never modified. Only the margins above the first row of ink and below the last are trimmed,
+  and the plan proves every trimmed row is empty before it drops it.
+- No section is shorter than 500 px: the height is spread evenly over the sections a shot needs, so a cut that has to
+  drift cannot leave a sliver at the end.
+
+The record of this in the review's own log is `docs/live-trading/TRADE_REVIEW_DAILY.md`, the section headed
+*2026-12-26, later: the preview that could not be opened*.
