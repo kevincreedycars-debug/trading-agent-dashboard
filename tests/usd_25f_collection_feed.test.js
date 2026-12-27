@@ -101,39 +101,41 @@ test("a candidate in hand is reported as progress, and only an absent candidate 
   }
 });
 
-test("the page's own source-word list paints an evidenced candidate amber and never green", () => {
+test("the page's own source-word list paints a candidate amber and never green", () => {
   // Walked rather than addressed by path: the block sits inside the manifest's node tree, and a test that
   // hard-codes its depth would pass while reading nothing.
   const found = [];
   (function walk(node) {
     if (!node || typeof node !== "object") { return; }
-    if (node.source_words && node.source_words.in_progress_states) { found.push(node); return; }
+    if (node.source_words && node.source_words.states) { found.push(node); return; }
     for (const value of Object.values(node)) { walk(value); }
   })(manifest);
   assert.equal(found.length, 1, `expected one block declaring source words, found ${found.length}`);
   const words = found[0].source_words;
-  // A factor with a candidate in hand must reach the amber word by one of the two routes the checklist has: its
-  // stage is listed, or its investigation block names the candidate. Otherwise it would read as unidentified.
-  const candidates = feed.factors.filter((row) => row.investigation.state !== "none");
-  assert.ok(candidates.length > 0);
-  for (const row of candidates) {
-    const byStage = words.in_progress_states.includes(row.access.state);
-    const byCandidate = ["evidenced_candidate", "named_candidate"].includes(row.investigation.state);
-    assert.ok(byStage || byCandidate, `${row.code} would read as unidentified although a candidate is in hand`);
+  // The card the page draws for this selection reads the phase 12 gap ledger's own access states, so every
+  // factor's state is mapped and a candidate state lands on the amber word rather than on a green one.
+  const ledger = read("data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json").ledger;
+  assert.equal(ledger.factors.length, 25);
+  for (const row of ledger.factors) {
+    const word = words.states[row.source_access_state];
+    assert.ok(["identified", "in_progress", "not_identified"].includes(word),
+      `${row.factor_id} (${row.source_access_state}) reaches no source word`);
   }
-  // A rejected or unestablished route is not an amber stage by itself: on its own it is the negative word, and
-  // only the candidate block may lift such a row. That is how the DXY factors keep the negative word.
-  assert.equal(words.in_progress_states.includes("route_rejected"), false);
-  assert.equal(words.in_progress_states.includes("access_not_established"), false);
-  const negative = feed.factors.filter(
-    (row) => !words.in_progress_states.includes(row.access.state) && row.investigation.state === "none"
-  );
-  assert.ok(negative.length > 0, "no factor reaches the negative word, so it is never exercised");
-  for (const code of ["F11", "F12", "F13"]) {
-    assert.ok(negative.some((row) => row.code === code), `${code} no longer reads as unidentified`);
-  }
+  // A candidate in hand reaches amber, an unresolved conflict reaches the negative word, and no state is green.
+  assert.equal(words.states.specific_positioning_candidate_verified_variable_open, "in_progress");
+  assert.equal(words.states.derived_model_binding_open, "in_progress");
+  assert.equal(words.states.raw_source_variant_conflict, "not_identified");
+  assert.equal(words.states.internal_ledger_model_binding_open, "not_identified");
+  assert.equal(Object.values(words.states).includes("in_progress"), true);
+  assert.equal(Object.values(words.states).includes("not_identified"), true);
+  assert.equal(Object.values(words.states).includes("ready"), false);
   assert.equal(words.in_progress, "In progress");
   assert.notEqual(words.in_progress, words.identified);
+  // The collection feed's own stage words are not keys of this table: a route that answered cannot colour a row.
+  for (const stage of ["route_rejected", "access_not_established", "partial", "collecting", "source_candidate_found"]) {
+    assert.equal(Object.prototype.hasOwnProperty.call(words.states, stage), false,
+      `${stage} would paint a ledger row from the feed's own stage word`);
+  }
 });
 
 test("DGS2 is stored for 521 of 521 sessions and the engine still has not loaded it", () => {
@@ -338,10 +340,12 @@ test("a green access route never makes a factor ready, and the feed says so", ()
 test("the manifest reads the feed only on the USD 25-factor backtest, and names its binding", () => {
   const usd = manifest.build.assets.find((asset) => asset.id === "USD");
   const backtest = usd.backtests.find((entry) => entry.id === "usd-25-factor-research");
+  // The feed is an artefact of this selection and of nothing else. The intended card quotes it as the earlier read
+  // inside its own foot, so the selection carries no collection presentation block of its own: a block here would
+  // draw the feed on the card as this model's own storage.
   assert.equal(backtest.requirements.artefacts.collection.path, FEED_PATH);
-  assert.equal(backtest.requirements.collection.title, "What is stored, exported and loaded");
-  assert.deepEqual(backtest.requirements.collection.columns, ["Factor", "Access", "Collection", "Engine input", "Owner", "Next action"]);
-  assert.match(backtest.requirements.collection.note, /may turn a row or this card green/);
+  assert.equal(backtest.requirements.collection, undefined,
+    "the intended card quotes the feed in its foot, so the manifest declares no collection block for it");
   // No other asset or backtest may name this feed: a selection cannot inherit another model's progress.
   const named = [];
   manifest.build.assets.forEach((asset) => {
@@ -577,18 +581,26 @@ test("the resolved 5Y identity is the column the capture read, and the capture i
   assert.equal(capture.comparisons.coupon_equivalent_vs_bank_discount.b_higher, 521);
 });
 
-test("the manifest carries the sealed storage position beside the binding it leaves on version 3", () => {
+test("the manifest binds the sealed dataset it names and counts its inputs on the ledger, apart", () => {
   const usd = manifest.build.assets.find((asset) => asset.id === "USD");
   const spec = usd.backtests.find((entry) => entry.id === "usd-25-factor-research").requirements;
-  // The dataset binding is the identity the published status and the loader name, so a change to it here would
-  // blank the panel; the storage position is carried beside it instead.
-  assert.equal(spec.binding.dataset.version, "3");
-  assert.equal(spec.binding.storage.current.version, "6");
-  assert.equal(spec.binding.storage.current.packages, 521);
-  assert.equal(spec.binding.storage.history[0].version, "3");
-  assert.equal(spec.binding.storage.history[0].reading, "historical");
-  assert.match(spec.binding.storage.note, /never quoted as the current storage position/);
-  assert.match(spec.collection.vocabulary.access_tested, /endpoint returned the requested sample/);
-  assert.equal(spec.identity.h15_dgs2.basis.includes("Six packages are stored"), false);
-  assert.match(spec.identity.h15_dgs2.basis, /521 of 521 requested sessions are stored in dataset version 6/);
+  // The dataset binding is the identity the executable and its seal name, while the ledger is the older basis
+  // the rows are counted on: the two are carried apart so neither is ever quoted as the other.
+  assert.equal(spec.binding.model.id, "usd_candidate_25f_v1");
+  assert.equal(spec.binding.factors, 25);
+  assert.equal(spec.binding.dataset.seal, "h1-v12");
+  assert.equal(spec.binding.dataset.version, 12);
+  assert.equal(spec.binding.ledger.seal, "h1-v10");
+  assert.equal(spec.binding.ledger.version, 10);
+  const executable = read("data/usd-layer1-inputs/usd-25f-intended-executable-v12.json");
+  assert.equal(executable.adapter.seal.seal_id, spec.binding.dataset.seal);
+  assert.equal(executable.adapter.dataset_version, spec.binding.dataset.version);
+  assert.equal(executable.model.key, spec.binding.model.id);
+  const ledger = read("data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json").ledger;
+  assert.equal(ledger.dataset.version, spec.binding.ledger.version);
+  assert.equal(ledger.dataset.seal_id, spec.binding.ledger.seal);
+  // The feed's own vocabulary still says what an answered route is and is not; the manifest quotes none of it.
+  assert.match(feed.vocabulary.access_tested.means, /endpoint returned the requested sample/);
+  assert.equal(feed.vocabulary.access_tested.does_not_mean.includes("a licence"), true);
+  assert.equal(spec.collection, undefined, "the selection declares no collection block of its own");
 });
