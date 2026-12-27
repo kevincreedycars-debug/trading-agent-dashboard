@@ -38,6 +38,14 @@ const PROJECTS_PATH = "docs/orchestration/projects.json";
 const AGENT_MESSAGES_PATH = "docs/orchestration/AGENT_MESSAGES.md";
 
 const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
+// A reference digest is the sha256 of the bytes the file had when the request was built, so a checkout that
+// converts line endings reports a different digest for the same content: on 2026-12-20 the gatherer worktree
+// (core.autocrlf=true) gave research_references[4], the rulebook v2 draft, its CRLF digest and the request
+// fingerprint 9b59690c...6416 instead of 4e223978...3f9f. Three references carry no line-ending rule of their
+// own (config/usd_l1_factor_rulebook_v1.json and requirements.register.json were hashed as CRLF, the v2 draft as
+// LF), so the fix is a `.gitattributes` rule per reference rather than a normalising hash: normalising here
+// would change the digests of the two CRLF references and re-fingerprint a request quoted in nine artefacts.
+// tests/usd_25f_request.test.js fails if a reference has no rule or a rule stops reproducing its digest.
 const sha256File = (relative) =>
   crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, relative))).digest("hex");
 
@@ -180,5 +188,5 @@ function main(argv) {
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
 
-module.exports = { inputs, ownershipOf, references, main, OWNERSHIP_PATH };
+module.exports = { inputs, ownershipOf, references, sha256File, main, OWNERSHIP_PATH };
 

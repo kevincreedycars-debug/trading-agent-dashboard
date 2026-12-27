@@ -1,4 +1,4 @@
-// The approved presentation groups technical evidence into a simple three-band flow.
+﻿// The approved presentation groups technical evidence into a simple three-band flow.
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
@@ -235,7 +235,7 @@ test("the required-inputs sidebar draws the intended 25 factor rows and counts o
     assert.equal(await foot.evaluate(node => node.open), true);
     const evidence = await foot.innerText();
     assert.match(evidence, /Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked/);
-    assert.match(evidence, /17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 \(h1-v11\)/);
+    assert.match(evidence, /17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 \(h1-v12\)/);
 
     ["COVERAGE, COUNTED IN LAYERS", "THE EVIDENCE READ, AND THE EARLIER READ IT IS NOT",
       "DATASET VERSION 10, INPUT BY INPUT", "WHAT THE OFFLINE ADAPTER READ FROM THE SEALED DATASET",
@@ -256,7 +256,7 @@ test("the required-inputs sidebar draws the intended 25 factor rows and counts o
     // The four artefacts the card read, by path, and the requirement set's own identity.
     assert.match(evidence, /usd-l1-intended-25f-implementation-requirements-v1, as of 2026-12-26/);
     ["usd-25f-implementation-requirements-v1.json", "usd-25f-phase12-gap-ledger-v1.json",
-      "usd-25f-intended-executable-v1.json", "usd-25f-collection-feed-v1.json"]
+      "usd-25f-intended-executable-v12.json", "usd-25f-collection-feed-v1.json"]
       .forEach(file => assert.equal(evidence.includes(file), true, `the foot must name ${file}`));
     await foot.locator("> summary").click();
     assert.equal(await foot.evaluate(node => node.open), false, "the disclosure closes again");
@@ -360,7 +360,7 @@ test("a ledger state the manifest does not list is never read as Identified", as
     assert.equal(
       await page.locator(".ri-summary-line").evaluate(node => node.textContent),
       "Summary: 0 of 25 ready \u00b7 9 identified, not ready \u00b7 8 without an established identity \u00b7 8 not asked" +
-      " \u00b7 the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 (h1-v11)."
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 (h1-v12)."
     );
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }
@@ -403,7 +403,7 @@ test("an artefact that names another model is refused with expected and received
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.route("**/data/usd-layer1-inputs/usd-25f-intended-executable-v1.json*", async route => {
+    await page.route("**/data/usd-layer1-inputs/usd-25f-intended-executable-v12.json*", async route => {
       const response = await route.fetch();
       const body = await response.json();
       // An adapter that executed another model's rules is another model, whatever the page selected.
@@ -476,7 +476,7 @@ test("the collection feed is quoted and never counted, even when it claims every
     assert.equal(
       await page.locator(".ri-summary-line").evaluate(node => node.textContent),
       "Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked" +
-      " \u00b7 the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 (h1-v11)."
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 (h1-v12)."
     );
     assert.match(await page.locator('.ri-layer[data-layer="ready"]').innerText(), /17 of 521 sessions allowed/);
 
@@ -763,7 +763,7 @@ test("the USD 25-factor Required inputs panel publishes the sealed position, at 
     assert.equal(
       await page.locator(".ri-summary-line").evaluate(node => node.textContent),
       "Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 8 not asked" +
-      " \u00b7 the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 (h1-v11)."
+      " \u00b7 the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 (h1-v12)."
     );
     // Closed again, so the factor rows are measured at each width without an open foot in the way.
     await technical.locator("> summary").click();
@@ -883,5 +883,57 @@ test("the required inputs panel defines its four words", async () => {
     server.close();
   }
 });
+
+// The page the reader opens is the version 12 page: the Required inputs foot carries the four-condition report
+// built over sealed dataset version 12 (h1-v12) - the FTMO DXY.cash accuracy, the three scored markets with
+// BTC/USD declared unscored, and the two L2L mechanics tests reported blocked - and it never prints a legacy
+// model's win rate or a historical dataset as this model's.
+test("the page carries the four-condition backtest over sealed dataset version 12 and no legacy result", async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  const url = file => `http://127.0.0.1:${server.address().port}/${file}`;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(url("backtest-engine-v2.html"));
+    await page.waitForFunction(() => document.querySelector("#crHint") &&
+      document.querySelector("#crHint").textContent.includes("evidence sources read"));
+    await page.locator('[data-node="required"]').click();
+    await page.waitForFunction(() => document.querySelectorAll(".ri-row").length > 0);
+    const foot = page.locator("#crProgress .ri-technical");
+    await foot.locator("> summary").click();
+    const evidence = await foot.innerText();
+
+    // The section is present, titled with the sealed version the report names, and the report file is cited.
+    assert.equal(evidence.includes("THE FOUR-CONDITION BACKTEST OVER SEALED DATASET VERSION 12 (SEAL H1-V12)"), true);
+    assert.equal(evidence.includes("usd-25f-v12-four-condition-report-v1.json"), true);
+    // Condition 1: the broker DXY.cash accuracy, with its own denominator and lower bound.
+    assert.match(evidence, /Condition 1, USD direction against the FTMO DXY\.cash: DXY\.cash \(FTMO spot CFD\): 109 calls, 84 scored \(37 hit, 47 miss\), 18 flat, 7 with no outcome; accuracy 44\.05%, Wilson 95% lower bound 33\.92% against the frozen flat band 0\.086%/);
+    // Condition 2: three markets scored, each with its own band, and BTC/USD named unscored.
+    assert.match(evidence, /Condition 2, direction across EUR\/USD, XAU\/USD, NAS100 and BTC\/USD: EUR\/USD: 109 calls, 69 scored \(32 hit, 37 miss\), 20 flat, 20 with no outcome; accuracy 46\.38%/);
+    assert.match(evidence, /XAU\/USD \(OANDA broker spot quote\): 109 calls, 85 scored \(50 hit, 35 miss\), 21 flat, 3 with no outcome; accuracy 58\.82%/);
+    assert.match(evidence, /NAS100 \(OANDA NAS100_USD broker CFD quote\): 109 calls, 89 scored \(46 hit, 43 miss\), 14 flat, 6 with no outcome; accuracy 51\.69%/);
+    assert.match(evidence, /BTC\/USD is not scored: sealed dataset version 12 carries no BTC\/USD series of any timeframe/);
+    // Conditions 3 and 4 are blocked, with no simulated trade, R multiple, drawdown or equity curve.
+    assert.match(evidence, /Condition 3, Full L2L 5R mechanics test: blocked, 0 trades, win rate none, drawdown none, an empty equity curve/);
+    assert.match(evidence, /Condition 4, Half L2L 3R mechanics test: blocked, 0 trades, win rate none, drawdown none, an empty equity curve/);
+    // The gate counts are reconciled where the reader meets them: E2 316 + E3 6 - 4 = 318 blocked.
+    assert.match(evidence, /E2 blocked 316 \(closed 312 \+ undefined 4\); E3 blocked 6, of which 4 were already blocked at E2; 316 \+ 6 - 4 = 318 = blocked mornings/);
+    assert.match(evidence, /BTC\/USD \(one-hour bars/);
+    assert.equal(evidence.includes("of 521 sessions"), true);
+    // No legacy result, no historical dataset and no other model's score is printed as this one's.
+    assert.equal(/Win rate - verified/.test(evidence), false);
+    assert.equal(/Legacy book consumption/.test(evidence), false);
+    assert.equal(/seal h1-v10\)/.test(evidence), true, "the gap ledger's own basis is still named as version 10");
+    assert.match(evidence, /read dataset version 12 through the engine's own reader: 15 sealed bundles verified against seal h1-v12/);
+    assert.match(evidence, /usd-25f-intended-executable-v12\.json/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
 
 

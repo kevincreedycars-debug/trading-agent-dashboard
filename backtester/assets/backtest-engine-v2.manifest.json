@@ -1731,7 +1731,7 @@
                 "rulebook": "usd-l1-factor-rulebook-v1.0.0"
               },
               "factors": 25,
-              "dataset": { "seal": "h1-v11", "version": 11 },
+              "dataset": { "seal": "h1-v12", "version": 12 },
               "ledger": { "seal": "h1-v10", "version": 10 }
             },
             "artefacts": {
@@ -1744,8 +1744,12 @@
                 "label": "Phase 12 gap ledger, counted on dataset version 10"
               },
               "executable": {
-                "path": "data/usd-layer1-inputs/usd-25f-intended-executable-v1.json",
+                "path": "data/usd-layer1-inputs/usd-25f-intended-executable-v12.json",
                 "label": "Offline executable adapter and its run"
+              },
+              "fourConditions": {
+                "path": "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json",
+                "label": "Four-condition backtest report over dataset version 12 (directional accuracy and the two L2L mechanics tests)"
               },
               "collection": {
                 "path": "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json",
@@ -1772,10 +1776,11 @@
             },
             "rules": [
               "The requirement set is the intended model's own filing: 25 factor rows, joined to the phase 12 gap ledger by the chain id this repository publishes, and never to another model's register.",
-              "Every count on this card is read from sealed dataset version 10 (seal h1-v10). The collection feed this backtest also declares names dataset version 6 and assignment v0.1.2; it is the earlier read, it is quoted in the foot as that, and no row, word or count draws on it.",
+              "The coverage counts on this card are the phase 12 gap ledger's, counted on sealed dataset version 10 (seal h1-v10); the offline run the card reads beside it is over sealed dataset version 12 (seal h1-v12). The collection feed this backtest also declares names dataset version 6 and assignment v0.1.2; it is the earlier read, it is quoted in the foot as that, and no row, word or count draws on it.",
               "A Source word is the ledger's source access state, mapped through the table the manifest declares. An unlisted state is never read as Identified, and a bundle the executable refuses as a model field is never Identified whatever its state says.",
               "A factor no source was named for at the cutoff, where the filing declares no series either, reads Not identified. A row that asks for nothing reads Not asked: the question is absent, not answered negatively.",
-              "Engine input ready means a recorded run of this model allowed the morning. The offline run read 9 sealed bundles of version 10, supplied 10 of the 24 fields the model declares - five as the bundles computed them and five off the operands those same records carry - refused 3 bundles by name and blocked 521 of 521 sessions on the RG-4 gate, which is not a field of the sealed dataset. So 0 rows are ready, and nothing on the source side can change that.",
+              "Engine input ready means a recorded run of this model allowed the morning. The offline run over sealed version 12 verified 15 bundles, supplied 24 of the 24 fields the model declares, refused 1 bundle by name (ice), read the RG-4 gate off the sealed EUR/USD tape (open on 205 sessions) and allowed 17 of 521 sessions. So 0 rows are ready, and nothing on the source side can change that.",
+              "The four-condition report is built from this record and the committed evidence and nothing else: conditions 1 and 2 are scored on the sealed EUR/USD, DXY.cash, gold and nasdaq100_cfd series, BTC/USD is declared unscored because no sealed tape carries it, and conditions 3 and 4 (the two L2L mechanics tests) are blocked on a five-minute tape, a pre-session ladder and declared setups - no trade, R multiple, drawdown or equity curve is simulated for them.",
               "Stored observations are the packaged side of a sealed bundle and are never printed as the session coverage. Session coverage is the ledger's count of records present, absent and stale against the declared freshness rule.",
               "Values stored, inputs complete on a row's own declared inputs, and an engine run that consumed them are counted as three layers in the foot. None is added to another.",
               "A green row would mean the inputs are ready. It is not a claim about the label, the rule, a score, a call or an edge, and no factor is ready while no rule is approved and no PA-1 is signed."

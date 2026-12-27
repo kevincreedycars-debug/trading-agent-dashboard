@@ -22,7 +22,7 @@ const SPEC = BACKTEST.requirements;
 const BASE = {
   requirements: read("data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json"),
   ledger: read("data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json"),
-  executable: read("data/usd-layer1-inputs/usd-25f-intended-executable-v1.json"),
+  executable: read("data/usd-layer1-inputs/usd-25f-intended-executable-v12.json"),
   collection: read("data/usd-layer1-inputs/usd-25f-collection-feed-v1.json")
 };
 
@@ -38,7 +38,7 @@ test("the approved USD selection binds one model, rulebook, seal, version, facto
   assert.equal(expected.model.id, "usd_candidate_25f_v1");
   assert.equal(expected.model.version, "usd-l1-decision-rules-v1.0.0");
   assert.equal(expected.model.rulebook, "usd-l1-factor-rulebook-v1.0.0");
-  assert.deepEqual(expected.dataset, { seal: "h1-v11", version: 11 });
+  assert.deepEqual(expected.dataset, { seal: "h1-v12", version: 12 });
   // The period is declared once: the binding borrows the manifest's own expected period.
   assert.deepEqual(expected.period, { start: "2024-12-01", end: "2026-11-30", sessions: 521 });
   assert.equal(expected.sessions, 521);
@@ -50,7 +50,7 @@ test("the approved USD selection binds one model, rulebook, seal, version, facto
   // identity check compares against.
   const expectedRows = INTENDED.expectedFrom(SPEC);
   assert.equal(expectedRows.factors, 25);
-  assert.deepEqual(expectedRows.dataset, { id: "h1-v11", version: 11 });
+  assert.deepEqual(expectedRows.dataset, { id: "h1-v12", version: 12 });
   assert.deepEqual(expectedRows.ledger, { id: "h1-v10", version: 10 });
   assert.deepEqual(expectedRows.model,
     { id: "usd_candidate_25f_v1", version: "usd-l1-decision-rules-v1.0.0", rulebook: "usd-l1-factor-rulebook-v1.0.0" });
@@ -73,7 +73,7 @@ test("the real artefacts name that selection, so its 25 factor rows are drawn an
   );
   assert.equal(result.identity.statement,
     "The artefacts name the selected backtest: usd_candidate_25f_v1 (usd-l1-decision-rules-v1.0.0, rulebook " +
-    "usd-l1-factor-rulebook-v1.0.0) over sealed dataset h1-v11 version 11, 521 sessions and 25 factor rows, " +
+    "usd-l1-factor-rulebook-v1.0.0) over sealed dataset h1-v12 version 12, 521 sessions and 25 factor rows, " +
     "from 2024-12-01 to 2026-11-30. The phase 12 gap ledger counts the nine declared H1 inputs on sealed " +
     "dataset h1-v10 version 10, which is the basis it names and not a second reading of the engine's own.");
   assert.equal(result.rows.length, 25);
@@ -87,8 +87,8 @@ test("the real artefacts name that selection, so its 25 factor rows are drawn an
   assert.equal(result.rows.filter(row => row.status === "ready").length, 0);
   assert.equal(result.sentence,
     "Summary: 0 of 25 ready \u00b7 11 identified, not ready \u00b7 6 without an established identity \u00b7 " +
-    "8 not asked \u00b7 the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over " +
-    "sealed dataset version 11 (h1-v11)");
+    "8 not asked \u00b7 the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over " +
+    "sealed dataset version 12 (h1-v12)");
 });
 
 // An artefact that names another model is not a warning beside the rows: it is no requirement set at all, and the
@@ -182,8 +182,8 @@ test("the identity as received names the model, the seal and the period, and the
   assert.equal(got.modelVersion, "usd-l1-decision-rules-v1.0.0");
   assert.equal(got.rulebook, "usd-l1-factor-rulebook-v1.0.0");
   assert.equal(got.factors, "25");
-  assert.equal(got.seal, "h1-v11");
-  assert.equal(got.datasetVersion, "11");
+  assert.equal(got.seal, "h1-v12");
+  assert.equal(got.datasetVersion, "12");
   assert.equal(got.ledgerSeal, "h1-v10");
   assert.equal(got.ledgerDatasetVersion, "10");
   assert.equal(got.start, "2024-12-01");

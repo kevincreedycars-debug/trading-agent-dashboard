@@ -1,5 +1,5 @@
 /*
-  Required inputs - the intended USD 25-factor model, read from the version 11 engine read and the version 10 gap ledger.
+  Required inputs - the intended USD 25-factor model, read from the version 12 engine read and the version 10 gap ledger.
 
   The requirement set this file evaluates is the intended model definition
   (usd-25f-implementation-requirements-v1.json): the 25 factor rows, their roles, requirement states and
@@ -7,13 +7,13 @@
   the blockers and the next action are read from the phase 12 gap ledger
   (usd-25f-phase12-gap-ledger-v1.json), which counts them on sealed dataset version 10. What the executable
   actually read - which fields the offline adapter supplied, which bundles it refused by name and what its
-  run returned - is read from usd-25f-intended-executable-v1.json, which pins sealed dataset version 11.
+  run returned - is read from usd-25f-intended-executable-v12.json, which pins sealed dataset version 12.
 
   Two bases are never mixed. The manifest declares the ledger's basis and the engine's seal apart, and each is
   compared with the artefact that names it. A row's Source word is the ledger's own source access state, mapped
   through the table the manifest declares, and a bundle the executable refuses is never called identified. A
-  row's Engine word is false unless the offline run allowed the morning: the run allowed 0 of 521 sessions and
-  carried 64 research calls with 0 trades, so no row is green. The collection feed declares an earlier read
+  row's Engine word is false unless the offline run allowed the morning: the run allowed 17 of 521 sessions and
+  carried 109 research calls with 17 trades, so no row is green. The collection feed declares an earlier read
   (dataset version 6, assignment v0.1.2); it is quoted in the foot as the earlier read and no row reads it.
 
   Nothing here reads a clock, starts a collection or writes a file.
@@ -230,8 +230,9 @@
   }
 
   // The label the frozen rulebook puts on a reading the executable takes from a held bundle that is not the
-  // benchmark the field is named after. It travels with the reading: gold is the OANDA XAU/USD quote, not the
-  // LBMA Gold Price PM auction, and nasdaq100_* is the Nasdaq official QQQ close, not the Nasdaq-100 index.
+  // benchmark the field is named after. It travels with the reading: gold is the OANDA XAU/USD broker spot quote,
+  // not the LBMA Gold Price PM auction, and since dataset version 12 nasdaq100_* is the OANDA NAS100_USD broker
+  // CFD quote the owner ruling of 2026-12-27 names, not the Nasdaq-100 index and not the QQQ fund close.
   function labelledFor(input, loaded) {
     var fields = obj(adapterOf(loaded).fields);
     return arr(fields.labelled).filter(function (entry) { return text(entry.input) === input; })[0] || null;
@@ -690,6 +691,69 @@
         }).join("; ") || "none"]
       ]
     });
+
+    // The four agreed conditions, read from the committed report the selection declares: two scored directional
+    // conditions and the two L2L mechanics simulations. A blocked condition is printed as blocked with the
+    // coverage it is missing; nothing here simulates a tape the seal does not hold.
+    var conditions = arr(obj(loaded.fourConditions).conditions);
+    if (conditions.length) {
+      var report = obj(loaded.fourConditions);
+      var accuracyLine = function (market) {
+        return text(market.label) + ": " + int(market.calls) + " calls, " + int(market.scored) + " scored (" +
+          int(market.hit) + " hit, " + int(market.miss) + " miss), " + int(market.flat) + " flat, " +
+          int(market.no_outcome) + " with no outcome; accuracy " +
+          (market.accuracy_pct === null ? "none" : int(market.accuracy_pct) + "%") +
+          ", Wilson 95% lower bound " +
+          (market.wilson_lower_95_pct === null ? "none" : int(market.wilson_lower_95_pct) + "%") +
+          " against the frozen flat band " + int(market.flat_band_pct) + "%";
+      };
+      var conditionLines = [];
+      var conditionPairs = [];
+      conditions.forEach(function (condition) {
+        if (condition.id === 1 && condition.benchmark) {
+          conditionLines.push("Condition 1, USD direction against the FTMO DXY.cash: " + accuracyLine(condition.benchmark) + ".");
+        } else if (condition.id === 2) {
+          conditionLines.push("Condition 2, direction across EUR/USD, XAU/USD, NAS100 and BTC/USD: " +
+            arr(condition.markets).map(accuracyLine).join("; ") + ".");
+          arr(condition.unavailable).forEach(function (entry) {
+            conditionLines.push(text(entry.label) + " is not scored: " + text(entry.missing_coverage) + ".");
+          });
+        } else {
+          conditionLines.push("Condition " + int(condition.id) + ", " + text(condition.title) + ": " + text(condition.status) +
+            ", " + int(condition.trades) + " trades, win rate " + (condition.win_rate === null ? "none" : int(condition.win_rate)) +
+            ", drawdown " + (condition.max_drawdown_pct === null ? "none" : int(condition.max_drawdown_pct)) +
+            ", an empty equity curve; blocked on " + text(condition.blocked_on) + ".");
+        }
+      });
+      var gate = obj(report.gate_reconciliation);
+      conditionPairs.push(["Sessions", int(obj(report.sessions).run) + " run: " +
+        int(obj(obj(report.sessions).outcomes).allowed) + " allowed, " +
+        int(obj(obj(report.sessions).outcomes).abstained) + " abstained, " +
+        int(obj(obj(report.sessions).outcomes).blocked) + " blocked; " +
+        int(obj(report.sessions).calls) + " calls, " + int(obj(report.sessions).trades) + " trades, " +
+        int(obj(report.sessions).sessions_with_all_twelve_signals) + " sessions with all twelve signals"]);
+      conditionPairs.push(["Gate", "E2 blocked " + int(obj(gate.E2).sessions_blocked) + " (closed " +
+        int(obj(gate.E2).gate_closed) + " + undefined " + int(obj(gate.E2).gate_undefined) + "); E3 blocked " +
+        int(obj(gate.E3).sessions_blocked) + ", of which " + int(obj(gate.E3).also_blocked_at_E2) +
+        " were already blocked at E2; " + text(obj(gate.blocked_union).arithmetic) + " = blocked mornings"]);
+      conditionPairs.push(["Missing data", arr(report.missing_data).map(function (row) {
+        return text(row.instrument) + " (" + text(row.timeframe) + "): " + int(row.sessions_covered) + " of " +
+          int(row.sessions_required) + " sessions";
+      }).join("; ") || "none"]);
+      var audit = obj(report.l2l_availability);
+      conditionPairs.push(["L2L tapes", arr(audit.markets).map(function (market) {
+        return text(market.key) + " five-minute " + int(market.five_minute_tape.sessions_in_window) + " sessions, one-hour OHLC " +
+          int(market.one_hour_tape_with_ohlc.bars) + " bars, ladder " +
+          int(market.pre_session_ladder.sessions_in_window_it_can_price) + " of " +
+          int(audit.sessions_in_window) + " sessions priceable, setups " + int(market.setups_declared);
+      }).join("; ") || "none"]);
+      sections.push({
+        title: "The four-condition backtest over sealed dataset version " + text(obj(report.source).dataset_version) +
+          " (seal " + text(obj(report.source).seal_id) + ")",
+        lines: conditionLines,
+        pairs: conditionPairs
+      });
+    }
 
     if (arr(exe.what_this_proves).length) {
       sections.push({ title: "What this proves", list: arr(exe.what_this_proves).slice() });

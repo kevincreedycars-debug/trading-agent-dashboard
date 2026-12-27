@@ -78,11 +78,23 @@ function sources() {
 }
 
 
-/** Every filing of the lane with the reply that answers it, hash-bound, as the mailbox holds them. */
+/**
+ * The filings of the lane with the reply that answers each, hash-bound, as the mailbox held them when dataset
+ * version 11 was sealed: a filing dated after BUILT_ON belongs to a later version and cannot rewrite this record.
+ * The clear-mailbox gate below still reads the live mailbox, so nothing is written while a filing is unanswered.
+ */
 function mailboxState() {
   const { createMailbox } = require(gathererFile("scripts/coordination.js"));
   const check = createMailbox(GATHERER).check("usd-25f-collection");
-  const rows = check.submissions.map((row) => {
+  const filedOn = (submissionId) => {
+    const stamp = /-(\d{8})$/.exec(submissionId);
+    return stamp ? stamp[1] : null;
+  };
+  const asOf = BUILT_ON.replace(/-/g, "");
+  const rows = check.submissions.filter((row) => {
+    const stamp = filedOn(row.submission_id);
+    return stamp === null || stamp <= asOf;
+  }).map((row) => {
     const replyPath = row.reply_path ? path.relative(GATHERER, row.reply_path).replace(/\\/g, "/") : null;
     const reply = replyPath ? digestOf(replyPath) : null;
     return {

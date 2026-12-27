@@ -64,7 +64,7 @@ test("the three layers are counted apart and none of them is added to another", 
   assert.equal(result.sum.total, 25);
   assert.match(result.sentence, /0 of 25 ready/);
   assert.match(result.sentence,
-    /the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 \(h1-v11\)$/);
+    /the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 \(h1-v12\)$/);
 });
 
 test("the stored layer reconciles with the ledger's own totals and names the inputs that are short", () => {

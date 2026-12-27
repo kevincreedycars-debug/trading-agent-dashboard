@@ -189,3 +189,22 @@ test("building the comparison performs zero provider calls and the check is pure
   }
   assert.equal(calls, 0, "no provider call is made");
 });
+
+test("the environment probe looks for the credential manifest where it is tracked", () => {
+  // The probe asked for scripts/config/credential-manifest.json, which never existed in either worktree, and
+  // reported the manifest absent from both because of it. The tracked manifest is config/credential-manifest.json.
+  const { checkEnvironment } = require("../scripts/build_usd_25f_inventory_comparison");
+  const environment = checkEnvironment();
+  const files = environment.credential_locations.filter((row) => row.check.startsWith("file:"));
+  assert.equal(
+    files.some((row) => row.check === "file:scripts/config/credential-manifest.json"),
+    false,
+    "the legacy wrong path is gone"
+  );
+  const manifest = files.filter((row) => row.check === "file:config/credential-manifest.json");
+  assert.equal(manifest.length, 2, "one presence check per worktree");
+  assert.equal(manifest[0].state, "present", "the tracked manifest is present in the dashboard worktree");
+  assert.equal(environment.supabase_store.result.includes("absent from both worktrees"), false);
+  assert.equal(environment.network_calls, 0);
+  assert.equal(environment.secrets_printed, false);
+});

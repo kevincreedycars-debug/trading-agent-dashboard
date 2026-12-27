@@ -23,7 +23,9 @@ const {
 
 const ROOT = path.join(__dirname, "..");
 const DEFAULT_PRIVATE_ROOT = "D:/trading-agent-data-gatherer/.local/usd25f";
-const DEFAULT_OUT = "out/usd-25f-inventory-comparison-20261220.json";
+// Dated output. The 2026-12-20 pair stays on disk exactly as it was written; the corrected environment probe
+// cannot reproduce its bytes, so the next build is a new dated record instead of an overwrite.
+const DEFAULT_OUT = "out/usd-25f-inventory-comparison-20261221.json";
 
 const readText = (file) => fs.readFileSync(file, "utf8");
 const readJsonFile = (file) => JSON.parse(readText(file).replace(/^\uFEFF/, ""));
@@ -61,13 +63,23 @@ function checkEnvironment() {
     "N8N_BASE_URL",
     "N8N_WEBHOOK_URL",
   ]);
-  const dashboardFiles = [".env", "credentials.env", "config/live-trading-lanes.local.json", "scripts/config/credential-manifest.json"].map(
+  // The tracked manifest is config/credential-manifest.json in both worktrees. The earlier probe looked for
+  // scripts/config/credential-manifest.json, which never existed, and reported the manifest as absent from
+  // both trees because of it. scripts/local-credentials/credential-common.ps1 resolves the manifest the same
+  // way this list now does: one level under the repository root, beside config/.
+  const dashboardFiles = [".env", "credentials.env", "config/live-trading-lanes.local.json", "config/credential-manifest.json"].map(
     (relative) => presenceOfFile(ROOT, relative)
   );
   const gathererRoot = "D:/trading-agent-data-gatherer";
-  const gathererFiles = ["scripts/local-credentials/get-secret.ps1", "scripts/config/credential-manifest.json", "credentials.env"].map(
+  const gathererFiles = ["scripts/local-credentials/get-secret.ps1", "config/credential-manifest.json", "credentials.env"].map(
     (relative) => presenceOfFile(gathererRoot, relative)
   );
+  const manifestState = (files) => {
+    const row = files.find((entry) => entry.check === "file:config/credential-manifest.json");
+    return row ? row.state : "unknown";
+  };
+  const manifestPresence =
+    `dashboard ${manifestState(dashboardFiles)}, gatherer ${manifestState(gathererFiles)}`;
   const supabaseConfigured = Boolean(process.env.SUPABASE_URL) && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   const n8nConfigured = Boolean(process.env.N8N_API_KEY);
   const assignment = readCommittedJson("data/usd-layer1-inputs/gatherer-assignment-v1.json");
@@ -104,7 +116,9 @@ function checkEnvironment() {
     supabase_store: {
       state: supabaseConfigured ? "CREDENTIALS_PRESENT_NOT_QUERIED" : "INACCESSIBLE_LOCAL_ENV",
       exact_check: "read public.data_gatherer_current_session_packages with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY",
-      result: "not executed: neither variable is set in this process and the credential manifest is absent from both worktrees",
+      result: supabaseConfigured
+        ? "not queried by this builder: the two variables are set in this process, and the comparison is built from the private v8 bundles and the recorded readback instead"
+        : `not executed: neither variable is set in this process; the tracked credential manifest config/credential-manifest.json is ${manifestPresence} (presence only, no value read), and its entries are served from the encrypted local CLIXML store through the repository credential helper rather than from the process environment`,
       responsible_host: "the credential-bearing host / VS Code process environment; this checkout is not it",
       last_recorded_read: {
         read_at_utc: inputPath.dataset ? inputPath.dataset.read_at_utc || null : null,
@@ -183,7 +197,7 @@ function buildDocument({ privateRoot = DEFAULT_PRIVATE_ROOT } = {}) {
     d4,
     inputPath,
     environment: checkEnvironment(),
-    comparisonDate: "2026-12-20",
+    comparisonDate: "2026-12-21",
   });
   const assessment = assessInventoryComparison(comparison, { windowDoc });
   if (!assessment.ok) throw new Error(`inventory comparison is invalid: ${assessment.problems.join("; ")}`);

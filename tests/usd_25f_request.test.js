@@ -13,8 +13,10 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 
 const {
   REQUEST_PATH,
@@ -24,11 +26,12 @@ const {
   checkRequestBinding,
   planWorkItems,
 } = require("../lib/layer1_backtesting/usd_25f_request");
-const { inputs } = require("../scripts/build_usd_25f_request");
+const { inputs, references } = require("../scripts/build_usd_25f_request");
 
 const ROOT = path.join(__dirname, "..");
 const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(ROOT, relative), "utf8"));
 const clone = (value) => JSON.parse(JSON.stringify(value));
+const sha256Bytes = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
 
 const SOURCE = inputs();
 const REQUEST = buildRequest(SOURCE);
@@ -355,4 +358,35 @@ test("two different request IDs sharing an observation with partially overlappin
     https.request = originalRequest;
   }
   assert.equal(providerCalls, 0, "planning performs no provider call");
+});
+
+test("every reference is byte-pinned and hashes to its recorded digest", () => {
+  // The fingerprint is computed over nine reference digests taken from the bytes on disk. Without a
+  // .gitattributes rule a Windows checkout converts the line endings and reports a second digest for unchanged
+  // content: on 2026-12-20 the gatherer worktree (core.autocrlf=true) handed the rulebook v2 draft back as CRLF
+  // and reproduced fingerprint 9b59690c...6416 instead of 4e223978...3f9f. So each reference must resolve to a
+  // rule that pins its bytes (text unset = LF, eol=crlf = CRLF), and the pinned bytes must still hash to the
+  // digest the request records.
+  const paths = references().map((row) => row.path);
+  const resolved = execFileSync("git", ["check-attr", "text", "eol", "--", ...paths], { cwd: ROOT, encoding: "utf8" });
+  const attributes = new Map();
+  for (const line of resolved.split(/\r?\n/).filter(Boolean)) {
+    const [file, name, value] = line.split(": ").map((part) => part.trim());
+    if (!attributes.has(file)) attributes.set(file, {});
+    attributes.get(file)[name] = value;
+  }
+  for (const reference of references()) {
+    const { text: pinnedText, eol } = attributes.get(reference.path) || {};
+    assert.ok(
+      pinnedText === "unset" || eol === "crlf",
+      `${reference.path} has no byte-pinning rule (text=${pinnedText}, eol=${eol})`
+    );
+    const lf = fs.readFileSync(path.join(ROOT, reference.path), "utf8").replace(/\r\n/g, "\n");
+    const bytes = pinnedText === "unset" ? lf : lf.replace(/\n/g, "\r\n");
+    assert.equal(sha256Bytes(Buffer.from(bytes, "utf8")), reference.sha256, `${reference.path} digest under its rule`);
+    const recorded = COMMITTED.research_references.find((row) => row.path === reference.path);
+    assert.equal(recorded.sha256, reference.sha256, `${reference.path} recorded digest`);
+  }
+  assert.equal(COMMITTED.request_sha256, "4e2239783e8f0ca187d138a1d8440ff802b80fec1ba0538f10934345046c3f9f");
+  assert.equal(REQUEST.request_sha256, COMMITTED.request_sha256, "a fresh build reproduces the fingerprint");
 });

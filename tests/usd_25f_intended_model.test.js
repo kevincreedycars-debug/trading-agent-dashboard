@@ -440,6 +440,84 @@ test("the scoring helpers read a frozen band, a USD direction and the declared s
   assert.equal(scoring.splitOf("2026-11-30", splits), "holdout");
 });
 
+test("a later version's committed record may declare its own labelled equity binding, and never the gold leg", () => {
+  const v11 = JSON.parse(fs.readFileSync(RECORD, "utf8"));
+  // Version 11 declares nothing, so the two held bundles are read as they were.
+  assert.deepEqual(
+    adapter.labelledMappingsFor({ record: v11 }).map((row) => row.input),
+    ["gold", "qqq"]
+  );
+  const ndx = {
+    input: "nasdaq100_daily_close",
+    fields: ["nasdaq100_price", "nasdaq100_d5_pct"],
+    identity: "Nasdaq-100 Index (NDX) daily close: the index level the book rows name, not the QQQ fund the engine contract declares",
+    instrument: "Nasdaq-100 Index (NDX) daily close",
+    provider: "Nasdaq",
+    row: "live.f10-equity-versus-usd",
+    declaration:
+      "OD-20261224-2 names the Nasdaq-100 index for the two nasdaq100_* fields; the engine contract qqq declares the QQQ fund close, so the substitution is declared on the face of the record",
+    price_how: "the last close the record carries: the official Nasdaq-100 index close at the session cut-off",
+    is_official_benchmark: true
+  };
+  const declared = { ...v11, labelled_bindings: { equity: ndx } };
+  const mappings = adapter.labelledMappingsFor({ record: declared });
+  assert.deepEqual(mappings.map((row) => row.input), ["gold", "nasdaq100_daily_close"]);
+  assert.equal(
+    mappings[0],
+    adapter.LABELLED_MAPPINGS.find((row) => row.input === "gold"),
+    "the gold leg is the sealed constant and is not replaced by a declaration"
+  );
+  assert.deepEqual(mappings[1].fields, ["nasdaq100_price", "nasdaq100_d5_pct"]);
+  assert.equal(mappings[1].is_official_benchmark, true);
+  assert.deepEqual(adapter.proxyFieldMapOf(mappings[1]), tapeFields.EQUITY_PROXY_FIELDS);
+  assert.deepEqual(adapter.proxyFieldMapOf(mappings[0]), tapeFields.PROXY_FIELDS.gold);
+  // The declaration cannot take the gold leg or the refused ice bundle, and cannot omit a label.
+  for (const input of ["gold", "ice"]) {
+    assert.throws(
+      () => adapter.labelledMappingsFor({ record: { ...v11, labelled_bindings: { equity: { ...ndx, input } } } }),
+      /not an equity input/
+    );
+  }
+  for (const key of ["input", "identity", "instrument", "provider", "row", "declaration"]) {
+    const broken = { ...ndx };
+    delete broken[key];
+    assert.throws(
+      () => adapter.labelledMappingsFor({ record: { ...v11, labelled_bindings: { equity: broken } } }),
+      new RegExp(`without a ${key}`)
+    );
+  }
+  assert.throws(
+    () => adapter.labelledMappingsFor({ record: { ...v11, labelled_bindings: { equity: { ...ndx, fields: [] } } } }),
+    /no fields/
+  );
+});
+
+test("the four evidence counts are declared per dataset version, and a version without a declaration is refused", () => {
+  assert.deepEqual(adapter.expectationsFor(11), {
+    bundles_expected: 14,
+    sessions: 521,
+    first_session: "2024-12-02",
+    last_session: "2026-11-30",
+    withheld_by_age: 928,
+    calendar_staged: 472
+  });
+  // Version 12 declares its own four counts, and a version with no declaration is refused rather than
+  // checked against another version's numbers.
+  assert.deepEqual(adapter.expectationsFor(12), {
+    bundles_expected: 15,
+    sessions: 521,
+    first_session: "2024-12-02",
+    last_session: "2026-11-30",
+    withheld_by_age: 888,
+    calendar_staged: 500
+  });
+  assert.throws(() => adapter.expectationsFor(13), /no expectations are declared for dataset version 13/);
+  // A later version writes its own record: it may not overwrite version 11's file.
+  const refused = spawnSync(process.execPath, [BUILDER, "--version", "12"], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /name one with --out/);
+});
+
 test(
   "the executable record reproduces from a fresh build over the sealed version 11",
   { skip: !fs.existsSync(GATHERER_SEAL_V11) && "the private sealed dataset is not on this machine" },

@@ -51,16 +51,17 @@ const NAMES = [
   "Known releases inside the window", "Distance from high-impact events", "Release surprise at first print"
 ];
 
-test("the manifest declares this card as the intended model's own, its four artefacts, and the two dataset bases it reads", () => {
+test("the manifest declares this card as the intended model's own, its five artefacts, and the two dataset bases it reads", () => {
   assert.equal(SPEC.kind, "intended");
   assert.equal(SPEC.state, "registered");
   assert.deepEqual(Object.keys(SPEC.artefacts),
-    ["requirements", "ledger", "executable", "collection"],
-    "the card reads four artefacts and no others");
+    ["requirements", "ledger", "executable", "fourConditions", "collection"],
+    "the card reads five artefacts and no others");
   assert.deepEqual(Object.keys(SPEC.artefacts).map((key) => SPEC.artefacts[key].path), [
     "data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json",
     "data/usd-layer1-inputs/usd-25f-phase12-gap-ledger-v1.json",
-    "data/usd-layer1-inputs/usd-25f-intended-executable-v1.json",
+    "data/usd-layer1-inputs/usd-25f-intended-executable-v12.json",
+    "data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json",
     "data/usd-layer1-inputs/usd-25f-collection-feed-v1.json"
   ]);
   Object.keys(SPEC.artefacts).forEach((key) => {
@@ -70,18 +71,20 @@ test("the manifest declares this card as the intended model's own, its four arte
     assert.equal(fs.existsSync(path.join(ROOT, entry.path)), true, `${key} points at a file that is not there`);
   });
   // The binding the card's identity is checked against is declared here and nowhere else. Two bases, never
-  // merged: the engine read is over sealed version 11, the phase 12 gap ledger counts the nine H1 inputs on v10.
+  // merged: the engine read is over sealed version 12, the phase 12 gap ledger counts the nine H1 inputs on v10.
   assert.deepEqual(SPEC.binding, {
     asset: "USD",
     backtest: "usd-25-factor-research",
     model: { id: "usd_candidate_25f_v1", version: "usd-l1-decision-rules-v1.0.0", rulebook: "usd-l1-factor-rulebook-v1.0.0" },
     factors: 25,
-    dataset: { seal: "h1-v11", version: 11 },
+    dataset: { seal: "h1-v12", version: 12 },
     ledger: { seal: "h1-v10", version: 10 }
   });
   assert.deepEqual(SPEC.expected, { sessions: 521, start: "2024-12-01", end: "2026-11-30" });
   assert.deepEqual(SPEC.columns, ["Factor name", "Source", "Engine input", "Responsible agent"]);
-  assert.equal(SPEC.rules.length, 8);
+  assert.equal(SPEC.rules.length, 9);
+  assert.match(SPEC.rules.join(" "),
+    /The four-condition report is built from this record and the committed evidence and nothing else/);
   // The four owners and their rules are the manifest's, and every row's owner is one of them.
   assert.deepEqual(Object.keys(SPEC.owners), ["gatherer", "model", "controller", "none"]);
   assert.equal(SPEC.owners.gatherer.label, "Data gathering agent");
@@ -196,12 +199,13 @@ test("a ledger state the manifest's table does not list falls to Not identified,
   assert.equal(CHECKLIST.sourceState(progress, SPEC, null).tone, "part");
 });
 
-test("the evidence is printed in six sections, in this order, under these titles", () => {
+test("the evidence is printed in seven sections, in this order, under these titles", () => {
   assert.deepEqual(RESULT.evidence.map((section) => section.title), [
     "The evidence read, and the earlier read it is not",
     "Dataset version 10, input by input",
     "What the offline adapter read from the sealed dataset",
     "What the offline run returned",
+    "The four-condition backtest over sealed dataset version 12 (seal h1-v12)",
     "What this proves",
     "What is not claimed"
   ]);
@@ -218,20 +222,30 @@ test("the evidence is printed in six sections, in this order, under these titles
   assert.deepEqual(RESULT.evidence[3].pairs.map((pair) => pair[0]), ["Failed checks", "Signals", "Scored"],
     "the fourth section prints the run's failed checks, its per-signal availability and its scored outcomes");
   assert.match(RESULT.evidence[3].lines[0],
-    /^521 sessions run over sealed dataset version 11 \(h1-v11\): 17 allowed, 186 abstained, 318 blocked\./);
+    /^521 sessions run over sealed dataset version 12 \(h1-v12\): 17 allowed, 186 abstained, 318 blocked\./);
   assert.equal(RESULT.evidence[3].lines[1],
     "Sessions run: 521 from 2024-12-02 to 2026-11-30; allowed 17, blocked 318, abstained 186.");
+  // The fifth section reads the four-condition report: two scored conditions and the two blocked L2L tests.
+  assert.deepEqual(RESULT.evidence[4].pairs.map((pair) => pair[0]), ["Sessions", "Gate", "Missing data", "L2L tapes"]);
+  assert.match(RESULT.evidence[4].lines[0], /^Condition 1, USD direction against the FTMO DXY\.cash: /);
+  assert.match(RESULT.evidence[4].lines[0], /accuracy 44\.05%, Wilson 95% lower bound 33\.92%/);
+  assert.match(RESULT.evidence[4].lines[1], /^Condition 2, direction across EUR\/USD, XAU\/USD, NAS100 and BTC\/USD: /);
+  assert.match(RESULT.evidence[4].lines[1], /XAU\/USD \(OANDA broker spot quote\): 109 calls, 85 scored .*; accuracy 58\.82%/);
+  assert.match(RESULT.evidence[4].lines[1], /NAS100 \(OANDA NAS100_USD broker CFD quote\): 109 calls, 89 scored .*; accuracy 51\.69%/);
+  assert.match(RESULT.evidence[4].lines[2], /^BTC\/USD is not scored: sealed dataset version 12 carries no BTC\/USD series/);
+  assert.match(RESULT.evidence[4].lines[3], /^Condition 3, Full L2L 5R mechanics test: blocked, 0 trades, win rate none, drawdown none, an empty equity curve/);
+  assert.match(RESULT.evidence[4].lines[4], /^Condition 4, Half L2L 3R mechanics test: blocked, 0 trades/);
   // The last two sections are lists only: what the evidence proves, and what it does not claim.
-  assert.deepEqual(Object.keys(RESULT.evidence[4]), ["title", "list"]);
   assert.deepEqual(Object.keys(RESULT.evidence[5]), ["title", "list"]);
-  assert.equal(RESULT.evidence[4].list.length, 9);
+  assert.deepEqual(Object.keys(RESULT.evidence[6]), ["title", "list"]);
   assert.equal(RESULT.evidence[5].list.length, 10);
+  assert.equal(RESULT.evidence[6].list.length, 10);
 });
 
 test("the summary sentence is the same four counts in the same order, and it is not a readiness claim", () => {
   assert.equal(RESULT.sentence,
     "Summary: 0 of 25 ready · 11 identified, not ready · 6 without an established identity · 8 not asked · " +
-    "the offline run allowed 17 of 521 sessions, carried 114 research calls and 17 trades over sealed dataset version 11 (h1-v11)");
+    "the offline run allowed 17 of 521 sessions, carried 109 research calls and 17 trades over sealed dataset version 12 (h1-v12)");
   assert.equal(RESULT.sum.sentence, RESULT.sentence);
   assert.equal(RESULT.sentence.startsWith("Summary: 0 of 25 ready"), true);
   // Each word in the sentence is the manifest's own word, not one written into the module.

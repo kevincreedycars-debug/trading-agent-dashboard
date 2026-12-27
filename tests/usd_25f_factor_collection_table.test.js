@@ -204,11 +204,21 @@ test("the receipt of the register row repeats the assignment this table was issu
   assert.ok(row.last_verified.includes(record.assignment.id), "the row's own record names the assignment");
   const embedded = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/orchestration/projects.json"), "utf8"));
   assert.equal(embedded.workers.some((worker) => worker.id === "usd-25f-collection"), false, "the dashboard register copy is untouched: the request embeds it");
+  // The canonical row has moved on to a later assignment since this receipt was published on 2026-12-23, so the
+  // live row is read against the receipt of the assignment it now names: an assignment's identity is pinned to
+  // its receipt, while `last_verified` and `next` are the register's own running record and are not held to any
+  // one receipt. The 2026-12-23 receipt itself keeps the row it repeated when it was written.
   if (fs.existsSync(receipt.canonical_register)) {
     const canonical = JSON.parse(fs.readFileSync(receipt.canonical_register, "utf8")).workers.find(
       (worker) => worker.id === "usd-25f-collection"
     );
-    assert.deepEqual(row, canonical, "the receipt is the canonical row, field for field");
+    const live = path.join(ROOT, `docs/orchestration/assignments/${canonical.assignment_id}.json`);
+    assert.ok(fs.existsSync(live), `${canonical.assignment_id} names no receipt in docs/orchestration/assignments`);
+    const published = JSON.parse(fs.readFileSync(live, "utf8")).worker;
+    for (const key of ["id", "path", "branch", "assignment_id", "assignment", "status", "baseline"]) {
+      assert.equal(canonical[key], published[key], `the canonical row's ${key} is the published receipt's`);
+    }
+    assert.ok(canonical.next.includes(canonical.assignment_id), "the row's running record names its assignment");
   }
   const earlier = JSON.parse(fs.readFileSync(path.join(ROOT, "docs/orchestration/assignments/usd-25f-collection.json"), "utf8"));
   assert.equal(earlier.worker.assignment_id, "usd-25f-collection-001", "the 2026-12-21 receipt is left as it stands");

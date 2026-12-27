@@ -2,7 +2,7 @@
 
 Research only. **Nothing on this page is approved, nothing is purchased and no backtest has been run.**
 The list is read from committed records, not typed: `data/usd-layer1-inputs/usd-25f-owner-decision-list-v1.json`
-(45,381 B, sha256 `e4b69346…953852ec`, built by `node scripts/build_usd_25f_owner_decision_list.js [--check]`).
+(45,381 B, sha256 `396ad6af…c9e84a3d`, built by `node scripts/build_usd_25f_owner_decision_list.js [--check]`).
 A row is listed when a record says it waits on you: a backtest-engine-board card with `status: waiting_on_you`, or a
 collection-feed gating decision still carrying `decision: null`. There are 12 such cards and 9 such decisions
 (D1–D5, D9–D11, K-3M-CONVENTION). Three gating decisions are decided: D6 (Bundesbank `ZAR`, 2026-12-07),
