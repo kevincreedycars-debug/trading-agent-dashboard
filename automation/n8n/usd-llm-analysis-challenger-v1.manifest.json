@@ -15,7 +15,13 @@
   "model": {
     "provider": "OpenAI",
     "node": "Message a model",
-    "model_id": "gpt-5-mini",
+    "model_id": "gpt-6.3-astra",
+    "api": "OpenAI Responses API",
+    "reasoning_effort": "high",
+    "reasoning_summary": "none",
+    "built_in_tools": "disabled",
+    "simplify": false,
+    "retry_on_fail": false,
     "calls_per_execution": 1,
     "credential_type": "openAiApi",
     "credential_id": "VY1FMMlFQNwU3Ctt",
@@ -90,8 +96,8 @@
   },
   "templates": {
     "prepare": "ca1b409d8b5810ba54d21c900ff0bbb4fa188baeb2791e4b6e396a2d916aaa9d",
-    "validate": "14c0fa514b235a25eea159b704a407e962709230b3907701182b620f6863f692",
-    "compare": "669ca68c21c12d8c38a26c2b597a7c572f1e7d16d7cde13b5e32ea07fa711f61"
+    "validate": "378fe445d44c16211c7a26498ed6e16a4eeb483d27f4da5c49c8b63eb21c19be",
+    "compare": "7219763315e60bbfc0d337574b6f06d6a0e2fadd4c4bc8db9b98b34013966987"
   },
   "nodes": [
     {
@@ -138,8 +144,9 @@
     "The model sees twenty anonymised mornings and never a date, the engine answer, an outcome or a cohort.",
     "The sample is drawn by a committed sha256 seed and written to the selection record before the first run, so the twenty mornings are on the record before anything is paid for.",
     "One manual trigger, no schedule, no webhook, no Execute Command node and no write to any store; the definition is created inactive.",
-    "A repeat execution costs one more request: the sample is fixed and nothing is cached between runs.",
-    "Switching the model is a one-line change to MODEL.model_id in scripts/build_usd_llm_challenger_v1_workflow.js and a rebuild; the prompt, the pack and the comparison do not move.",
+    "A repeat execution costs one more request: the sample is fixed and nothing is cached between runs. The node carries retryOnFail false, so a failed request is never sent a second time on its own.",
+    "The model call is the OpenAI node Responses operation: OpenAI Responses API, model gpt-6.3-astra, reasoning effort high with no reasoning summary, built-in tools off and no custom tool connected, simplify off so the reply carries the usage block. The first build used gpt-5-mini on the Chat Completions default and stopped at HTTP 404 with \"The model `gpt-5-mini` has been deprecated\" before any reply or charge.",
+    "Switching the model is a change to MODEL in scripts/build_usd_llm_challenger_v1_workflow.js and a rebuild; the prompt, the pack and the comparison do not move.",
     "Registration: the committed workflow file is posted to n8n as it stands except for the active key, which the public API rejects as read-only on create; n8n creates the workflow inactive, and the id returned is recorded here through USD_LLM_CHALLENGER_WORKFLOW_ID at rebuild."
   ]
 }

@@ -288,7 +288,11 @@ const diagnostics = [
 const reportLines = [];
 reportLines.push('USD LLM Analysis Challenger V1 - diagnostic comparison');
 reportLines.push('status: DIAGNOSTIC_ONLY, research only. Not a live call, not a rule change, not a validated edge.');
-reportLines.push('model: ' + model.model_id + ' via ' + model.provider + ', one blinded request over ' + rows.length + ' mornings');
+reportLines.push('model: ' + model.model_id + ' via ' + model.provider +
+  (model.api ? ', ' + model.api : '') +
+  (model.reasoning_effort ? ' at reasoning effort ' + model.reasoning_effort : '') +
+  (model.built_in_tools ? ', built-in tools ' + model.built_in_tools : '') +
+  ', one blinded request over ' + rows.length + ' mornings');
 reportLines.push('source: sealed dataset ' + ANSWER_KEY.source.series + ' version ' + ANSWER_KEY.source.version + ', seal ' + ANSWER_KEY.source.seal_id);
 reportLines.push('sample: ' + rows.length + ' weekday mornings, ten DXY engine misses and ten DXY engine hits, drawn by a committed sha256 seed');
 reportLines.push('');
@@ -332,8 +336,21 @@ rows.forEach(row => {
 });
 reportLines.push('');
 reportLines.push('model reply: ' + (validation && validation.reply_chars !== undefined ? validation.reply_chars : 'n/a') +
-  ' characters, finish reason ' + (model.finish_reason === null || model.finish_reason === undefined ? 'n/a' : model.finish_reason) +
+  ' characters, status ' + (model.status === null || model.status === undefined ? 'n/a' : model.status) +
+  (model.incomplete_details ? ' (' + JSON.stringify(model.incomplete_details) + ')' : '') +
+  ', answered by ' + (model.returned_model === null || model.returned_model === undefined ? 'n/a' : model.returned_model) +
   ', repairs ' + (validation && validation.repairs ? validation.repairs.length : 0) + '.');
+if (model.tokens) {
+  const tokens = model.tokens;
+  reportLines.push('model tokens: input ' + (tokens.input_tokens === null ? 'n/a' : tokens.input_tokens) +
+    (tokens.cached_input_tokens === null ? '' : ' (cached ' + tokens.cached_input_tokens + ')') +
+    ', output ' + (tokens.output_tokens === null ? 'n/a' : tokens.output_tokens) +
+    (tokens.reasoning_tokens === null ? '' : ' (reasoning ' + tokens.reasoning_tokens + ')') +
+    ', total ' + (tokens.total_tokens === null ? 'n/a' : tokens.total_tokens) +
+    '. One request; the cost is these tokens at the OpenAI rate for ' + model.model_id + '.');
+} else {
+  reportLines.push('model tokens: n/a, the reply item carried no usage block.');
+}
 
 const diagnostic = {
   experiment_id: experiment.id,
@@ -366,7 +383,15 @@ return [{
       provider: model.provider,
       node: model.node,
       model_id: model.model_id,
+      api: model.api === undefined ? null : model.api,
+      reasoning_effort: model.reasoning_effort === undefined ? null : model.reasoning_effort,
+      built_in_tools: model.built_in_tools === undefined ? null : model.built_in_tools,
+      returned_model: model.returned_model === undefined ? null : model.returned_model,
+      status: model.status === undefined ? null : model.status,
+      incomplete_details: model.incomplete_details === undefined ? null : model.incomplete_details,
+      reasoning: model.reasoning === undefined ? null : model.reasoning,
       usage: model.usage === undefined ? null : model.usage,
+      tokens: model.tokens === undefined ? null : model.tokens,
       finish_reason: model.finish_reason === undefined ? null : model.finish_reason,
       raw_reply: model.raw_reply
     },

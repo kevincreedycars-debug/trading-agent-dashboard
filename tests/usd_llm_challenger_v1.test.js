@@ -73,15 +73,37 @@ function syntheticReply(sessionIds, fieldNames) {
 }
 
 // The chain as n8n would walk it, with the one paid node replaced by the synthetic reply above.
+// The item it returns is the shape the OpenAI node hands downstream for the Responses operation with
+// simplify off: an output array holding a reasoning item and the message item, plus usage, status
+// and the model that answered. The reasoning item comes first on purpose, so the Validate node has
+// to pick the message item and not the reasoning one.
+function responsesReply(content) {
+  return {
+    id: 'resp_synthetic',
+    object: 'response',
+    status: 'completed',
+    model: builder.MODEL.model_id,
+    reasoning: { effort: builder.MODEL.reasoning_effort, summary: null },
+    output: [
+      { type: 'reasoning', id: 'rs_synthetic', summary: [] },
+      { type: 'message', id: 'msg_synthetic', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: content, annotations: [] }] }
+    ],
+    usage: {
+      input_tokens: 12000,
+      input_tokens_details: { cached_tokens: 0 },
+      output_tokens: 2000,
+      output_tokens_details: { reasoning_tokens: 1200 },
+      total_tokens: 14000
+    }
+  };
+}
+
 function runChain() {
   const pack = run('Load blinded sample', { input: [{ json: {} }] });
   const prepared = run('Prepare blinded prompt', { input: [{ json: pack }] });
   const content = syntheticReply(prepared.session_ids, prepared.key_factor_names);
   const nodes = { 'Load blinded sample': [{ json: pack }] };
-  const validated = run('Validate assessment', {
-    input: [{ json: { message: { content }, usage: { total_tokens: 1 }, finish_reason: 'stop' } }],
-    nodes
-  });
+  const validated = run('Validate assessment', { input: [{ json: responsesReply(content) }], nodes });
   const compared = run('Compare against the engine', { input: [{ json: validated }], nodes });
   return { pack, prepared, content, validated, compared };
 }
@@ -165,29 +187,50 @@ function chainRun() {
   return cachedChain;
 }
 
-test('the one model node carries the credential, the retry and the pinned system prompt', () => {
+test('the one model node carries the credential, the pinned system prompt and the Astra configuration', () => {
   const node = byName.get(builder.MODEL.node);
   assert.ok(node, 'the workflow has no model node');
   assert.equal(node.type, '@n8n/n8n-nodes-langchain.openAi');
   assert.equal(node.typeVersion, 2.3);
-  assert.equal(node.retryOnFail, true);
-  assert.equal(node.waitBetweenTries, 5000);
+
+  // The first build left this node on the Chat Completions default with gpt-5-mini and a retry, and
+  // the first manual execution stopped at HTTP 404 "The model `gpt-5-mini` has been deprecated".
+  // These assertions hold the node on the Responses API, on the Astra model, at high reasoning, with
+  // every tool off and with no automatic retry of a paid request.
+  assert.equal(node.parameters.resource, 'text');
+  assert.equal(node.parameters.operation, 'response');
+  assert.equal(builder.MODEL.model_id, 'gpt-6.3-astra');
   assert.equal(node.parameters.modelId.value, builder.MODEL.model_id);
   assert.equal(node.parameters.modelId.mode, 'list');
+  assert.equal(node.parameters.simplify, false, 'simplify must be off so the reply carries usage');
   assert.deepEqual(node.parameters.builtInTools, {});
-  assert.deepEqual(node.parameters.options, {});
+  assert.deepEqual(node.parameters.options, { reasoning: { reasoningOptions: { effort: 'high', summary: 'none' } } });
+  assert.equal(node.retryOnFail, false, 'a paid request must never be retried automatically');
+  assert.equal(node.waitBetweenTries, undefined);
+  assert.equal(workflowText.includes('gpt-5-mini'), false, 'the deprecated model id is still in the workflow');
+  assert.equal(manifest.model.model_id, 'gpt-6.3-astra');
+  assert.equal(manifest.model.api, 'OpenAI Responses API');
+  assert.equal(manifest.model.reasoning_effort, 'high');
+  assert.equal(manifest.model.built_in_tools, 'disabled');
+  assert.equal(manifest.model.retry_on_fail, false);
   assert.deepEqual(node.credentials.openAiApi, { id: builder.MODEL.credential_id, name: builder.MODEL.credential_name });
 
   const { pack, prepared } = chainRun();
   const values = node.parameters.responses.values;
   assert.equal(values.length, 2);
-  assert.equal(values[0].role, 'system');
+  assert.deepEqual(values.map(value => [value.type, value.role]), [['text', 'system'], ['text', 'user']]);
   assert.equal(values[0].content, prepared.system_prompt, 'the system prompt pinned in the node is not the one Prepare writes');
   assert.equal(values[1].content, '={{ $json.user_prompt }}');
   assert.equal(manifest.prompts.system_sha256, builder.sha256(prepared.system_prompt));
   assert.equal(manifest.prompts.user_prompt_sha256, builder.sha256(prepared.user_prompt));
   assert.equal(manifest.sample.pack_sha256, builder.sha256(JSON.stringify(pack)));
 
+  // No tool sub-node is connected, so nothing is offered to the model beyond the two messages.
+  const connections = workflow.connections;
+  const intoModel = Object.values(connections).filter(connection => connection.main)
+    .flatMap(connection => connection.main.flat())
+    .filter(link => link && link.node === builder.MODEL.node);
+  assert.equal(intoModel.length, 1, 'the model node must have exactly one input, the prepared prompt');
   const external = workflow.nodes.filter(item => /openAi|httpRequest|langchain/i.test(item.type)).map(item => item.name);
   assert.deepEqual(external, [builder.MODEL.node], 'the workflow must carry exactly one external call');
 });
@@ -215,6 +258,18 @@ test('the shipped nodes run blinded: twenty mornings in, twenty answers out, rep
   assert.equal(validated.validation.fences_stripped, true);
   assert.ok(validated.validation.repairs.length >= 3, 'the deliberate faults were not recorded as repairs');
   assert.equal(validated.model.model_id, builder.MODEL.model_id);
+  assert.equal(validated.model.api, 'OpenAI Responses API');
+  assert.equal(validated.model.reasoning_effort, 'high');
+  assert.equal(validated.model.built_in_tools, 'disabled');
+  assert.equal(validated.model.status, 'completed');
+  assert.equal(validated.model.returned_model, builder.MODEL.model_id);
+  assert.deepEqual(validated.model.tokens, {
+    input_tokens: 12000,
+    cached_input_tokens: 0,
+    output_tokens: 2000,
+    reasoning_tokens: 1200,
+    total_tokens: 14000
+  }, 'the usage block did not survive the Validate node');
   for (const answer of validated.assessment) {
     assert.ok(['BULLISH', 'BEARISH', 'NO_CALL'].includes(answer.direction), `bad direction on ${answer.session_id}`);
     if (answer.direction === 'NO_CALL') assert.equal(answer.band, null);
@@ -260,4 +315,15 @@ test('the comparison scores the LLM and re-derives the engine on all twenty morn
   assert.equal(diagnostic.validation.repairs.length, validated.validation.repairs.length);
   assert.equal(compared.report_lines.length > 40, true);
   assert.equal(compared.report_lines[1].includes('DIAGNOSTIC_ONLY'), true);
+  assert.equal(
+    compared.report_lines.includes('model: gpt-6.3-astra via OpenAI, OpenAI Responses API at reasoning effort high, built-in tools disabled, one blinded request over 20 mornings'),
+    true,
+    'the report does not name the Astra model and the Responses configuration'
+  );
+  assert.equal(
+    compared.report_lines.some(line => line.startsWith('model tokens: input 12000 (cached 0), output 2000 (reasoning 1200), total 14000')),
+    true,
+    'the report does not carry the token line'
+  );
+  assert.deepEqual(compared.model.tokens, validated.model.tokens, 'the token block did not reach the output');
 });

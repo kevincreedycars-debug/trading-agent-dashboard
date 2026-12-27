@@ -28,9 +28,15 @@ function textFrom(value, depth) {
 
 const item = $input.first().json;
 const message = item.message && typeof item.message === 'object' ? item.message : null;
+// The Responses API reply carries an output array that can hold reasoning items beside the message
+// item. Only the message items are the model's answer, so they are tried first.
+const outputMessages = Array.isArray(item.output)
+  ? item.output.filter(part => part && part.type === 'message')
+  : null;
 const candidates = [
   message ? message.content : null,
   message,
+  outputMessages && outputMessages.length ? outputMessages : null,
   item.output,
   item.text,
   item.response,
@@ -153,6 +159,22 @@ assessment.forEach(answer => {
   bandCounts[bandKey] = (bandCounts[bandKey] || 0) + 1;
 });
 
+// The Responses API reports tokens as input_tokens, output_tokens and total_tokens, with the cached
+// input and the reasoning tokens in their own detail blocks. They are read out here once so the
+// report and the cost line never have to know the shape.
+const usage = item.usage && typeof item.usage === 'object' ? item.usage : null;
+const tokens = usage ? {
+  input_tokens: usage.input_tokens === undefined ? null : usage.input_tokens,
+  cached_input_tokens: usage.input_tokens_details && usage.input_tokens_details.cached_tokens !== undefined
+    ? usage.input_tokens_details.cached_tokens
+    : null,
+  output_tokens: usage.output_tokens === undefined ? null : usage.output_tokens,
+  reasoning_tokens: usage.output_tokens_details && usage.output_tokens_details.reasoning_tokens !== undefined
+    ? usage.output_tokens_details.reasoning_tokens
+    : null,
+  total_tokens: usage.total_tokens === undefined ? null : usage.total_tokens
+} : null;
+
 return [{
   json: {
     assessment,
@@ -171,7 +193,15 @@ return [{
       provider: MODEL.provider,
       node: MODEL.node,
       model_id: MODEL.model_id,
-      usage: item.usage || null,
+      api: MODEL.api,
+      reasoning_effort: MODEL.reasoning_effort,
+      built_in_tools: MODEL.built_in_tools,
+      returned_model: item.model === undefined ? null : item.model,
+      status: item.status === undefined ? null : item.status,
+      incomplete_details: item.incomplete_details === undefined ? null : item.incomplete_details,
+      reasoning: item.reasoning === undefined ? null : item.reasoning,
+      usage,
+      tokens,
       finish_reason: item.finish_reason || null,
       raw_reply: raw
     }

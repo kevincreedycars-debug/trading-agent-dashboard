@@ -143,3 +143,61 @@ and scanned what `Message a model` would send.
   `GetExecution -Full` and the diagnostic taken from the `Compare against the engine` output. The
   model node keeps `retryOnFail` for a transport error on the same request; no second request is
   sent by hand.
+
+## The first manual run stopped on the model: diagnosis and fix, 2026-12-27
+
+The operator pressed Execute once at 15:56:52Z. Execution `8306` walked `When clicking Execute
+workflow`, `Load blinded sample` and `Prepare blinded prompt` to success and stopped at
+`Message a model` at 15:57:08Z, sixteen seconds in.
+
+- Error: `NodeApiError`, "The resource you are requesting could not be found", HTTP 404, description
+  "The model `gpt-5-mini` has been deprecated, learn more here:
+  https://platform.openai.com/docs/deprecations".
+- Cause: the first build left the OpenAI node on its default operation, which in node version 2.3 is
+  Chat Completions, with model id `gpt-5-mini`. The credential authenticated - `OpenAI account 2`,
+  the same credential the live USD Layer 1 Agent uses for `gpt-4.1-mini` - and OpenAI answered the
+  chat-completions request with 404: the model id has been retired. No reply was generated and no
+  usage block was returned, so nothing was billed.
+- The two prepared prompts were the audited ones (system `ba7a568e...`, user `ec4d6015...`), so the
+  prompt path, the pack and the blinding were sound.
+
+The fix touches only the model call and the lines that report it.
+
+- `Message a model` is now the node's Responses operation: `resource: text`, `operation: response`
+  (OpenAI Responses API, `POST /v1/responses`), model id `gpt-6.3-astra`, reasoning effort `high`
+  with no reasoning summary, `builtInTools: {}` so web search, file search and code interpreter are
+  all off, no tool sub-node connected, `simplify: false` so the reply item keeps its `usage` block,
+  and `retryOnFail: false` with no wait between tries: a failed call is never repeated without a new
+  click. `settings.executionTimeout` was raised from 300 to 900 seconds so a high-effort reply cannot
+  be cut off while it is still running.
+- The experiment did not move: the rebuild reproduces the same pack `1d586161...`, system prompt
+  `ba7a568e...`, user prompt `ec4d6015...` and answer key `dde49602...` digests, twenty mornings, 24
+  fields, 428 supplied and 52 absent cells, ten mornings per cohort, the same frozen adjudicator,
+  the same validation and the same comparison.
+- `Validate assessment` reads the raw Responses reply: message items first, so a reasoning item
+  beside the message is never mistaken for the answer; it carries `status`, `incomplete_details`,
+  the model that answered, `usage`, and a flattened `tokens` block (input, cached input, output,
+  reasoning, total). `Compare against the engine` names the API and reasoning effort on the model
+  line and prints a token line for the one request.
+- Live definition updated with `UpdateWorkflow` (body without the read-only `active`), version id
+  `09d977ea-03c9-4553-80f3-d6406f17af5c`, `active: false`, eight nodes, one manual trigger; read back
+  with `GetWorkflow -Full` to confirm every field.
+- Tests: the model-node test holds `operation: response`, `gpt-6.3-astra`, reasoning high, no tools,
+  `simplify: false`, `retryOnFail: false`, and fails if `gpt-5-mini` reappears in the workflow file;
+  the chain test feeds a Responses-shaped reply and checks the token line reaches the report. Seven
+  of seven pass.
+
+Model availability on the credential, checked without spending anything.
+
+- The OpenAI key exists only inside n8n and the public API cannot start a workflow, so the id cannot
+  be listed from here. A probe workflow was created inactive and manual-only, `ESYzXSp3cOQAzGpP`,
+  "PROBE - USD LLM Challenger model check (disabled, manual, DELETE ME)": one free
+  `GET https://api.openai.com/v1/models` on the same `OpenAI account 2` credential and a Code node
+  that reports whether `gpt-6.3-astra` is on the list. No prompt, no tokens, no charge; one click.
+  If the id is absent the paid run is not made. The probe is deleted once its answer is read.
+
+Estimated cost before the run: about twelve thousand input tokens (2,341 + 45,695 characters plus
+the request envelope) and a few thousand output tokens, the JSON answer for twenty sessions plus
+reasoning tokens at high effort. One request. The exact numbers come from the usage block the run
+returns; the per-million price for `gpt-6.3-astra` is not recorded in this repository.
+

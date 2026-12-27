@@ -37,11 +37,25 @@ const TEMPLATE_DIR = 'automation/n8n/templates';
 // The one model call. The credential is the one the live USD Layer 1 Agent workflow already uses;
 // only its id and display name are recorded here, never its value. The model id is a single string
 // so a rebuild can switch it; the prompt and the comparison do not depend on the model.
+//
+// The call is the OpenAI node's "Generate a Model Response" operation on the Responses API, at high
+// reasoning effort, with every built-in tool off (web search, file search, code interpreter) and no
+// custom tool connected. simplify is false so the reply item carries the usage block the cost line
+// is read from. retryOnFail is false: a request that fails is never repeated on its own.
+// gpt-5-mini on the Chat Completions default was the first build; it answered HTTP 404 "The model
+// `gpt-5-mini` has been deprecated" before any reply was returned and before any token was billed.
 const MODEL = Object.freeze({
   provider: 'OpenAI',
   node: 'Message a model',
-  model_id: 'gpt-5-mini',
-  cached_result_name: 'GPT-5-MINI',
+  model_id: 'gpt-6.3-astra',
+  cached_result_name: 'GPT-6.3-ASTRA',
+  api: 'OpenAI Responses API',
+  operation: 'response',
+  reasoning_effort: 'high',
+  reasoning_summary: 'none',
+  built_in_tools: 'disabled',
+  simplify: false,
+  retry_on_fail: false,
   credential_type: 'openAiApi',
   credential_id: 'VY1FMMlFQNwU3Ctt',
   credential_name: 'OpenAI account 2'
@@ -124,7 +138,14 @@ function loadCode(pack) {
 }
 
 function validateCode() {
-  const model = { provider: MODEL.provider, node: MODEL.node, model_id: MODEL.model_id };
+  const model = {
+    provider: MODEL.provider,
+    node: MODEL.node,
+    model_id: MODEL.model_id,
+    api: MODEL.api,
+    reasoning_effort: MODEL.reasoning_effort,
+    built_in_tools: MODEL.built_in_tools
+  };
   return template(TEMPLATES.validate).replace('__MODEL__', () => JSON.stringify(model));
 }
 
@@ -152,10 +173,11 @@ function messageNode(systemPrompt, model) {
     name: model.node,
     type: '@n8n/n8n-nodes-langchain.openAi',
     typeVersion: 2.3,
-    retryOnFail: true,
-    waitBetweenTries: 5000,
+    retryOnFail: model.retry_on_fail,
     position: [480, 0],
     parameters: {
+      resource: 'text',
+      operation: model.operation,
       modelId: {
         __rl: true,
         value: model.model_id,
@@ -164,19 +186,25 @@ function messageNode(systemPrompt, model) {
       },
       responses: {
         values: [
-          { role: 'system', content: systemPrompt },
-          { content: '={{ $json.user_prompt }}' }
+          { type: 'text', role: 'system', content: systemPrompt },
+          { type: 'text', role: 'user', content: '={{ $json.user_prompt }}' }
         ]
       },
+      simplify: model.simplify,
       builtInTools: {},
-      options: {}
+      options: {
+        reasoning: {
+          reasoningOptions: { effort: model.reasoning_effort, summary: model.reasoning_summary }
+        }
+      }
     },
     credentials: {
       openAiApi: { id: model.credential_id, name: model.credential_name }
     },
     notes:
       'The only paid call and the only external call in the workflow: one request carrying the system prompt above and the twenty blinded mornings, to ' +
-      model.model_id + ' on the repository OpenAI credential. It runs when an operator clicks Execute, never on a schedule. Retried once after five seconds on a transport error.'
+      model.model_id + ' on the repository OpenAI credential through the ' + model.api + ' at reasoning effort ' +
+      model.reasoning_effort + ', built-in tools off and no custom tool connected. It runs when an operator clicks Execute, never on a schedule, and it is not retried automatically: a failed call is never repeated without a new click.'
   };
 }
 
@@ -267,7 +295,10 @@ function workflow({ pack, answerKey }) {
   return {
     name: WORKFLOW_NAME,
     active: false,
-    settings: { timezone: 'Europe/London', executionTimeout: 300 },
+    // The one paid call is a high-effort reasoning request over about twelve thousand input tokens.
+    // The ceiling is raised from five minutes to fifteen so the run cannot be cut off while the
+    // model is still working: an abandoned request is still billed and returns nothing.
+    settings: { timezone: 'Europe/London', executionTimeout: 900 },
     nodes,
     connections,
     pinData: {}
@@ -297,6 +328,12 @@ function manifestOf({ inputs, document, workflowId }) {
       provider: MODEL.provider,
       node: MODEL.node,
       model_id: MODEL.model_id,
+      api: MODEL.api,
+      reasoning_effort: MODEL.reasoning_effort,
+      reasoning_summary: MODEL.reasoning_summary,
+      built_in_tools: MODEL.built_in_tools,
+      simplify: MODEL.simplify,
+      retry_on_fail: MODEL.retry_on_fail,
       calls_per_execution: 1,
       credential_type: MODEL.credential_type,
       credential_id: MODEL.credential_id,
@@ -337,8 +374,9 @@ function manifestOf({ inputs, document, workflowId }) {
       'The model sees twenty anonymised mornings and never a date, the engine answer, an outcome or a cohort.',
       'The sample is drawn by a committed sha256 seed and written to the selection record before the first run, so the twenty mornings are on the record before anything is paid for.',
       'One manual trigger, no schedule, no webhook, no Execute Command node and no write to any store; the definition is created inactive.',
-      'A repeat execution costs one more request: the sample is fixed and nothing is cached between runs.',
-      'Switching the model is a one-line change to MODEL.model_id in scripts/build_usd_llm_challenger_v1_workflow.js and a rebuild; the prompt, the pack and the comparison do not move.',
+      'A repeat execution costs one more request: the sample is fixed and nothing is cached between runs. The node carries retryOnFail false, so a failed request is never sent a second time on its own.',
+      'The model call is the OpenAI node Responses operation: OpenAI Responses API, model gpt-6.3-astra, reasoning effort high with no reasoning summary, built-in tools off and no custom tool connected, simplify off so the reply carries the usage block. The first build used gpt-5-mini on the Chat Completions default and stopped at HTTP 404 with "The model `gpt-5-mini` has been deprecated" before any reply or charge.',
+      'Switching the model is a change to MODEL in scripts/build_usd_llm_challenger_v1_workflow.js and a rebuild; the prompt, the pack and the comparison do not move.',
       'Registration: the committed workflow file is posted to n8n as it stands except for the active key, which the public API rejects as read-only on create; n8n creates the workflow inactive, and the id returned is recorded here through USD_LLM_CHALLENGER_WORKFLOW_ID at rebuild.'
     ]
   };
