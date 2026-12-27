@@ -107,3 +107,39 @@ report goes in these notes, never on the dashboard.
 
 The whole chain can be exercised without spending anything: the unit test walks the four Code nodes
 over a synthetic reply and reaches the same report lines.
+
+## Pre-execution payload audit, 2026-12-27, before the one paid request
+
+Read the registered workflow back from n8n (`eq30UyF6VaISpVur`, version id
+`9f317bb0-bf4b-4058-b7cf-6d4f203b9865`, updated 2026-12-27T14:59:42.512Z), ran its own
+`Load blinded sample` and `Prepare blinded prompt` code locally with the same runner the tests use,
+and scanned what `Message a model` would send.
+
+- The three digests of the live run equal the committed manifest: pack
+  `1d586161e9eefaa8c219c68c60035e113530af48b533f9aca250ff34395a34db`, system
+  `ba7a568e37d0fb53454326cf9ddd212bdefc9cec60beac219aedb3e0bebc71fd`, user
+  `ec4d60156d5f9490d0f3c20676193bda9ced5c08ef96f78e7f4f88d6ca2c041a`. The workflow that will run is
+  the workflow that was audited and tested.
+- Size: system 2,341 characters, user 45,695 characters; 20 sessions, 24 fields, 428 supplied cells,
+  52 absent cells.
+- Withheld and checked absent from both messages: any calendar date (no `YYYY-MM-DD` pattern at
+  all), none of the twenty real dates, no month or day name, no `hit`/`miss` word, no `engine_miss`,
+  `engine_hit`, `cohort`, `baseline`, `direction_held`, `engine_answer`, `answer_key` or `h1-v12`.
+  `engine` occurs five times only in the withheld list and in the sentence that explains how the
+  frozen book reads the rules; `outcome` occurs only in statements saying outcomes are withheld.
+- What does go out: the frozen adjudicator rulebook (8,381 characters of rules, no freeze date), the
+  field definitions, the band scale, the answer contract, and per morning the 24 observation values
+  or null, their ages in business days, the absent field names, whether a release calendar was
+  staged, and the FOMC statement label with its shift, bias, score and age. Session labels are S01
+  to S20 only. No real date, no engine direction, band, trade or check result, and no outcome or
+  benchmark level for any morning.
+- Source material: point-in-time market observations only (VIX, Treasury and German yields, EUR/USD,
+  USD/JPY and USD/CHF tapes, gold and Nasdaq prints) - the same class of input pack the dashboard's
+  existing model node already sends to OpenAI. No credential, no file, no account and no restricted
+  fixture is in either message.
+- How a run is started: n8n's public API cannot start a workflow (executions are read-only there and
+  the instance's internal routes refuse the API key), so the manual trigger is the only entry, as
+  designed. The operator pressed Execute once; the execution is then read back with
+  `GetExecution -Full` and the diagnostic taken from the `Compare against the engine` output. The
+  model node keeps `retryOnFail` for a transport error on the same request; no second request is
+  sent by hand.
