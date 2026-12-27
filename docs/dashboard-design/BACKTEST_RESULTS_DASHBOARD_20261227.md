@@ -102,3 +102,23 @@ blob and sha256. Astra V2 is carried as a proposal only: proposed, not approved,
 
 No edge, no approval, no rule change, no model change, and no verdict on Astra. The engine's sealed record, its seal, the
 four-condition report, the Required inputs card and the live trading systems are unchanged.
+
+## Added after the first publication (2026-12-27, same day)
+
+The page was published to `main` in pull request 113 and then gained the working the owner asked for alongside it. The
+artefact contracts for what is still to come are in
+`docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md`:
+
+- section 01 prints **the four testing conditions counted apart**, and a table of **the words the page uses**
+  (directional call, abstention, blocked morning, execution trade, win/loss/open, win rate, cumulative R, drawdown);
+- section 02 adds a **side-by-side comparison**, one column for the 25-factor engine, Astra V1 and Astra V2, with V2's
+  column awaiting its results artefact;
+- the two optional artefacts (`usd-25f-v12-direction-filtered-l2l-v1.json`, `usd-llm-challenger-v2-results-v1.json`)
+  are read when published, so the direction-filtered Full L2L 5R and Half L2L 3R comparisons and Astra V2's results
+  land without a structural change; a browser test serves a fixture at each URL today;
+- section 06 adds **five wins and five losses per market, rule and pass, selected by digest**
+  (`backtest-results-selection.js`), the reclaim formation on every card, and a pointer to the **authorised private
+  candle preview** (`npm run preview:private-replay`), which draws the actual M5 candles, the committed ladder levels
+  and the path's marks on loopback only;
+- the Required inputs card reads the accepted sealed dataset version 12's own seal record for coverage and quotes the
+  phase 12 ledger's version 10 count as the ledger's own.
