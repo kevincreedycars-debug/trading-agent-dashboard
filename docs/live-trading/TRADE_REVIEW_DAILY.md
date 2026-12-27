@@ -2494,3 +2494,67 @@ cover's order (four figures, then the period table, then the pair tables, then t
 absent `Highlights` heading, the compact period lines, the trend comparison's rule that an arrived pair is not an
 improved one, and the Lifetime row coming only from a build whose history can date the record's start.
 
+## 2026-12-27, later: the corrected 25 December review sent - `1a2b75f2b76309ba`
+
+The corrected 25 December review went out through the host's own n8n route at **2026-12-27T11:59:57.327Z** (message
+`1a2b75f2b76309ba`, 1 attempt, not a duplicate, attachment sha256 confirmed by the workflow, recipient `a17@live.co.uk`)
+under its own slot `corrected-2026-12-25`, subject `Corrected: Trade review 2026-12-25: 9 closed, 9 open at cutoff, 0
+placed early`. The attachment is `trade-review-2026-12-25-corrected.pdf`, **616,242 bytes**, sha256
+`4c6c5803191113c28920551912d0a07252f074f24f148f3200440fec71915462` - not a local rebuild but the file the host built
+and sent, pulled back afterwards to
+`reports\trade-review\2026-12-25\corrected-2026-12-25\sent-2026-12-27\` with `README.md` and `SHA256SUMS.txt`.
+
+| piece | what it shows |
+| --- | --- |
+| the message | `1a2b75f2b76309ba`, delivered 2026-12-27T11:59:57.327Z to `a17@live.co.uk`, `attachment_verified: true`, `duplicate: false`, 1 attempt; the workflow's own record is 966 bytes of `deliveries.jsonl` |
+| the figures | 9 closed, 9 open at the cutoff, **-5.32 USD**, **-0.37R** after costs (+0.84R before), win rate **44.4% (4/9)**, 4W - 5L - the delivered 25 December message's counts and money |
+| the periods | Daily 9 closed -5.32 -0.37R 9 open - WTD 83 +86.11 -3.66R - MTD 515 -50.68 +4.58R - Rolling 30 days 575 -289.98 -21.01R - Lifetime 844 +168.95 -6.68R over 2026-10-25 21:50Z -> 2026-12-25 21:00Z (1463.16 h) |
+| the accounts | FTMO 1 2 closed / 2 open, -2.59 realised, +4.37 floating - FTMO 2 3 closed / 1 open, +2.19, floating unavailable - FTMO 3 2 closed / 4 open, -1.43, +1.18 - cTrader relay 2 copies closed / 2 open, -3.49, +4.95 |
+| the builder | `build\scripts\build-trade-review-pdf.js` sha256 `b9cabf48cd16cf88be560cda3d2f3d2535e35552366aefbecc03e8ffb93e8f08`, 704,877 B - the committed working file, staged into `.local\tmp\corr-2026-12-25\build\`; template `trade-review-template-3-vertical-leaders`, 42 charts `ok: true`, node v22.19.0 |
+| the git identity it recorded | `411d141a3f19`, `matches_repository_head: false` - the runtime checkout the staged copy sat inside, not this branch's `8dfc9c530`; the file's own sha256 is the check that matters and it matches |
+| the mail body | `trade-review-2026-12-25-corrected-email.html`, 78,187 B, sha256 `cf586627ca68c893d7f50bc70eb4ca78b78d202e04f81453fb2ff10019918755` - the exact part the message carries, opening on `Revised presentation.` and the note |
+| the alert | none: `no failure in this period across 4 accounts (archive walked)`, source history - the day's own evidence |
+| the day's delivery | untouched: `daily\trade-review-2026-12-25.pdf` still 604,653 B, `.delivered-2026-12-25` still 2026-12-25T21:01:51Z, that folder's `deliveries.jsonl` unwritten |
+
+**The three wordings the delivered message had differently** - the whole of the difference in what is claimed, the note in
+the message's own opening paragraph saying all three:
+
+| figure | delivered 2026-12-25 | this message | why |
+| --- | --- | --- | --- |
+| win rate | `44% (4/9)`, `33% (1/3)` | `44.4% (4/9)`, `33.3% (1/3)` | one decimal where the rate is not whole; 4 wins, 9 closes in both |
+| Net R, accounts together | `-0.38R` after costs, `+0.83R` before; FTMO-only `+0.56R` | `-0.37R`, `+0.84R`; FTMO-only `+0.57R` | the delivered figure added the four accounts' rounded R (`-0.86 + 1.76 - 0.34 - 0.94`); the nine closes sum to `-0.36681R` and are rounded once. Each account's own R is unchanged |
+| the open-P/L sentence | `no snapshot among this build's files valued the 9 positions still open at 21:00 (FTMO 1, FTMO 2, FTMO 3, cTrader relay)` | `...valued the 1 position still open at 21:00 (FTMO 2)`, then FTMO 1 `+4.37` (21:00:21Z), FTMO 3 `+1.18` (21:00:21Z), the relay `+4.95` (20:50Z, `its open money as a whole and never one position's share`) | the delivered sentence argued with the relay's own card on the same document |
+
+**How it was run.** The 21 staged files - the builder and its five libraries (`b9cabf48...`, `e9be77d144f9ddd1...`
+periods, `54e55819cd1f12e3...` connections, `3f2887632250940e...` strategy, `f7f3a763a54542e1...` mail client,
+`c53c896d7464de09...` SMTP) and the frozen reads (5 publisher files at 21:00, 3 FTMO archives, 3 `history60` files, the
+2 copier freezes at 21:10, `connections.json`) - were hashed on the host first, 0 problems. The builder was then run
+there **directly**, not through the wrapper: `run-trade-review-daily.ps1` has no `--history-dir`, so the nightly would
+have recovered the 30 days from the live publisher clone at run time rather than reading the day's frozen rows. Flags:
+`--date 2026-12-25`, the frozen lanes/levels/copier/copier-later/state/history-dir/connections, `--out
+...\trade-review\corrected-2026-12-25 --name trade-review-2026-12-25-corrected --revised --revision-note ... --mail-key
+corrected-2026-12-25 --send`; the webhook, token and recipient came from `secrets\trade-review-mail.json` as the wrapper
+hands them (present flags printed, no value logged). Two dry runs first: the first showed the note did not name the
+FTMO-only Net R that moves with the rounding (`+0.56R` to `+0.57R`), the note was fixed to say so, and the second dry run
+built the same figures and printed the cover, the audit and the body with nothing sent. The builder writes no
+`.delivered-` marker (the wrapper does), so `.delivered-corrected-2026-12-25` was written after the send in the
+wrapper's own format.
+
+**Proof it is the same day, redrawn.** Against the local rebuild (`preview-2026-12-25\review6\`, reconciled leaf by leaf
+against the delivered case JSON) the host build differs in **17 leaves of 77,846**: input and state paths,
+`relay.age_seconds`, and the `revision.*` block the flags add - every figure, count, ticket, verdict and sentence equal,
+the ledger CSV byte-identical (`2a4af5c3...`, 338,162 B), the annotation audit 965 B in both. Against the delivered case
+JSON the deltas are the three wordings, the fifth period and the new cover's fields; `summary.overall` is 9 closed, 9
+open, -5.32, 4/9 in both. The PDF is not byte-reproducible between runs - dry run 1 615,899 B (`8d4a5cd1...`), dry run 2
+616,242 B (`fe8da92f...`), the sent copy 616,242 B (`4c6c5803...`) - so the attachment's sha256 is the record, and the
+document's own stamp inside is 2026-12-27T11:59:49.231Z.
+
+**What was not done.** Nothing was deployed: `C:\live-trading\runtime\scripts\build-trade-review-pdf.js` is still the
+26 December file (`5860661684d943e4...`, 676,309 B) with `lib\trade_review_periods.js` `87f8a4a1ecb25756...` and the
+26 December connection library, and the `TradeReviewDaily` task is Ready with its action unchanged. Nothing was merged:
+`agent/daily-trade-reports` only, `main` untouched. No trade was re-priced, re-timed or re-read from a live file. The
+limits of the delivered build stand: the relay's `+4.95` is the account's open money at the destination's 20:50Z read
+and never one position's share; FTMO 2's open position carries no value in any file; FTMO 2's and FTMO 3's longer
+periods are stated through 22:36Z and 22:40Z and are partial. The three suites re-run in this session
+(`trade_review_periods`, `trade_review_pdf`, `trade_review_previews`): **160 pass, 0 fail**.
+

@@ -565,3 +565,23 @@ JSON 3,325,800 B, annotations `ok: true` on 42 charts, mail body 76,633 B; the p
 []`. The six `tests\trade_review_*.test.js` suites: **184 pass, 0 fail**. The record is in
 `docs\live-trading\TRADE_REVIEW_DAILY.md`, *2026-12-27: the cover redrawn*.
 
+## 2026-12-27, later: the corrected 25 December review sent - message `1a2b75f2b76309ba`
+
+The review the redesign drew was sent from the host, from the day's frozen reads, under its own slot - the delivered
+25 December message (`1a2af02920e309cb`) is untouched.
+
+| piece | what it says |
+| --- | --- |
+| the send | message `1a2b75f2b76309ba`, delivered **2026-12-27T11:59:57.327Z** to `a17@live.co.uk`, 1 attempt, `duplicate: false`, `attachment_verified: true`; slot `corrected-2026-12-25`; subject `Corrected: Trade review 2026-12-25: 9 closed, 9 open at cutoff, 0 placed early` |
+| the attachment | `trade-review-2026-12-25-corrected.pdf`, 616,242 B, sha256 `4c6c5803191113c28920551912d0a07252f074f24f148f3200440fec71915462`; 42 charts audited `ok: true`; mail body 78,187 B sha256 `cf586627ca68c893...` |
+| the figures | 9 closed, 9 open, **-5.32 USD**, **-0.37R** after costs (+0.84R before), **44.4% (4/9)**; five reporting periods; no connection failure in the period |
+| the builder | staged `build\scripts\build-trade-review-pdf.js` sha256 `b9cabf48cd16cf88...` (704,877 B), run directly there - the wrapper has no `--history-dir`, so the nightly's path would not have read the frozen 30 days |
+| the record | `reports\trade-review\2026-12-25\corrected-2026-12-25\sent-2026-12-27\` - PDF, HTML, case JSON, ledger, annotations, mail body, `deliveries.jsonl`, the hand-written `.delivered-corrected-2026-12-25` marker, `README.md`, `SHA256SUMS.txt` |
+| the day's delivery | untouched: `daily\trade-review-2026-12-25.pdf` 604,653 B, marker 2026-12-25T21:01:51Z, that folder's `deliveries.jsonl` unwritten |
+| not done | nothing deployed (`runtime\scripts\build-trade-review-pdf.js` still the 26 December `5860661684d943e4...`, `TradeReviewDaily` action unchanged); nothing merged; no trade re-read |
+
+What changed in the claims, and only this: win rates to one decimal (`44.4%`, FTMO 2's day `33.3%`), Net R summed exact
+and rounded once (`-0.37R`, `+0.84R`, FTMO-only `+0.57R` where the delivered message added rounded accounts' R), and the
+open-P/L sentence now naming the one unvalued position (FTMO 2) and the three accounts that do state a figure. The
+message's own note states all three. The record is in `docs\live-trading\TRADE_REVIEW_DAILY.md`, *2026-12-27, later: the
+corrected 25 December review sent*.
