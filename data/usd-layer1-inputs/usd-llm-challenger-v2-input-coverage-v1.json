@@ -1,0 +1,6123 @@
+{
+  "schema_version": "usd-l1-llm-challenger-v2-input-coverage-v1",
+  "built_on": "2026-12-27",
+  "experiment_id": "USD-LLM-ANALYSIS-CHALLENGER-V2",
+  "title": "USD LLM Analysis Challenger V2",
+  "research_only": true,
+  "status": "DIAGNOSTIC_ONLY",
+  "builder": "scripts/audit_usd_llm_challenger_v2_inputs.js [--check] [--gatherer-pack <fields-24-candidate.json>]",
+  "purpose": "a factor-by-factor and day-by-day audit of the inputs the USD LLM Analysis Challenger V2 payload actually supplied against the original 25-factor adjudication, on the 64 purchased mornings and on the 41 ladder-eligible mornings of the paused proposal, with the conviction-band and key-factor utilisation of the assessments already purchased",
+  "authority": "research only: a diagnostic comparison, not an edge, an approval, a rule change, a position or an order; the private five-minute tapes stay out of this repository and nothing here calls a model or a workflow",
+  "provenance": {
+    "pack_v2": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-snapshots.json",
+      "bytes": 292105,
+      "sha256": "6c5d869fd4b9b636ba01666e044dca871c86cd7c1bf5f2afdd9081fb0e29900d"
+    },
+    "selection_v2": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-selection.json",
+      "bytes": 103630,
+      "sha256": "4bebccc0551bf82156f3e94aab9cce3e27de49904b213374fb91e539241386ad"
+    },
+    "pack_ladder": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-ladder-pack.json",
+      "bytes": 243510,
+      "sha256": "ad452bbc8b9694799424b60f0ec2e1850ceec466068cddd054ebc85b2f43720f"
+    },
+    "selection_ladder": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-ladder-selection.json",
+      "bytes": 47713,
+      "sha256": "4872bc68a4aba5f9e877a09a10c61d7c2d400f6f70560f91842f2e209f68f779"
+    },
+    "implementation_requirements": {
+      "path": "data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json",
+      "bytes": 125935,
+      "sha256": "84063da0a1a9ede9a7abd35175d28f69e1b39ab3cbda9d9943602989832cc686"
+    },
+    "factor_rulebook": {
+      "path": "config/usd_l1_factor_rulebook_v1.json",
+      "bytes": 38281,
+      "sha256": "1f12c64f019e38056330a8beb3ffb85314e2ff5a25c46af91c18bf078cf9f6a0"
+    },
+    "factor_collection": {
+      "path": "data/usd-layer1-inputs/usd-25f-factor-collection-table-v1.json",
+      "bytes": 121743,
+      "sha256": "d80fe0e3a45767e4269deb35802461fa6c09d1b19ca6f2ecb4d643e490d2a368"
+    },
+    "compare_record": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-run-8308-compare.json",
+      "bytes": 360081,
+      "sha256": "20aa046185610962bdae7bb190207bb75776020ccde6b08606aad75d22de11da"
+    },
+    "report": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-report.json",
+      "bytes": 144753,
+      "sha256": "c29698eaeaa9fa5f4b0498084602d3a9878e19415ee5fa77768e60dc3028999d"
+    },
+    "dataset_v12_seal_record": {
+      "path": "data/usd-layer1-inputs/usd-25f-dataset-v12-seal-record-v1.json",
+      "bytes": 51798,
+      "sha256": "fae35fad6be8e8d4e6b01f729b197f51c3753df0a0423360f04cb6f1e68d0987"
+    },
+    "v12_phase22_results": {
+      "path": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
+      "bytes": 1466379,
+      "sha256": "bfb1b3e0fbe33aaf54149972d31aa9950283131dc9a8ce3381d7d692f2f82b92"
+    }
+  },
+  "declared_requirements": {
+    "model_fields": 24,
+    "sources": [
+      "data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json#field_vocabulary.rows (observations required, age profile, age bound, the factor that reads each field)",
+      "config/usd_l1_factor_rulebook_v1.json#age_profiles (what each age profile means)",
+      "data/usd-layer1-inputs/usd-25f-factor-collection-table-v1.json#factors (requirement state and the observations each factor asks for)",
+      "docs/research/final/usd/final-asset-analysis/USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md (25 factor sections, 182 ordered probes)"
+    ],
+    "age_profiles": {
+      "fred_daily": {
+        "max_age_business_days": 4,
+        "first_usable": "the newest FRED observation dated strictly before the session date, printed before the cutoff",
+        "carried_unchanged": "a London morning with no new print (weekend, US holiday, or a series that updates later in the day) carries the previous reading unchanged",
+        "why": "Four business days covers a long weekend plus one exchange holiday without accepting a print that a week of sessions has already overtaken."
+      },
+      "bundesbank_daily": {
+        "max_age_business_days": 5,
+        "first_usable": "the newest Bundesbank BBSIS observation dated strictly before the session date",
+        "carried_unchanged": "German public holidays do not invalidate the leg; the previous observation is carried unchanged",
+        "why": "The German leg is a T-1 join against a calendar with more holidays than the US one, so it gets one business day of extra headroom over fred_daily."
+      },
+      "intraday_bar": {
+        "max_age_business_days": 1,
+        "first_usable": "the hourly bar that opens at or before the cutoff",
+        "carried_unchanged": "a bar older than the previous session is never carried; a missing tape end is a missing reading",
+        "why": "An intraday proxy that has not updated within one session is not a reading of this morning's dollar."
+      },
+      "derived_spread": {
+        "max_age_business_days": 5,
+        "first_usable": "the US minus Germany differential computed from the two legs at their own as-of instants",
+        "carried_unchanged": "the differential inherits the older leg's age",
+        "clock_from": [
+          "us_2y_d5_bps",
+          "de_2y_yield"
+        ],
+        "why": "The spread has no print of its own, so it is only as fresh as its older leg."
+      }
+    },
+    "fields": [
+      {
+        "field": "broad_dollar_d1_pct",
+        "series": "h10_broad_dollar",
+        "unit": "index points",
+        "form": "simple return, one session",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f5-dxy-delta"
+        ]
+      },
+      {
+        "field": "broad_dollar_d5_pct",
+        "series": "h10_broad_dollar",
+        "unit": "index points",
+        "form": "simple return, five sessions",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f5-dxy-delta"
+        ]
+      },
+      {
+        "field": "de_2y_yield",
+        "series": "bundesbank_bbsis_2y",
+        "unit": "percent per annum",
+        "form": "level",
+        "observations_required": 1,
+        "age_profile": "bundesbank_daily",
+        "max_age_business_days": 5,
+        "required_by": [
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ]
+      },
+      {
+        "field": "fx_eurusd_momentum_1s_pct",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "simple return over one session",
+        "observations_required": 2,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ]
+      },
+      {
+        "field": "fx_eurusd_momentum_5s_pct",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "simple return over five sessions",
+        "observations_required": 6,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ]
+      },
+      {
+        "field": "fx_eurusd_volatility_120h_pct",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "standard deviation of 120 hourly returns",
+        "observations_required": 120,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-volatility-regime"
+        ]
+      },
+      {
+        "field": "fx_eurusd_volatility_ratio_60s",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "ratio of a short to a long volatility window",
+        "observations_required": 120,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-volatility-regime",
+          "data.quality-gate-for-abstention"
+        ]
+      },
+      {
+        "field": "fx_overnight_range_pips",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "range width, pips",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-overnight-range-position"
+        ]
+      },
+      {
+        "field": "fx_overnight_range_position",
+        "series": "eurusd_h1_tape",
+        "unit": "USD per EUR",
+        "form": "position in the overnight range, 0 to 1",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-overnight-range-position"
+        ]
+      },
+      {
+        "field": "gold_d1_pct",
+        "series": "xauusd_h1_tape",
+        "unit": "USD per troy ounce",
+        "form": "simple return, one session",
+        "observations_required": 2,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "risk.usd-safe-haven-demand"
+        ]
+      },
+      {
+        "field": "gold_d5_pct",
+        "series": "xauusd_h1_tape",
+        "unit": "USD per troy ounce",
+        "form": "simple return, five sessions",
+        "observations_required": 6,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f6-gold-delta",
+          "risk.risk-on-off-cross-asset-state"
+        ]
+      },
+      {
+        "field": "gold_price",
+        "series": "xauusd_h1_tape",
+        "unit": "USD per troy ounce",
+        "form": "bar close at the cutoff",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f6-gold-delta"
+        ]
+      },
+      {
+        "field": "nasdaq100_d5_pct",
+        "series": "nasdaq100_h1_tape",
+        "unit": "index points",
+        "form": "simple return, five sessions",
+        "observations_required": 6,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f10-equity-versus-usd",
+          "risk.risk-on-off-cross-asset-state"
+        ]
+      },
+      {
+        "field": "nasdaq100_price",
+        "series": "nasdaq100_h1_tape",
+        "unit": "index points",
+        "form": "bar close at the cutoff",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f10-equity-versus-usd"
+        ]
+      },
+      {
+        "field": "us_10y_real_d5_bps",
+        "series": "treasury_real_yield_10y",
+        "unit": "percent per annum",
+        "form": "change over five sessions, basis points",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f4-real-yield-delta",
+          "rates.real-yield-delta"
+        ]
+      },
+      {
+        "field": "us_10y_real_yield",
+        "series": "treasury_real_yield_10y",
+        "unit": "percent per annum",
+        "form": "level",
+        "observations_required": 1,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f4-real-yield-delta"
+        ]
+      },
+      {
+        "field": "us_2y_d5_bps",
+        "series": "h15_dgs2",
+        "unit": "percent per annum",
+        "form": "change over five sessions, basis points",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f2-us-2y-delta",
+          "rates.us-front-end-delta"
+        ]
+      },
+      {
+        "field": "us_2y_yield",
+        "series": "h15_dgs2",
+        "unit": "percent per annum",
+        "form": "level",
+        "observations_required": 1,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f2-us-2y-delta",
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ]
+      },
+      {
+        "field": "us_de_2y_spread_d5_bps",
+        "series": "derived_us_de_2y_spread",
+        "unit": "basis points, change over five common observation dates",
+        "form": "change of the differential over five common dates, basis points",
+        "observations_required": 6,
+        "age_profile": "derived_spread",
+        "max_age_business_days": 5,
+        "required_by": [
+          "live.f3-us-de-2y-spread-delta",
+          "rates.relative-front-end-delta"
+        ]
+      },
+      {
+        "field": "usdchf_d1_pct",
+        "series": "h10_usdchf",
+        "unit": "CHF per USD",
+        "form": "simple return, one session",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "risk.usd-safe-haven-demand"
+        ]
+      },
+      {
+        "field": "usdjpy_d1_pct",
+        "series": "h10_usdjpy",
+        "unit": "JPY per USD",
+        "form": "simple return, one session",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "risk.usd-safe-haven-demand"
+        ]
+      },
+      {
+        "field": "vix_d5_chg",
+        "series": "cboe_vix_close",
+        "unit": "index points",
+        "form": "change over five sessions",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f1-vix-level",
+          "risk.vix-level-and-change-at-cutoff",
+          "live.f9-dollar-smile"
+        ]
+      },
+      {
+        "field": "vix_level",
+        "series": "cboe_vix_close",
+        "unit": "index points",
+        "form": "level",
+        "observations_required": 1,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f1-vix-level",
+          "risk.vix-level-and-change-at-cutoff",
+          "live.f9-dollar-smile",
+          "risk.risk-on-off-cross-asset-state"
+        ]
+      },
+      {
+        "field": "fx_usdjpy_momentum_1s_pct",
+        "series": "usdjpy_h1_tape",
+        "unit": "JPY per USD",
+        "form": "simple return over one session, mirror of fx_eurusd_momentum_1s_pct",
+        "observations_required": 2,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ]
+      }
+    ]
+  },
+  "packs": {
+    "v2_purchased": {
+      "key": "v2_purchased",
+      "label": "the 64 purchased mornings of execution 8308",
+      "note": "the blinded pack the paid request sent; 54 of the 64 are the balanced primary sample",
+      "sessions": 64,
+      "date_span": {
+        "first": "2024-12-19",
+        "last": "2026-11-06"
+      },
+      "cells": {
+        "total": 1536,
+        "supplied": 1400,
+        "missing": 136,
+        "density_pct": 91.15
+      },
+      "sessions_complete_24_of_24": 29,
+      "sessions_with_a_gap": 35,
+      "fields": [
+        {
+          "field": "vix_level",
+          "series": "cboe_vix_close",
+          "unit": "index points",
+          "form": "level",
+          "observations_required": 1,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f1-vix-level",
+            "risk.vix-level-and-change-at-cutoff",
+            "live.f9-dollar-smile",
+            "risk.risk-on-off-cross-asset-state"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 63,
+            "2": 1
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "us_2y_d5_bps",
+          "series": "h15_dgs2",
+          "unit": "percent per annum",
+          "form": "change over five sessions, basis points",
+          "observations_required": 6,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f2-us-2y-delta",
+            "rates.us-front-end-delta"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 60,
+            "2": 4
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "us_de_2y_spread_d5_bps",
+          "series": "derived_us_de_2y_spread",
+          "unit": "basis points, change over five common observation dates",
+          "form": "change of the differential over five common dates, basis points",
+          "observations_required": 6,
+          "age_profile": "derived_spread",
+          "max_age_business_days": 5,
+          "required_by": [
+            "live.f3-us-de-2y-spread-delta",
+            "rates.relative-front-end-delta"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 17,
+            "2": 43,
+            "3": 3,
+            "4": 1
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "us_10y_real_d5_bps",
+          "series": "treasury_real_yield_10y",
+          "unit": "percent per annum",
+          "form": "change over five sessions, basis points",
+          "observations_required": 6,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f4-real-yield-delta",
+            "rates.real-yield-delta"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 60,
+            "2": 4
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "broad_dollar_d5_pct",
+          "series": "h10_broad_dollar",
+          "unit": "index points",
+          "form": "simple return, five sessions",
+          "observations_required": 6,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f5-dxy-delta"
+          ],
+          "supplied": 35,
+          "missing": 29,
+          "coverage_pct": 54.69,
+          "age_business_days_histogram": {
+            "2": 9,
+            "3": 12,
+            "4": 14
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S01",
+            "S05",
+            "S10",
+            "S13",
+            "S14",
+            "S15",
+            "S20",
+            "S23",
+            "S24",
+            "S25",
+            "S27",
+            "S28",
+            "S30",
+            "S31",
+            "S34",
+            "S38",
+            "S39",
+            "S40",
+            "S44",
+            "S47",
+            "S49",
+            "S51",
+            "S54",
+            "S55",
+            "S56",
+            "S58",
+            "S60",
+            "S62",
+            "S64"
+          ]
+        },
+        {
+          "field": "us_2y_yield",
+          "series": "h15_dgs2",
+          "unit": "percent per annum",
+          "form": "level",
+          "observations_required": 1,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f2-us-2y-delta",
+            "live.f3-us-de-2y-spread-delta",
+            "rates.relative-front-end-delta"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 60,
+            "2": 4
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "us_10y_real_yield",
+          "series": "treasury_real_yield_10y",
+          "unit": "percent per annum",
+          "form": "level",
+          "observations_required": 1,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f4-real-yield-delta"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 60,
+            "2": 4
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "de_2y_yield",
+          "series": "bundesbank_bbsis_2y",
+          "unit": "percent per annum",
+          "form": "level",
+          "observations_required": 1,
+          "age_profile": "bundesbank_daily",
+          "max_age_business_days": 5,
+          "required_by": [
+            "live.f3-us-de-2y-spread-delta",
+            "rates.relative-front-end-delta"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 17,
+            "2": 43,
+            "3": 3,
+            "4": 1
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "broad_dollar_d1_pct",
+          "series": "h10_broad_dollar",
+          "unit": "index points",
+          "form": "simple return, one session",
+          "observations_required": 2,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f5-dxy-delta"
+          ],
+          "supplied": 35,
+          "missing": 29,
+          "coverage_pct": 54.69,
+          "age_business_days_histogram": {
+            "2": 9,
+            "3": 12,
+            "4": 14
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S01",
+            "S05",
+            "S10",
+            "S13",
+            "S14",
+            "S15",
+            "S20",
+            "S23",
+            "S24",
+            "S25",
+            "S27",
+            "S28",
+            "S30",
+            "S31",
+            "S34",
+            "S38",
+            "S39",
+            "S40",
+            "S44",
+            "S47",
+            "S49",
+            "S51",
+            "S54",
+            "S55",
+            "S56",
+            "S58",
+            "S60",
+            "S62",
+            "S64"
+          ]
+        },
+        {
+          "field": "vix_d5_chg",
+          "series": "cboe_vix_close",
+          "unit": "index points",
+          "form": "change over five sessions",
+          "observations_required": 6,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f1-vix-level",
+            "risk.vix-level-and-change-at-cutoff",
+            "live.f9-dollar-smile"
+          ],
+          "supplied": 59,
+          "missing": 5,
+          "coverage_pct": 92.19,
+          "age_business_days_histogram": {
+            "1": 59
+          },
+          "age_max_business_days": 1,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S06",
+            "S19",
+            "S34",
+            "S47",
+            "S59"
+          ]
+        },
+        {
+          "field": "fx_eurusd_momentum_1s_pct",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "simple return over one session",
+          "observations_required": 2,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-momentum"
+          ],
+          "supplied": 63,
+          "missing": 1,
+          "coverage_pct": 98.44,
+          "age_business_days_histogram": {
+            "0": 63
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S06"
+          ]
+        },
+        {
+          "field": "fx_eurusd_momentum_5s_pct",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "simple return over five sessions",
+          "observations_required": 6,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-momentum"
+          ],
+          "supplied": 59,
+          "missing": 5,
+          "coverage_pct": 92.19,
+          "age_business_days_histogram": {
+            "0": 59
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S06",
+            "S19",
+            "S34",
+            "S47",
+            "S59"
+          ]
+        },
+        {
+          "field": "fx_eurusd_volatility_120h_pct",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "standard deviation of 120 hourly returns",
+          "observations_required": 120,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-volatility-regime"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 64
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "fx_eurusd_volatility_ratio_60s",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "ratio of a short to a long volatility window",
+          "observations_required": 120,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-volatility-regime",
+            "data.quality-gate-for-abstention"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 64
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "fx_overnight_range_pips",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "range width, pips",
+          "observations_required": 1,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-overnight-range-position"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 64
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "fx_overnight_range_position",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "position in the overnight range, 0 to 1",
+          "observations_required": 1,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-overnight-range-position"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 64
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "fx_usdjpy_momentum_1s_pct",
+          "series": "usdjpy_h1_tape",
+          "unit": "JPY per USD",
+          "form": "simple return over one session, mirror of fx_eurusd_momentum_1s_pct",
+          "observations_required": 2,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-momentum"
+          ],
+          "supplied": 63,
+          "missing": 1,
+          "coverage_pct": 98.44,
+          "age_business_days_histogram": {
+            "0": 63
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S06"
+          ]
+        },
+        {
+          "field": "gold_price",
+          "series": "xauusd_h1_tape",
+          "unit": "USD per troy ounce",
+          "form": "bar close at the cutoff",
+          "observations_required": 1,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "live.f6-gold-delta"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 64
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "gold_d1_pct",
+          "series": "xauusd_h1_tape",
+          "unit": "USD per troy ounce",
+          "form": "simple return, one session",
+          "observations_required": 2,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "risk.usd-safe-haven-demand"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 64
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "gold_d5_pct",
+          "series": "xauusd_h1_tape",
+          "unit": "USD per troy ounce",
+          "form": "simple return, five sessions",
+          "observations_required": 6,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "live.f6-gold-delta",
+            "risk.risk-on-off-cross-asset-state"
+          ],
+          "supplied": 64,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 64
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "nasdaq100_price",
+          "series": "nasdaq100_h1_tape",
+          "unit": "index points",
+          "form": "bar close at the cutoff",
+          "observations_required": 1,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "live.f10-equity-versus-usd"
+          ],
+          "supplied": 62,
+          "missing": 2,
+          "coverage_pct": 96.88,
+          "age_business_days_histogram": {
+            "0": 62
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S25",
+            "S42"
+          ]
+        },
+        {
+          "field": "nasdaq100_d5_pct",
+          "series": "nasdaq100_h1_tape",
+          "unit": "index points",
+          "form": "simple return, five sessions",
+          "observations_required": 6,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "live.f10-equity-versus-usd",
+            "risk.risk-on-off-cross-asset-state"
+          ],
+          "supplied": 58,
+          "missing": 6,
+          "coverage_pct": 90.63,
+          "age_business_days_histogram": {
+            "0": 58
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S11",
+            "S24",
+            "S25",
+            "S42",
+            "S61",
+            "S62"
+          ]
+        },
+        {
+          "field": "usdjpy_d1_pct",
+          "series": "h10_usdjpy",
+          "unit": "JPY per USD",
+          "form": "simple return, one session",
+          "observations_required": 2,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "risk.usd-safe-haven-demand"
+          ],
+          "supplied": 35,
+          "missing": 29,
+          "coverage_pct": 54.69,
+          "age_business_days_histogram": {
+            "2": 9,
+            "3": 12,
+            "4": 14
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S01",
+            "S05",
+            "S10",
+            "S13",
+            "S14",
+            "S15",
+            "S20",
+            "S23",
+            "S24",
+            "S25",
+            "S27",
+            "S28",
+            "S30",
+            "S31",
+            "S34",
+            "S38",
+            "S39",
+            "S40",
+            "S44",
+            "S47",
+            "S49",
+            "S51",
+            "S54",
+            "S55",
+            "S56",
+            "S58",
+            "S60",
+            "S62",
+            "S64"
+          ]
+        },
+        {
+          "field": "usdchf_d1_pct",
+          "series": "h10_usdchf",
+          "unit": "CHF per USD",
+          "form": "simple return, one session",
+          "observations_required": 2,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "risk.usd-safe-haven-demand"
+          ],
+          "supplied": 35,
+          "missing": 29,
+          "coverage_pct": 54.69,
+          "age_business_days_histogram": {
+            "2": 9,
+            "3": 12,
+            "4": 14
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "S01",
+            "S05",
+            "S10",
+            "S13",
+            "S14",
+            "S15",
+            "S20",
+            "S23",
+            "S24",
+            "S25",
+            "S27",
+            "S28",
+            "S30",
+            "S31",
+            "S34",
+            "S38",
+            "S39",
+            "S40",
+            "S44",
+            "S47",
+            "S49",
+            "S51",
+            "S54",
+            "S55",
+            "S56",
+            "S58",
+            "S60",
+            "S62",
+            "S64"
+          ]
+        }
+      ],
+      "complete_session_ids": [
+        "S02",
+        "S03",
+        "S04",
+        "S07",
+        "S08",
+        "S09",
+        "S12",
+        "S16",
+        "S17",
+        "S18",
+        "S21",
+        "S22",
+        "S26",
+        "S29",
+        "S32",
+        "S33",
+        "S35",
+        "S36",
+        "S37",
+        "S41",
+        "S43",
+        "S45",
+        "S46",
+        "S48",
+        "S50",
+        "S52",
+        "S53",
+        "S57",
+        "S63"
+      ],
+      "session_matrix": [
+        {
+          "session_id": "S01",
+          "date": "2025-11-03",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S02",
+          "date": "2026-01-06",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S03",
+          "date": "2026-04-21",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S04",
+          "date": "2025-08-21",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S05",
+          "date": "2025-08-25",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S06",
+          "date": "2024-12-19",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "vix_d5_chg",
+            "fx_eurusd_momentum_1s_pct",
+            "fx_eurusd_momentum_5s_pct",
+            "fx_usdjpy_momentum_1s_pct"
+          ]
+        },
+        {
+          "session_id": "S07",
+          "date": "2025-11-12",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S08",
+          "date": "2026-09-24",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S09",
+          "date": "2026-03-19",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S10",
+          "date": "2025-07-10",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S11",
+          "date": "2025-10-08",
+          "fields_supplied": 23,
+          "fields_missing": 1,
+          "missing": [
+            "nasdaq100_d5_pct"
+          ]
+        },
+        {
+          "session_id": "S12",
+          "date": "2025-10-30",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S13",
+          "date": "2026-08-03",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S14",
+          "date": "2025-02-21",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S15",
+          "date": "2026-03-23",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S16",
+          "date": "2026-07-29",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S17",
+          "date": "2026-01-29",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S18",
+          "date": "2026-04-15",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S19",
+          "date": "2025-01-07",
+          "fields_supplied": 22,
+          "fields_missing": 2,
+          "missing": [
+            "vix_d5_chg",
+            "fx_eurusd_momentum_5s_pct"
+          ]
+        },
+        {
+          "session_id": "S20",
+          "date": "2026-03-09",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S21",
+          "date": "2026-10-01",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S22",
+          "date": "2025-08-05",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S23",
+          "date": "2025-12-15",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S24",
+          "date": "2026-10-05",
+          "fields_supplied": 19,
+          "fields_missing": 5,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "nasdaq100_d5_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S25",
+          "date": "2025-11-28",
+          "fields_supplied": 18,
+          "fields_missing": 6,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "nasdaq100_price",
+            "nasdaq100_d5_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S26",
+          "date": "2025-01-16",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S27",
+          "date": "2025-02-28",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S28",
+          "date": "2026-01-05",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S29",
+          "date": "2026-09-17",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S30",
+          "date": "2025-04-04",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S31",
+          "date": "2025-03-31",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S32",
+          "date": "2026-01-27",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S33",
+          "date": "2025-09-03",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S34",
+          "date": "2024-12-20",
+          "fields_supplied": 18,
+          "fields_missing": 6,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "vix_d5_chg",
+            "fx_eurusd_momentum_5s_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S35",
+          "date": "2025-04-24",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S36",
+          "date": "2026-04-09",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S37",
+          "date": "2025-01-22",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S38",
+          "date": "2026-08-31",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S39",
+          "date": "2025-03-03",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S40",
+          "date": "2025-01-21",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S41",
+          "date": "2025-02-04",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S42",
+          "date": "2026-04-01",
+          "fields_supplied": 22,
+          "fields_missing": 2,
+          "missing": [
+            "nasdaq100_price",
+            "nasdaq100_d5_pct"
+          ]
+        },
+        {
+          "session_id": "S43",
+          "date": "2026-07-14",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S44",
+          "date": "2026-03-20",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S45",
+          "date": "2026-01-13",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S46",
+          "date": "2026-03-04",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S47",
+          "date": "2024-12-23",
+          "fields_supplied": 18,
+          "fields_missing": 6,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "vix_d5_chg",
+            "fx_eurusd_momentum_5s_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S48",
+          "date": "2025-11-26",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S49",
+          "date": "2026-11-06",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S50",
+          "date": "2026-03-17",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S51",
+          "date": "2026-04-20",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S52",
+          "date": "2025-03-05",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S53",
+          "date": "2025-09-04",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S54",
+          "date": "2025-09-22",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S55",
+          "date": "2025-05-26",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S56",
+          "date": "2025-10-03",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S57",
+          "date": "2025-09-18",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S58",
+          "date": "2025-03-24",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S59",
+          "date": "2025-01-02",
+          "fields_supplied": 22,
+          "fields_missing": 2,
+          "missing": [
+            "vix_d5_chg",
+            "fx_eurusd_momentum_5s_pct"
+          ]
+        },
+        {
+          "session_id": "S60",
+          "date": "2025-02-17",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S61",
+          "date": "2026-04-08",
+          "fields_supplied": 23,
+          "fields_missing": 1,
+          "missing": [
+            "nasdaq100_d5_pct"
+          ]
+        },
+        {
+          "session_id": "S62",
+          "date": "2025-04-25",
+          "fields_supplied": 19,
+          "fields_missing": 5,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "nasdaq100_d5_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "S63",
+          "date": "2026-05-20",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "S64",
+          "date": "2025-09-19",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        }
+      ],
+      "context_evidence": {
+        "release_calendar_staged": {
+          "what_it_is": "one boolean per morning: whether a release calendar was staged at the cutoff; no release identity, time, window or day count travels with it",
+          "staged_true": 60,
+          "staged_false": 4,
+          "staged_false_sessions": [
+            "S17",
+            "S32",
+            "S45",
+            "S59"
+          ]
+        },
+        "fed_bias_at_cutoff": {
+          "what_it_is": "a labelled contextual object per morning (available, shift, bias, score, age_calendar_days); not one of the 24 model fields, and no statement text or release timestamp travels",
+          "available": 64,
+          "unavailable": 0,
+          "shifts": {
+            "no_change": 42,
+            "dovish_shift": 10,
+            "hawkish_shift": 12
+          },
+          "biases": {
+            "dovish": 15,
+            "hawkish": 36,
+            "neutral": 13
+          },
+          "scores": {
+            "1": 5,
+            "2": 6,
+            "3": 22,
+            "4": 1,
+            "5": 1,
+            "6": 6,
+            "-3": 10,
+            "-1": 8,
+            "-4": 5
+          },
+          "age_calendar_days_histogram": {
+            "0": 6,
+            "1": 3,
+            "4": 7,
+            "5": 2,
+            "7": 1,
+            "8": 1,
+            "11": 1,
+            "13": 2,
+            "14": 2,
+            "15": 2,
+            "18": 3,
+            "19": 1,
+            "20": 3,
+            "21": 3,
+            "22": 1,
+            "25": 2,
+            "26": 2,
+            "27": 2,
+            "28": 1,
+            "29": 2,
+            "32": 3,
+            "33": 3,
+            "34": 4,
+            "35": 2,
+            "36": 1,
+            "39": 1,
+            "41": 1,
+            "47": 2
+          },
+          "age_calendar_days_max": 47
+        }
+      }
+    },
+    "ladder_proposed": {
+      "key": "ladder_proposed",
+      "label": "the 41 ladder-eligible mornings of the paused proposal",
+      "note": "L01 to L41, prepared and packed, NOT_RUN: the owner paused the proposed paid request on 2026-12-27",
+      "sessions": 41,
+      "date_span": {
+        "first": "2026-10-05",
+        "last": "2026-11-30"
+      },
+      "cells": {
+        "total": 984,
+        "supplied": 899,
+        "missing": 85,
+        "density_pct": 91.36
+      },
+      "sessions_complete_24_of_24": 20,
+      "sessions_with_a_gap": 21,
+      "fields": [
+        {
+          "field": "vix_level",
+          "series": "cboe_vix_close",
+          "unit": "index points",
+          "form": "level",
+          "observations_required": 1,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f1-vix-level",
+            "risk.vix-level-and-change-at-cutoff",
+            "live.f9-dollar-smile",
+            "risk.risk-on-off-cross-asset-state"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 41
+          },
+          "age_max_business_days": 1,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "us_2y_d5_bps",
+          "series": "h15_dgs2",
+          "unit": "percent per annum",
+          "form": "change over five sessions, basis points",
+          "observations_required": 6,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f2-us-2y-delta",
+            "rates.us-front-end-delta"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 38,
+            "2": 3
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "us_de_2y_spread_d5_bps",
+          "series": "derived_us_de_2y_spread",
+          "unit": "basis points, change over five common observation dates",
+          "form": "change of the differential over five common dates, basis points",
+          "observations_required": 6,
+          "age_profile": "derived_spread",
+          "max_age_business_days": 5,
+          "required_by": [
+            "live.f3-us-de-2y-spread-delta",
+            "rates.relative-front-end-delta"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 9,
+            "2": 30,
+            "3": 2
+          },
+          "age_max_business_days": 3,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "us_10y_real_d5_bps",
+          "series": "treasury_real_yield_10y",
+          "unit": "percent per annum",
+          "form": "change over five sessions, basis points",
+          "observations_required": 6,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f4-real-yield-delta",
+            "rates.real-yield-delta"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 38,
+            "2": 3
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "broad_dollar_d5_pct",
+          "series": "h10_broad_dollar",
+          "unit": "index points",
+          "form": "simple return, five sessions",
+          "observations_required": 6,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f5-dxy-delta"
+          ],
+          "supplied": 23,
+          "missing": 18,
+          "coverage_pct": 56.1,
+          "age_business_days_histogram": {
+            "2": 7,
+            "3": 8,
+            "4": 8
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L04",
+            "L05",
+            "L07",
+            "L09",
+            "L12",
+            "L14",
+            "L17",
+            "L18",
+            "L19",
+            "L20",
+            "L21",
+            "L31",
+            "L32",
+            "L34",
+            "L36",
+            "L37",
+            "L40",
+            "L41"
+          ]
+        },
+        {
+          "field": "us_2y_yield",
+          "series": "h15_dgs2",
+          "unit": "percent per annum",
+          "form": "level",
+          "observations_required": 1,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f2-us-2y-delta",
+            "live.f3-us-de-2y-spread-delta",
+            "rates.relative-front-end-delta"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 38,
+            "2": 3
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "us_10y_real_yield",
+          "series": "treasury_real_yield_10y",
+          "unit": "percent per annum",
+          "form": "level",
+          "observations_required": 1,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f4-real-yield-delta"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 38,
+            "2": 3
+          },
+          "age_max_business_days": 2,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "de_2y_yield",
+          "series": "bundesbank_bbsis_2y",
+          "unit": "percent per annum",
+          "form": "level",
+          "observations_required": 1,
+          "age_profile": "bundesbank_daily",
+          "max_age_business_days": 5,
+          "required_by": [
+            "live.f3-us-de-2y-spread-delta",
+            "rates.relative-front-end-delta"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "1": 9,
+            "2": 30,
+            "3": 2
+          },
+          "age_max_business_days": 3,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "broad_dollar_d1_pct",
+          "series": "h10_broad_dollar",
+          "unit": "index points",
+          "form": "simple return, one session",
+          "observations_required": 2,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f5-dxy-delta"
+          ],
+          "supplied": 23,
+          "missing": 18,
+          "coverage_pct": 56.1,
+          "age_business_days_histogram": {
+            "2": 7,
+            "3": 8,
+            "4": 8
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L04",
+            "L05",
+            "L07",
+            "L09",
+            "L12",
+            "L14",
+            "L17",
+            "L18",
+            "L19",
+            "L20",
+            "L21",
+            "L31",
+            "L32",
+            "L34",
+            "L36",
+            "L37",
+            "L40",
+            "L41"
+          ]
+        },
+        {
+          "field": "vix_d5_chg",
+          "series": "cboe_vix_close",
+          "unit": "index points",
+          "form": "change over five sessions",
+          "observations_required": 6,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "live.f1-vix-level",
+            "risk.vix-level-and-change-at-cutoff",
+            "live.f9-dollar-smile"
+          ],
+          "supplied": 36,
+          "missing": 5,
+          "coverage_pct": 87.8,
+          "age_business_days_histogram": {
+            "1": 36
+          },
+          "age_max_business_days": 1,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L05",
+            "L07",
+            "L11",
+            "L26",
+            "L35"
+          ]
+        },
+        {
+          "field": "fx_eurusd_momentum_1s_pct",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "simple return over one session",
+          "observations_required": 2,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-momentum"
+          ],
+          "supplied": 40,
+          "missing": 1,
+          "coverage_pct": 97.56,
+          "age_business_days_histogram": {
+            "0": 40
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L05"
+          ]
+        },
+        {
+          "field": "fx_eurusd_momentum_5s_pct",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "simple return over five sessions",
+          "observations_required": 6,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-momentum"
+          ],
+          "supplied": 36,
+          "missing": 5,
+          "coverage_pct": 87.8,
+          "age_business_days_histogram": {
+            "0": 36
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L05",
+            "L07",
+            "L11",
+            "L26",
+            "L35"
+          ]
+        },
+        {
+          "field": "fx_eurusd_volatility_120h_pct",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "standard deviation of 120 hourly returns",
+          "observations_required": 120,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-volatility-regime"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 41
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "fx_eurusd_volatility_ratio_60s",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "ratio of a short to a long volatility window",
+          "observations_required": 120,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-volatility-regime",
+            "data.quality-gate-for-abstention"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 41
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "fx_overnight_range_pips",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "range width, pips",
+          "observations_required": 1,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-overnight-range-position"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 41
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "fx_overnight_range_position",
+          "series": "eurusd_h1_tape",
+          "unit": "USD per EUR",
+          "form": "position in the overnight range, 0 to 1",
+          "observations_required": 1,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-overnight-range-position"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 41
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "fx_usdjpy_momentum_1s_pct",
+          "series": "usdjpy_h1_tape",
+          "unit": "JPY per USD",
+          "form": "simple return over one session, mirror of fx_eurusd_momentum_1s_pct",
+          "observations_required": 2,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "fx.usd-session-momentum"
+          ],
+          "supplied": 40,
+          "missing": 1,
+          "coverage_pct": 97.56,
+          "age_business_days_histogram": {
+            "0": 40
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L05"
+          ]
+        },
+        {
+          "field": "gold_price",
+          "series": "xauusd_h1_tape",
+          "unit": "USD per troy ounce",
+          "form": "bar close at the cutoff",
+          "observations_required": 1,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "live.f6-gold-delta"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 41
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "gold_d1_pct",
+          "series": "xauusd_h1_tape",
+          "unit": "USD per troy ounce",
+          "form": "simple return, one session",
+          "observations_required": 2,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "risk.usd-safe-haven-demand"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 41
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "gold_d5_pct",
+          "series": "xauusd_h1_tape",
+          "unit": "USD per troy ounce",
+          "form": "simple return, five sessions",
+          "observations_required": 6,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "live.f6-gold-delta",
+            "risk.risk-on-off-cross-asset-state"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 41
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "nasdaq100_price",
+          "series": "nasdaq100_h1_tape",
+          "unit": "index points",
+          "form": "bar close at the cutoff",
+          "observations_required": 1,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "live.f10-equity-versus-usd"
+          ],
+          "supplied": 41,
+          "missing": 0,
+          "coverage_pct": 100,
+          "age_business_days_histogram": {
+            "0": 41
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": []
+        },
+        {
+          "field": "nasdaq100_d5_pct",
+          "series": "nasdaq100_h1_tape",
+          "unit": "index points",
+          "form": "simple return, five sessions",
+          "observations_required": 6,
+          "age_profile": "intraday_bar",
+          "max_age_business_days": 1,
+          "required_by": [
+            "live.f10-equity-versus-usd",
+            "risk.risk-on-off-cross-asset-state"
+          ],
+          "supplied": 40,
+          "missing": 1,
+          "coverage_pct": 97.56,
+          "age_business_days_histogram": {
+            "0": 40
+          },
+          "age_max_business_days": 0,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L05"
+          ]
+        },
+        {
+          "field": "usdjpy_d1_pct",
+          "series": "h10_usdjpy",
+          "unit": "JPY per USD",
+          "form": "simple return, one session",
+          "observations_required": 2,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "risk.usd-safe-haven-demand"
+          ],
+          "supplied": 23,
+          "missing": 18,
+          "coverage_pct": 56.1,
+          "age_business_days_histogram": {
+            "2": 7,
+            "3": 8,
+            "4": 8
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L04",
+            "L05",
+            "L07",
+            "L09",
+            "L12",
+            "L14",
+            "L17",
+            "L18",
+            "L19",
+            "L20",
+            "L21",
+            "L31",
+            "L32",
+            "L34",
+            "L36",
+            "L37",
+            "L40",
+            "L41"
+          ]
+        },
+        {
+          "field": "usdchf_d1_pct",
+          "series": "h10_usdchf",
+          "unit": "CHF per USD",
+          "form": "simple return, one session",
+          "observations_required": 2,
+          "age_profile": "fred_daily",
+          "max_age_business_days": 4,
+          "required_by": [
+            "risk.usd-safe-haven-demand"
+          ],
+          "supplied": 23,
+          "missing": 18,
+          "coverage_pct": 56.1,
+          "age_business_days_histogram": {
+            "2": 7,
+            "3": 8,
+            "4": 8
+          },
+          "age_max_business_days": 4,
+          "over_age_bound": 0,
+          "over_age_bound_sessions": [],
+          "missing_sessions": [
+            "L04",
+            "L05",
+            "L07",
+            "L09",
+            "L12",
+            "L14",
+            "L17",
+            "L18",
+            "L19",
+            "L20",
+            "L21",
+            "L31",
+            "L32",
+            "L34",
+            "L36",
+            "L37",
+            "L40",
+            "L41"
+          ]
+        }
+      ],
+      "complete_session_ids": [
+        "L01",
+        "L02",
+        "L03",
+        "L06",
+        "L08",
+        "L10",
+        "L13",
+        "L15",
+        "L16",
+        "L22",
+        "L23",
+        "L24",
+        "L25",
+        "L27",
+        "L28",
+        "L29",
+        "L30",
+        "L33",
+        "L38",
+        "L39"
+      ],
+      "session_matrix": [
+        {
+          "session_id": "L01",
+          "date": "2026-11-10",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L02",
+          "date": "2026-11-26",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L03",
+          "date": "2026-11-18",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L04",
+          "date": "2026-11-13",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L05",
+          "date": "2026-10-05",
+          "fields_supplied": 15,
+          "fields_missing": 9,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "vix_d5_chg",
+            "fx_eurusd_momentum_1s_pct",
+            "fx_eurusd_momentum_5s_pct",
+            "fx_usdjpy_momentum_1s_pct",
+            "nasdaq100_d5_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L06",
+          "date": "2026-10-21",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L07",
+          "date": "2026-10-09",
+          "fields_supplied": 18,
+          "fields_missing": 6,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "vix_d5_chg",
+            "fx_eurusd_momentum_5s_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L08",
+          "date": "2026-11-03",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L09",
+          "date": "2026-11-27",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L10",
+          "date": "2026-11-24",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L11",
+          "date": "2026-10-07",
+          "fields_supplied": 22,
+          "fields_missing": 2,
+          "missing": [
+            "vix_d5_chg",
+            "fx_eurusd_momentum_5s_pct"
+          ]
+        },
+        {
+          "session_id": "L12",
+          "date": "2026-11-09",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L13",
+          "date": "2026-11-12",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L14",
+          "date": "2026-11-06",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L15",
+          "date": "2026-10-29",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L16",
+          "date": "2026-10-20",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L17",
+          "date": "2026-10-12",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L18",
+          "date": "2026-10-30",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L19",
+          "date": "2026-11-23",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L20",
+          "date": "2026-10-16",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L21",
+          "date": "2026-10-26",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L22",
+          "date": "2026-11-04",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L23",
+          "date": "2026-10-27",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L24",
+          "date": "2026-11-05",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L25",
+          "date": "2026-10-22",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L26",
+          "date": "2026-10-08",
+          "fields_supplied": 22,
+          "fields_missing": 2,
+          "missing": [
+            "vix_d5_chg",
+            "fx_eurusd_momentum_5s_pct"
+          ]
+        },
+        {
+          "session_id": "L27",
+          "date": "2026-10-15",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L28",
+          "date": "2026-11-25",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L29",
+          "date": "2026-11-11",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L30",
+          "date": "2026-10-14",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L31",
+          "date": "2026-10-13",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L32",
+          "date": "2026-10-23",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L33",
+          "date": "2026-11-19",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L34",
+          "date": "2026-11-02",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L35",
+          "date": "2026-10-06",
+          "fields_supplied": 22,
+          "fields_missing": 2,
+          "missing": [
+            "vix_d5_chg",
+            "fx_eurusd_momentum_5s_pct"
+          ]
+        },
+        {
+          "session_id": "L36",
+          "date": "2026-10-19",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L37",
+          "date": "2026-11-30",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L38",
+          "date": "2026-11-17",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L39",
+          "date": "2026-10-28",
+          "fields_supplied": 24,
+          "fields_missing": 0,
+          "missing": []
+        },
+        {
+          "session_id": "L40",
+          "date": "2026-11-16",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        },
+        {
+          "session_id": "L41",
+          "date": "2026-11-20",
+          "fields_supplied": 20,
+          "fields_missing": 4,
+          "missing": [
+            "broad_dollar_d5_pct",
+            "broad_dollar_d1_pct",
+            "usdjpy_d1_pct",
+            "usdchf_d1_pct"
+          ]
+        }
+      ],
+      "context_evidence": {
+        "release_calendar_staged": {
+          "what_it_is": "one boolean per morning: whether a release calendar was staged at the cutoff; no release identity, time, window or day count travels with it",
+          "staged_true": 41,
+          "staged_false": 0,
+          "staged_false_sessions": []
+        },
+        "fed_bias_at_cutoff": {
+          "what_it_is": "a labelled contextual object per morning (available, shift, bias, score, age_calendar_days); not one of the 24 model fields, and no statement text or release timestamp travels",
+          "available": 41,
+          "unavailable": 0,
+          "shifts": {
+            "no_change": 41
+          },
+          "biases": {
+            "hawkish": 41
+          },
+          "scores": {
+            "5": 23,
+            "6": 18
+          },
+          "age_calendar_days_histogram": {
+            "0": 1,
+            "1": 1,
+            "4": 1,
+            "5": 1,
+            "6": 1,
+            "7": 1,
+            "8": 1,
+            "11": 1,
+            "12": 1,
+            "13": 1,
+            "14": 1,
+            "15": 1,
+            "18": 2,
+            "19": 2,
+            "20": 2,
+            "21": 2,
+            "22": 2,
+            "25": 2,
+            "26": 2,
+            "27": 2,
+            "28": 2,
+            "29": 2,
+            "32": 2,
+            "33": 1,
+            "34": 1,
+            "35": 1,
+            "36": 1,
+            "39": 1,
+            "40": 1,
+            "41": 1
+          },
+          "age_calendar_days_max": 41
+        }
+      }
+    }
+  },
+  "factors": [
+    {
+      "factor_id": "live.f1-vix-level",
+      "name": "VIX level and risk regime",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:vix"
+      ],
+      "declared_inputs": [
+        "vix"
+      ],
+      "shared_with_factors": [
+        "F9",
+        "F14",
+        "F15",
+        "F17"
+      ],
+      "payload_fields": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "rulebook_inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_partial",
+      "classification_reason": "numeric fields partly absent: vix_d5_chg",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 123,
+          "cells_missing": 5,
+          "coverage_pct": 96.09,
+          "sessions_complete": 59,
+          "sessions_with_a_gap": 5,
+          "missing_by_field": {
+            "vix_d5_chg": 5
+          }
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 77,
+          "cells_missing": 5,
+          "coverage_pct": 93.9,
+          "sessions_complete": 36,
+          "sessions_with_a_gap": 5,
+          "missing_by_field": {
+            "vix_d5_chg": 5
+          }
+        }
+      }
+    },
+    {
+      "factor_id": "risk.vix-level-and-change-at-cutoff",
+      "name": "VIX level and change at the cutoff",
+      "rulebook_role": "counted_elsewhere",
+      "reconciled_role": "counted_elsewhere",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:vix"
+      ],
+      "declared_inputs": [
+        "vix"
+      ],
+      "shared_with_factors": [
+        "F1",
+        "F9",
+        "F15",
+        "F17"
+      ],
+      "payload_fields": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "rulebook_inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "consolidated_into_another_factor",
+      "classification_reason": "the rulebook marks this row counted_elsewhere: it carries no vote or reading of its own and names data another factor already owns (vix_level, vix_change)",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 123,
+          "cells_missing": 5,
+          "coverage_pct": 96.09,
+          "sessions_complete": 59,
+          "sessions_with_a_gap": 5,
+          "missing_by_field": {
+            "vix_d5_chg": 5
+          }
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 77,
+          "cells_missing": 5,
+          "coverage_pct": 93.9,
+          "sessions_complete": 36,
+          "sessions_with_a_gap": 5,
+          "missing_by_field": {
+            "vix_d5_chg": 5
+          }
+        }
+      }
+    },
+    {
+      "factor_id": "live.f2-us-2y-delta",
+      "name": "US 2Y yield delta",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:front"
+      ],
+      "declared_inputs": [
+        "front"
+      ],
+      "shared_with_factors": [
+        "F3",
+        "F17",
+        "F18",
+        "F19",
+        "F21"
+      ],
+      "payload_fields": [
+        "us_2y_d5_bps",
+        "us_2y_yield"
+      ],
+      "rulebook_inputs": [
+        "us_2y_d5_bps",
+        "us_2y_yield"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_complete",
+      "classification_reason": "every field the factor reads is supplied on every morning of both packs",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 128,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 82,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "live.f3-us-de-2y-spread-delta",
+      "name": "US-DE 2Y spread delta",
+      "rulebook_role": "counted_elsewhere",
+      "reconciled_role": "direction_counted_once",
+      "requirement_state": "REQUIRED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:spread"
+      ],
+      "declared_inputs": [
+        "spread"
+      ],
+      "shared_with_factors": [
+        "F2",
+        "F17",
+        "F18",
+        "F19",
+        "F21"
+      ],
+      "payload_fields": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "rulebook_inputs": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "consolidated_into_another_factor",
+      "classification_reason": "the rulebook marks this row counted_elsewhere: it carries no vote or reading of its own and names data another factor already owns (relative_front_end)",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 192,
+          "cells_supplied": 192,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 123,
+          "cells_supplied": 123,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "live.f4-real-yield-delta",
+      "name": "US 10Y real yield delta",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:real"
+      ],
+      "declared_inputs": [
+        "real"
+      ],
+      "shared_with_factors": [
+        "F17",
+        "F20"
+      ],
+      "payload_fields": [
+        "us_10y_real_d5_bps",
+        "us_10y_real_yield"
+      ],
+      "rulebook_inputs": [
+        "us_10y_real_d5_bps",
+        "us_10y_real_yield"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_complete",
+      "classification_reason": "every field the factor reads is supplied on every morning of both packs",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 128,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 82,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "rates.us-front-end-delta",
+      "name": "US front-end delta (2Y and 3M)",
+      "rulebook_role": "counted_elsewhere",
+      "reconciled_role": "counted_elsewhere",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:front"
+      ],
+      "declared_inputs": [
+        "front"
+      ],
+      "shared_with_factors": [
+        "F2",
+        "F3",
+        "F17",
+        "F19",
+        "F21"
+      ],
+      "payload_fields": [
+        "us_2y_d5_bps"
+      ],
+      "rulebook_inputs": [
+        "us_2y_d5_bps"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "consolidated_into_another_factor",
+      "classification_reason": "the rulebook marks this row counted_elsewhere: it carries no vote or reading of its own and names data another factor already owns (us_2y)",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 64,
+          "cells_supplied": 64,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 41,
+          "cells_supplied": 41,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "rates.relative-front-end-delta",
+      "name": "Relative front-end delta",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:spread"
+      ],
+      "declared_inputs": [
+        "spread"
+      ],
+      "shared_with_factors": [
+        "F2",
+        "F3",
+        "F17",
+        "F18",
+        "F21"
+      ],
+      "payload_fields": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "rulebook_inputs": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_complete",
+      "classification_reason": "every field the factor reads is supplied on every morning of both packs",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 192,
+          "cells_supplied": 192,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 123,
+          "cells_supplied": 123,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "rates.real-yield-delta",
+      "name": "Real yield delta (10Y and 5Y)",
+      "rulebook_role": "counted_elsewhere",
+      "reconciled_role": "counted_elsewhere",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:real"
+      ],
+      "declared_inputs": [
+        "real"
+      ],
+      "shared_with_factors": [
+        "F4",
+        "F17"
+      ],
+      "payload_fields": [
+        "us_10y_real_d5_bps"
+      ],
+      "rulebook_inputs": [
+        "us_10y_real_d5_bps"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "consolidated_into_another_factor",
+      "classification_reason": "the rulebook marks this row counted_elsewhere: it carries no vote or reading of its own and names data another factor already owns (real_yield)",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 64,
+          "cells_supplied": 64,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 41,
+          "cells_supplied": 41,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "rates.term-premium-and-curve",
+      "name": "Term premium and curve",
+      "rulebook_role": "excluded",
+      "reconciled_role": "excluded",
+      "requirement_state": "EXCLUDED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "req:dgs10",
+        "req:dgs2",
+        "req:optional-term-premium-model-output-and-parameters"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [
+        "F2",
+        "F3",
+        "F17",
+        "F18",
+        "F19"
+      ],
+      "payload_fields": [],
+      "rulebook_inputs": [],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "no_operational_representation",
+      "classification_reason": "no numeric field and no contextual flag; rulebook role excluded, requirement state EXCLUDED",
+      "coverage": null
+    },
+    {
+      "factor_id": "rates.credit-spread-delta",
+      "name": "Credit spread delta",
+      "rulebook_role": "excluded",
+      "reconciled_role": "excluded",
+      "requirement_state": "EXCLUDED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "req:named-hy-oas-series",
+        "req:index-composition-version",
+        "req:release-age"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [
+        "F15"
+      ],
+      "payload_fields": [],
+      "rulebook_inputs": [],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "no_operational_representation",
+      "classification_reason": "no numeric field and no contextual flag; rulebook role excluded, requirement state EXCLUDED",
+      "coverage": null
+    },
+    {
+      "factor_id": "live.f5-dxy-delta",
+      "name": "DXY / broad dollar delta",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:broad"
+      ],
+      "declared_inputs": [
+        "broad"
+      ],
+      "shared_with_factors": [
+        "F17"
+      ],
+      "payload_fields": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d1_pct"
+      ],
+      "rulebook_inputs": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d1_pct"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_partial",
+      "classification_reason": "numeric fields partly absent: broad_dollar_d5_pct, broad_dollar_d1_pct",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 70,
+          "cells_missing": 58,
+          "coverage_pct": 54.69,
+          "sessions_complete": 35,
+          "sessions_with_a_gap": 29,
+          "missing_by_field": {
+            "broad_dollar_d5_pct": 29,
+            "broad_dollar_d1_pct": 29
+          }
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 46,
+          "cells_missing": 36,
+          "coverage_pct": 56.1,
+          "sessions_complete": 23,
+          "sessions_with_a_gap": 18,
+          "missing_by_field": {
+            "broad_dollar_d5_pct": 18,
+            "broad_dollar_d1_pct": 18
+          }
+        }
+      }
+    },
+    {
+      "factor_id": "live.f6-gold-delta",
+      "name": "Gold delta",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:gold"
+      ],
+      "declared_inputs": [
+        "gold"
+      ],
+      "shared_with_factors": [
+        "F15",
+        "F17"
+      ],
+      "payload_fields": [
+        "gold_d5_pct",
+        "gold_price"
+      ],
+      "rulebook_inputs": [
+        "gold_d5_pct",
+        "gold_price"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_complete",
+      "classification_reason": "every field the factor reads is supplied on every morning of both packs",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 128,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 82,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "live.f9-dollar-smile",
+      "name": "Dollar smile regime",
+      "rulebook_role": "counted_elsewhere",
+      "reconciled_role": "counted_elsewhere",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "model_rule:live.f9-dollar-smile"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [
+        "F1",
+        "F14",
+        "F15",
+        "F17"
+      ],
+      "payload_fields": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "rulebook_inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "consolidated_into_another_factor",
+      "classification_reason": "the rulebook marks this row counted_elsewhere: it carries no vote or reading of its own and names data another factor already owns (vix_level, vix_change)",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 123,
+          "cells_missing": 5,
+          "coverage_pct": 96.09,
+          "sessions_complete": 59,
+          "sessions_with_a_gap": 5,
+          "missing_by_field": {
+            "vix_d5_chg": 5
+          }
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 77,
+          "cells_missing": 5,
+          "coverage_pct": 93.9,
+          "sessions_complete": 36,
+          "sessions_with_a_gap": 5,
+          "missing_by_field": {
+            "vix_d5_chg": 5
+          }
+        }
+      }
+    },
+    {
+      "factor_id": "live.f10-equity-versus-usd",
+      "name": "Equity versus USD",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:qqq"
+      ],
+      "declared_inputs": [
+        "qqq"
+      ],
+      "shared_with_factors": [
+        "F15",
+        "F17"
+      ],
+      "payload_fields": [
+        "nasdaq100_d5_pct",
+        "nasdaq100_price"
+      ],
+      "rulebook_inputs": [
+        "nasdaq100_d5_pct",
+        "nasdaq100_price"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_partial",
+      "classification_reason": "numeric fields partly absent: nasdaq100_d5_pct, nasdaq100_price",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 120,
+          "cells_missing": 8,
+          "coverage_pct": 93.75,
+          "sessions_complete": 58,
+          "sessions_with_a_gap": 6,
+          "missing_by_field": {
+            "nasdaq100_d5_pct": 6,
+            "nasdaq100_price": 2
+          }
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 81,
+          "cells_missing": 1,
+          "coverage_pct": 98.78,
+          "sessions_complete": 40,
+          "sessions_with_a_gap": 1,
+          "missing_by_field": {
+            "nasdaq100_d5_pct": 1
+          }
+        }
+      }
+    },
+    {
+      "factor_id": "live.f7-economic-surprise",
+      "name": "US economic surprise",
+      "rulebook_role": "event_missing",
+      "reconciled_role": "event_missing",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "req:first-actual",
+        "req:pre-release-consensus-and-as-of-time",
+        "req:prior-value-known",
+        "req:event-component-unit-period",
+        "req:standardisation-scale"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [
+        "F25"
+      ],
+      "payload_fields": [],
+      "rulebook_inputs": [],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "no_operational_representation",
+      "classification_reason": "no numeric field and no contextual flag; rulebook role event_missing, requirement state REQUIRED_SOURCE_OWNER_DECISION",
+      "coverage": null
+    },
+    {
+      "factor_id": "live.f8-fed-bias",
+      "name": "Fed bias text",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction_archive_staged",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "req:official-statements-projections-minutes-speeches",
+        "req:release-timestamps",
+        "req:prior-comparator",
+        "req:extractor-id-version",
+        "req:expectation-reference"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [
+        "F25"
+      ],
+      "payload_fields": [],
+      "rulebook_inputs": [],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "context_flag_only",
+      "classification_reason": "no numeric field; the payload carries fed_bias_at_cutoff object (available, shift, bias, score, age_calendar_days): a labelled reading, not one of the 24 model fields",
+      "coverage": null
+    },
+    {
+      "factor_id": "macro.release-surprise-at-first-print",
+      "name": "Release surprise at first print",
+      "rulebook_role": "event_missing",
+      "reconciled_role": "event_missing",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "req:first-actual",
+        "req:pre-release-consensus",
+        "req:component-unit-period",
+        "req:release-timestamps"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [
+        "F7",
+        "F8"
+      ],
+      "payload_fields": [],
+      "rulebook_inputs": [],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "no_operational_representation",
+      "classification_reason": "no numeric field and no contextual flag; rulebook role event_missing, requirement state REQUIRED_SOURCE_OWNER_DECISION",
+      "coverage": null
+    },
+    {
+      "factor_id": "fx.usd-session-momentum",
+      "name": "USD session momentum",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:ice"
+      ],
+      "declared_inputs": [
+        "ice"
+      ],
+      "shared_with_factors": [],
+      "payload_fields": [
+        "fx_eurusd_momentum_1s_pct",
+        "fx_eurusd_momentum_5s_pct",
+        "fx_usdjpy_momentum_1s_pct"
+      ],
+      "rulebook_inputs": [
+        "fx_eurusd_momentum_1s_pct",
+        "fx_eurusd_momentum_5s_pct"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": false,
+        "listed_in_payload_only": [
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_partial",
+      "classification_reason": "numeric fields partly absent: fx_eurusd_momentum_1s_pct, fx_eurusd_momentum_5s_pct, fx_usdjpy_momentum_1s_pct",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 192,
+          "cells_supplied": 185,
+          "cells_missing": 7,
+          "coverage_pct": 96.35,
+          "sessions_complete": 59,
+          "sessions_with_a_gap": 5,
+          "missing_by_field": {
+            "fx_eurusd_momentum_1s_pct": 1,
+            "fx_eurusd_momentum_5s_pct": 5,
+            "fx_usdjpy_momentum_1s_pct": 1
+          }
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 123,
+          "cells_supplied": 116,
+          "cells_missing": 7,
+          "coverage_pct": 94.31,
+          "sessions_complete": 36,
+          "sessions_with_a_gap": 5,
+          "missing_by_field": {
+            "fx_eurusd_momentum_1s_pct": 1,
+            "fx_eurusd_momentum_5s_pct": 5,
+            "fx_usdjpy_momentum_1s_pct": 1
+          }
+        }
+      }
+    },
+    {
+      "factor_id": "fx.usd-overnight-range-position",
+      "name": "USD overnight range position",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction_instrument_missing",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "req:dxy-observations-in-the-frozen-window",
+        "req:cutoff-quote-c"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [],
+      "payload_fields": [
+        "fx_overnight_range_position",
+        "fx_overnight_range_pips"
+      ],
+      "rulebook_inputs": [
+        "fx_overnight_range_position",
+        "fx_overnight_range_pips"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_complete",
+      "classification_reason": "every field the factor reads is supplied on every morning of both packs",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 128,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 82,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "fx.usd-session-volatility-regime",
+      "name": "USD session volatility regime",
+      "rulebook_role": "inactive",
+      "reconciled_role": "inactive_diagnostic_only",
+      "requirement_state": "INACTIVE",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "req:dxy-observations-on-the-frozen-sampling-grid"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [],
+      "payload_fields": [
+        "fx_eurusd_volatility_ratio_60s",
+        "fx_eurusd_volatility_120h_pct"
+      ],
+      "rulebook_inputs": [
+        "fx_eurusd_volatility_ratio_60s",
+        "fx_eurusd_volatility_120h_pct"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_complete",
+      "classification_reason": "every field the factor reads is supplied on every morning of both packs",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 128,
+          "cells_supplied": 128,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 82,
+          "cells_supplied": 82,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    },
+    {
+      "factor_id": "risk.usd-safe-haven-demand",
+      "name": "USD safe-haven demand",
+      "rulebook_role": "direction",
+      "reconciled_role": "direction",
+      "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "req:basis-source-and-tenor-convention",
+        "req:skew-source-pair-tenor-delta-orientation",
+        "req:or-timestamped-flow-positioning"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [],
+      "payload_fields": [
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "rulebook_inputs": [
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_partial",
+      "classification_reason": "numeric fields partly absent: usdjpy_d1_pct, usdchf_d1_pct",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 192,
+          "cells_supplied": 134,
+          "cells_missing": 58,
+          "coverage_pct": 69.79,
+          "sessions_complete": 35,
+          "sessions_with_a_gap": 29,
+          "missing_by_field": {
+            "usdjpy_d1_pct": 29,
+            "usdchf_d1_pct": 29
+          }
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 123,
+          "cells_supplied": 87,
+          "cells_missing": 36,
+          "coverage_pct": 70.73,
+          "sessions_complete": 23,
+          "sessions_with_a_gap": 18,
+          "missing_by_field": {
+            "usdjpy_d1_pct": 18,
+            "usdchf_d1_pct": 18
+          }
+        }
+      }
+    },
+    {
+      "factor_id": "risk.risk-on-off-cross-asset-state",
+      "name": "Risk-on/off cross-asset state",
+      "rulebook_role": "counted_elsewhere",
+      "reconciled_role": "counted_elsewhere",
+      "requirement_state": "NO_SEPARATE_OBSERVATION",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:vix"
+      ],
+      "declared_inputs": [
+        "vix"
+      ],
+      "shared_with_factors": [
+        "F1",
+        "F6",
+        "F9",
+        "F10",
+        "F14",
+        "F17",
+        "F22"
+      ],
+      "payload_fields": [
+        "vix_level",
+        "nasdaq100_d5_pct",
+        "gold_d5_pct"
+      ],
+      "rulebook_inputs": [
+        "vix_level",
+        "nasdaq100_d5_pct",
+        "gold_d5_pct"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "consolidated_into_another_factor",
+      "classification_reason": "the rulebook marks this row counted_elsewhere: it carries no vote or reading of its own and names data another factor already owns (vix_level, equities, gold)",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 192,
+          "cells_supplied": 186,
+          "cells_missing": 6,
+          "coverage_pct": 96.88,
+          "sessions_complete": 58,
+          "sessions_with_a_gap": 6,
+          "missing_by_field": {
+            "nasdaq100_d5_pct": 6
+          }
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 123,
+          "cells_supplied": 122,
+          "cells_missing": 1,
+          "coverage_pct": 99.19,
+          "sessions_complete": 40,
+          "sessions_with_a_gap": 1,
+          "missing_by_field": {
+            "nasdaq100_d5_pct": 1
+          }
+        }
+      }
+    },
+    {
+      "factor_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "name": "Known releases inside the window",
+      "rulebook_role": "calendar_window",
+      "reconciled_role": "calendar_context",
+      "requirement_state": "REQUIRED_CONTEXT",
+      "adjudication_disposition": "Partial",
+      "required_observations": [
+        "input:calendar"
+      ],
+      "declared_inputs": [
+        "calendar"
+      ],
+      "shared_with_factors": [
+        "F24"
+      ],
+      "payload_fields": [],
+      "rulebook_inputs": [],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "context_flag_only",
+      "classification_reason": "no numeric field; the payload carries release_calendar_staged boolean only: no release identity, time or window list travels",
+      "coverage": null
+    },
+    {
+      "factor_id": "calendar.days-since-and-until-high-impact-events",
+      "name": "Distance from high-impact events",
+      "rulebook_role": "calendar_window",
+      "reconciled_role": "calendar_context",
+      "requirement_state": "REQUIRED_CONTEXT",
+      "adjudication_disposition": "Blocked",
+      "required_observations": [
+        "input:calendar"
+      ],
+      "declared_inputs": [
+        "calendar"
+      ],
+      "shared_with_factors": [
+        "F23"
+      ],
+      "payload_fields": [],
+      "rulebook_inputs": [],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "context_flag_only",
+      "classification_reason": "no numeric field; the payload carries release_calendar_staged boolean only: no event dates or day counts travel",
+      "coverage": null
+    },
+    {
+      "factor_id": "data.quality-gate-for-abstention",
+      "name": "Data quality gate for abstention",
+      "rulebook_role": "gate",
+      "reconciled_role": "gate",
+      "requirement_state": "NO_FEED_MODEL_RULE",
+      "adjudication_disposition": "Addressed",
+      "required_observations": [
+        "model_rule:data.quality-gate-for-abstention"
+      ],
+      "declared_inputs": [],
+      "shared_with_factors": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F9",
+        "F10",
+        "F14",
+        "F15",
+        "F18",
+        "F19",
+        "F20",
+        "F21"
+      ],
+      "payload_fields": [
+        "fx_eurusd_volatility_ratio_60s"
+      ],
+      "rulebook_inputs": [
+        "fx_eurusd_volatility_ratio_60s"
+      ],
+      "field_mapping": {
+        "agrees_with_rulebook": true,
+        "listed_in_payload_only": [],
+        "listed_in_rulebook_only": []
+      },
+      "classification": "numeric_complete",
+      "classification_reason": "every field the factor reads is supplied on every morning of both packs",
+      "coverage": {
+        "v2_purchased": {
+          "sessions": 64,
+          "cells_required": 64,
+          "cells_supplied": 64,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 64,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        },
+        "ladder_proposed": {
+          "sessions": 41,
+          "cells_required": 41,
+          "cells_supplied": 41,
+          "cells_missing": 0,
+          "coverage_pct": 100,
+          "sessions_complete": 41,
+          "sessions_with_a_gap": 0,
+          "missing_by_field": {}
+        }
+      }
+    }
+  ],
+  "factor_classes": {
+    "numeric_partial": [
+      "live.f1-vix-level",
+      "live.f5-dxy-delta",
+      "live.f10-equity-versus-usd",
+      "fx.usd-session-momentum",
+      "risk.usd-safe-haven-demand"
+    ],
+    "consolidated_into_another_factor": [
+      "risk.vix-level-and-change-at-cutoff",
+      "live.f3-us-de-2y-spread-delta",
+      "rates.us-front-end-delta",
+      "rates.real-yield-delta",
+      "live.f9-dollar-smile",
+      "risk.risk-on-off-cross-asset-state"
+    ],
+    "numeric_complete": [
+      "live.f2-us-2y-delta",
+      "live.f4-real-yield-delta",
+      "rates.relative-front-end-delta",
+      "live.f6-gold-delta",
+      "fx.usd-overnight-range-position",
+      "fx.usd-session-volatility-regime",
+      "data.quality-gate-for-abstention"
+    ],
+    "no_operational_representation": [
+      "rates.term-premium-and-curve",
+      "rates.credit-spread-delta",
+      "live.f7-economic-surprise",
+      "macro.release-surprise-at-first-print"
+    ],
+    "context_flag_only": [
+      "live.f8-fed-bias",
+      "calendar.known-releases-between-cutoff-and-endpoint",
+      "calendar.days-since-and-until-high-impact-events"
+    ]
+  },
+  "factor_class_notes": {
+    "numeric_complete": "every numeric field the factor reads is supplied on every morning of both packs",
+    "numeric_partial": "the factor reads numeric fields and at least one cell is missing on one of the two packs; the missing cells are listed on the factor",
+    "consolidated_into_another_factor": "legitimately consolidated: the rulebook marks the row counted_elsewhere, so it carries no vote or reading of its own and names data another factor already owns; not missing evidence",
+    "context_flag_only": "represented only by a contextual flag or labelled object in the payload, not by one of the 24 numeric fields",
+    "no_operational_representation": "no numeric field and no contextual flag: the row is excluded by the rulebook or its observations are event-missing"
+  },
+  "conviction_and_factor_use": {
+    "source": "data/usd-layer1-inputs/usd-llm-challenger-v2-run-8308-compare.json (rows: llm.conviction, llm.key_factors, llm.trade, outcomes)",
+    "conviction_bands": {
+      "note": "conviction is the analyst’s own 1 to 5 answer; the engine’s band is a rulebook lookup and the two are not the same scale",
+      "counts": {
+        "1": 4,
+        "2": 28,
+        "3": 12,
+        "4": 3
+      },
+      "null_count": 17,
+      "mean_on_directional_calls": 2.2979,
+      "bands": [
+        {
+          "conviction": 1,
+          "sessions": 4,
+          "trade_answers": 0,
+          "by_benchmark": {
+            "DXY": {
+              "sessions": 4,
+              "directional": 4,
+              "no_call": 0,
+              "scored": 4,
+              "hit": 1,
+              "miss": 3,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": 25,
+              "wilson_lower_95_pct": 4.56
+            },
+            "EURUSD": {
+              "sessions": 4,
+              "directional": 4,
+              "no_call": 0,
+              "scored": 3,
+              "hit": 1,
+              "miss": 2,
+              "flat": 0,
+              "no_outcome": 1,
+              "accuracy_pct": 33.33,
+              "wilson_lower_95_pct": 6.15
+            },
+            "XAUUSD": {
+              "sessions": 4,
+              "directional": 4,
+              "no_call": 0,
+              "scored": 4,
+              "hit": 1,
+              "miss": 3,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": 25,
+              "wilson_lower_95_pct": 4.56
+            },
+            "NAS100": {
+              "sessions": 4,
+              "directional": 4,
+              "no_call": 0,
+              "scored": 4,
+              "hit": 2,
+              "miss": 2,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": 50,
+              "wilson_lower_95_pct": 15
+            },
+            "BTCUSD": {
+              "sessions": 4,
+              "directional": 4,
+              "no_call": 0,
+              "scored": 3,
+              "hit": 1,
+              "miss": 2,
+              "flat": 1,
+              "no_outcome": 0,
+              "accuracy_pct": 33.33,
+              "wilson_lower_95_pct": 6.15
+            }
+          }
+        },
+        {
+          "conviction": 2,
+          "sessions": 28,
+          "trade_answers": 0,
+          "by_benchmark": {
+            "DXY": {
+              "sessions": 28,
+              "directional": 28,
+              "no_call": 0,
+              "scored": 28,
+              "hit": 8,
+              "miss": 20,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": 28.57,
+              "wilson_lower_95_pct": 15.25
+            },
+            "EURUSD": {
+              "sessions": 28,
+              "directional": 28,
+              "no_call": 0,
+              "scored": 23,
+              "hit": 7,
+              "miss": 16,
+              "flat": 3,
+              "no_outcome": 2,
+              "accuracy_pct": 30.43,
+              "wilson_lower_95_pct": 15.6
+            },
+            "XAUUSD": {
+              "sessions": 28,
+              "directional": 28,
+              "no_call": 0,
+              "scored": 21,
+              "hit": 10,
+              "miss": 11,
+              "flat": 7,
+              "no_outcome": 0,
+              "accuracy_pct": 47.62,
+              "wilson_lower_95_pct": 28.34
+            },
+            "NAS100": {
+              "sessions": 28,
+              "directional": 28,
+              "no_call": 0,
+              "scored": 21,
+              "hit": 10,
+              "miss": 11,
+              "flat": 4,
+              "no_outcome": 3,
+              "accuracy_pct": 47.62,
+              "wilson_lower_95_pct": 28.34
+            },
+            "BTCUSD": {
+              "sessions": 28,
+              "directional": 28,
+              "no_call": 0,
+              "scored": 22,
+              "hit": 8,
+              "miss": 14,
+              "flat": 6,
+              "no_outcome": 0,
+              "accuracy_pct": 36.36,
+              "wilson_lower_95_pct": 19.73
+            }
+          }
+        },
+        {
+          "conviction": 3,
+          "sessions": 12,
+          "trade_answers": 10,
+          "by_benchmark": {
+            "DXY": {
+              "sessions": 12,
+              "directional": 12,
+              "no_call": 0,
+              "scored": 12,
+              "hit": 6,
+              "miss": 6,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": 50,
+              "wilson_lower_95_pct": 25.38
+            },
+            "EURUSD": {
+              "sessions": 12,
+              "directional": 12,
+              "no_call": 0,
+              "scored": 10,
+              "hit": 5,
+              "miss": 5,
+              "flat": 0,
+              "no_outcome": 2,
+              "accuracy_pct": 50,
+              "wilson_lower_95_pct": 23.66
+            },
+            "XAUUSD": {
+              "sessions": 12,
+              "directional": 12,
+              "no_call": 0,
+              "scored": 9,
+              "hit": 5,
+              "miss": 4,
+              "flat": 3,
+              "no_outcome": 0,
+              "accuracy_pct": 55.56,
+              "wilson_lower_95_pct": 26.66
+            },
+            "NAS100": {
+              "sessions": 12,
+              "directional": 12,
+              "no_call": 0,
+              "scored": 11,
+              "hit": 4,
+              "miss": 7,
+              "flat": 1,
+              "no_outcome": 0,
+              "accuracy_pct": 36.36,
+              "wilson_lower_95_pct": 15.17
+            },
+            "BTCUSD": {
+              "sessions": 12,
+              "directional": 12,
+              "no_call": 0,
+              "scored": 10,
+              "hit": 4,
+              "miss": 6,
+              "flat": 2,
+              "no_outcome": 0,
+              "accuracy_pct": 40,
+              "wilson_lower_95_pct": 16.82
+            }
+          }
+        },
+        {
+          "conviction": 4,
+          "sessions": 3,
+          "trade_answers": 3,
+          "by_benchmark": {
+            "DXY": {
+              "sessions": 3,
+              "directional": 3,
+              "no_call": 0,
+              "scored": 3,
+              "hit": 1,
+              "miss": 2,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": 33.33,
+              "wilson_lower_95_pct": 6.15
+            },
+            "EURUSD": {
+              "sessions": 3,
+              "directional": 3,
+              "no_call": 0,
+              "scored": 1,
+              "hit": 0,
+              "miss": 1,
+              "flat": 1,
+              "no_outcome": 1,
+              "accuracy_pct": 0,
+              "wilson_lower_95_pct": 0
+            },
+            "XAUUSD": {
+              "sessions": 3,
+              "directional": 3,
+              "no_call": 0,
+              "scored": 3,
+              "hit": 2,
+              "miss": 1,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": 66.67,
+              "wilson_lower_95_pct": 20.77
+            },
+            "NAS100": {
+              "sessions": 3,
+              "directional": 3,
+              "no_call": 0,
+              "scored": 3,
+              "hit": 0,
+              "miss": 3,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": 0,
+              "wilson_lower_95_pct": 0
+            },
+            "BTCUSD": {
+              "sessions": 3,
+              "directional": 3,
+              "no_call": 0,
+              "scored": 1,
+              "hit": 0,
+              "miss": 1,
+              "flat": 2,
+              "no_outcome": 0,
+              "accuracy_pct": 0,
+              "wilson_lower_95_pct": 0
+            }
+          }
+        },
+        {
+          "conviction": 5,
+          "sessions": 0,
+          "trade_answers": 0,
+          "by_benchmark": {
+            "DXY": {
+              "sessions": 0,
+              "directional": 0,
+              "no_call": 0,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            },
+            "EURUSD": {
+              "sessions": 0,
+              "directional": 0,
+              "no_call": 0,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            },
+            "XAUUSD": {
+              "sessions": 0,
+              "directional": 0,
+              "no_call": 0,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            },
+            "NAS100": {
+              "sessions": 0,
+              "directional": 0,
+              "no_call": 0,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            },
+            "BTCUSD": {
+              "sessions": 0,
+              "directional": 0,
+              "no_call": 0,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            }
+          }
+        },
+        {
+          "conviction": null,
+          "sessions": 17,
+          "trade_answers": 0,
+          "by_benchmark": {
+            "DXY": {
+              "sessions": 17,
+              "directional": 0,
+              "no_call": 17,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            },
+            "EURUSD": {
+              "sessions": 17,
+              "directional": 0,
+              "no_call": 17,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            },
+            "XAUUSD": {
+              "sessions": 17,
+              "directional": 0,
+              "no_call": 17,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            },
+            "NAS100": {
+              "sessions": 17,
+              "directional": 0,
+              "no_call": 17,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            },
+            "BTCUSD": {
+              "sessions": 17,
+              "directional": 0,
+              "no_call": 17,
+              "scored": 0,
+              "hit": 0,
+              "miss": 0,
+              "flat": 0,
+              "no_outcome": 0,
+              "accuracy_pct": null,
+              "wilson_lower_95_pct": null
+            }
+          },
+          "label": "NO_CALL"
+        }
+      ],
+      "reading": "conviction 1 and 2 never carry a trade answer; every trade answer sits in band 3 (10 of 12) or band 4 (3 of 3); band 5 was never used"
+    },
+    "factor_utilisation": {
+      "note": "key_factors are the fields the model itself named, at most three per answer; a citation counts answers that named that field, not a weight and not a rule",
+      "citations_total": 192,
+      "citations_per_answer_max": 3,
+      "answers_without_a_citation": 0,
+      "citations_of_a_field_absent_that_morning": 0,
+      "cited_fields": [
+        {
+          "field": "fx_usdjpy_momentum_1s_pct",
+          "cited": 41,
+          "share_of_64_answers_pct": 64.06,
+          "trade_yes": 10,
+          "dxy": {
+            "hit": 9,
+            "miss": 23,
+            "no_call": 9,
+            "scored": 32,
+            "accuracy_pct": 28.13
+          }
+        },
+        {
+          "field": "fx_eurusd_momentum_1s_pct",
+          "cited": 39,
+          "share_of_64_answers_pct": 60.94,
+          "trade_yes": 9,
+          "dxy": {
+            "hit": 10,
+            "miss": 18,
+            "no_call": 11,
+            "scored": 28,
+            "accuracy_pct": 35.71
+          }
+        },
+        {
+          "field": "us_de_2y_spread_d5_bps",
+          "cited": 33,
+          "share_of_64_answers_pct": 51.56,
+          "trade_yes": 11,
+          "dxy": {
+            "hit": 12,
+            "miss": 12,
+            "no_call": 9,
+            "scored": 24,
+            "accuracy_pct": 50
+          }
+        },
+        {
+          "field": "us_10y_real_d5_bps",
+          "cited": 17,
+          "share_of_64_answers_pct": 26.56,
+          "trade_yes": 4,
+          "dxy": {
+            "hit": 6,
+            "miss": 7,
+            "no_call": 4,
+            "scored": 13,
+            "accuracy_pct": 46.15
+          }
+        },
+        {
+          "field": "us_2y_d5_bps",
+          "cited": 16,
+          "share_of_64_answers_pct": 25,
+          "trade_yes": 1,
+          "dxy": {
+            "hit": 4,
+            "miss": 8,
+            "no_call": 4,
+            "scored": 12,
+            "accuracy_pct": 33.33
+          }
+        },
+        {
+          "field": "fx_eurusd_momentum_5s_pct",
+          "cited": 15,
+          "share_of_64_answers_pct": 23.44,
+          "trade_yes": 1,
+          "dxy": {
+            "hit": 1,
+            "miss": 8,
+            "no_call": 6,
+            "scored": 9,
+            "accuracy_pct": 11.11
+          }
+        },
+        {
+          "field": "gold_d1_pct",
+          "cited": 9,
+          "share_of_64_answers_pct": 14.06,
+          "trade_yes": 0,
+          "dxy": {
+            "hit": 0,
+            "miss": 6,
+            "no_call": 3,
+            "scored": 6,
+            "accuracy_pct": 0
+          }
+        },
+        {
+          "field": "vix_d5_chg",
+          "cited": 7,
+          "share_of_64_answers_pct": 10.94,
+          "trade_yes": 1,
+          "dxy": {
+            "hit": 2,
+            "miss": 4,
+            "no_call": 1,
+            "scored": 6,
+            "accuracy_pct": 33.33
+          }
+        },
+        {
+          "field": "fx_overnight_range_position",
+          "cited": 6,
+          "share_of_64_answers_pct": 9.38,
+          "trade_yes": 1,
+          "dxy": {
+            "hit": 0,
+            "miss": 4,
+            "no_call": 2,
+            "scored": 4,
+            "accuracy_pct": 0
+          }
+        },
+        {
+          "field": "broad_dollar_d5_pct",
+          "cited": 4,
+          "share_of_64_answers_pct": 6.25,
+          "trade_yes": 1,
+          "dxy": {
+            "hit": 1,
+            "miss": 2,
+            "no_call": 1,
+            "scored": 3,
+            "accuracy_pct": 33.33
+          }
+        },
+        {
+          "field": "gold_d5_pct",
+          "cited": 4,
+          "share_of_64_answers_pct": 6.25,
+          "trade_yes": 0,
+          "dxy": {
+            "hit": 3,
+            "miss": 1,
+            "no_call": 0,
+            "scored": 4,
+            "accuracy_pct": 75
+          }
+        },
+        {
+          "field": "nasdaq100_d5_pct",
+          "cited": 1,
+          "share_of_64_answers_pct": 1.56,
+          "trade_yes": 0,
+          "dxy": {
+            "hit": 0,
+            "miss": 0,
+            "no_call": 1,
+            "scored": 0,
+            "accuracy_pct": null
+          }
+        }
+      ],
+      "never_cited_fields": [
+        "vix_level",
+        "us_2y_yield",
+        "us_10y_real_yield",
+        "de_2y_yield",
+        "broad_dollar_d1_pct",
+        "fx_eurusd_volatility_120h_pct",
+        "fx_eurusd_volatility_ratio_60s",
+        "fx_overnight_range_pips",
+        "gold_price",
+        "nasdaq100_price",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "by_conviction_band_top_cited": {
+        "1": [
+          {
+            "field": "fx_overnight_range_position",
+            "cited": 3
+          },
+          {
+            "field": "fx_usdjpy_momentum_1s_pct",
+            "cited": 3
+          },
+          {
+            "field": "fx_eurusd_momentum_1s_pct",
+            "cited": 2
+          },
+          {
+            "field": "us_2y_d5_bps",
+            "cited": 1
+          },
+          {
+            "field": "us_de_2y_spread_d5_bps",
+            "cited": 1
+          }
+        ],
+        "2": [
+          {
+            "field": "fx_usdjpy_momentum_1s_pct",
+            "cited": 18
+          },
+          {
+            "field": "fx_eurusd_momentum_1s_pct",
+            "cited": 16
+          },
+          {
+            "field": "us_de_2y_spread_d5_bps",
+            "cited": 11
+          },
+          {
+            "field": "us_2y_d5_bps",
+            "cited": 9
+          },
+          {
+            "field": "us_10y_real_d5_bps",
+            "cited": 8
+          }
+        ],
+        "3": [
+          {
+            "field": "us_de_2y_spread_d5_bps",
+            "cited": 9
+          },
+          {
+            "field": "fx_eurusd_momentum_1s_pct",
+            "cited": 9
+          },
+          {
+            "field": "fx_usdjpy_momentum_1s_pct",
+            "cited": 8
+          },
+          {
+            "field": "us_10y_real_d5_bps",
+            "cited": 4
+          },
+          {
+            "field": "us_2y_d5_bps",
+            "cited": 2
+          }
+        ],
+        "4": [
+          {
+            "field": "us_de_2y_spread_d5_bps",
+            "cited": 3
+          },
+          {
+            "field": "fx_usdjpy_momentum_1s_pct",
+            "cited": 3
+          },
+          {
+            "field": "us_10y_real_d5_bps",
+            "cited": 1
+          },
+          {
+            "field": "fx_eurusd_momentum_1s_pct",
+            "cited": 1
+          },
+          {
+            "field": "fx_eurusd_momentum_5s_pct",
+            "cited": 1
+          }
+        ],
+        "5": [],
+        "null": [
+          {
+            "field": "fx_eurusd_momentum_1s_pct",
+            "cited": 11
+          },
+          {
+            "field": "us_de_2y_spread_d5_bps",
+            "cited": 9
+          },
+          {
+            "field": "fx_usdjpy_momentum_1s_pct",
+            "cited": 9
+          },
+          {
+            "field": "fx_eurusd_momentum_5s_pct",
+            "cited": 6
+          },
+          {
+            "field": "us_2y_d5_bps",
+            "cited": 4
+          }
+        ]
+      }
+    }
+  },
+  "coverage_sensitivity": {
+    "complete_mornings": 29,
+    "mornings_with_a_gap": 35,
+    "complete_24_of_24": {
+      "DXY": {
+        "llm": {
+          "sessions": 29,
+          "hit": 8,
+          "miss": 14,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 7,
+          "scored": 22,
+          "accuracy_pct": 36.36,
+          "wilson_lower_95_pct": 19.73
+        },
+        "engine": {
+          "sessions": 29,
+          "hit": 15,
+          "miss": 14,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 29,
+          "accuracy_pct": 51.72,
+          "wilson_lower_95_pct": 34.43
+        }
+      },
+      "EURUSD": {
+        "llm": {
+          "sessions": 29,
+          "hit": 7,
+          "miss": 13,
+          "flat": 2,
+          "no_outcome": 0,
+          "no_call": 7,
+          "scored": 20,
+          "accuracy_pct": 35,
+          "wilson_lower_95_pct": 18.12
+        },
+        "engine": {
+          "sessions": 29,
+          "hit": 13,
+          "miss": 13,
+          "flat": 3,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 26,
+          "accuracy_pct": 50,
+          "wilson_lower_95_pct": 32.06
+        }
+      },
+      "XAUUSD": {
+        "llm": {
+          "sessions": 29,
+          "hit": 6,
+          "miss": 10,
+          "flat": 6,
+          "no_outcome": 0,
+          "no_call": 7,
+          "scored": 16,
+          "accuracy_pct": 37.5,
+          "wilson_lower_95_pct": 18.48
+        },
+        "engine": {
+          "sessions": 29,
+          "hit": 11,
+          "miss": 10,
+          "flat": 8,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 21,
+          "accuracy_pct": 52.38,
+          "wilson_lower_95_pct": 32.37
+        }
+      },
+      "NAS100": {
+        "llm": {
+          "sessions": 29,
+          "hit": 10,
+          "miss": 8,
+          "flat": 4,
+          "no_outcome": 0,
+          "no_call": 7,
+          "scored": 18,
+          "accuracy_pct": 55.56,
+          "wilson_lower_95_pct": 33.72
+        },
+        "engine": {
+          "sessions": 29,
+          "hit": 12,
+          "miss": 11,
+          "flat": 6,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 23,
+          "accuracy_pct": 52.17,
+          "wilson_lower_95_pct": 32.96
+        }
+      },
+      "BTCUSD": {
+        "llm": {
+          "sessions": 29,
+          "hit": 6,
+          "miss": 9,
+          "flat": 7,
+          "no_outcome": 0,
+          "no_call": 7,
+          "scored": 15,
+          "accuracy_pct": 40,
+          "wilson_lower_95_pct": 19.82
+        },
+        "engine": {
+          "sessions": 29,
+          "hit": 9,
+          "miss": 10,
+          "flat": 10,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 19,
+          "accuracy_pct": 47.37,
+          "wilson_lower_95_pct": 27.33
+        }
+      }
+    },
+    "with_a_gap": {
+      "DXY": {
+        "llm": {
+          "sessions": 35,
+          "hit": 8,
+          "miss": 17,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 10,
+          "scored": 25,
+          "accuracy_pct": 32,
+          "wilson_lower_95_pct": 17.2
+        },
+        "engine": {
+          "sessions": 35,
+          "hit": 12,
+          "miss": 23,
+          "flat": 0,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 35,
+          "accuracy_pct": 34.29,
+          "wilson_lower_95_pct": 20.83
+        }
+      },
+      "EURUSD": {
+        "llm": {
+          "sessions": 35,
+          "hit": 6,
+          "miss": 11,
+          "flat": 2,
+          "no_outcome": 6,
+          "no_call": 10,
+          "scored": 17,
+          "accuracy_pct": 35.29,
+          "wilson_lower_95_pct": 17.31
+        },
+        "engine": {
+          "sessions": 35,
+          "hit": 10,
+          "miss": 13,
+          "flat": 2,
+          "no_outcome": 10,
+          "no_call": 0,
+          "scored": 23,
+          "accuracy_pct": 43.48,
+          "wilson_lower_95_pct": 25.63
+        }
+      },
+      "XAUUSD": {
+        "llm": {
+          "sessions": 35,
+          "hit": 12,
+          "miss": 9,
+          "flat": 4,
+          "no_outcome": 0,
+          "no_call": 10,
+          "scored": 21,
+          "accuracy_pct": 57.14,
+          "wilson_lower_95_pct": 36.55
+        },
+        "engine": {
+          "sessions": 35,
+          "hit": 19,
+          "miss": 11,
+          "flat": 5,
+          "no_outcome": 0,
+          "no_call": 0,
+          "scored": 30,
+          "accuracy_pct": 63.33,
+          "wilson_lower_95_pct": 45.51
+        }
+      },
+      "NAS100": {
+        "llm": {
+          "sessions": 35,
+          "hit": 6,
+          "miss": 15,
+          "flat": 1,
+          "no_outcome": 3,
+          "no_call": 10,
+          "scored": 21,
+          "accuracy_pct": 28.57,
+          "wilson_lower_95_pct": 13.81
+        },
+        "engine": {
+          "sessions": 35,
+          "hit": 13,
+          "miss": 17,
+          "flat": 2,
+          "no_outcome": 3,
+          "no_call": 0,
+          "scored": 30,
+          "accuracy_pct": 43.33,
+          "wilson_lower_95_pct": 27.38
+        }
+      },
+      "BTCUSD": {
+        "llm": {
+          "sessions": 35,
+          "hit": 7,
+          "miss": 14,
+          "flat": 4,
+          "no_outcome": 0,
+          "no_call": 10,
+          "scored": 21,
+          "accuracy_pct": 33.33,
+          "wilson_lower_95_pct": 17.19
+        },
+        "engine": {
+          "sessions": 35,
+          "hit": 11,
+          "miss": 17,
+          "flat": 6,
+          "no_outcome": 1,
+          "no_call": 0,
+          "scored": 28,
+          "accuracy_pct": 39.29,
+          "wilson_lower_95_pct": 23.57
+        }
+      }
+    },
+    "reading": "DXY: the challenger scored 8 of 22 (36.36%) on the 29 complete mornings and 8 of 25 (32%) on the 35 with a gap; the engine scored 15 of 29 (51.72%) and 12 of 35 (34.29%). A split this small is a sensitivity check, not a finding."
+  },
+  "gatherer_reconciliation": {
+    "dataset": {
+      "series": "usd-l1-london-pit-conditional",
+      "version": 12,
+      "seal_id": "h1-v12",
+      "set_sha256": "e457c60e2a79e60af92cdc4e4503573bacfd2367e19f74d45f435ed69fdfa0af",
+      "sealed_on": "2026-12-27",
+      "window": {
+        "file": "data/usd-layer1-inputs/window-v1.json",
+        "start": "2024-12-01",
+        "end": "2026-11-30",
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30",
+        "sessions": 521
+      },
+      "seal_record": "data/usd-layer1-inputs/usd-25f-dataset-v12-seal-record-v1.json",
+      "both_packs_declare_it": true
+    },
+    "latest_gatherer_field_pack": {
+      "note": "the Data Gatherer phase 20 24-field candidate of 2026-12-27 (fields-24-candidate.json) is the newest field pack it declares; it is private, not committed here, and was not the source of either challenger pack. Its identity is recorded here; what it would change on these two samples is transcribed in INPUT_COVERAGE_AUDIT_20261227.md and re-readable with --gatherer-pack <path>",
+      "schema": "usd-25f-fields-24-candidate-v2",
+      "bytes": 484051,
+      "sha256": "e169e0f83153783cdf4b2e9c3f11766d91e839a90ab2962c9f7e7d3081c9a800"
+    },
+    "five_market_samples": {
+      "looked_for": "the Data Gatherer five balanced 32-correct/32-incorrect market samples",
+      "found_in_this_checkout": false,
+      "searched": [
+        "data/usd-layer1-inputs (every JSON in this checkout)",
+        "docs/research/usd-session and docs/dashboard-design",
+        "docs/orchestration and the 25-factor owner-decision and requirements notes",
+        "the Data Gatherer checkout and its private usd25f store (file names and contents)"
+      ],
+      "what_the_repositories_do_hold": {
+        "sealed_v12_market_outcome_totals": {
+          "DXY": {
+            "basis": "the 84-morning frame of the sealed version 12 run (selection.json#frame)",
+            "hit": 37,
+            "miss": 47,
+            "scored": 84
+          },
+          "EURUSD": {
+            "basis": "sealed version 12 / Phase 22 four-market directional results",
+            "hit": 32,
+            "miss": 37,
+            "flat": 20,
+            "no_outcome": 20,
+            "scored": 69,
+            "calls": 109
+          },
+          "XAUUSD": {
+            "basis": "sealed version 12 / Phase 22 four-market directional results",
+            "hit": 50,
+            "miss": 35,
+            "flat": 21,
+            "no_outcome": 3,
+            "scored": 85,
+            "calls": 109
+          },
+          "NAS100": {
+            "basis": "sealed version 12 / Phase 22 four-market directional results",
+            "hit": 46,
+            "miss": 43,
+            "flat": 14,
+            "no_outcome": 6,
+            "scored": 89,
+            "calls": 109
+          },
+          "BTCUSD": {
+            "basis": "Phase 22 FTMO BTCUSD broker crypto CFD hourly mid series",
+            "hit": 39,
+            "miss": 40,
+            "flat": 28,
+            "no_outcome": 2,
+            "scored": 79,
+            "calls": 109
+          }
+        },
+        "v2_primary_sample": {
+          "mornings": 54,
+          "engine_hit": 27,
+          "engine_miss": 27
+        },
+        "v2_extended_sample": {
+          "mornings": 64,
+          "engine_hit": 27,
+          "engine_miss": 37
+        },
+        "llm_outcomes_by_market_on_the_64": {
+          "DXY": {
+            "hit": 16,
+            "miss": 31,
+            "flat": 0,
+            "no_outcome": 0,
+            "no_call": 17,
+            "scored": 47,
+            "accuracy_pct": 34.04
+          },
+          "EURUSD": {
+            "hit": 13,
+            "miss": 24,
+            "flat": 4,
+            "no_outcome": 6,
+            "no_call": 17,
+            "scored": 37,
+            "accuracy_pct": 35.14
+          },
+          "XAUUSD": {
+            "hit": 18,
+            "miss": 19,
+            "flat": 10,
+            "no_outcome": 0,
+            "no_call": 17,
+            "scored": 37,
+            "accuracy_pct": 48.65
+          },
+          "NAS100": {
+            "hit": 16,
+            "miss": 23,
+            "flat": 5,
+            "no_outcome": 3,
+            "no_call": 17,
+            "scored": 39,
+            "accuracy_pct": 41.03
+          },
+          "BTCUSD": {
+            "hit": 13,
+            "miss": 23,
+            "flat": 11,
+            "no_outcome": 0,
+            "no_call": 17,
+            "scored": 36,
+            "accuracy_pct": 36.11
+          }
+        },
+        "engine_outcomes_by_market_on_the_64": {
+          "DXY": {
+            "hit": 27,
+            "miss": 37,
+            "flat": 0,
+            "no_outcome": 0,
+            "no_call": 0,
+            "scored": 64,
+            "accuracy_pct": 42.19
+          },
+          "EURUSD": {
+            "hit": 23,
+            "miss": 26,
+            "flat": 5,
+            "no_outcome": 10,
+            "no_call": 0,
+            "scored": 49,
+            "accuracy_pct": 46.94
+          },
+          "XAUUSD": {
+            "hit": 30,
+            "miss": 21,
+            "flat": 13,
+            "no_outcome": 0,
+            "no_call": 0,
+            "scored": 51,
+            "accuracy_pct": 58.82
+          },
+          "NAS100": {
+            "hit": 25,
+            "miss": 28,
+            "flat": 8,
+            "no_outcome": 3,
+            "no_call": 0,
+            "scored": 53,
+            "accuracy_pct": 47.17
+          },
+          "BTCUSD": {
+            "hit": 20,
+            "miss": 27,
+            "flat": 16,
+            "no_outcome": 1,
+            "no_call": 0,
+            "scored": 47,
+            "accuracy_pct": 42.55
+          }
+        }
+      },
+      "needed": "the file, sample ids or rule that defines the five 32/32 market samples; no such record exists in either checkout, so none can be reconciled against the payload until it is named"
+    }
+  },
+  "remaining_data_requirements": {
+    "stale_readings": {
+      "v2_purchased_over_age_bound": 0,
+      "ladder_proposed_over_age_bound": 0,
+      "reading": "no supplied reading is older than its declared age bound in either pack: the shortfall is missing evidence, not staleness"
+    },
+    "field_gaps": [
+      {
+        "field": "broad_dollar_d5_pct",
+        "group": "broad_dollar_and_usd_crosses",
+        "series": "h10_broad_dollar",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f5-dxy-delta"
+        ],
+        "v2_purchased_missing": 29,
+        "v2_purchased_sessions": [
+          "S01",
+          "S05",
+          "S10",
+          "S13",
+          "S14",
+          "S15",
+          "S20",
+          "S23",
+          "S24",
+          "S25",
+          "S27",
+          "S28",
+          "S30",
+          "S31",
+          "S34",
+          "S38",
+          "S39",
+          "S40",
+          "S44",
+          "S47",
+          "S49",
+          "S51",
+          "S54",
+          "S55",
+          "S56",
+          "S58",
+          "S60",
+          "S62",
+          "S64"
+        ],
+        "ladder_proposed_missing": 18,
+        "ladder_proposed_sessions": [
+          "L04",
+          "L05",
+          "L07",
+          "L09",
+          "L12",
+          "L14",
+          "L17",
+          "L18",
+          "L19",
+          "L20",
+          "L21",
+          "L31",
+          "L32",
+          "L34",
+          "L36",
+          "L37",
+          "L40",
+          "L41"
+        ],
+        "over_age_bound": 0
+      },
+      {
+        "field": "broad_dollar_d1_pct",
+        "group": "broad_dollar_and_usd_crosses",
+        "series": "h10_broad_dollar",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f5-dxy-delta"
+        ],
+        "v2_purchased_missing": 29,
+        "v2_purchased_sessions": [
+          "S01",
+          "S05",
+          "S10",
+          "S13",
+          "S14",
+          "S15",
+          "S20",
+          "S23",
+          "S24",
+          "S25",
+          "S27",
+          "S28",
+          "S30",
+          "S31",
+          "S34",
+          "S38",
+          "S39",
+          "S40",
+          "S44",
+          "S47",
+          "S49",
+          "S51",
+          "S54",
+          "S55",
+          "S56",
+          "S58",
+          "S60",
+          "S62",
+          "S64"
+        ],
+        "ladder_proposed_missing": 18,
+        "ladder_proposed_sessions": [
+          "L04",
+          "L05",
+          "L07",
+          "L09",
+          "L12",
+          "L14",
+          "L17",
+          "L18",
+          "L19",
+          "L20",
+          "L21",
+          "L31",
+          "L32",
+          "L34",
+          "L36",
+          "L37",
+          "L40",
+          "L41"
+        ],
+        "over_age_bound": 0
+      },
+      {
+        "field": "vix_d5_chg",
+        "group": "vix_five_session_change",
+        "series": "cboe_vix_close",
+        "observations_required": 6,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "live.f1-vix-level",
+          "risk.vix-level-and-change-at-cutoff",
+          "live.f9-dollar-smile"
+        ],
+        "v2_purchased_missing": 5,
+        "v2_purchased_sessions": [
+          "S06",
+          "S19",
+          "S34",
+          "S47",
+          "S59"
+        ],
+        "ladder_proposed_missing": 5,
+        "ladder_proposed_sessions": [
+          "L05",
+          "L07",
+          "L11",
+          "L26",
+          "L35"
+        ],
+        "over_age_bound": 0
+      },
+      {
+        "field": "fx_eurusd_momentum_1s_pct",
+        "group": "session_momentum",
+        "series": "eurusd_h1_tape",
+        "observations_required": 2,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ],
+        "v2_purchased_missing": 1,
+        "v2_purchased_sessions": [
+          "S06"
+        ],
+        "ladder_proposed_missing": 1,
+        "ladder_proposed_sessions": [
+          "L05"
+        ],
+        "over_age_bound": 0
+      },
+      {
+        "field": "fx_eurusd_momentum_5s_pct",
+        "group": "session_momentum",
+        "series": "eurusd_h1_tape",
+        "observations_required": 6,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ],
+        "v2_purchased_missing": 5,
+        "v2_purchased_sessions": [
+          "S06",
+          "S19",
+          "S34",
+          "S47",
+          "S59"
+        ],
+        "ladder_proposed_missing": 5,
+        "ladder_proposed_sessions": [
+          "L05",
+          "L07",
+          "L11",
+          "L26",
+          "L35"
+        ],
+        "over_age_bound": 0
+      },
+      {
+        "field": "fx_usdjpy_momentum_1s_pct",
+        "group": "session_momentum",
+        "series": "usdjpy_h1_tape",
+        "observations_required": 2,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "fx.usd-session-momentum"
+        ],
+        "v2_purchased_missing": 1,
+        "v2_purchased_sessions": [
+          "S06"
+        ],
+        "ladder_proposed_missing": 1,
+        "ladder_proposed_sessions": [
+          "L05"
+        ],
+        "over_age_bound": 0
+      },
+      {
+        "field": "nasdaq100_price",
+        "group": "equity_proxy",
+        "series": "nasdaq100_h1_tape",
+        "observations_required": 1,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f10-equity-versus-usd"
+        ],
+        "v2_purchased_missing": 2,
+        "v2_purchased_sessions": [
+          "S25",
+          "S42"
+        ],
+        "ladder_proposed_missing": 0,
+        "ladder_proposed_sessions": [],
+        "over_age_bound": 0
+      },
+      {
+        "field": "nasdaq100_d5_pct",
+        "group": "equity_proxy",
+        "series": "nasdaq100_h1_tape",
+        "observations_required": 6,
+        "age_profile": "intraday_bar",
+        "max_age_business_days": 1,
+        "required_by": [
+          "live.f10-equity-versus-usd",
+          "risk.risk-on-off-cross-asset-state"
+        ],
+        "v2_purchased_missing": 6,
+        "v2_purchased_sessions": [
+          "S11",
+          "S24",
+          "S25",
+          "S42",
+          "S61",
+          "S62"
+        ],
+        "ladder_proposed_missing": 1,
+        "ladder_proposed_sessions": [
+          "L05"
+        ],
+        "over_age_bound": 0
+      },
+      {
+        "field": "usdjpy_d1_pct",
+        "group": "broad_dollar_and_usd_crosses",
+        "series": "h10_usdjpy",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "risk.usd-safe-haven-demand"
+        ],
+        "v2_purchased_missing": 29,
+        "v2_purchased_sessions": [
+          "S01",
+          "S05",
+          "S10",
+          "S13",
+          "S14",
+          "S15",
+          "S20",
+          "S23",
+          "S24",
+          "S25",
+          "S27",
+          "S28",
+          "S30",
+          "S31",
+          "S34",
+          "S38",
+          "S39",
+          "S40",
+          "S44",
+          "S47",
+          "S49",
+          "S51",
+          "S54",
+          "S55",
+          "S56",
+          "S58",
+          "S60",
+          "S62",
+          "S64"
+        ],
+        "ladder_proposed_missing": 18,
+        "ladder_proposed_sessions": [
+          "L04",
+          "L05",
+          "L07",
+          "L09",
+          "L12",
+          "L14",
+          "L17",
+          "L18",
+          "L19",
+          "L20",
+          "L21",
+          "L31",
+          "L32",
+          "L34",
+          "L36",
+          "L37",
+          "L40",
+          "L41"
+        ],
+        "over_age_bound": 0
+      },
+      {
+        "field": "usdchf_d1_pct",
+        "group": "broad_dollar_and_usd_crosses",
+        "series": "h10_usdchf",
+        "observations_required": 2,
+        "age_profile": "fred_daily",
+        "max_age_business_days": 4,
+        "required_by": [
+          "risk.usd-safe-haven-demand"
+        ],
+        "v2_purchased_missing": 29,
+        "v2_purchased_sessions": [
+          "S01",
+          "S05",
+          "S10",
+          "S13",
+          "S14",
+          "S15",
+          "S20",
+          "S23",
+          "S24",
+          "S25",
+          "S27",
+          "S28",
+          "S30",
+          "S31",
+          "S34",
+          "S38",
+          "S39",
+          "S40",
+          "S44",
+          "S47",
+          "S49",
+          "S51",
+          "S54",
+          "S55",
+          "S56",
+          "S58",
+          "S60",
+          "S62",
+          "S64"
+        ],
+        "ladder_proposed_missing": 18,
+        "ladder_proposed_sessions": [
+          "L04",
+          "L05",
+          "L07",
+          "L09",
+          "L12",
+          "L14",
+          "L17",
+          "L18",
+          "L19",
+          "L20",
+          "L21",
+          "L31",
+          "L32",
+          "L34",
+          "L36",
+          "L37",
+          "L40",
+          "L41"
+        ],
+        "over_age_bound": 0
+      }
+    ],
+    "gap_groups": {
+      "broad_dollar_and_usd_crosses": {
+        "fields": [
+          "broad_dollar_d5_pct",
+          "broad_dollar_d1_pct",
+          "usdjpy_d1_pct",
+          "usdchf_d1_pct"
+        ],
+        "v2_missing": 116,
+        "ladder_missing": 72
+      },
+      "vix_five_session_change": {
+        "fields": [
+          "vix_d5_chg"
+        ],
+        "v2_missing": 5,
+        "ladder_missing": 5
+      },
+      "session_momentum": {
+        "fields": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_eurusd_momentum_5s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "v2_missing": 7,
+        "ladder_missing": 7
+      },
+      "equity_proxy": {
+        "fields": [
+          "nasdaq100_price",
+          "nasdaq100_d5_pct"
+        ],
+        "v2_missing": 8,
+        "ladder_missing": 1
+      }
+    },
+    "factor_classes": {
+      "numeric_partial": [
+        "live.f1-vix-level",
+        "live.f5-dxy-delta",
+        "live.f10-equity-versus-usd",
+        "fx.usd-session-momentum",
+        "risk.usd-safe-haven-demand"
+      ],
+      "consolidated_into_another_factor": [
+        "risk.vix-level-and-change-at-cutoff",
+        "live.f3-us-de-2y-spread-delta",
+        "rates.us-front-end-delta",
+        "rates.real-yield-delta",
+        "live.f9-dollar-smile",
+        "risk.risk-on-off-cross-asset-state"
+      ],
+      "numeric_complete": [
+        "live.f2-us-2y-delta",
+        "live.f4-real-yield-delta",
+        "rates.relative-front-end-delta",
+        "live.f6-gold-delta",
+        "fx.usd-overnight-range-position",
+        "fx.usd-session-volatility-regime",
+        "data.quality-gate-for-abstention"
+      ],
+      "no_operational_representation": [
+        "rates.term-premium-and-curve",
+        "rates.credit-spread-delta",
+        "live.f7-economic-surprise",
+        "macro.release-surprise-at-first-print"
+      ],
+      "context_flag_only": [
+        "live.f8-fed-bias",
+        "calendar.known-releases-between-cutoff-and-endpoint",
+        "calendar.days-since-and-until-high-impact-events"
+      ]
+    },
+    "factors_with_no_operational_representation": [
+      {
+        "factor_id": "rates.term-premium-and-curve",
+        "name": "Term premium and curve",
+        "rulebook_role": "excluded",
+        "requirement_state": "EXCLUDED",
+        "required_observations": [
+          "req:dgs10",
+          "req:dgs2",
+          "req:optional-term-premium-model-output-and-parameters"
+        ]
+      },
+      {
+        "factor_id": "rates.credit-spread-delta",
+        "name": "Credit spread delta",
+        "rulebook_role": "excluded",
+        "requirement_state": "EXCLUDED",
+        "required_observations": [
+          "req:named-hy-oas-series",
+          "req:index-composition-version",
+          "req:release-age"
+        ]
+      },
+      {
+        "factor_id": "live.f7-economic-surprise",
+        "name": "US economic surprise",
+        "rulebook_role": "event_missing",
+        "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "required_observations": [
+          "req:first-actual",
+          "req:pre-release-consensus-and-as-of-time",
+          "req:prior-value-known",
+          "req:event-component-unit-period",
+          "req:standardisation-scale"
+        ]
+      },
+      {
+        "factor_id": "macro.release-surprise-at-first-print",
+        "name": "Release surprise at first print",
+        "rulebook_role": "event_missing",
+        "requirement_state": "REQUIRED_SOURCE_OWNER_DECISION",
+        "required_observations": [
+          "req:first-actual",
+          "req:pre-release-consensus",
+          "req:component-unit-period",
+          "req:release-timestamps"
+        ]
+      }
+    ],
+    "factors_with_context_only": [
+      {
+        "factor_id": "live.f8-fed-bias",
+        "name": "Fed bias text",
+        "required_observations": [
+          "req:official-statements-projections-minutes-speeches",
+          "req:release-timestamps",
+          "req:prior-comparator",
+          "req:extractor-id-version",
+          "req:expectation-reference"
+        ],
+        "what_travels": "fed_bias_at_cutoff object (available, shift, bias, score, age_calendar_days): a labelled reading, not one of the 24 model fields"
+      },
+      {
+        "factor_id": "calendar.known-releases-between-cutoff-and-endpoint",
+        "name": "Known releases inside the window",
+        "required_observations": [
+          "input:calendar"
+        ],
+        "what_travels": "release_calendar_staged boolean only: no release identity, time or window list travels"
+      },
+      {
+        "factor_id": "calendar.days-since-and-until-high-impact-events",
+        "name": "Distance from high-impact events",
+        "required_observations": [
+          "input:calendar"
+        ],
+        "what_travels": "release_calendar_staged boolean only: no event dates or day counts travel"
+      }
+    ],
+    "factors_with_partial_numeric_coverage": [
+      {
+        "factor_id": "live.f1-vix-level",
+        "name": "VIX level and risk regime",
+        "missing_by_field": {
+          "vix_d5_chg": 5
+        }
+      },
+      {
+        "factor_id": "live.f5-dxy-delta",
+        "name": "DXY / broad dollar delta",
+        "missing_by_field": {
+          "broad_dollar_d5_pct": 29,
+          "broad_dollar_d1_pct": 29
+        }
+      },
+      {
+        "factor_id": "live.f10-equity-versus-usd",
+        "name": "Equity versus USD",
+        "missing_by_field": {
+          "nasdaq100_d5_pct": 6,
+          "nasdaq100_price": 2
+        }
+      },
+      {
+        "factor_id": "fx.usd-session-momentum",
+        "name": "USD session momentum",
+        "missing_by_field": {
+          "fx_eurusd_momentum_1s_pct": 1,
+          "fx_eurusd_momentum_5s_pct": 5,
+          "fx_usdjpy_momentum_1s_pct": 1
+        }
+      },
+      {
+        "factor_id": "risk.usd-safe-haven-demand",
+        "name": "USD safe-haven demand",
+        "missing_by_field": {
+          "usdjpy_d1_pct": 29,
+          "usdchf_d1_pct": 29
+        }
+      }
+    ]
+  },
+  "proposed_expanded_assessment_scope": {
+    "status": "PROPOSED_FOR_APPROVAL: nothing in this list is built, run, registered or paid for",
+    "principle": "every item below reads only the answers already purchased in execution 8308 and the committed files; no item asks a model anything, and no programmatic rule, weight or threshold is designed or changed",
+    "items": [
+      {
+        "id": "A1",
+        "title": "conviction bands across the five benchmarks",
+        "what": "the band table the report prints for DXY, extended to EUR/USD, XAU/USD, NAS100 and BTC/USD, with the trade answers per band",
+        "state": "computed from the 64 bought assessments in this file; publishing it needs no paid request",
+        "evidence": "conviction 1 and 2 never carry a trade answer; 10 of 12 band-3 answers and 3 of 3 band-4 answers do; band 5 was never used"
+      },
+      {
+        "id": "A2",
+        "title": "factor utilisation from the model's own key_factors",
+        "what": "which of the 24 supplied fields the model named, how often, with what DXY result, and by band",
+        "state": "computed in this file; publishing it needs no paid request",
+        "evidence": "192 citations over 64 answers; 12 fields cited, 12 never cited; 0 citations of a field that was null that morning"
+      },
+      {
+        "id": "A3",
+        "title": "coverage-gated sensitivity reading",
+        "what": "the same answers split by whether the morning carried all 24 fields (29 mornings) or at least one gap (35 mornings)",
+        "state": "computed in this file as a sensitivity check only; it is not a second verdict and does not replace the report figure",
+        "evidence": "DXY: the challenger scored 8 of 22 (36.36%) on the 29 complete mornings and 8 of 25 (32%) on the 35 with a gap; the engine scored 15 of 29 (51.72%) and 12 of 35 (34.29%). A split this small is a sensitivity check, not a finding."
+      },
+      {
+        "id": "A4",
+        "title": "rebuild both payload packs from the newest Data Gatherer 24-field candidate before any further paid request",
+        "what": "the two packs were built from the version 12 inputs, whose broad-dollar and USD-cross fields are absent on 29 of 64 and 18 of 41 mornings; the Data Gatherer phase 20 candidate of 2026-12-27 carries those fields for every session",
+        "state": "needs approval: it changes the payload bytes, so a new pack digest and a new registration would be required before any execution",
+        "evidence": "V2 pack 136 of 1536 cells missing (29 complete mornings); ladder pack 85 of 984 missing (20 complete)"
+      },
+      {
+        "id": "A5",
+        "title": "name the five balanced 32/32 market samples",
+        "what": "the record the Data Gatherer holds that defines five market samples of 32 correct and 32 incorrect; no file, sample id or rule for it is in either checkout",
+        "state": "blocked on the reference; nothing can be reconciled against it until it is named"
+      },
+      {
+        "id": "A6",
+        "title": "sources for the factors the payload cannot represent",
+        "what": "5 factors read numeric fields that are partly missing, 4 have no operational representation and 3 travel as a context flag only",
+        "state": "collection question for the Data Gatherer and the owner; no paid model request depends on it now"
+      }
+    ],
+    "not_proposed": [
+      "any further paid model request: the 41-session ladder stays prepared, packed, unrun and owner-paused",
+      "any change to the programmatic engine, its weights, rule, thresholds or band formula",
+      "any change to a measured figure in the report, the results file or the dashboard page",
+      "any execution on the 41 ladder mornings"
+    ]
+  },
+  "limits": [
+    "this is an audit of what the payload supplied, not of what the sources hold: a cell counted missing here is missing from the pack that was sent, and the Data Gatherer may hold the reading",
+    "the ladder pack of 41 mornings is the paused proposal and was never sent to a model; its coverage is reported because it is already built and would be the payload of any further request",
+    "a gap is counted per field per morning: the missing cells are counts of absent observations, not of wrong ones",
+    "conviction is the analyst own 1 to 5 answer and not the rulebook band; key_factors are the fields the model named and carry no weight",
+    "the coverage-gated split is a sensitivity reading on the same answers and is not a second verdict",
+    "none of the factors with no operational representation is counted as missing data by the engine: the rulebook excludes two and marks two event-missing",
+    "the five balanced 32/32 market samples named in the request were not found in either checkout; the five-market records that do exist are reproduced in gatherer_reconciliation and are not the same thing"
+  ],
+  "not_claimed": [
+    "no verdict, no edge, no approval, no validated factor and no position",
+    "no paid request: nothing in this audit calls a model or the network",
+    "no change to the report, the results file, the ladder selection, the packs, the rulebook, the engine or the dashboard",
+    "no claim that the payload carried the wrong dataset: it carried the version 12 inputs it named, and the audit states what those inputs held"
+  ]
+}

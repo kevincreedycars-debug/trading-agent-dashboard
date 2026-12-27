@@ -257,3 +257,28 @@ For both analysis engines, per the Compare node and the L2L artefact:
   `usd_l1_input_contract`, `usd_l1_market_readiness`); none of them reads a challenger file, and none was
   touched here.
 
+
+
+## The input coverage audit (2026-12-27)
+
+- **Note**: `docs/research/usd-session/llm-challenger-v2/INPUT_COVERAGE_AUDIT_20261227.md`; machine-readable
+  matrix `data/usd-layer1-inputs/usd-llm-challenger-v2-input-coverage-v1.json` (schema
+  `usd-l1-llm-challenger-v2-input-coverage-v1`, 176,027 bytes, sha256
+  `b9613ae1a50462473a1483412cd1223c785d5bdc23efae87831d06cb9442a372`), written by
+  `scripts/audit_usd_llm_challenger_v2_inputs.js [--check] [--gatherer-pack <path>]` from committed files alone.
+- **What it found**: 29 of the 64 purchased mornings carried all 24 fields (136 cells absent); the 41-session
+  ladder pack, prepared and unrun, 20 of 41 (85 cells absent); no supplied reading is older than its declared age
+  bound. Of the 25 adjudication factors: 7 numeric_complete, 5 numeric_partial, 6 consolidated_into_another_factor
+  (rulebook `counted_elsewhere`), 3 context_flag_only (`live.f8-fed-bias` and the two calendar rows), 4
+  no_operational_representation (`rates.term-premium-and-curve`, `rates.credit-spread-delta`,
+  `live.f7-economic-surprise`, `macro.release-surprise-at-first-print`).
+- **Conviction and factor use, from execution 8308 only**: bands 1-5 = 4, 28, 12, 3, 0 mornings and 17 NO_CALL; trades
+  only in band 3 (10 of 12) and band 4 (3 of 3); `key_factors` 192 citations across 12 fields, 12 fields never
+  cited, none of a field that was null that morning.
+- **Gatherer reconciliation**: both packs declare sealed dataset version 12 (`h1-v12`); the private phase 20
+  24-field candidate (484,051 bytes, sha256 `e169e0f8...`) would close 124 of the 136 and 84 of the 85 gaps but is
+  not what the packs were built from; the five balanced 32-correct/32-incorrect market samples named in the
+  request were not found in either checkout and are asked about in the reply.
+- **Tests**: `tests/usd_llm_challenger_v2_input_coverage.test.js` 14 tests; 63 of 63 across this file and the six
+  existing challenger suites. The proposed expanded scope (A1-A6) is recorded in the audit file and the note; no
+  paid request was made and the ladder stays paused.
