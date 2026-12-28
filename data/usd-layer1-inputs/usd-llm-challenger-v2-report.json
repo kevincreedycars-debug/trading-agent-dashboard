@@ -1,0 +1,3192 @@
+{
+  "schema_version": "usd-l1-llm-challenger-v2-report",
+  "built_on": "2026-12-27",
+  "experiment_id": "USD-LLM-ANALYSIS-CHALLENGER-V2",
+  "title": "USD LLM Analysis Challenger V2",
+  "status": "DIAGNOSTIC_ONLY",
+  "research_only": true,
+  "builder": "scripts/build_usd_llm_challenger_v2_report.js [--execution <n8n execution capture>] [--check]",
+  "purpose": "one machine-readable account of USD LLM Analysis Challenger V2 for the Coordinator dashboard: the paid run 8308 results over the 64-morning sample, the two L2L mechanics tests on the overlap, and the prepared-but-not-executed second blinded comparison over the 41 ladder-eligible sessions",
+  "authority": "research only: a diagnostic comparison, not an edge, an approval, a rule change, a position or an order; the private five-minute tapes stay out of this repository and nothing here calls a model or a workflow",
+  "provenance": {
+    "compare": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-run-8308-compare.json",
+      "bytes": 360081,
+      "sha256": "20aa046185610962bdae7bb190207bb75776020ccde6b08606aad75d22de11da"
+    },
+    "assessment_export": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-assessment-export.json",
+      "bytes": 73578,
+      "sha256": "4fe3a7c87cc9af6e7ad33d3aec139296d574b6623d7d119b2deb985f790a487f"
+    },
+    "l2l_results": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-l2l-results.json",
+      "bytes": 109151,
+      "sha256": "fbe61cd35566ca335ed3c51862038ebac67e68cc2fa15c390c06b804072f0084"
+    },
+    "ladder_selection": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-ladder-selection.json",
+      "bytes": 47092,
+      "sha256": "6b42da6e2684c57c8bcf26a3ef5bffbc09a919ff8432345238c964278c771854"
+    },
+    "ladder_pack": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-ladder-pack.json",
+      "bytes": 243510,
+      "sha256": "ad452bbc8b9694799424b60f0ec2e1850ceec466068cddd054ebc85b2f43720f"
+    },
+    "run_record": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-run-8308-record.json",
+      "bytes": 1193,
+      "sha256": "bc0419c3d27223e068ebf3bb3010c63381637ef040f37cca074febd12ab66b3d"
+    }
+  },
+  "run": {
+    "execution": {
+      "schema_version": "usd-l1-llm-challenger-v2-run-record",
+      "built_on": "2026-12-27",
+      "research_only": true,
+      "builder": "scripts/build_usd_llm_challenger_v2_report.js --execution <capture>",
+      "execution_id": "8308",
+      "workflow_id": "V43a5gWNOy585o74",
+      "mode": "manual",
+      "status": "success",
+      "started_at": "2026-12-27T18:48:23.442Z",
+      "stopped_at": "2026-12-27T18:50:06.778Z",
+      "duration_seconds": 103.3,
+      "nodes": [
+        {
+          "node": "When clicking Execute workflow",
+          "status": "success",
+          "execution_time_ms": 1
+        },
+        {
+          "node": "Load blinded sample",
+          "status": "success",
+          "execution_time_ms": 1581
+        },
+        {
+          "node": "Prepare blinded prompt",
+          "status": "success",
+          "execution_time_ms": 46
+        },
+        {
+          "node": "Message a model",
+          "status": "success",
+          "execution_time_ms": 100138
+        },
+        {
+          "node": "Validate assessment",
+          "status": "success",
+          "execution_time_ms": 1435
+        },
+        {
+          "node": "Compare against the engine",
+          "status": "success",
+          "execution_time_ms": 40
+        }
+      ],
+      "capture_sha256": "e6d1a55282c92458ebf0ed605036591846e1563c36257ffb7fd159cb6d05ec30"
+    },
+    "model": {
+      "provider": "OpenAI",
+      "node": "Message a model",
+      "model_id": "gpt-6.3-astra",
+      "api": "OpenAI Responses API",
+      "reasoning_effort": "high",
+      "built_in_tools": "disabled",
+      "returned_model": "gpt-6.3-astra",
+      "status": "completed",
+      "incomplete_details": null,
+      "reasoning": {
+        "context": "all_turns",
+        "effort": "high",
+        "mode": "standard",
+        "summary": null
+      },
+      "finish_reason": null
+    },
+    "reply": {
+      "chars": 33171,
+      "note": "one JSON reply, validated without repair; the reply text stays in the compare record and its per-morning content in the assessment export"
+    },
+    "tokens": {
+      "input_tokens": 74137,
+      "cached_input_tokens": 0,
+      "cache_write_tokens": 74134,
+      "output_tokens": 7960,
+      "reasoning_tokens": 310,
+      "total_tokens": 82097
+    },
+    "cost": {
+      "currency": "USD",
+      "rates_read_on": "2026-12-27",
+      "basis": "published OpenAI rates for gpt-6.3-astra, read on 2026-12-27 and recorded in the V1 build record; one request, one price list, no estimate substituted",
+      "requests": 1,
+      "lines": [
+        {
+          "item": "30-minute cache write",
+          "tokens": 74134,
+          "rate_per_million": 10,
+          "cost_usd": 0.74134
+        },
+        {
+          "item": "cached input read",
+          "tokens": 0,
+          "rate_per_million": 0.4,
+          "cost_usd": 0
+        },
+        {
+          "item": "remaining input",
+          "tokens": 3,
+          "rate_per_million": 8,
+          "cost_usd": 0.000024
+        },
+        {
+          "item": "output, reasoning tokens included",
+          "tokens": 7960,
+          "rate_per_million": 40,
+          "cost_usd": 0.3184
+        }
+      ],
+      "total_usd": 1.059764,
+      "total_usd_text": "about $1.06"
+    },
+    "validation": {
+      "sessions": 64,
+      "reordered": false,
+      "fences_stripped": false,
+      "repairs": [],
+      "direction_counts": {
+        "BULLISH": 21,
+        "BEARISH": 26,
+        "NO_CALL": 17
+      },
+      "conviction_counts": {
+        "1": 4,
+        "2": 28,
+        "3": 12,
+        "4": 3,
+        "null": 17
+      },
+      "trades": 13,
+      "abstention_reason_counts": {
+        "null": 47,
+        "conflicting_evidence": 15,
+        "no_clear_edge": 2
+      },
+      "counter_narratives": 64,
+      "reply_chars": 33171
+    }
+  },
+  "sample": {
+    "selection": "extended: every DXY-scored morning V1 never touched; balanced primary: all 27 engine hits plus 27 engine misses drawn by the committed sha256 seed; numbered S01 to S64 by a second digest",
+    "extended": 64,
+    "balanced_primary": 54,
+    "cohorts": {
+      "engine_miss": 37,
+      "engine_hit": 27
+    },
+    "balanced_cohorts": {
+      "engine_miss": 27,
+      "engine_hit": 27
+    },
+    "dataset": {
+      "series": "usd-l1-london-pit-conditional",
+      "version": 12,
+      "seal_id": "h1-v12",
+      "set_sha256": "e457c60e2a79e60af92cdc4e4503573bacfd2367e19f74d45f435ed69fdfa0af",
+      "sealed_on": "2026-12-27",
+      "window": {
+        "file": "data/usd-layer1-inputs/window-v1.json",
+        "start": "2024-12-01",
+        "end": "2026-11-30",
+        "first_session": "2024-12-02",
+        "last_session": "2026-11-30",
+        "sessions": 521
+      }
+    },
+    "adjudication": {
+      "document_id": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04",
+      "repo_path": "docs/research/final/usd/final-asset-analysis/USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04.md",
+      "source_commit": "ce300a2c",
+      "registered_on": "2026-11-04",
+      "sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+      "bytes": 140703,
+      "lines": 780
+    }
+  },
+  "directional": {
+    "basis": "engine and challenger scored by the same sealed polarity rule and the same frozen flat band; accuracy is hits over scored mornings, and the Wilson figure is the lower 95% bound the compare record already computes",
+    "primary_benchmark": "DXY",
+    "benchmarks": [
+      "DXY",
+      "EURUSD",
+      "XAUUSD",
+      "NAS100",
+      "BTCUSD"
+    ],
+    "samples": {
+      "extended": {
+        "sessions": 64,
+        "engine": {
+          "DXY": {
+            "sessions": 64,
+            "directional": 64,
+            "no_call": 0,
+            "hit": 27,
+            "miss": 37,
+            "flat": 0,
+            "no_outcome": 0,
+            "scored": 64,
+            "accuracy": 0.4219,
+            "accuracy_pct": 42.19,
+            "wilson_lower_95": 0.3087,
+            "wilson_lower_95_pct": 30.87
+          },
+          "EURUSD": {
+            "sessions": 64,
+            "directional": 64,
+            "no_call": 0,
+            "hit": 23,
+            "miss": 26,
+            "flat": 5,
+            "no_outcome": 10,
+            "scored": 49,
+            "accuracy": 0.4694,
+            "accuracy_pct": 46.94,
+            "wilson_lower_95": 0.337,
+            "wilson_lower_95_pct": 33.7
+          },
+          "XAUUSD": {
+            "sessions": 64,
+            "directional": 64,
+            "no_call": 0,
+            "hit": 30,
+            "miss": 21,
+            "flat": 13,
+            "no_outcome": 0,
+            "scored": 51,
+            "accuracy": 0.5882,
+            "accuracy_pct": 58.82,
+            "wilson_lower_95": 0.4517,
+            "wilson_lower_95_pct": 45.17
+          },
+          "NAS100": {
+            "sessions": 64,
+            "directional": 64,
+            "no_call": 0,
+            "hit": 25,
+            "miss": 28,
+            "flat": 8,
+            "no_outcome": 3,
+            "scored": 53,
+            "accuracy": 0.4717,
+            "accuracy_pct": 47.17,
+            "wilson_lower_95": 0.3438,
+            "wilson_lower_95_pct": 34.38
+          },
+          "BTCUSD": {
+            "sessions": 64,
+            "directional": 64,
+            "no_call": 0,
+            "hit": 20,
+            "miss": 27,
+            "flat": 16,
+            "no_outcome": 1,
+            "scored": 47,
+            "accuracy": 0.4255,
+            "accuracy_pct": 42.55,
+            "wilson_lower_95": 0.2951,
+            "wilson_lower_95_pct": 29.51
+          }
+        },
+        "llm": {
+          "DXY": {
+            "sessions": 64,
+            "directional": 47,
+            "no_call": 17,
+            "hit": 16,
+            "miss": 31,
+            "flat": 0,
+            "no_outcome": 0,
+            "scored": 47,
+            "accuracy": 0.3404,
+            "accuracy_pct": 34.04,
+            "wilson_lower_95": 0.2217,
+            "wilson_lower_95_pct": 22.17
+          },
+          "EURUSD": {
+            "sessions": 64,
+            "directional": 47,
+            "no_call": 17,
+            "hit": 13,
+            "miss": 24,
+            "flat": 4,
+            "no_outcome": 6,
+            "scored": 37,
+            "accuracy": 0.3514,
+            "accuracy_pct": 35.14,
+            "wilson_lower_95": 0.2183,
+            "wilson_lower_95_pct": 21.83
+          },
+          "XAUUSD": {
+            "sessions": 64,
+            "directional": 47,
+            "no_call": 17,
+            "hit": 18,
+            "miss": 19,
+            "flat": 10,
+            "no_outcome": 0,
+            "scored": 37,
+            "accuracy": 0.4865,
+            "accuracy_pct": 48.65,
+            "wilson_lower_95": 0.3345,
+            "wilson_lower_95_pct": 33.45
+          },
+          "NAS100": {
+            "sessions": 64,
+            "directional": 47,
+            "no_call": 17,
+            "hit": 16,
+            "miss": 23,
+            "flat": 5,
+            "no_outcome": 3,
+            "scored": 39,
+            "accuracy": 0.4103,
+            "accuracy_pct": 41.03,
+            "wilson_lower_95": 0.2708,
+            "wilson_lower_95_pct": 27.08
+          },
+          "BTCUSD": {
+            "sessions": 64,
+            "directional": 47,
+            "no_call": 17,
+            "hit": 13,
+            "miss": 23,
+            "flat": 11,
+            "no_outcome": 0,
+            "scored": 36,
+            "accuracy": 0.3611,
+            "accuracy_pct": 36.11,
+            "wilson_lower_95": 0.2248,
+            "wilson_lower_95_pct": 22.48
+          }
+        }
+      },
+      "balanced": {
+        "sessions": 54,
+        "engine": {
+          "DXY": {
+            "sessions": 54,
+            "directional": 54,
+            "no_call": 0,
+            "hit": 27,
+            "miss": 27,
+            "flat": 0,
+            "no_outcome": 0,
+            "scored": 54,
+            "accuracy": 0.5,
+            "accuracy_pct": 50,
+            "wilson_lower_95": 0.3711,
+            "wilson_lower_95_pct": 37.11
+          },
+          "EURUSD": {
+            "sessions": 54,
+            "directional": 54,
+            "no_call": 0,
+            "hit": 23,
+            "miss": 20,
+            "flat": 5,
+            "no_outcome": 6,
+            "scored": 43,
+            "accuracy": 0.5349,
+            "accuracy_pct": 53.49,
+            "wilson_lower_95": 0.3892,
+            "wilson_lower_95_pct": 38.92
+          },
+          "XAUUSD": {
+            "sessions": 54,
+            "directional": 54,
+            "no_call": 0,
+            "hit": 27,
+            "miss": 16,
+            "flat": 11,
+            "no_outcome": 0,
+            "scored": 43,
+            "accuracy": 0.6279,
+            "accuracy_pct": 62.79,
+            "wilson_lower_95": 0.4786,
+            "wilson_lower_95_pct": 47.86
+          },
+          "NAS100": {
+            "sessions": 54,
+            "directional": 54,
+            "no_call": 0,
+            "hit": 20,
+            "miss": 24,
+            "flat": 7,
+            "no_outcome": 3,
+            "scored": 44,
+            "accuracy": 0.4545,
+            "accuracy_pct": 45.45,
+            "wilson_lower_95": 0.3171,
+            "wilson_lower_95_pct": 31.71
+          },
+          "BTCUSD": {
+            "sessions": 54,
+            "directional": 54,
+            "no_call": 0,
+            "hit": 17,
+            "miss": 23,
+            "flat": 13,
+            "no_outcome": 1,
+            "scored": 40,
+            "accuracy": 0.425,
+            "accuracy_pct": 42.5,
+            "wilson_lower_95": 0.2851,
+            "wilson_lower_95_pct": 28.51
+          }
+        },
+        "llm": {
+          "DXY": {
+            "sessions": 54,
+            "directional": 39,
+            "no_call": 15,
+            "hit": 14,
+            "miss": 25,
+            "flat": 0,
+            "no_outcome": 0,
+            "scored": 39,
+            "accuracy": 0.359,
+            "accuracy_pct": 35.9,
+            "wilson_lower_95": 0.2274,
+            "wilson_lower_95_pct": 22.74
+          },
+          "EURUSD": {
+            "sessions": 54,
+            "directional": 39,
+            "no_call": 15,
+            "hit": 11,
+            "miss": 20,
+            "flat": 4,
+            "no_outcome": 4,
+            "scored": 31,
+            "accuracy": 0.3548,
+            "accuracy_pct": 35.48,
+            "wilson_lower_95": 0.2112,
+            "wilson_lower_95_pct": 21.12
+          },
+          "XAUUSD": {
+            "sessions": 54,
+            "directional": 39,
+            "no_call": 15,
+            "hit": 17,
+            "miss": 14,
+            "flat": 8,
+            "no_outcome": 0,
+            "scored": 31,
+            "accuracy": 0.5484,
+            "accuracy_pct": 54.84,
+            "wilson_lower_95": 0.3777,
+            "wilson_lower_95_pct": 37.77
+          },
+          "NAS100": {
+            "sessions": 54,
+            "directional": 39,
+            "no_call": 15,
+            "hit": 14,
+            "miss": 18,
+            "flat": 4,
+            "no_outcome": 3,
+            "scored": 32,
+            "accuracy": 0.4375,
+            "accuracy_pct": 43.75,
+            "wilson_lower_95": 0.2817,
+            "wilson_lower_95_pct": 28.17
+          },
+          "BTCUSD": {
+            "sessions": 54,
+            "directional": 39,
+            "no_call": 15,
+            "hit": 12,
+            "miss": 18,
+            "flat": 9,
+            "no_outcome": 0,
+            "scored": 30,
+            "accuracy": 0.4,
+            "accuracy_pct": 40,
+            "wilson_lower_95": 0.2459,
+            "wilson_lower_95_pct": 24.59
+          }
+        }
+      }
+    },
+    "headline": {
+      "extended": {
+        "sessions": 64,
+        "engine": {
+          "sessions": 64,
+          "directional": 64,
+          "no_call": 0,
+          "hit": 27,
+          "miss": 37,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 64,
+          "accuracy_pct": 42.19,
+          "wilson_lower_95_pct": 30.87
+        },
+        "llm": {
+          "sessions": 64,
+          "directional": 47,
+          "no_call": 17,
+          "hit": 16,
+          "miss": 31,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 47,
+          "accuracy_pct": 34.04,
+          "wilson_lower_95_pct": 22.17
+        },
+        "difference_llm_minus_engine_pct": -8.15,
+        "note": "difference is challenger accuracy minus engine accuracy on the same mornings; negative means the engine scored higher on this sample"
+      },
+      "balanced_primary": {
+        "sessions": 54,
+        "engine": {
+          "sessions": 54,
+          "directional": 54,
+          "no_call": 0,
+          "hit": 27,
+          "miss": 27,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 54,
+          "accuracy_pct": 50,
+          "wilson_lower_95_pct": 37.11
+        },
+        "llm": {
+          "sessions": 54,
+          "directional": 39,
+          "no_call": 15,
+          "hit": 14,
+          "miss": 25,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 39,
+          "accuracy_pct": 35.9,
+          "wilson_lower_95_pct": 22.74
+        },
+        "difference_llm_minus_engine_pct": -14.1,
+        "note": "difference is challenger accuracy minus engine accuracy on the same mornings; negative means the engine scored higher on this sample"
+      }
+    },
+    "cohorts": {
+      "extended": {
+        "engine_miss": 37,
+        "engine_hit": 27
+      },
+      "balanced_primary": {
+        "engine_miss": 27,
+        "engine_hit": 27
+      }
+    },
+    "errors": {
+      "basis": "DXY, the primary benchmark, read row by row from the compare record: an engine miss the challenger called right, an engine hit the challenger called wrong, an engine hit the challenger abstained on, and an engine miss the challenger abstained on",
+      "counts": {
+        "corrected": 4,
+        "corrected_balanced": 2,
+        "new_errors": 3,
+        "new_errors_balanced": 3,
+        "net_corrected_minus_new": 1,
+        "engine_hit_abstained": 12,
+        "engine_miss_abstained": 5,
+        "both_hit": 12,
+        "both_miss": 28
+      },
+      "corrected": [
+        {
+          "session_id": "S14",
+          "date": "2025-02-21",
+          "balanced": true,
+          "cohort": "engine_miss",
+          "market_direction": "DOWN",
+          "move_pct": -0.217996,
+          "engine_direction": "BULLISH",
+          "engine_result": "miss",
+          "llm_direction": "BEARISH",
+          "llm_conviction": 3,
+          "llm_result": "hit"
+        },
+        {
+          "session_id": "S39",
+          "date": "2025-03-03",
+          "balanced": false,
+          "cohort": "engine_miss",
+          "market_direction": "DOWN",
+          "move_pct": -0.567191,
+          "engine_direction": "BULLISH",
+          "engine_result": "miss",
+          "llm_direction": "BEARISH",
+          "llm_conviction": 2,
+          "llm_result": "hit"
+        },
+        {
+          "session_id": "S45",
+          "date": "2026-01-13",
+          "balanced": false,
+          "cohort": "engine_miss",
+          "market_direction": "UP",
+          "move_pct": 0.224358,
+          "engine_direction": "BEARISH",
+          "engine_result": "miss",
+          "llm_direction": "BULLISH",
+          "llm_conviction": 2,
+          "llm_result": "hit"
+        },
+        {
+          "session_id": "S52",
+          "date": "2025-03-05",
+          "balanced": true,
+          "cohort": "engine_miss",
+          "market_direction": "DOWN",
+          "move_pct": -1.315802,
+          "engine_direction": "BULLISH",
+          "engine_result": "miss",
+          "llm_direction": "BEARISH",
+          "llm_conviction": 3,
+          "llm_result": "hit"
+        }
+      ],
+      "new_errors": [
+        {
+          "session_id": "S02",
+          "date": "2026-01-06",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "UP",
+          "move_pct": 0.346172,
+          "engine_direction": "BULLISH",
+          "engine_result": "hit",
+          "llm_direction": "BEARISH",
+          "llm_conviction": 2,
+          "llm_result": "miss"
+        },
+        {
+          "session_id": "S11",
+          "date": "2025-10-08",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "DOWN",
+          "move_pct": -0.12543,
+          "engine_direction": "BEARISH",
+          "engine_result": "hit",
+          "llm_direction": "BULLISH",
+          "llm_conviction": 1,
+          "llm_result": "miss"
+        },
+        {
+          "session_id": "S41",
+          "date": "2025-02-04",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "DOWN",
+          "move_pct": -0.802419,
+          "engine_direction": "BEARISH",
+          "engine_result": "hit",
+          "llm_direction": "BULLISH",
+          "llm_conviction": 2,
+          "llm_result": "miss"
+        }
+      ],
+      "engine_hit_abstained": [
+        {
+          "session_id": "S04",
+          "date": "2025-08-21",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "UP",
+          "move_pct": 0.486306,
+          "engine_direction": "BULLISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S07",
+          "date": "2025-11-12",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "DOWN",
+          "move_pct": -0.091367,
+          "engine_direction": "BEARISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S10",
+          "date": "2025-07-10",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "UP",
+          "move_pct": 0.379853,
+          "engine_direction": "BULLISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S12",
+          "date": "2025-10-30",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "UP",
+          "move_pct": 0.534608,
+          "engine_direction": "BULLISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S13",
+          "date": "2026-08-03",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "UP",
+          "move_pct": 0.25767,
+          "engine_direction": "BULLISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S22",
+          "date": "2025-08-05",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "DOWN",
+          "move_pct": -0.165906,
+          "engine_direction": "BEARISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S26",
+          "date": "2025-01-16",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "DOWN",
+          "move_pct": -0.094422,
+          "engine_direction": "BEARISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S33",
+          "date": "2025-09-03",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "DOWN",
+          "move_pct": -0.263984,
+          "engine_direction": "BEARISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S36",
+          "date": "2026-04-09",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "DOWN",
+          "move_pct": -0.202916,
+          "engine_direction": "BEARISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S44",
+          "date": "2026-03-20",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "UP",
+          "move_pct": 0.210177,
+          "engine_direction": "BULLISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S47",
+          "date": "2024-12-23",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "UP",
+          "move_pct": 0.374271,
+          "engine_direction": "BULLISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S54",
+          "date": "2025-09-22",
+          "balanced": true,
+          "cohort": "engine_hit",
+          "market_direction": "DOWN",
+          "move_pct": -0.482795,
+          "engine_direction": "BEARISH",
+          "engine_result": "hit",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        }
+      ],
+      "engine_miss_abstained": [
+        {
+          "session_id": "S19",
+          "date": "2025-01-07",
+          "balanced": true,
+          "cohort": "engine_miss",
+          "market_direction": "UP",
+          "move_pct": 0.353974,
+          "engine_direction": "BEARISH",
+          "engine_result": "miss",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S27",
+          "date": "2025-02-28",
+          "balanced": true,
+          "cohort": "engine_miss",
+          "market_direction": "DOWN",
+          "move_pct": -0.159268,
+          "engine_direction": "BULLISH",
+          "engine_result": "miss",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S49",
+          "date": "2026-11-06",
+          "balanced": false,
+          "cohort": "engine_miss",
+          "market_direction": "UP",
+          "move_pct": 0.369537,
+          "engine_direction": "BEARISH",
+          "engine_result": "miss",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S59",
+          "date": "2025-01-02",
+          "balanced": true,
+          "cohort": "engine_miss",
+          "market_direction": "UP",
+          "move_pct": 0.794222,
+          "engine_direction": "BEARISH",
+          "engine_result": "miss",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        },
+        {
+          "session_id": "S64",
+          "date": "2025-09-19",
+          "balanced": false,
+          "cohort": "engine_miss",
+          "market_direction": "UP",
+          "move_pct": 0.43146,
+          "engine_direction": "BEARISH",
+          "engine_result": "miss",
+          "llm_direction": "NO_CALL",
+          "llm_conviction": null,
+          "llm_result": "no_call"
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "sessions": 64,
+    "no_call": 17,
+    "no_call_rate_pct": 26.56,
+    "no_call_sessions": [
+      "S04",
+      "S07",
+      "S10",
+      "S12",
+      "S13",
+      "S19",
+      "S22",
+      "S26",
+      "S27",
+      "S33",
+      "S36",
+      "S44",
+      "S47",
+      "S49",
+      "S54",
+      "S59",
+      "S64"
+    ],
+    "reasons": {
+      "conflicting_evidence": 15,
+      "no_clear_edge": 2
+    },
+    "covered": 47,
+    "covered_rate_pct": 73.44,
+    "covered_by_benchmark": {
+      "DXY": {
+        "covered": 47,
+        "directional": 47,
+        "hit": 16,
+        "miss": 31,
+        "flat": 0,
+        "no_outcome": 0,
+        "scored": 47,
+        "accuracy_pct": 34.04,
+        "wilson_lower_95_pct": 22.17
+      },
+      "EURUSD": {
+        "covered": 47,
+        "directional": 47,
+        "hit": 13,
+        "miss": 24,
+        "flat": 4,
+        "no_outcome": 6,
+        "scored": 37,
+        "accuracy_pct": 35.14,
+        "wilson_lower_95_pct": 21.83
+      },
+      "XAUUSD": {
+        "covered": 47,
+        "directional": 47,
+        "hit": 18,
+        "miss": 19,
+        "flat": 10,
+        "no_outcome": 0,
+        "scored": 37,
+        "accuracy_pct": 48.65,
+        "wilson_lower_95_pct": 33.45
+      },
+      "NAS100": {
+        "covered": 47,
+        "directional": 47,
+        "hit": 16,
+        "miss": 23,
+        "flat": 5,
+        "no_outcome": 3,
+        "scored": 39,
+        "accuracy_pct": 41.03,
+        "wilson_lower_95_pct": 27.08
+      },
+      "BTCUSD": {
+        "covered": 47,
+        "directional": 47,
+        "hit": 13,
+        "miss": 23,
+        "flat": 11,
+        "no_outcome": 0,
+        "scored": 36,
+        "accuracy_pct": 36.11,
+        "wilson_lower_95_pct": 22.48
+      }
+    },
+    "rule": "a NO_CALL is neither a hit nor a miss: it leaves the denominator and is reported here on its own line"
+  },
+  "conviction": {
+    "counts": {
+      "1": 4,
+      "2": 28,
+      "3": 12,
+      "4": 3
+    },
+    "null_count": 17,
+    "mean_on_directional_calls": 2.2979,
+    "bands": [
+      {
+        "conviction": 1,
+        "sessions": 4,
+        "hit": 1,
+        "miss": 3,
+        "scored": 4,
+        "accuracy_pct": 25,
+        "wilson_lower_95_pct": 4.56
+      },
+      {
+        "conviction": 2,
+        "sessions": 28,
+        "hit": 8,
+        "miss": 20,
+        "scored": 28,
+        "accuracy_pct": 28.57,
+        "wilson_lower_95_pct": 15.25
+      },
+      {
+        "conviction": 3,
+        "sessions": 12,
+        "hit": 6,
+        "miss": 6,
+        "scored": 12,
+        "accuracy_pct": 50,
+        "wilson_lower_95_pct": 25.38
+      },
+      {
+        "conviction": 4,
+        "sessions": 3,
+        "hit": 1,
+        "miss": 2,
+        "scored": 3,
+        "accuracy_pct": 33.33,
+        "wilson_lower_95_pct": 6.15
+      },
+      {
+        "conviction": 5,
+        "sessions": 0,
+        "hit": 0,
+        "miss": 0,
+        "scored": 0,
+        "accuracy_pct": null,
+        "wilson_lower_95_pct": null
+      }
+    ],
+    "by_band_on_primary": {
+      "1": {
+        "sessions": 4,
+        "primary": {
+          "sessions": 4,
+          "directional": 4,
+          "no_call": 0,
+          "hit": 1,
+          "miss": 3,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 4,
+          "accuracy": 0.25,
+          "accuracy_pct": 25,
+          "wilson_lower_95": 0.0456,
+          "wilson_lower_95_pct": 4.56
+        }
+      },
+      "2": {
+        "sessions": 28,
+        "primary": {
+          "sessions": 28,
+          "directional": 28,
+          "no_call": 0,
+          "hit": 8,
+          "miss": 20,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 28,
+          "accuracy": 0.2857,
+          "accuracy_pct": 28.57,
+          "wilson_lower_95": 0.1525,
+          "wilson_lower_95_pct": 15.25
+        }
+      },
+      "3": {
+        "sessions": 12,
+        "primary": {
+          "sessions": 12,
+          "directional": 12,
+          "no_call": 0,
+          "hit": 6,
+          "miss": 6,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 12,
+          "accuracy": 0.5,
+          "accuracy_pct": 50,
+          "wilson_lower_95": 0.2538,
+          "wilson_lower_95_pct": 25.38
+        }
+      },
+      "4": {
+        "sessions": 3,
+        "primary": {
+          "sessions": 3,
+          "directional": 3,
+          "no_call": 0,
+          "hit": 1,
+          "miss": 2,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 3,
+          "accuracy": 0.3333,
+          "accuracy_pct": 33.33,
+          "wilson_lower_95": 0.0615,
+          "wilson_lower_95_pct": 6.15
+        }
+      },
+      "5": {
+        "sessions": 0,
+        "primary": {
+          "sessions": 0,
+          "directional": 0,
+          "no_call": 0,
+          "hit": 0,
+          "miss": 0,
+          "flat": 0,
+          "no_outcome": 0,
+          "scored": 0,
+          "accuracy": null,
+          "accuracy_pct": null,
+          "wilson_lower_95": null,
+          "wilson_lower_95_pct": null
+        }
+      }
+    },
+    "note": "conviction is the analyst’s own 1 to 5 answer; the engine’s band is a rulebook lookup and the two are not the same scale"
+  },
+  "trades": {
+    "basis": "mornings each arm marked trade=true in the compare record; the DXY hit rate of those mornings reads the calls and is not a profit and loss, and no execution mechanic is attached to it here",
+    "engine": {
+      "trades": 10,
+      "hit": 3,
+      "miss": 7,
+      "scored": 10,
+      "hit_pct": 30,
+      "sessions": [
+        {
+          "session_id": "S03",
+          "date": "2026-04-21",
+          "balanced": true,
+          "direction": "BEARISH",
+          "conviction": null,
+          "band": 3,
+          "dxy_result": "miss",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S06",
+          "date": "2024-12-19",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": null,
+          "band": 3,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S09",
+          "date": "2026-03-19",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": null,
+          "band": 3,
+          "dxy_result": "miss",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S29",
+          "date": "2026-09-17",
+          "balanced": false,
+          "direction": "BULLISH",
+          "conviction": null,
+          "band": 3,
+          "dxy_result": "miss",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S32",
+          "date": "2026-01-27",
+          "balanced": true,
+          "direction": "BEARISH",
+          "conviction": null,
+          "band": 3,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S35",
+          "date": "2025-04-24",
+          "balanced": true,
+          "direction": "BEARISH",
+          "conviction": null,
+          "band": 3,
+          "dxy_result": "miss",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S50",
+          "date": "2026-03-17",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": null,
+          "band": 4,
+          "dxy_result": "miss",
+          "other_arm_traded": true
+        },
+        {
+          "session_id": "S53",
+          "date": "2025-09-04",
+          "balanced": true,
+          "direction": "BEARISH",
+          "conviction": null,
+          "band": 3,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S57",
+          "date": "2025-09-18",
+          "balanced": false,
+          "direction": "BEARISH",
+          "conviction": null,
+          "band": 4,
+          "dxy_result": "miss",
+          "other_arm_traded": true
+        },
+        {
+          "session_id": "S63",
+          "date": "2026-05-20",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": null,
+          "band": 3,
+          "dxy_result": "miss",
+          "other_arm_traded": true
+        }
+      ]
+    },
+    "challenger": {
+      "trades": 13,
+      "hit": 7,
+      "miss": 6,
+      "scored": 13,
+      "hit_pct": 53.85,
+      "sessions": [
+        {
+          "session_id": "S01",
+          "date": "2025-11-03",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S08",
+          "date": "2026-09-24",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": 4,
+          "band": null,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S14",
+          "date": "2025-02-21",
+          "balanced": true,
+          "direction": "BEARISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S20",
+          "date": "2026-03-09",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "miss",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S21",
+          "date": "2026-10-01",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S23",
+          "date": "2025-12-15",
+          "balanced": true,
+          "direction": "BEARISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S24",
+          "date": "2026-10-05",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "miss",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S34",
+          "date": "2024-12-20",
+          "balanced": false,
+          "direction": "BULLISH",
+          "conviction": 4,
+          "band": null,
+          "dxy_result": "miss",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S40",
+          "date": "2025-01-21",
+          "balanced": true,
+          "direction": "BEARISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S50",
+          "date": "2026-03-17",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": 4,
+          "band": null,
+          "dxy_result": "miss",
+          "other_arm_traded": true
+        },
+        {
+          "session_id": "S52",
+          "date": "2025-03-05",
+          "balanced": true,
+          "direction": "BEARISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "hit",
+          "other_arm_traded": false
+        },
+        {
+          "session_id": "S57",
+          "date": "2025-09-18",
+          "balanced": false,
+          "direction": "BEARISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "miss",
+          "other_arm_traded": true
+        },
+        {
+          "session_id": "S63",
+          "date": "2026-05-20",
+          "balanced": true,
+          "direction": "BULLISH",
+          "conviction": 3,
+          "band": null,
+          "dxy_result": "miss",
+          "other_arm_traded": true
+        }
+      ]
+    },
+    "overlap": {
+      "both": 3,
+      "llm_only": 10,
+      "engine_only": 7,
+      "neither": 44
+    },
+    "challenger_trades_above_conviction_1": 13,
+    "note": "the engine was called on every morning and abstained on 54 by its own checks; the challenger answered NO_CALL on 17"
+  },
+  "agreement": {
+    "direction_same": 40,
+    "direction_same_pct": 62.5,
+    "llm_directional": 47,
+    "llm_no_calls": 17,
+    "conviction_cells": 47,
+    "mean_abs_conviction_difference": 0.766,
+    "llm_trades": 13,
+    "llm_trades_above_conviction_1": 13,
+    "engine_trades": 10,
+    "engine_abstained_with_direction": 54,
+    "trade_cells": {
+      "both": 3,
+      "llm_only": 10,
+      "engine_only": 7,
+      "neither": 44
+    },
+    "engine_failed_check_counts": {
+      "E6": 54
+    }
+  },
+  "l2l": {
+    "what": "conditions C and D of USD LLM Analysis Challenger V2: the full L2L 5R and half L2L 3R mechanics tests, run for the engine and the challenger with identical execution mechanics on the Phase 22 bid/ask tapes and the archived pre-session ladder, over the sessions that are both ladder-eligible and in the V2 sample",
+    "sources": {
+      "export": "data/usd-layer1-inputs/usd-llm-challenger-v2-assessment-export.json",
+      "export_sha256": "4fe3a7c87cc9af6e7ad33d3aec139296d574b6623d7d119b2deb985f790a487f",
+      "phase22_results": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
+      "phase22_results_sha256": "bfb1b3e0fbe33aaf54149972d31aa9950283131dc9a8ce3381d7d692f2f82b92",
+      "package_manifest_sha256": "20640f6b4241f448b0a413ac56a550d648daea591c7bffc60811e38eadea0f08",
+      "ladder_index": "data/usd-layer1-backtester/level-snapshots/index.json",
+      "ladder_snapshot": {
+        "file": "l2l-levels-2026-10-04T16-14-19Z.json",
+        "sha256": "a5dc10a32e0ccb50a0eb816b649d1e6cb0dd35a647c04c1e6f03dfb4b4793704",
+        "generated_at_utc": "2026-10-04T16:14:19Z",
+        "levels_per_instrument": {
+          "EURUSD": 22,
+          "XAUUSD": 22,
+          "US100.cash": 22,
+          "BTCUSD": 22
+        }
+      },
+      "package_directory": "D:/trading-agent-data-gatherer/.local/usd25f/dataset/outcome-execution-20261227"
+    },
+    "overlap": {
+      "ladder_eligible": 41,
+      "ladder_eligible_first": "2026-10-05",
+      "ladder_eligible_last": "2026-11-30",
+      "sample_dates": 64,
+      "overlap_count": 2,
+      "overlap_dates": [
+        "2026-10-05",
+        "2026-11-06"
+      ],
+      "overlap_sessions": [
+        {
+          "session_id": "S24",
+          "date": "2026-10-05",
+          "balanced": true,
+          "engine_direction": "BULLISH",
+          "engine_trade": false,
+          "challenger_direction": "BULLISH",
+          "challenger_trade": true
+        },
+        {
+          "session_id": "S49",
+          "date": "2026-11-06",
+          "balanced": false,
+          "engine_direction": "BEARISH",
+          "engine_trade": false,
+          "challenger_direction": "NO_CALL",
+          "challenger_trade": false
+        }
+      ]
+    },
+    "mechanics": {
+      "module": "lib/layer1_backtesting/usd_llm_challenger_v2_l2l.js",
+      "version": "usd-llm-challenger-v2-l2l-mechanics-v1",
+      "rule_module": "lib/layer1_backtesting/l2l_reclaim.js",
+      "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+      "arming": "first_per_pair",
+      "rules": [
+        "documented_reclaim_5r",
+        "documented_reclaim_3r"
+      ],
+      "side_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+      "identical_between_models": true
+    },
+    "arms": {
+      "engine_directional": {
+        "model": "engine",
+        "gate": "directional",
+        "arming": "first_per_pair",
+        "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+        "rules": {
+          "documented_reclaim_5r": {
+            "rule": {
+              "id": "documented_reclaim_5r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+              "ladder": "original_levels",
+              "r_multiple": 5
+            },
+            "pooled": {
+              "sessions_tested": 2,
+              "market_sessions_tested": 8,
+              "market_sessions_with_a_setup": 7,
+              "orders": 7,
+              "filled": 7,
+              "target": 0,
+              "stop": 6,
+              "open": 1,
+              "no_fill": 0,
+              "resolved": 6,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -5.1725,
+              "max_drawdown_r": 5.1725,
+              "max_drawdown_pct": 5.17,
+              "equity_points": 7
+            },
+            "skipped": {
+              "no_direction": 0,
+              "trade_gated": 0,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          },
+          "documented_reclaim_3r": {
+            "rule": {
+              "id": "documented_reclaim_3r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+              "ladder": "levels_plus_midpoints",
+              "r_multiple": 3
+            },
+            "pooled": {
+              "sessions_tested": 2,
+              "market_sessions_tested": 8,
+              "market_sessions_with_a_setup": 7,
+              "orders": 7,
+              "filled": 7,
+              "target": 0,
+              "stop": 7,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 7,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -7,
+              "max_drawdown_r": 7,
+              "max_drawdown_pct": 7,
+              "equity_points": 7
+            },
+            "skipped": {
+              "no_direction": 0,
+              "trade_gated": 0,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          }
+        }
+      },
+      "engine_trade": {
+        "model": "engine",
+        "gate": "trade",
+        "arming": "first_per_pair",
+        "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+        "rules": {
+          "documented_reclaim_5r": {
+            "rule": {
+              "id": "documented_reclaim_5r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+              "ladder": "original_levels",
+              "r_multiple": 5
+            },
+            "pooled": {
+              "sessions_tested": 2,
+              "market_sessions_tested": 8,
+              "market_sessions_with_a_setup": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_points": 0
+            },
+            "skipped": {
+              "no_direction": 0,
+              "trade_gated": 8,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          },
+          "documented_reclaim_3r": {
+            "rule": {
+              "id": "documented_reclaim_3r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+              "ladder": "levels_plus_midpoints",
+              "r_multiple": 3
+            },
+            "pooled": {
+              "sessions_tested": 2,
+              "market_sessions_tested": 8,
+              "market_sessions_with_a_setup": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_points": 0
+            },
+            "skipped": {
+              "no_direction": 0,
+              "trade_gated": 8,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          }
+        }
+      },
+      "challenger_directional": {
+        "model": "challenger",
+        "gate": "directional",
+        "arming": "first_per_pair",
+        "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+        "rules": {
+          "documented_reclaim_5r": {
+            "rule": {
+              "id": "documented_reclaim_5r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+              "ladder": "original_levels",
+              "r_multiple": 5
+            },
+            "pooled": {
+              "sessions_tested": 2,
+              "market_sessions_tested": 8,
+              "market_sessions_with_a_setup": 4,
+              "orders": 4,
+              "filled": 4,
+              "target": 0,
+              "stop": 3,
+              "open": 1,
+              "no_fill": 0,
+              "resolved": 3,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -2.1725,
+              "max_drawdown_r": 2.1725,
+              "max_drawdown_pct": 2.17,
+              "equity_points": 4
+            },
+            "skipped": {
+              "no_direction": 4,
+              "trade_gated": 0,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          },
+          "documented_reclaim_3r": {
+            "rule": {
+              "id": "documented_reclaim_3r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+              "ladder": "levels_plus_midpoints",
+              "r_multiple": 3
+            },
+            "pooled": {
+              "sessions_tested": 2,
+              "market_sessions_tested": 8,
+              "market_sessions_with_a_setup": 4,
+              "orders": 4,
+              "filled": 4,
+              "target": 0,
+              "stop": 4,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 4,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -4,
+              "max_drawdown_r": 4,
+              "max_drawdown_pct": 4,
+              "equity_points": 4
+            },
+            "skipped": {
+              "no_direction": 4,
+              "trade_gated": 0,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          }
+        }
+      },
+      "challenger_trade": {
+        "model": "challenger",
+        "gate": "trade",
+        "arming": "first_per_pair",
+        "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+        "rules": {
+          "documented_reclaim_5r": {
+            "rule": {
+              "id": "documented_reclaim_5r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+              "ladder": "original_levels",
+              "r_multiple": 5
+            },
+            "pooled": {
+              "sessions_tested": 2,
+              "market_sessions_tested": 8,
+              "market_sessions_with_a_setup": 4,
+              "orders": 4,
+              "filled": 4,
+              "target": 0,
+              "stop": 3,
+              "open": 1,
+              "no_fill": 0,
+              "resolved": 3,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -2.1725,
+              "max_drawdown_r": 2.1725,
+              "max_drawdown_pct": 2.17,
+              "equity_points": 4
+            },
+            "skipped": {
+              "no_direction": 4,
+              "trade_gated": 0,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          },
+          "documented_reclaim_3r": {
+            "rule": {
+              "id": "documented_reclaim_3r",
+              "version": "l2l-reclaim-backtest-v1",
+              "module": "lib/layer1_backtesting/l2l_reclaim.js",
+              "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+              "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+              "ladder": "levels_plus_midpoints",
+              "r_multiple": 3
+            },
+            "pooled": {
+              "sessions_tested": 2,
+              "market_sessions_tested": 8,
+              "market_sessions_with_a_setup": 4,
+              "orders": 4,
+              "filled": 4,
+              "target": 0,
+              "stop": 4,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 4,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -4,
+              "max_drawdown_r": 4,
+              "max_drawdown_pct": 4,
+              "equity_points": 4
+            },
+            "skipped": {
+              "no_direction": 4,
+              "trade_gated": 0,
+              "no_bars": 0
+            },
+            "refusals": {
+              "count": 0,
+              "by_code": {}
+            }
+          }
+        }
+      }
+    },
+    "phase22_reference": {
+      "note": "the accepted Phase 22 run (direction both, arming first_per_pair, all 41 ladder-eligible sessions, the engine’s own ladder rule, no model assessment): printed for reference only and never mixed into the overlap",
+      "source": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json#headline.l2l",
+      "primary": {
+        "documented_reclaim_5r": {
+          "eligible_sessions": 41,
+          "orders": 129,
+          "trades": 122,
+          "target": 11,
+          "stop": 95,
+          "open": 16,
+          "no_fill": 7,
+          "win_rate_pct": 10.38,
+          "r_net_total": -20.043,
+          "max_drawdown_r": 34.3244,
+          "max_drawdown_pct": 32.27
+        },
+        "documented_reclaim_3r": {
+          "eligible_sessions": 41,
+          "orders": 139,
+          "trades": 132,
+          "target": 32,
+          "stop": 96,
+          "open": 4,
+          "no_fill": 7,
+          "win_rate_pct": 25,
+          "r_net_total": 3.1498,
+          "max_drawdown_r": 13.9138,
+          "max_drawdown_pct": 12.09
+        }
+      },
+      "alternative": {
+        "documented_reclaim_5r": {
+          "eligible_sessions": 41,
+          "orders": 127,
+          "trades": 121,
+          "target": 11,
+          "stop": 93,
+          "open": 17,
+          "no_fill": 6,
+          "win_rate_pct": 10.58,
+          "r_net_total": -13.3074,
+          "max_drawdown_r": 23.6045,
+          "max_drawdown_pct": 22.21
+        },
+        "documented_reclaim_3r": {
+          "eligible_sessions": 41,
+          "orders": 139,
+          "trades": 133,
+          "target": 28,
+          "stop": 101,
+          "open": 4,
+          "no_fill": 6,
+          "win_rate_pct": 21.71,
+          "r_net_total": -13.5308,
+          "max_drawdown_r": 27.9189,
+          "max_drawdown_pct": 24.41
+        }
+      }
+    },
+    "limits": [
+      "the overlap is small and is reported as it is: only the sessions that are both ladder-eligible and in the V2 sample enter the comparison",
+      "a session is armed only on the side the model’s direction names, so the comparison reads the models’ calls, not the full ladder distribution",
+      "the Phase 22 reference figures cover all 41 eligible sessions with direction both and are not the same measurement as the overlap",
+      "a no_fill and an open position are never a win or a loss; a stop under one grid point is refused by the rule, never widened",
+      "the OANDA alternative source is not simulated here: the primary basis is the FTMO bid/ask tape, as in Phase 22"
+    ],
+    "not_claimed": [
+      "that any figure here is an edge, a validated strategy, an approval or a licence to trade",
+      "that the ladder can price any session before 2026-10-05: it cannot, and no level was seeded or back-dated",
+      "that an assessment-gated overlap measures the same thing as the 41-session mechanics run"
+    ]
+  },
+  "ladder": {
+    "schema_version": "usd-l1-llm-challenger-v2-ladder-selection",
+    "built_on": "2026-12-27",
+    "experiment": {
+      "id": "USD-LLM-ANALYSIS-CHALLENGER-V2-LADDER",
+      "title": "USD LLM Analysis Challenger V2 - 41-session ladder comparison",
+      "status": "PREPARED_NOT_EXECUTED",
+      "research_only": true,
+      "built_on": "2026-12-27",
+      "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2-LADDER|h1-v12|2026-12-27",
+      "benchmark": "DXY",
+      "cohorts": [
+        "engine_miss",
+        "engine_hit"
+      ],
+      "sessions": 41,
+      "session_ids": "L01 to L41",
+      "cutoff_local": "05:00 Europe/London",
+      "engine": "USD Layer 1 intended 25-factor engine, dataset version 12",
+      "l2l_control": "the accepted Phase 22 run, direction both, arming first_per_pair, 41 sessions, no model assessment"
+    },
+    "selection_rule": {
+      "sample": "all 41 ladder-eligible sessions; nothing is drawn and nothing is excluded",
+      "blinding": "order the 41 sessions by sha256(seed|blinding|date) ascending and number them L01 to L41, a new seed and a new id space so no ladder session id can be confused with a V2 session id",
+      "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2-LADDER|h1-v12|2026-12-27"
+    },
+    "sample": {
+      "sessions": 41,
+      "first": "2026-10-05",
+      "last": "2026-11-30",
+      "rule": "every session the one archived pre-session ladder can price, read from the accepted Phase 22 results (package_intake.level_eligibility.sessions_eligible_for_all_four_list); no level is invented, snapped, widened or extrapolated, and the other sessions of the run are not priced",
+      "engine_called": 6,
+      "engine_trade_answers": 2
+    },
+    "exposure": {
+      "rule": "a morning counts as exposed when an earlier language-model request in this programme already carried it: the V1 challenger’s 20-morning sample or the V2 challenger’s 64-morning sample. The engine’s own answer and DXY outcome are published for all 41 sessions in the accepted Phase 22 and executable records and are not counted as language-model exposure.",
+      "v1_sample_dates": [
+        "2026-11-02"
+      ],
+      "v1_sample_count": 1,
+      "v2_sample_sessions": [
+        {
+          "session_id": "S24",
+          "date": "2026-10-05"
+        },
+        {
+          "session_id": "S49",
+          "date": "2026-11-06"
+        }
+      ],
+      "v2_sample_count": 2,
+      "exposed_union_dates": [
+        "2026-10-05",
+        "2026-11-02",
+        "2026-11-06"
+      ],
+      "exposed_count": 3,
+      "fresh_count": 38,
+      "engine_called_dates": [
+        "2026-10-05",
+        "2026-10-19",
+        "2026-11-02",
+        "2026-11-06",
+        "2026-11-12",
+        "2026-11-19"
+      ],
+      "engine_called_count": 6
+    },
+    "mechanics": {
+      "module": "lib/layer1_backtesting/usd_llm_challenger_v2_l2l.js",
+      "version": "usd-llm-challenger-v2-l2l-mechanics-v1",
+      "rule_module": "lib/layer1_backtesting/l2l_reclaim.js",
+      "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+      "arming": "first_per_pair",
+      "rules": [
+        "documented_reclaim_5r",
+        "documented_reclaim_3r"
+      ],
+      "side_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s."
+    },
+    "control": {
+      "what": "the standalone unfiltered L2L strategy: the accepted Phase 22 run over the same 41 ladder-eligible sessions with direction both, arming first_per_pair, the archived pre-session ladder and the FTMO bid/ask tapes, and no model assessment of any kind. It is the control the two filtered arms are read against.",
+      "source": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json#headline.l2l",
+      "primary": {
+        "documented_reclaim_5r": {
+          "eligible_sessions": 41,
+          "orders": 129,
+          "trades": 122,
+          "target": 11,
+          "stop": 95,
+          "open": 16,
+          "no_fill": 7,
+          "win_rate_pct": 10.38,
+          "r_net_total": -20.043,
+          "max_drawdown_r": 34.3244,
+          "max_drawdown_pct": 32.27
+        },
+        "documented_reclaim_3r": {
+          "eligible_sessions": 41,
+          "orders": 139,
+          "trades": 132,
+          "target": 32,
+          "stop": 96,
+          "open": 4,
+          "no_fill": 7,
+          "win_rate_pct": 25,
+          "r_net_total": 3.1498,
+          "max_drawdown_r": 13.9138,
+          "max_drawdown_pct": 12.09
+        }
+      },
+      "alternative": {
+        "documented_reclaim_5r": {
+          "eligible_sessions": 41,
+          "orders": 127,
+          "trades": 121,
+          "target": 11,
+          "stop": 93,
+          "open": 17,
+          "no_fill": 6,
+          "win_rate_pct": 10.58,
+          "r_net_total": -13.3074,
+          "max_drawdown_r": 23.6045,
+          "max_drawdown_pct": 22.21
+        },
+        "documented_reclaim_3r": {
+          "eligible_sessions": 41,
+          "orders": 139,
+          "trades": 133,
+          "target": 28,
+          "stop": 101,
+          "open": 4,
+          "no_fill": 6,
+          "win_rate_pct": 21.71,
+          "r_net_total": -13.5308,
+          "max_drawdown_r": 27.9189,
+          "max_drawdown_pct": 24.41
+        }
+      },
+      "note": "the control is a measurement of the mechanics alone. A filtered arm that trails it has been made worse by the filter; a filtered arm that leads it on 41 sessions holds one small sample, not an edge."
+    },
+    "engine_arm": {
+      "status": "SIMULATED",
+      "note": "the engine’s own assessments over all 41 ladder-eligible sessions, run through the same mechanics module on the same ladder and the same tapes. This is the arm the challenger is read against. The engine’s direction and DXY outcome are published for all 41 sessions, so this arm is a record, not a blind forecast.",
+      "engine_called_dates": [
+        "2026-10-05",
+        "2026-10-19",
+        "2026-11-02",
+        "2026-11-06",
+        "2026-11-12",
+        "2026-11-19"
+      ],
+      "engine_trade_dates": [
+        "2026-11-12",
+        "2026-11-19"
+      ],
+      "gates": {
+        "directional": {
+          "model": "engine",
+          "gate": "directional",
+          "arming": "first_per_pair",
+          "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+          "rules": {
+            "documented_reclaim_5r": {
+              "rule": {
+                "id": "documented_reclaim_5r",
+                "version": "l2l-reclaim-backtest-v1",
+                "module": "lib/layer1_backtesting/l2l_reclaim.js",
+                "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+                "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+                "ladder": "original_levels",
+                "r_multiple": 5
+              },
+              "pooled": {
+                "sessions_tested": 41,
+                "market_sessions_tested": 164,
+                "market_sessions_with_a_setup": 20,
+                "orders": 20,
+                "filled": 19,
+                "target": 4,
+                "stop": 10,
+                "open": 5,
+                "no_fill": 1,
+                "resolved": 14,
+                "win_rate_pct": 28.57,
+                "r_net_total": 11.9118,
+                "max_drawdown_r": 4.5002,
+                "max_drawdown_pct": 4.19,
+                "equity_points": 0
+              },
+              "skipped": {
+                "no_direction": 140,
+                "trade_gated": 0,
+                "no_bars": 0
+              },
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              }
+            },
+            "documented_reclaim_3r": {
+              "rule": {
+                "id": "documented_reclaim_3r",
+                "version": "l2l-reclaim-backtest-v1",
+                "module": "lib/layer1_backtesting/l2l_reclaim.js",
+                "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+                "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+                "ladder": "levels_plus_midpoints",
+                "r_multiple": 3
+              },
+              "pooled": {
+                "sessions_tested": 41,
+                "market_sessions_tested": 164,
+                "market_sessions_with_a_setup": 21,
+                "orders": 21,
+                "filled": 20,
+                "target": 6,
+                "stop": 14,
+                "open": 0,
+                "no_fill": 1,
+                "resolved": 20,
+                "win_rate_pct": 30,
+                "r_net_total": 4,
+                "max_drawdown_r": 4,
+                "max_drawdown_pct": 4,
+                "equity_points": 0
+              },
+              "skipped": {
+                "no_direction": 140,
+                "trade_gated": 0,
+                "no_bars": 0
+              },
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              }
+            }
+          }
+        },
+        "trade": {
+          "model": "engine",
+          "gate": "trade",
+          "arming": "first_per_pair",
+          "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+          "rules": {
+            "documented_reclaim_5r": {
+              "rule": {
+                "id": "documented_reclaim_5r",
+                "version": "l2l-reclaim-backtest-v1",
+                "module": "lib/layer1_backtesting/l2l_reclaim.js",
+                "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+                "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+                "ladder": "original_levels",
+                "r_multiple": 5
+              },
+              "pooled": {
+                "sessions_tested": 41,
+                "market_sessions_tested": 164,
+                "market_sessions_with_a_setup": 5,
+                "orders": 5,
+                "filled": 5,
+                "target": 2,
+                "stop": 2,
+                "open": 1,
+                "no_fill": 0,
+                "resolved": 4,
+                "win_rate_pct": 50,
+                "r_net_total": 8.0713,
+                "max_drawdown_r": 1,
+                "max_drawdown_pct": 1,
+                "equity_points": 0
+              },
+              "skipped": {
+                "no_direction": 140,
+                "trade_gated": 16,
+                "no_bars": 0
+              },
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              }
+            },
+            "documented_reclaim_3r": {
+              "rule": {
+                "id": "documented_reclaim_3r",
+                "version": "l2l-reclaim-backtest-v1",
+                "module": "lib/layer1_backtesting/l2l_reclaim.js",
+                "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+                "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+                "ladder": "levels_plus_midpoints",
+                "r_multiple": 3
+              },
+              "pooled": {
+                "sessions_tested": 41,
+                "market_sessions_tested": 164,
+                "market_sessions_with_a_setup": 6,
+                "orders": 6,
+                "filled": 6,
+                "target": 3,
+                "stop": 3,
+                "open": 0,
+                "no_fill": 0,
+                "resolved": 6,
+                "win_rate_pct": 50,
+                "r_net_total": 6,
+                "max_drawdown_r": 1,
+                "max_drawdown_pct": 1,
+                "equity_points": 0
+              },
+              "skipped": {
+                "no_direction": 140,
+                "trade_gated": 16,
+                "no_bars": 0
+              },
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "challenger_arm": {
+      "status": "NOT_RUN",
+      "needs": "one blinded request carrying the 41 mornings of the blinded pack and the research adjudication whole, then the same mechanics module over the answers",
+      "blocked_on": "the owner’s approval of one more paid request; no request was made in this preparation",
+      "estimate": {
+        "input_tokens_rough": "about 50,000 to 60,000, the 41 blinded mornings and the research document whole in one prompt",
+        "output_tokens_rough": "a few thousand, the JSON answer for 41 mornings plus reasoning tokens at high effort",
+        "basis": "the V2 request sent 74,137 input tokens and 7,960 output tokens for 64 mornings and cost about $1.06"
+      }
+    },
+    "sessions": [
+      {
+        "session_id": "L01",
+        "date": "2026-11-10",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L02",
+        "date": "2026-11-26",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L03",
+        "date": "2026-11-18",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L04",
+        "date": "2026-11-13",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L05",
+        "date": "2026-10-05",
+        "exposed": true,
+        "exposed_v1": false,
+        "exposed_v2_session_id": "S24",
+        "engine_called": true,
+        "engine": {
+          "direction": "BULLISH",
+          "band": 2,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "miss"
+        }
+      },
+      {
+        "session_id": "L06",
+        "date": "2026-10-21",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L07",
+        "date": "2026-10-09",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L08",
+        "date": "2026-11-03",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L09",
+        "date": "2026-11-27",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L10",
+        "date": "2026-11-24",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L11",
+        "date": "2026-10-07",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L12",
+        "date": "2026-11-09",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L13",
+        "date": "2026-11-12",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": true,
+        "engine": {
+          "direction": "BULLISH",
+          "band": 3,
+          "trade": true,
+          "outcome": "allowed",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L14",
+        "date": "2026-11-06",
+        "exposed": true,
+        "exposed_v1": false,
+        "exposed_v2_session_id": "S49",
+        "engine_called": true,
+        "engine": {
+          "direction": "BEARISH",
+          "band": 2,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "miss"
+        }
+      },
+      {
+        "session_id": "L15",
+        "date": "2026-10-29",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L16",
+        "date": "2026-10-20",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L17",
+        "date": "2026-10-12",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L18",
+        "date": "2026-10-30",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L19",
+        "date": "2026-11-23",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L20",
+        "date": "2026-10-16",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L21",
+        "date": "2026-10-26",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L22",
+        "date": "2026-11-04",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L23",
+        "date": "2026-10-27",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L24",
+        "date": "2026-11-05",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L25",
+        "date": "2026-10-22",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L26",
+        "date": "2026-10-08",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L27",
+        "date": "2026-10-15",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L28",
+        "date": "2026-11-25",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L29",
+        "date": "2026-11-11",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L30",
+        "date": "2026-10-14",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L31",
+        "date": "2026-10-13",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L32",
+        "date": "2026-10-23",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L33",
+        "date": "2026-11-19",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": true,
+        "engine": {
+          "direction": "BULLISH",
+          "band": 3,
+          "trade": true,
+          "outcome": "allowed",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L34",
+        "date": "2026-11-02",
+        "exposed": true,
+        "exposed_v1": true,
+        "exposed_v2_session_id": null,
+        "engine_called": true,
+        "engine": {
+          "direction": "BULLISH",
+          "band": 2,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "miss"
+        }
+      },
+      {
+        "session_id": "L35",
+        "date": "2026-10-06",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L36",
+        "date": "2026-10-19",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": true,
+        "engine": {
+          "direction": "BULLISH",
+          "band": 2,
+          "trade": false,
+          "outcome": "abstained",
+          "benchmark_result": "flat"
+        }
+      },
+      {
+        "session_id": "L37",
+        "date": "2026-11-30",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L38",
+        "date": "2026-11-17",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L39",
+        "date": "2026-10-28",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L40",
+        "date": "2026-11-16",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      },
+      {
+        "session_id": "L41",
+        "date": "2026-11-20",
+        "exposed": false,
+        "exposed_v1": false,
+        "exposed_v2_session_id": null,
+        "engine_called": false,
+        "engine": {
+          "direction": "NO_CALL",
+          "band": null,
+          "trade": false,
+          "outcome": "blocked",
+          "benchmark_result": "unscored"
+        }
+      }
+    ],
+    "limits": [
+      "41 sessions cannot establish an edge: this comparison is a mechanics and integration reading, sized to the only sessions the ladder can price",
+      "three of the 41 mornings already passed through an earlier language-model request (one in V1, two in V2); those three are named and the 38 fresh mornings are reported apart when the answers exist",
+      "the engine’s answer and DXY outcome are published for all 41 sessions, so the engine arm is a record, not a blind forecast",
+      "a session is armed only on the side the model’s direction names, so a filtered arm reads the model’s calls, not the full ladder distribution",
+      "a no_fill and an open position are never a win or a loss; a stop under one grid point is refused by the rule, never widened",
+      "the OANDA alternative source is quoted in the control only: the filtered arms run on the primary FTMO bid/ask tape, as Phase 22 did"
+    ],
+    "not_claimed": [
+      "that any figure here is an edge, a validated strategy, an approval or a licence to trade",
+      "that the comparison has been run: the challenger arm is NOT_RUN until the owner approves one request",
+      "that a 41-session filtered arm beating the control would mean anything beyond those 41 sessions"
+    ]
+  },
+  "next_step": {
+    "state": "prepared_not_executed",
+    "what": "one further blinded request over the 41 ladder-eligible mornings, then the identical L2L mechanics over the challenger answers, read against the engine arm and the standalone control on the same 41 mornings",
+    "needs": "one blinded request carrying the 41 mornings of the blinded pack and the research adjudication whole, then the same mechanics module over the answers",
+    "blocked_on": "the owner’s approval of one more paid request; no request was made in this preparation",
+    "estimate": {
+      "input_tokens_rough": "about 50,000 to 60,000, the 41 blinded mornings and the research document whole in one prompt",
+      "output_tokens_rough": "a few thousand, the JSON answer for 41 mornings plus reasoning tokens at high effort",
+      "basis": "the V2 request sent 74,137 input tokens and 7,960 output tokens for 64 mornings and cost about $1.06"
+    },
+    "prepared_artefacts": {
+      "selection": {
+        "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-ladder-selection.json",
+        "bytes": 47092,
+        "sha256": "6b42da6e2684c57c8bcf26a3ef5bffbc09a919ff8432345238c964278c771854"
+      },
+      "pack": {
+        "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-ladder-pack.json",
+        "bytes": 243510,
+        "sha256": "ad452bbc8b9694799424b60f0ec2e1850ceec466068cddd054ebc85b2f43720f"
+      }
+    },
+    "after_approval": [
+      "send one request from the blinded pack, nothing else attached",
+      "validate the answers without repair and export them as the 64-morning assessment export was exported",
+      "simulate both arms through the same mechanics module on the same ladder and the same tapes",
+      "rebuild this report with the challenger arm filled in, the three exposed mornings reported apart from the 38 fresh ones"
+    ]
+  },
+  "not_claimed": [
+    "that any figure here is an edge, a validated strategy, an approval, a licence to trade, a position or an order",
+    "that the 41-session comparison has been run: the challenger arm is NOT_RUN until the owner approves one further paid request",
+    "that the corrected and new error lists say anything beyond the 64 mornings they are drawn from",
+    "that the two-morning mechanics test is a performance reading: it shows the same mechanics wire up for both models, nothing more"
+  ],
+  "narrative": [
+    "USD LLM Analysis Challenger V2 - diagnostic comparison",
+    "status: DIAGNOSTIC_ONLY, research only. Not a live call, not a rule change, not a validated edge.",
+    "model: gpt-6.3-astra via OpenAI, OpenAI Responses API at reasoning effort high, built-in tools disabled, one blinded request over 64 mornings",
+    "source: sealed dataset usd-l1-london-pit-conditional version 12, seal h1-v12",
+    "research: USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04 (stage 3 of 3, 2026-11-04), sha256 7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76, 140703 bytes and 780 lines, supplied whole and unedited",
+    "sample: 64 weekday mornings = the extended sample, every DXY-scored morning of the sealed version 12 run the V1 challenger never touched",
+    "balanced primary sample: 54 of them, 27 DXY engine hits and 27 seed-drawn DXY engine misses; the other 10 engine misses sit outside it and stay in the extended sample",
+    "",
+    "EXTENDED sample (64 mornings), per benchmark, engine and LLM scored by the same polarity and flat band:",
+    "  DXY engine: hit 27, miss 37, flat 0, no outcome 0, no call 0 | scored 64, accuracy 42.19%, Wilson lower 95% 30.87%",
+    "  DXY llm   : hit 16, miss 31, flat 0, no outcome 0, no call 17 | scored 47, accuracy 34.04%, Wilson lower 95% 22.17%",
+    "  EURUSD engine: hit 23, miss 26, flat 5, no outcome 10, no call 0 | scored 49, accuracy 46.94%, Wilson lower 95% 33.70%",
+    "  EURUSD llm   : hit 13, miss 24, flat 4, no outcome 6, no call 17 | scored 37, accuracy 35.14%, Wilson lower 95% 21.83%",
+    "  XAUUSD engine: hit 30, miss 21, flat 13, no outcome 0, no call 0 | scored 51, accuracy 58.82%, Wilson lower 95% 45.17%",
+    "  XAUUSD llm   : hit 18, miss 19, flat 10, no outcome 0, no call 17 | scored 37, accuracy 48.65%, Wilson lower 95% 33.45%",
+    "  NAS100 engine: hit 25, miss 28, flat 8, no outcome 3, no call 0 | scored 53, accuracy 47.17%, Wilson lower 95% 34.38%",
+    "  NAS100 llm   : hit 16, miss 23, flat 5, no outcome 3, no call 17 | scored 39, accuracy 41.03%, Wilson lower 95% 27.08%",
+    "  BTCUSD engine: hit 20, miss 27, flat 16, no outcome 1, no call 0 | scored 47, accuracy 42.55%, Wilson lower 95% 29.51%",
+    "  BTCUSD llm   : hit 13, miss 23, flat 11, no outcome 0, no call 17 | scored 36, accuracy 36.11%, Wilson lower 95% 22.48%",
+    "",
+    "BALANCED PRIMARY sample (54 mornings: 27 engine hits and 27 engine misses by design):",
+    "  DXY engine: hit 27, miss 27, flat 0, no outcome 0, no call 0 | scored 54, accuracy 50.00%, Wilson lower 95% 37.11%",
+    "  DXY llm   : hit 14, miss 25, flat 0, no outcome 0, no call 15 | scored 39, accuracy 35.90%, Wilson lower 95% 22.74%",
+    "  EURUSD engine: hit 23, miss 20, flat 5, no outcome 6, no call 0 | scored 43, accuracy 53.49%, Wilson lower 95% 38.92%",
+    "  EURUSD llm   : hit 11, miss 20, flat 4, no outcome 4, no call 15 | scored 31, accuracy 35.48%, Wilson lower 95% 21.12%",
+    "  XAUUSD engine: hit 27, miss 16, flat 11, no outcome 0, no call 0 | scored 43, accuracy 62.79%, Wilson lower 95% 47.86%",
+    "  XAUUSD llm   : hit 17, miss 14, flat 8, no outcome 0, no call 15 | scored 31, accuracy 54.84%, Wilson lower 95% 37.77%",
+    "  NAS100 engine: hit 20, miss 24, flat 7, no outcome 3, no call 0 | scored 44, accuracy 45.45%, Wilson lower 95% 31.71%",
+    "  NAS100 llm   : hit 14, miss 18, flat 4, no outcome 3, no call 15 | scored 32, accuracy 43.75%, Wilson lower 95% 28.17%",
+    "  BTCUSD engine: hit 17, miss 23, flat 13, no outcome 1, no call 0 | scored 40, accuracy 42.50%, Wilson lower 95% 28.51%",
+    "  BTCUSD llm   : hit 12, miss 18, flat 9, no outcome 0, no call 15 | scored 30, accuracy 40.00%, Wilson lower 95% 24.59%",
+    "",
+    "abstentions: LLM NO_CALL on 17 of 64 (26.56%); reasons: conflicting_evidence on 15, no_clear_edge on 2; covered 47 of 64; DXY accuracy among covered 34.04% (Wilson lower 95% 22.17%)",
+    "conviction (LLM, own 1 to 5 scale): mean 2.30 on directional calls; counts 1:4, 2:28, 3:12, 4:3; null on 17 NO_CALL mornings",
+    "conviction against the primary benchmark, DXY: 1 scored 4 at 25.00%; 2 scored 28 at 28.57%; 3 scored 12 at 50.00%; 4 scored 3 at 33.33%; 5 scored 0 at n/a",
+    "trade answers: both 3, LLM only 10, engine only 7, neither 44 (LLM trade 13, engine trade 10)",
+    "engine answers on these mornings: trade 10, abstained with a direction held 54",
+    "direction agreement: 40 of 64 mornings; LLM NO_CALL on 17",
+    "L2L overlap: 2 of the 64 mornings fall inside the 41 sessions the archived ladder can price (S24 2026-10-05 (balanced primary), S49 2026-11-06)",
+    "",
+    "by cohort on the primary benchmark, DXY:",
+    "  engine_miss (37 mornings, 27 in the balanced primary sample) llm: hit 4, miss 28, flat 0, no outcome 0, no call 5 | scored 32, accuracy 12.50%, Wilson lower 95% 4.97%",
+    "    engine: hit 0, miss 37, flat 0, no outcome 0, no call 0 | scored 37, accuracy 0.00%, Wilson lower 95% 0.00%",
+    "    direction agreement 28 of 37; engine trades 7, LLM trades 8, LLM NO_CALL 5",
+    "  engine_hit (27 mornings, 27 in the balanced primary sample) llm: hit 12, miss 3, flat 0, no outcome 0, no call 12 | scored 15, accuracy 80.00%, Wilson lower 95% 54.81%",
+    "    engine: hit 27, miss 0, flat 0, no outcome 0, no call 0 | scored 27, accuracy 100.00%, Wilson lower 95% 87.54%",
+    "    direction agreement 12 of 27; engine trades 3, LLM trades 5, LLM NO_CALL 12",
+    "",
+    "notes:",
+    "- Samples: the extended sample is all 64 DXY-scored mornings of the sealed version 12 run that the V1 challenger never touched (27 engine hits and 37 engine misses). The balanced primary sample is 54 of them: the 27 engine hits the pool holds and the 27 engine misses with the lowest sha256(seed|balanced_miss|date) digests. On the balanced sample the engine’s 27 hits and 37 misses are the design, not a measurement; on the extended sample the engine’s record is a measurement of that slice.",
+    "- Full-run record, for reading the sample against the whole run: on the sealed version 12 run the engine’s published DXY record is 44.05% over 84 scored calls (37 hit, 47 miss, 18 flat, 7 no outcome) with a Wilson lower 95% bound of 33.92%.",
+    "- Research document carried whole: USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04, sha256 7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76, 140703 bytes, 780 lines. No voting rule, weight, threshold, band lookup or trade formula was supplied in the payload.",
+    "- The trade answer is the analyst’s own in V2 and is read as given, never derived: the engine answered trade on 10 of 64 mornings and abstained with a direction held on 54 (checks failed: E6 on 54); the LLM answered trade on 13. Trade answers agree on 47 of 64 (both trade 3, neither 44; LLM only 10, engine only 7).",
+    "- Abstentions: the LLM answered NO_CALL on 17 of 64 mornings (26.56%), reasons: conflicting_evidence on 15, no_clear_edge on 2. A NO_CALL is never a hit or a miss; 47 mornings were covered and are scored above.",
+    "- Primary benchmark, DXY, extended sample: the LLM made 47 directional calls (17 NO_CALL), scoring 16 hit and 31 miss of 47 scored, accuracy 34.04%, Wilson lower 95% 22.17%; the engine scored 27 hit and 37 miss of 64. Both intervals are wide and overlap.",
+    "- Primary benchmark, DXY, balanced primary sample (54 mornings, 27 engine hits and 27 engine misses by design): the LLM scored 14 hit and 25 miss of 39 scored, accuracy 35.90%, Wilson lower 95% 22.74%; the engine scored 27 hit and 27 miss of 54.",
+    "- Cross-benchmark scores: the single direction given for each morning is scored against DXY, EURUSD, XAUUSD, NAS100 and BTCUSD under each benchmark’s own documented polarity (DXY UP on a bullish dollar view, EURUSD DOWN on a bullish dollar view, XAUUSD DOWN on a bullish dollar view, NAS100 DOWN on a bullish dollar view, BTCUSD DOWN on a bullish dollar view) and its own frozen flat band; the four non-DXY scores read the same call four more ways and are not four more calls.",
+    "- Agreement with the engine: direction matched on 40 of 64 mornings (62.50%); where both gave a conviction/band number the mean absolute difference is 0.77 over 47 calls. The two numbers are not the same scale: the engine band is a rulebook lookup, the LLM conviction is the analyst’s own.",
+    "- L2L overlap: S24 2026-10-05 (balanced primary), S49 2026-11-06. The engine was called on 6 of the 41 ladder-eligible sessions (2026-10-05, 2026-10-19, 2026-11-02, 2026-11-06, 2026-11-12, 2026-11-19). The two L2L mechanics tests are simulated offline from this run’s exported assessments on the identical Phase 22 bid/ask tapes, the documented three-leg reclaim and the archived pre-session ladder.",
+    "- The reply parsed as JSON and met the output contract with no repairs.",
+    "- Standing: a diagnostic comparison on 64 preselected mornings, one model, one prompt, run once. It is not a live call, not a change to any rule, weight, seal, workflow or dashboard, and not evidence of edge.",
+    "",
+    "per session:",
+    "  S01 2025-11-03 engine_hit balanced | engine BULLISH band 2 no trade abstained [E6] | llm BULLISH conviction 3 trade | direction same, conviction +1, trade different | DXY engine hit, llm hit",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - A widening US yield advantage accompanies substantial dollar gains against both the euro and yen, supporting further appreciation despite some overnight consolidation.",
+    "       counter: The dollar has already appreciated substantially against the euro, and the dovish Fed stance leaves room for a correction.",
+    "  S02 2026-01-06 engine_hit balanced | engine BULLISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction different, conviction 0, trade same | DXY engine hit, llm miss",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, gold_d1_pct - Fresh dollar weakness against both major currencies, rising gold and the euro holding near its overnight high suggest continued selling pressure.",
+    "       counter: Stable US yields and a slightly wider relative spread provide little fundamental impetus for sustained dollar selling.",
+    "  S03 2026-04-21 engine_miss balanced | engine BEARISH band 3 trade allowed | llm BEARISH conviction 2 no trade | direction same, conviction -1, trade different | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_5s_pct, vix_d5_chg - The narrowing relative yield advantage and substantial easing of equity stress favour continued dollar weakness alongside the established euro advance.",
+    "       counter: The euro is near its overnight low and the dollar has edged higher against the yen, suggesting the decline may be losing momentum.",
+    "  S04 2025-08-21 engine_hit balanced | engine BULLISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: us_10y_real_d5_bps, fx_eurusd_momentum_5s_pct, fx_usdjpy_momentum_1s_pct - Rising US yields and modest dollar strength against the yen conflict with pronounced euro appreciation, leaving no convincing common dollar direction.",
+    "       counter: The persistent euro rally and sharp fall in implied equity volatility could sustain dollar selling despite higher US yields.",
+    "  S05 2025-08-25 engine_miss balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 3 no trade | direction same, conviction +1, trade same | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, us_10y_real_d5_bps, fx_eurusd_momentum_5s_pct - Lower real yields and a narrower relative rate advantage support the euro rally, while rising gold is consistent with weaker demand for dollars.",
+    "       counter: The euro advance is already substantial, recent volatility has increased and the yen provides little confirmation of continued dollar weakness.",
+    "  S06 2024-12-19 engine_hit balanced | engine BULLISH band 3 trade allowed | llm BULLISH conviction 2 no trade | direction same, conviction -1, trade different | DXY engine hit, llm hit",
+    "       why: us_2y_d5_bps, us_10y_real_d5_bps, gold_d5_pct - Substantial increases in nominal and real US yields alongside falling gold favour dollar strength, although missing fresh currency momentum limits conviction.",
+    "       counter: Current bilateral momentum is absent, older currency gains may have reversed and the euro sits in the upper portion of its overnight range.",
+    "  S07 2025-11-12 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, us_de_2y_spread_d5_bps - The euro and yen send opposing dollar signals while small, somewhat aged rate changes offer little reason to prefer either direction.",
+    "       counter: The dollar could resume its longer euro advance given fresh yen weakness and the euro's low overnight range position.",
+    "  S08 2026-09-24 engine_hit balanced | engine BULLISH band 2 no trade abstained [E6] | llm BULLISH conviction 4 trade | direction same, conviction +2, trade different | DXY engine hit, llm hit",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - A wider US rate advantage and higher real yields accompany decisive dollar appreciation against both the euro and yen, with little evidence of an immediate reversal.",
+    "       counter: A strong equity rally and falling volatility could support competing currencies, while the abrupt yen decline could reverse.",
+    "  S09 2026-03-19 engine_miss balanced | engine BULLISH band 3 trade allowed | llm BULLISH conviction 2 no trade | direction same, conviction -1, trade different | DXY engine miss, llm miss",
+    "       why: vix_d5_chg, fx_eurusd_momentum_5s_pct, fx_usdjpy_momentum_1s_pct - The dollar continues gaining against both currencies amid sharply higher equity stress and heavy gold selling, consistent with persistent demand for dollar liquidity.",
+    "       counter: The relative yield spread barely moved and the large cumulative euro decline makes a corrective rebound plausible.",
+    "  S10 2025-07-10 engine_hit balanced | engine BULLISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: fx_eurusd_momentum_5s_pct, fx_usdjpy_momentum_1s_pct, us_de_2y_spread_d5_bps - Exceptionally large euro gains coexist with substantial dollar appreciation against the yen and favourable relative rates, making a broad directional inference unreliable.",
+    "       counter: The widening rate advantage and exceptional yen weakness could support a dollar recovery against the euro.",
+    "  S11 2025-10-08 engine_hit balanced | engine BEARISH band 3 no trade abstained [E6] | llm BULLISH conviction 1 no trade | direction different, conviction -2, trade same | DXY engine hit, llm miss",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, fx_overnight_range_position - Fresh gains against both currencies and the euro remaining near its overnight low narrowly favour continuation, although the unusually large yen move warrants caution.",
+    "       counter: Falling yields, rising gold and the dovish policy backdrop argue that the sudden dollar advance may not persist.",
+    "  S12 2025-10-30 engine_hit balanced | engine BULLISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: us_2y_d5_bps, us_de_2y_spread_d5_bps, fx_overnight_range_position - Domestic yields have risen materially, but relative rates have deteriorated and the euro is near its overnight high against a freshly reiterated dovish policy backdrop.",
+    "       counter: Higher US nominal and real yields could sustain the established dollar advance against the euro.",
+    "  S13 2026-08-03 engine_hit balanced | engine BULLISH band 1 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: fx_usdjpy_momentum_1s_pct, fx_eurusd_momentum_1s_pct, fx_overnight_range_position - The extreme yen rally and euro rebound conflict with the longer euro decline, a recent hawkish policy shift and the euro's weak overnight finish.",
+    "       counter: Coordinated recent dollar losses against the euro and yen could reflect a persistent reversal rather than temporary volatility.",
+    "  S14 2025-02-21 engine_miss balanced | engine BULLISH band 2 no trade abstained [E6] | llm BEARISH conviction 3 trade | direction different, conviction +1, trade different | DXY engine miss, llm hit",
+    "       why: us_de_2y_spread_d5_bps, us_10y_real_d5_bps, fx_usdjpy_momentum_1s_pct - Lower real yields and a narrowing US rate advantage coincide with pronounced yen strength and a sustained euro advance, favouring further dollar depreciation.",
+    "       counter: The euro advance has stalled over the latest session and falling gold leaves room for a dollar rebound.",
+    "  S15 2026-03-23 engine_miss balanced | engine BULLISH band 3 no trade abstained [E6] | llm BULLISH conviction 2 no trade | direction same, conviction -1, trade same | DXY engine miss, llm miss",
+    "       why: us_2y_d5_bps, fx_usdjpy_momentum_1s_pct, gold_d1_pct - Rising US yields and fresh dollar gains against the yen amid equity stress and severe gold selling suggest a modest dollar liquidity bid.",
+    "       counter: The US advantage over German yields narrowed sharply, and the extraordinary gold decline could reflect commodity liquidation rather than sustained dollar demand.",
+    "  S16 2026-07-29 engine_miss balanced | engine BULLISH band 2 no trade abstained [E6] | llm BULLISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_usdjpy_momentum_1s_pct, fx_eurusd_momentum_5s_pct - The wider relative yield advantage and fresh gains against the yen favour a continuation of the broader dollar advance despite signs of euro stabilisation.",
+    "       counter: The euro has stabilised near its overnight high after a considerable decline, while unchanged US short yields weaken the case for further appreciation.",
+    "  S17 2026-01-29 engine_miss balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - The narrowing relative spread and forceful dollar losses against both currencies favour continued weakness, but the policy shift and unstaged calendar discourage action.",
+    "       counter: The fresh hawkish policy shift and extraordinary gold rally create considerable potential for an abrupt dollar recovery.",
+    "  S18 2026-04-15 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine hit, llm hit",
+    "       why: us_10y_real_d5_bps, fx_eurusd_momentum_1s_pct, vix_d5_chg - Lower real yields, improving risk appetite and renewed euro appreciation favour further dollar weakness despite limited confirmation from the yen.",
+    "       counter: The relative rate spread has not deteriorated and the dollar has appreciated slightly against the yen, suggesting potentially euro-specific strength.",
+    "  S19 2025-01-07 engine_miss balanced | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine miss, llm no_call",
+    "       why: us_de_2y_spread_d5_bps, fx_usdjpy_momentum_1s_pct, broad_dollar_d5_pct - Dollar weakness against the euro and deteriorating relative rates contrast with a substantial gain against the yen and an earlier broad dollar advance.",
+    "       counter: The substantial narrowing of the US yield advantage and fresh euro strength could foreshadow broader dollar weakness.",
+    "  S20 2026-03-09 engine_miss balanced | engine BULLISH band 3 no trade abstained [E6] | llm BULLISH conviction 3 trade | direction same, conviction 0, trade different | DXY engine miss, llm miss",
+    "       why: us_2y_d5_bps, vix_d5_chg, fx_usdjpy_momentum_1s_pct - Higher short yields and dollar gains against both currencies during a sharp volatility surge suggest continued demand for dollars rather than an indiscriminate flight into alternative havens.",
+    "       counter: The relative yield spread narrowed and severe market stress could eventually favour the yen over the dollar.",
+    "  S21 2026-10-01 engine_hit balanced | engine BULLISH band 1 no trade abstained [E6] | llm BULLISH conviction 3 trade | direction same, conviction +2, trade different | DXY engine hit, llm hit",
+    "       why: us_10y_real_d5_bps, us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct - The substantial real yield increase and wider relative spread give a plausible basis for continued dollar appreciation against the euro without an exceptionally extended currency move.",
+    "       counter: The yen is nearly unchanged against the dollar and the older broad currency readings show some reversal risk.",
+    "  S22 2025-08-05 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_eurusd_momentum_5s_pct - A powerful recent dollar rebound against both currencies directly opposes markedly lower US yields and the prevailing euro rally, leaving continuation and reversal equally plausible.",
+    "       counter: The unusually large contraction in relative yields could reassert dollar selling once the sharp corrective bounce fades.",
+    "  S23 2025-12-15 engine_hit balanced | engine BEARISH band 1 no trade abstained [E6] | llm BEARISH conviction 3 trade | direction same, conviction +2, trade different | DXY engine hit, llm hit",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - A meaningful erosion of the US yield advantage accompanies fresh dollar weakness against both currencies, with rising gold consistent with the same pressure.",
+    "       counter: Higher real yields and the euro's weak overnight finish suggest that the recent dollar selloff might be reversing.",
+    "  S24 2026-10-05 engine_miss balanced ladder-eligible | engine BULLISH band 2 no trade abstained [E6] | llm BULLISH conviction 3 trade | direction same, conviction +1, trade different | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_overnight_range_position - The pronounced relative yield widening supports the sustained euro decline, which remains near the bottom of a substantial overnight range.",
+    "       counter: The yen shows virtually no dollar appreciation, and the unusually wide overnight euro range increases the risk of a sharp retracement.",
+    "  S25 2025-11-28 engine_hit balanced | engine BEARISH band 1 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction +1, trade same | DXY engine hit, llm hit",
+    "       why: us_de_2y_spread_d5_bps, us_10y_real_d5_bps, gold_d5_pct - Lower relative and real yields favour dollar weakness, with rising gold lending context, although the rate readings are two business days old and currency confirmation is limited.",
+    "       counter: Current currency moves are muted and the dollar has actually gained against the yen despite the earlier decline in yields.",
+    "  S26 2025-01-16 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, us_de_2y_spread_d5_bps - The dollar has gained substantially against the euro but lost even more against the yen, while modestly lower yields fail to resolve the divergence.",
+    "       counter: The euro's pronounced decline and weak overnight finish could allow the dollar to strengthen even if the yen remains resilient.",
+    "  S27 2025-02-28 engine_miss balanced | engine BULLISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine miss, llm no_call",
+    "       why: us_2y_d5_bps, fx_eurusd_momentum_1s_pct, nasdaq100_d5_pct - Substantial yield declines and yen strength argue against the dollar, whereas equity stress and a marked euro selloff support a competing defensive dollar narrative.",
+    "       counter: Severe equity losses and falling gold alongside euro weakness could signal growing demand for dollar liquidity.",
+    "  S28 2026-01-05 engine_miss balanced | engine BULLISH band 2 no trade abstained [E6] | llm BULLISH conviction 1 no trade | direction same, conviction -1, trade same | DXY engine miss, llm miss",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, fx_overnight_range_position - The dollar has rebounded against both currencies and the euro remains low within a relatively wide overnight range, giving a slight continuation lean without strong rate support.",
+    "       counter: Flat short yields and the longer euro advance suggest that the recent dollar rebound could be temporary.",
+    "  S29 2026-09-17 engine_miss extended only | engine BULLISH band 3 trade allowed | llm BULLISH conviction 2 no trade | direction same, conviction -1, trade different | DXY engine miss, llm miss",
+    "       why: us_2y_d5_bps, us_10y_real_d5_bps, fx_eurusd_momentum_1s_pct - Substantial increases in US nominal and real yields alongside falling gold and euro weakness favour dollar appreciation, but the yen divergence materially reduces conviction.",
+    "       counter: The dollar has fallen sharply against the yen and the relative spread has barely widened despite the large domestic yield rise.",
+    "  S30 2025-04-04 engine_miss extended only | engine BEARISH band 1 no trade abstained [E6] | llm BEARISH conviction 3 no trade | direction same, conviction +2, trade same | DXY engine miss, llm miss",
+    "       why: us_2y_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - Sharp declines in US yields coincide with pronounced dollar losses against both currencies despite elevated volatility, suggesting that declining US rate support currently outweighs defensive demand.",
+    "       counter: Severe equity stress could trigger dollar funding demand, while the exceptionally large cumulative euro rally makes a violent correction plausible.",
+    "  S31 2025-03-31 engine_miss balanced | engine BEARISH band 1 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction +1, trade same | DXY engine miss, llm miss",
+    "       why: fx_eurusd_momentum_5s_pct, fx_usdjpy_momentum_1s_pct, gold_d1_pct - The euro retains substantial gains while the yen and gold strengthen amid equity weakness, suggesting defensive demand is favouring alternatives to the dollar.",
+    "       counter: A wider relative yield spread and intensifying equity stress could redirect defensive demand toward the dollar.",
+    "  S32 2026-01-27 engine_hit balanced | engine BEARISH band 3 trade allowed | llm BEARISH conviction 2 no trade | direction same, conviction -1, trade different | DXY engine hit, llm hit",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, broad_dollar_d5_pct - Substantial dollar depreciation against both currencies extends earlier broad weakness, but the scale of the move and unstaged release calendar argue against acting.",
+    "       counter: Rate changes are small and the euro is already near its overnight low, making a rebound after unusually large dollar losses plausible.",
+    "  S33 2025-09-03 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: fx_eurusd_momentum_1s_pct, fx_eurusd_momentum_5s_pct, us_2y_d5_bps - Fresh dollar strength conflicts with lower US short yields, a substantial longer euro advance and continued gold appreciation, leaving the durability of the rebound unclear.",
+    "       counter: The forceful dollar rebound against both currencies and the euro's overnight low could mark a developing trend reversal.",
+    "  S34 2024-12-20 engine_miss extended only | engine BULLISH band 2 no trade abstained [E6] | llm BULLISH conviction 4 trade | direction same, conviction +2, trade different | DXY engine miss, llm miss",
+    "       why: us_10y_real_d5_bps, us_de_2y_spread_d5_bps, fx_usdjpy_momentum_1s_pct - A pronounced real yield increase and wider US rate advantage coincide with gains against both currencies and falling gold, supporting continued dollar demand.",
+    "       counter: The large yield adjustment may already be reflected in prices, and the tiny overnight euro range provides little evidence of continued selling pressure.",
+    "  S35 2025-04-24 engine_miss balanced | engine BEARISH band 3 trade allowed | llm BEARISH conviction 2 no trade | direction same, conviction -1, trade different | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - Dollar losses remain pronounced against both currencies and the relative yield advantage has contracted, favouring continued weakness despite considerable reversal risk.",
+    "       counter: The extreme cumulative euro appreciation and elevated volatility leave substantial scope for a short-covering dollar rally.",
+    "  S36 2026-04-09 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (no_clear_edge) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: us_10y_real_d5_bps, fx_eurusd_momentum_5s_pct, gold_d1_pct - The established euro advance and lower real yields contrast with fresh dollar gains and a steep gold decline, while relative rates provide little discrimination.",
+    "       counter: Lower real yields and improving equity conditions could renew dollar selling after the latest modest rebound.",
+    "  S37 2025-01-22 engine_miss balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_10y_real_d5_bps, us_2y_d5_bps, fx_eurusd_momentum_1s_pct - Material declines in nominal and real US yields alongside a fresh euro gain and stronger gold favour modest dollar weakness as equity stress recedes.",
+    "       counter: The dollar continues to appreciate against the yen, and the relative spread observation is older than the domestic yield readings.",
+    "  S38 2026-08-31 engine_miss balanced | engine BULLISH band 4 no trade abstained [E6] | llm BULLISH conviction 2 no trade | direction same, conviction -2, trade same | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_usdjpy_momentum_1s_pct, gold_d1_pct - A wider relative rate advantage, substantial yen weakness and falling gold favour the dollar despite the latest euro recovery.",
+    "       counter: The euro has rebounded towards its overnight high, and the exceptional yen and gold moves may reflect separate market disturbances.",
+    "  S39 2025-03-03 engine_miss extended only | engine BULLISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction different, conviction 0, trade same | DXY engine miss, llm hit",
+    "       why: us_2y_d5_bps, us_10y_real_d5_bps, us_de_2y_spread_d5_bps - The considerable decline in US short and real yields includes a narrower relative advantage, making the fresh euro recovery more likely to persist.",
+    "       counter: Equity losses and higher volatility may support defensive dollar demand, already visible in the gain against the yen.",
+    "  S40 2025-01-21 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 3 trade | direction same, conviction +1, trade different | DXY engine hit, llm hit",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - Fresh dollar weakness against both currencies is consistent with lower relative and real yields, while easing equity stress reduces the case for defensive dollar buying.",
+    "       counter: The yield readings are somewhat aged and the wide overnight range suggests that the recent currency repricing could reverse quickly.",
+    "  S41 2025-02-04 engine_hit balanced | engine BEARISH band 1 no trade abstained [E6] | llm BULLISH conviction 2 no trade | direction different, conviction +1, trade same | DXY engine hit, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, broad_dollar_d5_pct - A wider relative short-rate advantage and renewed euro weakness support continuation of the earlier broad dollar advance, although rising currency volatility limits conviction.",
+    "       counter: The yen and gold have strengthened while real yields have fallen, suggesting the latest euro decline may not represent broad dollar demand.",
+    "  S42 2026-04-01 engine_miss balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_2y_d5_bps, fx_usdjpy_momentum_1s_pct, gold_d1_pct - Lower US yields accompany fresh dollar losses against both currencies and a pronounced gold gain, favouring modest further weakness over the older positive dollar readings.",
+    "       counter: The relative yield advantage has widened and elevated equity volatility could revive the earlier broad dollar advance.",
+    "  S43 2026-07-14 engine_miss balanced | engine BULLISH band 2 no trade abstained [E6] | llm BULLISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_10y_real_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - Higher US real yields and strong simultaneous dollar gains against both currencies favour continuation, although substantial recent appreciation leaves meaningful reversal risk.",
+    "       counter: The relative spread narrowed and the euro has recovered towards its overnight high after an unusually large decline.",
+    "  S44 2026-03-20 engine_hit balanced | engine BULLISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - The latest dollar losses against both currencies oppose a substantial longer euro decline and wider relative yields, with elevated stress supporting competing interpretations.",
+    "       counter: The wider relative spread, falling gold and euro weakness within the overnight range could signal renewed dollar buying.",
+    "  S45 2026-01-13 engine_miss extended only | engine BEARISH band 1 no trade abstained [E6] | llm BULLISH conviction 2 no trade | direction different, conviction +1, trade same | DXY engine miss, llm hit",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - A wider short-rate advantage and simultaneous gains against both currencies favour the dollar, but weak real yield confirmation and an unstaged calendar limit commitment.",
+    "       counter: The longer euro advance and rising gold suggest that the current dollar rebound may be short-lived.",
+    "  S46 2026-03-04 engine_miss extended only | engine BULLISH band 2 no trade abstained [E6] | llm BULLISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, vix_d5_chg - A sharp increase in equity volatility accompanies forceful dollar gains against both currencies and heavy gold selling, suggesting continued liquidity demand but substantial retracement risk.",
+    "       counter: The extraordinary single-session dollar surge vastly exceeds the relative rate adjustment and could unwind as market stress subsides.",
+    "  S47 2024-12-23 engine_hit balanced | engine BULLISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: us_10y_real_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - Higher real and relative yields conflict with fresh dollar selling, and absent longer euro momentum makes it difficult to distinguish a correction from a developing reversal.",
+    "       counter: Current dollar losses against both currencies and rising gold could indicate a sustained reversal of earlier yield-driven strength.",
+    "  S48 2025-11-26 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 1 no trade | direction same, conviction -1, trade same | DXY engine hit, llm hit",
+    "       why: us_2y_d5_bps, us_de_2y_spread_d5_bps, gold_d5_pct - Falling US short yields and a narrower relative advantage marginally favour dollar weakness, although recent currency performance offers little confirmation.",
+    "       counter: The dollar has gained substantially against the yen and its longer advance against the euro remains largely intact.",
+    "  S49 2026-11-06 engine_miss extended only ladder-eligible | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine miss, llm no_call",
+    "       why: vix_d5_chg, us_2y_d5_bps, fx_eurusd_momentum_5s_pct - Sharply higher volatility and established dollar strength against the euro compete with declining US yields and fresh dollar losses against both currencies.",
+    "       counter: Severe equity stress and falling gold could revive defensive dollar demand after the latest modest pullback.",
+    "  S50 2026-03-17 engine_miss balanced | engine BULLISH band 4 trade allowed | llm BULLISH conviction 4 trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_5s_pct, fx_usdjpy_momentum_1s_pct - Higher relative and real yields accompany sustained dollar appreciation against the euro and fresh gains against the yen, consistent with continued dollar demand during elevated stress.",
+    "       counter: The latest gold rebound and elevated volatility could mark a shift towards alternative havens or a reversal of defensive dollar buying.",
+    "  S51 2026-04-20 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine hit, llm hit",
+    "       why: us_2y_d5_bps, vix_d5_chg, fx_eurusd_momentum_5s_pct - Lower US rates and sharply easing equity stress favour continued dollar weakness, with the euro recovering towards its overnight high despite its latest session loss.",
+    "       counter: The latest euro decline could mark a larger correction after substantial gains, especially if the equity recovery attracts US capital inflows.",
+    "  S52 2025-03-05 engine_miss balanced | engine BULLISH band 2 no trade abstained [E6] | llm BEARISH conviction 3 trade | direction different, conviction +1, trade different | DXY engine miss, llm hit",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - The narrowing US rate advantage reinforces fresh dollar losses against both currencies, suggesting that lower yield support is outweighing defensive demand despite equity weakness.",
+    "       counter: Rising equity stress and the earlier broad dollar advance could produce renewed defensive buying after a large euro rally.",
+    "  S53 2025-09-04 engine_hit balanced | engine BEARISH band 3 trade allowed | llm BEARISH conviction 2 no trade | direction same, conviction -1, trade different | DXY engine hit, llm hit",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - A narrower relative yield advantage and renewed dollar losses against both currencies favour modest weakness, although the euro recovery is not yet well established.",
+    "       counter: The euro remains below its longer starting level and near its overnight low, while US short yields are unchanged.",
+    "  S54 2025-09-22 engine_hit balanced | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (no_clear_edge) | direction different, conviction n/a, trade same | DXY engine hit, llm no_call",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, gold_d1_pct - Fresh dollar strength competes with a recent dovish policy shift and rising gold, while negligible short-rate repricing provides no clear basis for choosing continuation.",
+    "       counter: Coordinated dollar appreciation against both currencies and higher real yields could sustain the latest rebound.",
+    "  S55 2025-05-26 engine_miss balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, gold_d5_pct - Continued dollar losses against both currencies, a firm overnight euro finish and rising gold favour further weakness despite the absence of supportive rate repricing.",
+    "       counter: Higher US real yields and an already substantial euro rally leave considerable room for a corrective dollar rebound.",
+    "  S56 2025-10-03 engine_miss balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_2y_d5_bps, fx_usdjpy_momentum_1s_pct, fx_eurusd_momentum_5s_pct - Lower US short yields and continued yen strength fit the longer euro advance and dovish policy backdrop, favouring modest further dollar weakness.",
+    "       counter: The euro has stopped advancing over the latest session and gold has declined, offering some evidence of dollar stabilisation.",
+    "  S57 2025-09-18 engine_miss extended only | engine BEARISH band 4 trade allowed | llm BEARISH conviction 3 trade | direction same, conviction -1, trade same | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - A fresh dovish policy shift is consistent with the narrowing relative spread and coordinated dollar losses against the euro and yen, supporting further weakness.",
+    "       counter: The euro has slipped towards its overnight low and falling gold suggests the initial dollar selloff may already have exhausted much of its impetus.",
+    "  S58 2025-03-24 engine_miss extended only | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_10y_real_d5_bps, us_2y_d5_bps, fx_eurusd_momentum_1s_pct - Lower US nominal and real yields support continued euro appreciation, although limited relative spread movement and muted yen performance temper the broader dollar view.",
+    "       counter: The yen offers little confirmation, gold has declined and the large euro advance may already reflect most of the US yield adjustment.",
+    "  S59 2025-01-02 engine_miss balanced | engine BEARISH band 1 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine miss, llm no_call",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, gold_d1_pct - Current dollar appreciation clashes with older evidence of a substantially narrower yield advantage and stronger gold, while the unstaged calendar adds uncertainty to the mixed reading.",
+    "       counter: Fresh gains against both currencies could sustain dollar strength if equity weakness increases demand for liquidity.",
+    "  S60 2025-02-17 engine_miss balanced | engine BEARISH band 2 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct - The narrowing relative yield advantage and pronounced dollar depreciation against both currencies favour continuation, but the scale of the latest move discourages chasing it.",
+    "       counter: The large simultaneous currency moves appear disproportionate to modest yield changes, and falling gold increases the possibility of a rapid correction.",
+    "  S61 2026-04-08 engine_miss balanced | engine BEARISH band 3 no trade abstained [E6] | llm BEARISH conviction 2 no trade | direction same, conviction -1, trade same | DXY engine miss, llm miss",
+    "       why: fx_eurusd_momentum_1s_pct, fx_usdjpy_momentum_1s_pct, gold_d1_pct - Dollar weakness against both currencies and strong gold appreciation suggest that defensive demand currently favours alternatives, with the euro holding towards the upper end of its overnight range.",
+    "       counter: Elevated volatility and the exceptionally wide overnight range could produce a defensive dollar rebound, while the relative spread reading is four business days old.",
+    "  S62 2025-04-25 engine_miss balanced | engine BULLISH band 1 no trade abstained [E6] | llm BULLISH conviction 1 no trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: fx_overnight_range_position, fx_usdjpy_momentum_1s_pct, fx_eurusd_momentum_5s_pct - The euro is near the bottom of a wide overnight range after an extended rally, while fresh dollar gains against the yen suggest a possible corrective recovery.",
+    "       counter: Lower real yields and the exceptionally strong longer euro advance could overwhelm the tentative dollar rebound.",
+    "  S63 2026-05-20 engine_miss balanced | engine BULLISH band 3 trade allowed | llm BULLISH conviction 3 trade | direction same, conviction 0, trade same | DXY engine miss, llm miss",
+    "       why: us_10y_real_d5_bps, fx_eurusd_momentum_1s_pct, broad_dollar_d5_pct - A substantial increase in US real yields and renewed euro weakness support continuation of the earlier broad dollar rise, with falling gold consistent with the rate adjustment.",
+    "       counter: The relative yield spread barely widened and the yen has held firm, raising the possibility that the sharp euro decline is currency-specific.",
+    "  S64 2025-09-19 engine_miss extended only | engine BEARISH band 2 no trade abstained [E6] | llm NO_CALL conviction none no trade (conflicting_evidence) | direction different, conviction n/a, trade same | DXY engine miss, llm no_call",
+    "       why: us_de_2y_spread_d5_bps, fx_eurusd_momentum_1s_pct, us_10y_real_d5_bps - The recent dollar rebound and higher real yields conflict with a narrowing relative rate advantage, a fresh dovish policy shift and the longer euro advance.",
+    "       counter: Higher domestic yields and simultaneous recent dollar gains against the euro and yen could mark the beginning of a broader recovery.",
+    "",
+    "model reply: 33171 characters, status completed, answered by gpt-6.3-astra, repairs 0.",
+    "model tokens: input 74137 (cached 0) (cache write 74134), output 7960 (reasoning 310), total 82097. One request; the cost is these tokens at the OpenAI rate for gpt-6.3-astra."
+  ],
+  "diagnostics": [
+    "Samples: the extended sample is all 64 DXY-scored mornings of the sealed version 12 run that the V1 challenger never touched (27 engine hits and 37 engine misses). The balanced primary sample is 54 of them: the 27 engine hits the pool holds and the 27 engine misses with the lowest sha256(seed|balanced_miss|date) digests. On the balanced sample the engine’s 27 hits and 37 misses are the design, not a measurement; on the extended sample the engine’s record is a measurement of that slice.",
+    "Full-run record, for reading the sample against the whole run: on the sealed version 12 run the engine’s published DXY record is 44.05% over 84 scored calls (37 hit, 47 miss, 18 flat, 7 no outcome) with a Wilson lower 95% bound of 33.92%.",
+    "Research document carried whole: USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04, sha256 7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76, 140703 bytes, 780 lines. No voting rule, weight, threshold, band lookup or trade formula was supplied in the payload.",
+    "The trade answer is the analyst’s own in V2 and is read as given, never derived: the engine answered trade on 10 of 64 mornings and abstained with a direction held on 54 (checks failed: E6 on 54); the LLM answered trade on 13. Trade answers agree on 47 of 64 (both trade 3, neither 44; LLM only 10, engine only 7).",
+    "Abstentions: the LLM answered NO_CALL on 17 of 64 mornings (26.56%), reasons: conflicting_evidence on 15, no_clear_edge on 2. A NO_CALL is never a hit or a miss; 47 mornings were covered and are scored above.",
+    "Primary benchmark, DXY, extended sample: the LLM made 47 directional calls (17 NO_CALL), scoring 16 hit and 31 miss of 47 scored, accuracy 34.04%, Wilson lower 95% 22.17%; the engine scored 27 hit and 37 miss of 64. Both intervals are wide and overlap.",
+    "Primary benchmark, DXY, balanced primary sample (54 mornings, 27 engine hits and 27 engine misses by design): the LLM scored 14 hit and 25 miss of 39 scored, accuracy 35.90%, Wilson lower 95% 22.74%; the engine scored 27 hit and 27 miss of 54.",
+    "Cross-benchmark scores: the single direction given for each morning is scored against DXY, EURUSD, XAUUSD, NAS100 and BTCUSD under each benchmark’s own documented polarity (DXY UP on a bullish dollar view, EURUSD DOWN on a bullish dollar view, XAUUSD DOWN on a bullish dollar view, NAS100 DOWN on a bullish dollar view, BTCUSD DOWN on a bullish dollar view) and its own frozen flat band; the four non-DXY scores read the same call four more ways and are not four more calls.",
+    "Agreement with the engine: direction matched on 40 of 64 mornings (62.50%); where both gave a conviction/band number the mean absolute difference is 0.77 over 47 calls. The two numbers are not the same scale: the engine band is a rulebook lookup, the LLM conviction is the analyst’s own.",
+    "L2L overlap: S24 2026-10-05 (balanced primary), S49 2026-11-06. The engine was called on 6 of the 41 ladder-eligible sessions (2026-10-05, 2026-10-19, 2026-11-02, 2026-11-06, 2026-11-12, 2026-11-19). The two L2L mechanics tests are simulated offline from this run’s exported assessments on the identical Phase 22 bid/ask tapes, the documented three-leg reclaim and the archived pre-session ladder.",
+    "The reply parsed as JSON and met the output contract with no repairs.",
+    "Standing: a diagnostic comparison on 64 preselected mornings, one model, one prompt, run once. It is not a live call, not a change to any rule, weight, seal, workflow or dashboard, and not evidence of edge."
+  ]
+}

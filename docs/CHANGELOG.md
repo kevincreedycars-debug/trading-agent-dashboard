@@ -1,4 +1,200 @@
 # Changelog
+## 2026-12-28 (Backtest Results: section 08, the four-engine comparative package, and the two section 07 artefacts published)
+
+- **An eighth section, four engines on one comparison.** `backtest-results.html` gains **08 Four-engine comparison**
+  (`#section-four-engine`, the nav entry "Four-engine comparison, section 08", host `#brFourEngineBody`), drawn by the
+  new `backtester/assets/backtest-results-comparison.js` and called from `applyState()` in
+  `backtester/assets/backtest-results.js`. The page now reads sixteen data artefacts: the three it always read, the seven
+  optional ones of the earlier sections and six more from the Data Gatherer's comparative package.
+- **The package, promoted with its digests checked.** `usd-l1-four-engine-comparison-v1.json` (5,677,539 bytes,
+  `fb91657fff06…`), `usd-l1-research-led-replay-v1.json` (755,878, `9280ac79e7d6…`),
+  `usd-l1-research-led-factor-audit-v1.json` (10,571,952, `c134040a1c93…`),
+  `usd-l1-research-led-coordinator-transfer-v1.json` (20,515, `a14525243812…`), Astra's run-8310 answers and record
+  (`32955829057f…`, `7759bc048336…`) and the written report `docs/research/usd-session/comparative/
+  USD_L1_FOUR_ENGINE_COMPARISON_20261228.md` (`29b611b65221…`) all hash to the digests the hand-over manifest pins.
+- **Astra run 8310 filed, not merged.** `scripts/build_usd_llm_challenger_v2_cohort_results.js` files the transfer
+  manifest's adapted 88-morning block, verbatim, as `usd-llm-challenger-v2-cohort-results-v1.json`: the published
+  64-morning `usd-llm-challenger-v2-results-v1.json` keeps its own arm, and the two are never combined. The block's DXY
+  cell (69 calls, 64 scored, 27 hit, 42.19 %) is checked to equal the comparison artefact's identical-date frame.
+- **One summary behind the table and the PDF.** `scripts/build_usd_l1_comparison_summary.js` writes
+  `usd-l1-four-engine-comparison-summary-v1.json` (872,218 bytes: 1,035 directional rows, 848 execution rows) from the
+  same module the page loads, with the digests of the comparison, the replay and the module pinned inside it. The page
+  compares its own rows with the published summary on every open and prints whether they are identical.
+- **Nine filters over the published cells.** Analysis engine, frame (521-morning full period, 88-morning identical-date
+  union, 455 live-supported mornings, or one of the ten 32/32 market cohorts), market, direction, conviction band,
+  Full L2L 5R or Half L2L 3R, maximum-opportunity or native trade approval, trade outcome (winning, losing, open,
+  unfilled) and execution venue. Every row carries its own counts and denominators: directional calls, scored, hit,
+  miss, flat, no outcome, accuracy and Wilson lower bound; orders, filled, target, stop, open, unfilled, resolved,
+  execution win rate, net R, max drawdown R and per cent.
+- **Reconciled before it is drawn, or not drawn at all.** The module runs eighteen checks on load - 5,210 replay cells,
+  1,760 identical-date cells, three frames x five arms x five markets of tallies, ten 32/32 cohorts, 80 L2L blocks and
+  15,217 equity-curve rows, order counts, win rates, mean R, drawdowns and the by-market sums - and an artefact that
+  fails any of them is printed as `Rejected` with every problem named and no figure drawn. Nothing is simulated: the
+  direction and band filters count the artefact's own per-morning cells with its own flat bands and market-side mapping,
+  and unfilled orders are never attributed to a direction or a band.
+- **Section 07's two artefacts are published and validate.** The replay passes the page's sealed-dataset guard (521
+  mornings, one collapse, `h1-v12`, `set_sha256`), so its own words fill the outcome cells; the factor audit was
+  published in the `factor_mornings`/`field_cells` shape, so `validateFactorAudit` now reads either shape, groups the
+  published rows by morning, prints the artefact's own class (`FRESH`, `OLDER_BUT_VALID`, `STALE`, `MISSING`,
+  `UNAVAILABLE`, `CONTEXT_ONLY_NO_FIELD`, `CONTEXT_IN_FORCE`) and reads its four counts from those classes. The audit
+  pins the seal file the replay pins rather than a set digest, and it is accepted only when that digest matches and the
+  audit's own checks name the same seal.
+- **The independent verification script.** `scripts/verify_usd_l1_four_engine_comparison.js` re-derives everything it can
+  without the page's module: session dates and outcome definitions, trade counts, identical execution mechanics, every
+  equity curve, dashboard/PDF figure equality, the uncalibrated candidate against the live node's ten-point buckets, the
+  missing live inputs and the absence of any private tape row or credential (18/18 checks pass).
+- **Guards.** `tests/backtest_results_comparison.test.js` (new, 11 tests); `tests/backtest_results.browser.test.js` (9
+  tests, adding section 08's tables, filters, cohort cell and the published-PDF link);
+  `tests/backtest_results.test.js` (eight sections, sixteen artefact URLs, the comparison script tag);
+  `tests/backtest_results_session_evidence.test.js` (the audit's published shape and the seal-file identity). Run
+  together: 45 tests, 0 failures.
+- **What is not done.** The Designer's reviewed comparative PDF is not in this repository yet: section 08 links it
+  prominently at `docs/research/usd-session/comparative/USD_L1_FOUR_ENGINE_COMPARISON_20261228.pdf` the moment it is
+  published and until then names the path and links the written report. No live-trading system is touched.
+## 2026-12-27 (Backtest Results: section 07, session-level evidence drawn from the committed artefacts only)
+
+- **A seventh section, morning by morning.** `backtest-results.html` gains **07 Session-level evidence**
+  (`#section-evidence`, the nav entry "Session-level evidence", host `#brSessionEvidenceBody`), drawn by the new
+  `backtester/assets/backtest-results-session-evidence.js` (wired after `backtest-results-selection.js` and called from
+  `applyState()` in `backtester/assets/backtest-results.js`). The page now reads ten artefacts at every open - the three
+  committed ones it always read and seven optional ones - each recorded as present or absent in `artifactPresent()` and
+  named in the fail-list and the footer.
+- **Four chips, one per testing condition.** Condition 1 "Original gated directional analysis" lists the
+  Equal-Weighted Programmatic Baseline's sealed per-morning record (`usd-25f-intended-executable-v12.json`, 521 mornings
+  `2024-12-02` to `2026-11-30`, 110 call mornings, 17 allowed, 318 blocked, 186 abstained) with Astra V2's own answers
+  from `usd-llm-challenger-v2-assessment-export.json` as the second model on its own denominator (64 rows, 47 calls,
+  newest `2026-11-06`); condition 2 "Unfiltered directional diagnostic" fans the same calls over EUR/USD, XAU/USD,
+  NAS100 and BTC/USD, one row per morning and market, DXY left out because it is condition 1's benchmark; conditions 3 and
+  4 "Full L2L 5R performance" and "Half L2L 3R performance" list one row per filled trade of
+  `usd-25f-v12-direction-filtered-l2l-v1.json` for the direction-filtered and standalone passes, each row naming its
+  ladder (retrospective expanded grid before `2026-10-05`, archived snapshot from that date on).
+- **Each row is the artefact's own words.** Direction, net score, the band and what kind of band it is (the frozen lookup
+  on agreement and participation for the baseline; its own stated band for Astra V2, with no calibration published for
+  that model, so never read as a probability), the gate reading, the checks it passed or failed (E1 to E6 named),
+  usable signals and families, and the outcome where the per-morning replay publishes one.
+- **Filters that narrow, never widen.** Model (or ladder pass in the two L2L views), market, and trade-and-outcome, the
+  option values being `status:allowed`, `status:blocked`, `status:abstained`, `status:target`, `status:stop`,
+  `status:open` and `outcome:<word>` as the artefacts spell it, with a sentence stating the count narrowed to
+  (`status:allowed` -> 17 rows in condition 1). Twenty-four rows to a page, newest first.
+- **A morning opens onto the 25-factor register.** Code, name, role, source, timestamp, freshness class (`available`,
+  `missing`, `older_but_valid`, `rejected_stale`) and contribution, in the register's order, from the factor audit where
+  it publishes that morning and otherwise from the requirements' own row
+  (`usd-25f-implementation-requirements-v1.json`) - 25 rows, every cell awaiting where the audit is absent, never a zero
+  and never a filled band. The L2L views say they are trade rows and that the register opens on the directional views'
+  mornings.
+- **Astra V2 is never added to the baseline.** Where its export publishes no band the cell reads
+  `Not published for this model` and the net score reads `-`; its checks column prints its own abstention reason beside
+  the baseline's on the same morning; its key factors and rationale are quoted as its own.
+- **Nothing is computed.** No band, score, contribution, weight or outcome is derived on the page, and no algorithm,
+  threshold or artefact is changed: every cell is the artefact's own word or number, and no backtest is rerun.
+- **Awaiting, in words, until two files are published.** `data/usd-layer1-inputs/usd-l1-research-led-replay-v1.json` and
+  `data/usd-layer1-inputs/usd-l1-research-led-factor-audit-v1.json` are not committed on this branch, so the replay pill
+  reads `Awaiting` and names the path, the newest baseline morning reads "No call ... no band ... Awaiting the
+  per-morning replay" rather than an outcome, and the outcome column says awaiting rather than showing an empty cell.
+  Both files are validated before a cell is drawn - the sealed dataset's identity (`h1-v12`, `set_sha256`), the 521
+  unique mornings, the five markets on both models, the 25 register codes with a freshness class and a contribution -
+  and a published artefact that fails any check is `Rejected`, its problem printed and its figures kept off the table.
+- **The contract is written down.** Section 7 of `docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md`
+  states both shapes and the validation rules; `docs/dashboard-design/BACKTEST_RESULTS_DASHBOARD_20261227.md` now lists
+  seven sections, the further artefacts the page reads and section 07's own record, and its guard table is brought up to
+  date.
+- **Guards.** `tests/backtest_results_session_evidence.test.js` (new, 11 tests): the four conditions counted from the
+  artefacts alone, the rows and their order, the filters and the paging, the awaiting wording, the replay's and the
+  audit's validation against the sealed dataset, the rejected branch, and the absence of any computed band, score or
+  contribution. `tests/backtest_results.browser.test.js` (7 tests): section 07 over the repository's own server - the
+  chip list, both awaiting pills, the 521-row count, the newest baseline row's wording, the register opened on a
+  morning (25 rows, all awaiting), the `status:allowed` filter to 17 rows and the Astra V2 filter to 64 rows - plus a
+  replay fixture served at its URL through `page.route()` and a stale-sha variant asserting `Rejected` and the fall-back
+  to awaiting. `tests/backtest_results.test.js` (10 tests) now asserts seven sections, three committed and seven
+  optional URLs (ten sorted) and the single session-evidence script tag. `tests/backtest_results.test.js`,
+  `tests/backtest_results_selection.test.js`, `tests/backtest_results.browser.test.js` and
+  `tests/backtest_results_session_evidence.test.js` pass together: 32 tests, 0 failures.
+## 2026-12-27 (Backtest Results: the three things the page names, and keeps apart - labels only)
+
+- **Three names, one row each.** Section 01 of `backtest-results.html` gains **"The three things this page names, and
+  keeps apart"** (`#brNamingTitle`, `#brNamingBody`), drawn by `renderNaming()` from the `NAMING` table in
+  `backtester/assets/backtest-results.js`: the **Equal-Weighted Programmatic Baseline** (the frozen intended 25-factor
+  engine: twelve voting signals in six voting families, one unit of say per family, then the deadband, the band lookup
+  and the trade formula), the **independent Astra analysis** (gpt-6.3-astra's own answers - V1 over the twenty-morning
+  diagnostic, V2 over its own sample, each on its own denominator) and the **research-led programmatic candidate** (a
+  different construction from the frozen baseline, not a re-weighting; the one candidate artefact is a proposal, status
+  `PROPOSED_NOT_RATIFIED` - it is not built, the page reads no candidate artefact and no figure on the page belongs to
+  it). The block quotes the diagnostic artefact's own `engines[0].what`.
+- **The equal weighting is the book's own, and the page says where it comes from.** IR-8 of
+  `config/usd_l1_factor_rulebook_v1.json` reads "Six families, one unit each." and all six voting families of
+  `config/usd_l1_decision_rules_v1.json` (`rates`, `risk`, `usd`, `commodities`, `cross_asset`, `event`) carry
+  `"weight": 1`, with the family vote fixed as the mean of its usable signal votes. No weight, aggregation, threshold,
+  factor treatment or published figure is changed anywhere by this work: it is prose and labels, and every artefact stays
+  exactly as committed.
+- **The engine filter wears the same names, the same ids.** `ENGINES` labels become "Equal-Weighted Programmatic Baseline
+  (`programmatic_25f`)", "Independent Astra analysis · V1 (gpt-6.3-astra, twenty-morning diagnostic)" and "Independent
+  Astra analysis · V2 (gpt-6.3-astra, its own sample)", and the "all" option reads "All three, each on its own
+  denominator". The option values stay `all`, `programmatic_25f`, `astra_v1`, `astra_v2`: they key the artefacts.
+- **"V2 is a proposal" leaves the prose.** Astra V2 is published, so the module header, the section 01 caveat and the
+  section 05 note now say that both Astra analyses answered a direction and a trade yes or no on their own samples and
+  that neither carries an entry, stop, target or R. Two empty-state messages that still called the Astra analyses
+  "challenger" now read "Neither Astra analysis has an L2L result ..." and "No trades are replayed for either Astra
+  analysis ...", and the empty state points at the Equal-Weighted Programmatic Baseline rather than "the 25-factor
+  engine, or ... all three engines". The proposal wording survives only where it is still true: the
+  branches for an absent optional artefact (the page still prints the proposal state and no figure when
+  `usd-llm-challenger-v2-results-v1.json` is missing) and the diagnostic artefact's own `engines[2]` block, quoted as
+  committed. The page title, description,
+  lede and the section 02, 04 and 05 notes now name the three things; the section 05 note also says a curve comes from
+  the artefact behind each strategy (the Phase 22 simulation or the expanded-grid pass).
+- **Results-page only, by decision.** The rename is not mirrored into the control room
+  (`backtest-engine-v2.html`, `backtester/assets/backtest-engine-v2.manifest.json`, `backtester/tests/required_inputs_intended.test.js`):
+  that page prints the Required inputs checklist and the workflow, not the results comparison. Mirroring it would move a
+  second page's tests for no gain in what this page says and is a separate change if the owner wants it.
+- **Guards.** `tests/backtest_results.test.js` gains one test (10 in all): the three `ENGINES` labels, the three `NAMING`
+  labels, one `#brNamingBody` host inside section 01, `renderNaming()` wired into the render check, the candidate row's
+  "not built" and its "no figure here belongs to it", the 6-families-of-weight-1 / 12-signal provenance read from the
+  frozen config, the IR-8 quote, and that no visible string still calls the Astra analysis a challenger.
+  `tests/backtest_results.browser.test.js` asserts the three rendered rows, that the
+  candidate row carries no percentage, and the filter's labels against its values. `tests/backtest_results.test.js` (10),
+  `tests/backtest_results_selection.test.js` (4), `tests/backtest_results.browser.test.js` (5),
+  `tests/usd_25f_v12_l2l_expanded_grid.test.js`, `tests/usd_25f_v12_l2l_expanded_results.test.js` and
+  `tests/usd_llm_challenger_v2_results.test.js` (17 together) all pass. Record:
+  `docs/dashboard-design/BACKTEST_RESULTS_DASHBOARD_20261227.md` ("The three names") and section 6 of
+  `docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md`.
+
+## 2026-12-27 (the L2L grid extended mechanically over 521 sessions, the four runs published, Astra V2 published and matched)
+
+- **The L2L grid is extended mechanically, not re-anchored.** `scripts/build_usd_25f_v12_l2l_expanded_grid.js` reads the
+  two hand-marked anchors and the established spacing of each lane, and generates every integer step
+  `price(step) = anchor_low + step * spacing` from one rung below the window's lowest bid low to one rung above its
+  highest ask high - plus one full rung of headroom each way - with the half grid as the midpoint of every adjacent
+  pair. 245 full and 486 half rungs over the four lanes (EUR/USD -30..22, gold -23..22, NAS100 -53..12, BTC/USD
+  -48..31); the archived 22 rungs are all reproduced at their own prices and each rung records its origin (`seed`,
+  `snapshot_rung`, `live_file_rung`, `gap_filled`, `extended`). Missing rungs and recorded market closures are kept
+  apart: gold 2025-04-18 and 2026-04-03 and Nasdaq 2025-04-18 are named, never filled.
+  `data/usd-layer1-inputs/usd-25f-v12-l2l-expanded-grid-v1.json`, built by `scripts/build_usd_25f_v12_l2l_expanded_grid.js --package <dir>`.
+- **Four runs over the whole window.** `scripts/build_usd_25f_v12_l2l_expanded_results.js` executes the documented
+  reclaim on the private two-sided M5 tapes (`l2l_reclaim.js` + `l2l_reclaim_bid_ask.js`, arming `first_per_pair`) on
+  the expanded grid: Standalone Full L2L 5R (1826 orders, 1712 filled, 11.60 %, -180.8295 R), Standalone Half L2L 3R
+  (2022 orders, 1830 filled, 22.94 %, -86.8830 R), the programmatic 25-factor direction-filtered Full L2L 5R (375
+  orders, 345 filled, 15.65 %, +29.3742 R) and Half L2L 3R (420 orders, 364 filled, 24.93 %, +10.7604 R), pooled and
+  per market with every path and equity curve. The direction filter is the engine's own call (109 calls; a blocked
+  morning is not a call). `data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json`.
+- **The 41-session results are preserved and the reconstruction is labelled.** `reconstruction.label` is
+  **retrospective fixed-grid reconstruction** for the 480 sessions that opened before the anchors' date, the 41-session
+  archived-snapshot results stay the only as-of-ladder result (quoted in the artefact and still printed in their own
+  rows), and no generated rung is represented as a historical mark.
+- **Astra V2 is published and its two filenames reconciled.** `scripts/build_usd_llm_challenger_v2_results.js`
+  transcribes the challenger lane's Coordinator report (execution 8308 of workflow `V43a5gWNOy585o74`) and its run
+  record into `data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json`: 64 mornings (54 balanced primary), 47
+  scored, 34.04 % on DXY, Wilson lower 22.17 %, 17 NO_CALL, 13 would trade, $1.059764 for one request. Every digest
+  the report pins is recomputed; `intake.naming` reconciles the lane's filename with the one the page reads.
+- **Matched-session comparison, same grid and same mechanics.** The results artefact carries `matched_sessions`:
+  Astra V2's 64 assessments and the engine on the same 64 sessions, four arms (directional and trade gates), 225/244
+  engine orders against 162/179 Astra orders, pooled and per market, with the 64-row exchange.
+- **The page draws all of it.** Six strategies in the filter (the two archived rules, the two direction-filtered rules,
+  the two expanded-grid standalone rules), an Expanded grid card group in section 01, the matched-session panel in
+  section 04, a Sample row and `of 64` cells for V2 in section 02, the retrospective caveat above the sections, and
+  the expanded grid in the sources table.
+- **Guards.** `tests/usd_25f_v12_l2l_expanded_grid.test.js` (7), `tests/usd_25f_v12_l2l_expanded_results.test.js` (6)
+  and `tests/usd_llm_challenger_v2_results.test.js` (4) are new; `tests/backtest_results.browser.test.js` covers the
+  published state. Record: `docs/research/usd-session/v12/L2L_EXPANDED_GRID_RECONSTRUCTION_20261227.md`.
+
 ## 2026-12-27 (Backtest Results: the four conditions separated, the engines side by side, digest-selected examples, the private candle preview, and the Required inputs card on the accepted dataset)
 
 - **The Required inputs card now counts the accepted dataset, not the historical v10 statuses.**

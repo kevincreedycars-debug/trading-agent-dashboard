@@ -1,0 +1,453 @@
+{
+ "schema_version": "usd-l1-research-led-coordinator-transfer-v1",
+ "built_on": "2026-12-28",
+ "research_only": true,
+ "builder": ".local/comparative-20261228/build_transfer.js",
+ "purpose": "Hand the verified research-led replay, directional diagnostic, factor audit, session ledger and extended L2L results to the Coordinator in its published artefact contracts, with deterministic adapters for every schema difference.",
+ "authority": "research only; nothing here approves a rule, signs a PA-1, places an order or claims an edge",
+ "contract_documents": [
+  {
+   "path": "docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md",
+   "branch": "dashboard/backtest-results-evidence-20261227",
+   "commit": "7028626c7ffb62289579db9e93f1a6ae3f72fab8"
+  }
+ ],
+ "transfer_files": [
+  {
+   "file": ".local/comparative-20261228/usd-25f-v12-direction-filtered-l2l-v1.json",
+   "schema_version": "usd-25f-v12-direction-filtered-l2l-v1",
+   "contract": "BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md section 1",
+   "record": {
+    "path": ".local/comparative-20261228/usd-25f-v12-direction-filtered-l2l-v1.json",
+    "bytes": 5603633,
+    "sha256": "6b77ea6bcc2f6c7e47a4e590494ae7b542107d662e30d01fd458f5f17362c766"
+   }
+  },
+  {
+   "file": ".local/comparative-20261228/usd-l1-four-engine-comparison-v1.json",
+   "schema_version": "usd-l1-four-engine-comparison-v1",
+   "contract": "carries the adapted replay tallies, the live and Astra per-session rows and the matched-session comparison",
+   "record": {
+    "path": ".local/comparative-20261228/usd-l1-four-engine-comparison-v1.json",
+    "bytes": 5677539,
+    "sha256": "fb91657fff061eac1892912bb6a840dead65fe2f5c722aba517ce4516f87f5a3"
+   }
+  }
+ ],
+ "source_artefacts": [
+  {
+   "key": "research_led_replay",
+   "path": ".local/research-led-v021/usd-l1-research-led-replay-v1.json",
+   "schema_version": "usd-l1-research-led-replay-v1",
+   "record": {
+    "path": ".local/research-led-v021/usd-l1-research-led-replay-v1.json",
+    "bytes": 755878,
+    "sha256": "9280ac79e7d6068f5d10c619cfcb04589f7861fed7e00ba4ae1bd2b0c381023a"
+   },
+   "target": "usd-25f-v12-four-condition-report-v1 directional shape + the comparison artefact per-session rows",
+   "where_in_transfer": "usd-l1-four-engine-comparison-v1.json#frames.window_521.engines.{baseline_A,candidate_B}.tallies and #per_session.matched_all_four_88",
+   "adapter": "ext_diag.tally over the frozen result function and flat bands; baseline A equals the frozen four-condition report (checked)"
+  },
+  {
+   "key": "research_led_directional_diagnostic",
+   "path": ".local/research-led-v021-ext/usd-l1-research-led-directional-ungated-v1.json",
+   "schema_version": "usd-l1-research-led-directional-ungated-v1",
+   "record": {
+    "path": ".local/research-led-v021-ext/usd-l1-research-led-directional-ungated-v1.json",
+    "bytes": 171961,
+    "sha256": "f7e9f16f9229907917c485ef6346981d30c39bee10585747e420d8e6f81cdc4f"
+   },
+   "target": "no page contract; DIAGNOSTIC_ONLY, carried unchanged and never presented as the registered result",
+   "where_in_transfer": "stays in the extended directory; reported in the comparison report as a labelled diagnostic only",
+   "adapter": "none: not re-scored, not merged"
+  },
+  {
+   "key": "research_led_factor_audit",
+   "path": ".local/research-led-v021-ext/usd-l1-research-led-factor-audit-v1.json",
+   "schema_version": "usd-l1-research-led-factor-audit-v1",
+   "record": {
+    "path": ".local/research-led-v021-ext/usd-l1-research-led-factor-audit-v1.json",
+    "bytes": 10571952,
+    "sha256": "c134040a1c9398654c0aac840530d1a0c1c6eccbab964509fb1166796e4adf9b"
+   },
+   "target": "no page contract; house envelope (schema_version, built_on, research_only, builder, provenance, checks, limits)",
+   "where_in_transfer": "referenced here by digest; 25 factors x 521 mornings; factor_index/field_index rows",
+   "adapter": "none: the audit schema is already the house envelope",
+   "summary": {
+    "factors": 25,
+    "fields": 24,
+    "factor_mornings": 13025,
+    "field_cells": 12504
+   }
+  },
+  {
+   "key": "research_led_session_ledger",
+   "path": ".local/research-led-v021-ext/usd-l1-research-led-session-ledger-v1.json",
+   "schema_version": "usd-l1-research-led-session-ledger-v1",
+   "record": {
+    "path": ".local/research-led-v021-ext/usd-l1-research-led-session-ledger-v1.json",
+    "bytes": 2697003,
+    "sha256": "9e5d6b6c40ae9ee4e095f377e004bcffe5d45b5a976977429f72b9bc67b71342"
+   },
+   "target": "no page contract; house per-session ledger shape; the live and Astra columns are added in the comparison artefact",
+   "where_in_transfer": "usd-l1-four-engine-comparison-v1.json#per_session.{live_layer1_usd_24h,astra_cohort_8310,astra_run_8308,matched_all_four_88}",
+   "adapter": "row key is date; the ledger rows keep their original shape",
+   "summary": {
+    "sessions": 521,
+    "simulated_trades_full_5r": 1826,
+    "simulated_trades_half_3r": 2022,
+    "baseline_A_calls": 109,
+    "candidate_B_calls": 196,
+    "candidate_B_ungated_diagnostic_calls": 490
+   }
+  },
+  {
+   "key": "extended_l2l",
+   "path": ".local/research-led-v021-ext/usd-l1-research-led-l2l-extended-v1.json",
+   "schema_version": "usd-l1-research-led-l2l-extended-v1",
+   "record": {
+    "path": ".local/research-led-v021-ext/usd-l1-research-led-l2l-extended-v1.json",
+    "bytes": 8634871,
+    "sha256": "4da02b8cb1ea5d0a07eb77cf2ff9d19da7a415a169386e87e061f76a83c6d5e0"
+   },
+   "target": "usd-25f-v12-direction-filtered-l2l-v1 (section 1) and the comparison artefact l2l blocks",
+   "where_in_transfer": "usd-25f-v12-direction-filtered-l2l-v1.json#sources (baseline A filter) and #additional_filters; usd-l1-four-engine-comparison-v1.json#l2l",
+   "adapter": "arms.contractRule: conditioning the extended paths by each engine direction filter, aggregating with the extended artefact own ext_l2l.aggregate"
+  }
+ ],
+ "adapted_blocks": {
+  "astra_8310_results_contract": {
+   "schema_version": "usd-llm-challenger-v2-results-v1",
+   "built_on": "2026-12-28",
+   "research_only": true,
+   "status": "published",
+   "purpose": "Astra (gpt-6.3-astra) directional calls on the 88-morning balanced-cohort union, run 8310",
+   "sample": {
+    "mornings": 88,
+    "frame_mornings": 521,
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2-COHORT|h1-v12|2026-12-27"
+   },
+   "engines": [
+    {
+     "id": "astra_v2",
+     "label": "Astra V2 (gpt-6.3-astra)",
+     "model": "gpt-6.3-astra",
+     "dxy": {
+      "benchmark": "DXY.cash",
+      "market": "DXY",
+      "calls": 69,
+      "scored": 64,
+      "hit": 27,
+      "miss": 37,
+      "flat": 2,
+      "no_outcome": 3,
+      "accuracy_pct": 42.19,
+      "wilson_lower_95_pct": 30.87,
+      "no_call": 19
+     },
+     "other_benchmarks": [
+      {
+       "market": "EURUSD",
+       "calls": 69,
+       "scored": 48,
+       "hit": 22,
+       "miss": 26,
+       "flat": 8,
+       "no_outcome": 13,
+       "accuracy_pct": 45.83,
+       "wilson_lower_95_pct": 32.58
+      },
+      {
+       "market": "XAUUSD",
+       "calls": 69,
+       "scored": 56,
+       "hit": 33,
+       "miss": 23,
+       "flat": 13,
+       "no_outcome": 0,
+       "accuracy_pct": 58.93,
+       "wilson_lower_95_pct": 45.88
+      },
+      {
+       "market": "NAS100",
+       "calls": 69,
+       "scored": 59,
+       "hit": 21,
+       "miss": 38,
+       "flat": 6,
+       "no_outcome": 4,
+       "accuracy_pct": 35.59,
+       "wilson_lower_95_pct": 24.6
+      },
+      {
+       "market": "BTCUSD",
+       "calls": 69,
+       "scored": 54,
+       "hit": 23,
+       "miss": 31,
+       "flat": 13,
+       "no_outcome": 2,
+       "accuracy_pct": 42.59,
+       "wilson_lower_95_pct": 30.33
+      }
+     ],
+     "answers": {
+      "BULLISH": 35,
+      "BEARISH": 34,
+      "NO_CALL": 19,
+      "trade_yes": 26
+     },
+     "cost": {
+      "total_usd": 1.298594,
+      "requests": 1,
+      "rates_read_on": "2026-12-27",
+      "basis": "run 8310 usage block"
+     },
+     "execution": {
+      "execution_id": "8310",
+      "n8n_workflow_id": "d4bZMtPctf0q2dh2"
+     }
+    }
+   ],
+   "l2l": null,
+   "note": "l2l stays null in this contract (the page expects a non-trading analyst arm); the direction-filtered L2L built for this arm lives in usd-25f-v12-direction-filtered-l2l-v1.json under additional_filters.astra_cohort_8310",
+   "limits": [
+    "a diagnostic comparison on 88 preselected mornings, one paid request: it cannot establish an edge and it is not full-period performance",
+    "the engine's 32 of 32 on a cohort's own market is the cohort design, not a measurement; the engine's figure on the union of 88 and on the other four markets of each cohort is a measurement of this slice",
+    "the four non-own-market scores of each cohort read the same single morning call four more ways; they are not four more calls",
+    "only 8 of the 88 mornings were unseen by an Astra challenger; the other 80 have been seen by Astra V1 or V2 on a different or a defective payload, so this is not a fresh blind test",
+    "a trade-answer hit rate is not a profit and loss; no entry, stop, target or R is carried, so l2l is null",
+    "the 64 purchased assessments of execution 8308 are a separate, labelled historical arm whose payload anchored four lookback fields on the sample order; their published numbers are not recomputed, merged or withdrawn here",
+    "the simplified ladder arms are deferred to the expanded mathematical implementation and are not a performance reading",
+    "status DIAGNOSTIC_ONLY is the report's own standing; any later page entry is a separate, additions-only change"
+   ],
+   "not_claimed": [
+    "that any figure here is an edge, a validated strategy, an approval, a licence to trade, a position or an order",
+    "that the 64 purchased answers are void: they are what was bought, and the defect is recorded against their payload, not rewritten into their result",
+    "that the 88 mornings are the smallest possible union: that is the Data Gatherer's design and its manifest states the alternatives it rejected",
+    "that the age bound is wrong: the frozen rulebook's 4-business-day bound is applied to both arms alike"
+   ]
+  }
+ },
+ "schema_differences": [
+  {
+   "id": "direction_filtered_l2l_rule_block",
+   "source": "usd-l1-research-led-l2l-extended-v1.json#extended_521.sources.<src>.rules.<rule>.rule = {id, version, ladder, r_multiple}",
+   "target": "BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md section 1: rules.<rule>.rule = {id, version, r_multiple}, pooled / markets built from Phase 22 l2l_simulation",
+   "resolution": "rule.id, rule.version and rule.r_multiple are copied; rule.label is taken from the Phase 22 source rule (the same rule module and version) and rule.frozen is false because the grid is the extended retrospective one; pooled gains sessions_tested (the unfiltered tested count) and paths (the conditioned paths)"
+  },
+  {
+   "id": "l2l_pooled_and_markets_paths",
+   "source": "extended_521 stores one paths array per source-rule; the conditioned sets were only aggregated (no per-engine paths)",
+   "target": "contract needs pooled and each markets.<market> with equity_curve and paths in the Phase 22 path shape",
+   "resolution": "paths are selected from the extended ledger by the engine direction filter and aggregated with the same ext_l2l.aggregate the extended artefact used; the path fields already carry line, ladder, target_level, rule_version so no field is renamed; the 88 engines pooled numbers are checked to equal the extended artefact for baseline A and candidate B"
+  },
+  {
+   "id": "directional_tallies_field_names",
+   "source": "usd-l1-research-led-replay-v1.json#conditions[1].{baseline_A,candidate_B} carry accuracy (a fraction) and coverage_of_521_pct",
+   "target": "usd-25f-v12-four-condition-report-v1.json carries accuracy_pct, wilson_lower_95_pct, calls, hit, miss, flat, no_outcome, scored",
+   "resolution": "the comparison artefact recomputes the tallies with the frozen result function (ext_diag.tally) and the same flat bands: accuracy_pct and wilson_lower_95_pct are the Coordinator fields; the baseline A tallies equal the frozen four-condition report on all five markets"
+  },
+  {
+   "id": "conviction_scales",
+   "source": "baseline A band 1-5; candidate B none (NOT_CALIBRATED); live node conviction 0-100; Astra conviction 1-5",
+   "target": "the contracts carry no single conviction field across engines",
+   "resolution": "each engine conviction is reported on its own scale with its own name (band / conviction_node / conviction_headline / conviction) and never harmonised or averaged"
+  },
+  {
+   "id": "trade_approval",
+   "source": "baseline A outcome allowed; candidate B trade_safety_gate; live lane direction gate; Astra trade flag",
+   "target": "the contracts expose trade answers per engine without a shared definition",
+   "resolution": "trade_approved is counted per engine and the trade-approved L2L arm is labelled with its own gate; the direction-matched arms are the comparable ones"
+  },
+  {
+   "id": "factor_audit_and_session_ledger_have_no_page_contract",
+   "source": "usd-l1-research-led-factor-audit-v1.json (25 factors x 521 mornings, factor_index/field_index, summary); usd-l1-research-led-session-ledger-v1.json (521 rows)",
+   "target": "no Backtest Results contract file reads them",
+   "resolution": "carried as referenced artefacts in this manifest (path, bytes, sha256, schema, row counts, factor and field counts) with the per-session live and Astra rows added in the comparison artefact; nothing is renamed"
+  },
+  {
+   "id": "astra_8310_results_contract_file_name",
+   "source": "usd-llm-challenger-v2-cohort-report.json (88 rows, l2l: null)",
+   "target": "section 2 fixes the page file as data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json, already published for the 64-morning run 8308",
+   "resolution": "the 88-morning arm is shaped into that contract (adapted_blocks.astra_8310_results_contract) but NOT written over the published 64-morning file: the Coordinator decides the file name, since one path cannot carry two arms"
+  },
+  {
+   "id": "private_provider_data",
+   "source": "the tapes and the private store under .local",
+   "target": "the repository is public; the contracts carry digests, counts and aggregates only",
+   "resolution": "no tape row, no csv, no provider export and no credential is copied into any transfer file; paths point at .local only; the check below scans every transfer file for provider-data tokens"
+  }
+ ],
+ "private_data": {
+  "statement": "no tape row, no provider export, no csv and no credential is copied into any transfer file; the transfer files hold digests, counts, aggregates, factor and field names, and dated per-session calls only",
+  "scan_categories": [
+   "csv file names",
+   "private tape store paths",
+   "ticks paths",
+   "credential folders",
+   "preserved store paths",
+   "absolute drive paths"
+  ],
+  "scan_result": {
+   "comparison": [],
+   "contract_l2l": [],
+   "transfer_text": []
+  },
+  "private_store": "the private tapes and the staged 8310 blobs stay under .local, which is git-ignored"
+ },
+ "frozen_originals": {
+  "frozen_v021": {
+   "usd-l1-research-led-model-v021-v12.json": {
+    "expected_sha256": "245902718e6a8bd21ddaa5754eacb60303568d464bfcbec8090e7909b1bbedd0",
+    "now_sha256": "245902718e6a8bd21ddaa5754eacb60303568d464bfcbec8090e7909b1bbedd0",
+    "bytes": 27194,
+    "unchanged": true
+   },
+   "usd-l1-research-led-replay-v1.json": {
+    "expected_sha256": "9280ac79e7d6068f5d10c619cfcb04589f7861fed7e00ba4ae1bd2b0c381023a",
+    "now_sha256": "9280ac79e7d6068f5d10c619cfcb04589f7861fed7e00ba4ae1bd2b0c381023a",
+    "bytes": 755878,
+    "unchanged": true
+   },
+   "usd-l1-research-led-crosswalk-v1.json": {
+    "expected_sha256": "0cad457bbdba661dc4d02e9bb7b0a96a96368f17ba7a1a4e89822a5667bf4c03",
+    "now_sha256": "0cad457bbdba661dc4d02e9bb7b0a96a96368f17ba7a1a4e89822a5667bf4c03",
+    "bytes": 43327,
+    "unchanged": true
+   },
+   "usd-l1-research-led-input-manifest-v1.json": {
+    "expected_sha256": "111e85601a4b677b82ba1f4fa2d420566d4d3a6f341ba5bdbe4e4400a7dfca25",
+    "now_sha256": "111e85601a4b677b82ba1f4fa2d420566d4d3a6f341ba5bdbe4e4400a7dfca25",
+    "bytes": 38537,
+    "unchanged": true
+   },
+   "USD_L1_RESEARCH_LED_V021_V12_REPORT.md": {
+    "expected_sha256": "554428b33653fbff0944ff85de06323642938e1ae4bba8ecebb80c3e8c03574a",
+    "now_sha256": "554428b33653fbff0944ff85de06323642938e1ae4bba8ecebb80c3e8c03574a",
+    "bytes": 27926,
+    "unchanged": true
+   },
+   "designer-handoff-v1.md": {
+    "expected_sha256": "94d5593dd58abdc9e88f3a4d12968a7a4035507f3cea74f93018bb6a4ad6cc63",
+    "now_sha256": "94d5593dd58abdc9e88f3a4d12968a7a4035507f3cea74f93018bb6a4ad6cc63",
+    "bytes": 4020,
+    "unchanged": true
+   }
+  },
+  "extended": {
+   "l2l": {
+    "path": ".local/research-led-v021-ext/usd-l1-research-led-l2l-extended-v1.json",
+    "expected_sha256": "4da02b8cb1ea5d0a07eb77cf2ff9d19da7a415a169386e87e061f76a83c6d5e0",
+    "now_sha256": "4da02b8cb1ea5d0a07eb77cf2ff9d19da7a415a169386e87e061f76a83c6d5e0",
+    "bytes": 8634871,
+    "unchanged": true
+   },
+   "directional": {
+    "path": ".local/research-led-v021-ext/usd-l1-research-led-directional-ungated-v1.json",
+    "expected_sha256": "f7e9f16f9229907917c485ef6346981d30c39bee10585747e420d8e6f81cdc4f",
+    "now_sha256": "f7e9f16f9229907917c485ef6346981d30c39bee10585747e420d8e6f81cdc4f",
+    "bytes": 171961,
+    "unchanged": true
+   },
+   "factorAudit": {
+    "path": ".local/research-led-v021-ext/usd-l1-research-led-factor-audit-v1.json",
+    "expected_sha256": "c134040a1c9398654c0aac840530d1a0c1c6eccbab964509fb1166796e4adf9b",
+    "now_sha256": "c134040a1c9398654c0aac840530d1a0c1c6eccbab964509fb1166796e4adf9b",
+    "bytes": 10571952,
+    "unchanged": true
+   },
+   "ledger": {
+    "path": ".local/research-led-v021-ext/usd-l1-research-led-session-ledger-v1.json",
+    "expected_sha256": "9e5d6b6c40ae9ee4e095f377e004bcffe5d45b5a976977429f72b9bc67b71342",
+    "now_sha256": "9e5d6b6c40ae9ee4e095f377e004bcffe5d45b5a976977429f72b9bc67b71342",
+    "bytes": 2697003,
+    "unchanged": true
+   }
+  }
+ },
+ "provenance": {
+  "extended_build_outputs": {
+   "path": ".local/research-led-v021-ext/ext-build-outputs-v1.json",
+   "bytes": 3074,
+   "sha256": "5540c5cb3390ee66ec8e3e0c813d2fd568cd73211b67f9663fcf034d75650e55"
+  },
+  "sources_staged": {
+   "path": ".local/comparative-20261228/sources/sources-staged-v1.json",
+   "bytes": 3022,
+   "sha256": "0ec1a7df7d0fb73d73b1cc1a8c4a69692cf010860f6c2726dbd439b385c668ed"
+  },
+  "cohort_manifest": {
+   "path": ".local/cohort-analysis-20261227/usd-l1-cohort-manifest-v1.json",
+   "bytes": 132941,
+   "sha256": "e27d4849b0968daa97304ab87587d83356eb7d8b233e58c08149ba366f272b9b"
+  },
+  "builder": {
+   "path": ".local/comparative-20261228/build_transfer.js",
+   "bytes": 20192,
+   "sha256": "429217c0656a91b1d768665ded3f0fb1f277cd0a8f0a8af1a9c560eb557d5c99"
+  }
+ },
+ "checks": [
+  {
+   "id": "the_six_frozen_v021_artefacts_are_unchanged",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "id": "the_four_extended_artefacts_are_unchanged_against_the_build_outputs",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "id": "the_8310_cost_recomputes_the_published_figure",
+   "pass": true,
+   "detail": {
+    "cost_usd": 1.298594
+   }
+  },
+  {
+   "id": "the_8310_answers_are_35_34_19_and_26_trades",
+   "pass": true,
+   "detail": {
+    "BULLISH": 35,
+    "BEARISH": 34,
+    "NO_CALL": 19,
+    "trade_yes": 26
+   }
+  },
+  {
+   "id": "the_8310_dxy_benchmark_equals_the_published_42_19",
+   "pass": true,
+   "detail": {
+    "market": "DXY",
+    "calls": 69,
+    "scored": 64,
+    "hit": 27,
+    "miss": 37,
+    "flat": 2,
+    "no_outcome": 3,
+    "accuracy_pct": 42.19,
+    "wilson_lower_95_pct": 30.87
+   }
+  },
+  {
+   "id": "no_transfer_file_carries_private_provider_data",
+   "pass": true,
+   "detail": {
+    "comparison": [],
+    "contract_l2l": [],
+    "transfer_text": []
+   }
+  }
+ ],
+ "limits": [
+  "the transfer files sit under the git-ignored .local store; promoting any of them to a tracked path on a branch is the owner decision left open by the extended run",
+  "the Backtest Results page file names are fixed by the contract; the transfer does not write into data/usd-layer1-inputs/ and leaves the published 64-morning Astra results file untouched",
+  "the 88-morning Astra arm and the 64-morning run 8308 arm are two payloads and are never merged"
+ ],
+ "not_claimed": [
+  "no edge, no approval, no PA-1, no position, no order",
+  "no claim that the transfer changes any published figure"
+ ]
+}

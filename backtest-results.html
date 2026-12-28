@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Backtest Results &mdash; the 25-factor engine, Astra V1 and Astra V2</title>
-<meta name="description" content="Backtest Results: the sealed USD 25-factor engine's directional accuracy and its two L2L reclaim simulations on 41 ladder-eligible sessions, beside the twenty-session Astra V1 diagnostic and the Astra V2 proposal. Performance overview, analysis engine comparison, market performance, strategy performance, equity curves and the trade replay gallery. Research only.">
+<title>Backtest Results &mdash; the Equal-Weighted Programmatic Baseline and the independent Astra analysis</title>
+<meta name="description" content="Backtest Results: the Equal-Weighted Programmatic Baseline's directional accuracy and its L2L reclaim simulations over the sealed USD window, beside the independent Astra analysis (V1 over a twenty-morning diagnostic, V2 over its own sample). The research-led programmatic candidate is named and is not built. Performance overview, analysis engine comparison, market performance, strategy performance, equity curves and the trade replay gallery. Research only.">
 <!-- Visual work in this project consults $trading-dashboard-aesthetic-rules and $dashboard-layout-safety-rules first. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,6 +63,14 @@
 .br-panel h4{margin:10px 0 4px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .br-panel ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55}
 .br-panel li{margin-bottom:4px}
+.br-compare-head{margin:0 0 4px}
+.br-compare-status{margin:0;font-size:13px;line-height:1.5;color:var(--ink-mid)}
+.br-compare-pdf{margin:8px 0 0;font-size:13px;line-height:1.5}
+.br-compare-pdf a{color:var(--blue);font-weight:600;text-decoration:none}
+.br-compare-pdf a:hover,.br-compare-pdf a:focus-visible{text-decoration:underline}
+.br-compare-filters{margin:12px 0 4px;background:var(--panel2)}
+.br-problems{margin:10px 0 0;padding-left:18px;color:var(--red);font-size:12.5px;line-height:1.5}
+.br-table-wrap{overflow-x:auto;min-width:0}
 .br-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:14px;margin-top:12px}
 .br-chart{padding:10px 12px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0;overflow-wrap:anywhere}
 .br-chart h3{margin:0 0 2px;font-size:12.5px;font-weight:600}
@@ -325,16 +333,24 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
     <div>
       <p class="eyebrow">USD Layer 1 · Backtest Results · Research only</p>
       <h1>Backtest Results</h1>
-      <p class="br-lede">The sealed USD 25-factor engine's own results and the analysis engines measured beside it, each
-        kept in its own experiment and its own dataset version: directional accuracy, the two L2L reclaim simulations on
-        the 41 ladder-eligible sessions, their equity curves, and the trade replay gallery. Every figure is read from a
-        committed artefact when the page opens; nothing is typed here and nothing is fetched from a vendor.</p>
+      <p class="br-lede">Three different things, kept apart by name: the <strong>Equal-Weighted Programmatic
+        Baseline</strong> &mdash; the frozen USD 25-factor engine, twelve voting signals in six voting families, one unit
+        of say per family &mdash; the <strong>independent Astra analysis</strong>, measured beside it on its own
+        mornings and its own denominator, and the <strong>research-led programmatic candidate</strong>, which is named
+        here so that it cannot be confused with either of them and is <em>not built</em>: the one candidate artefact
+        is a proposal, status PROPOSED_NOT_RATIFIED, no weight, aggregation, threshold or factor exclusion has been
+        ratified for it, no run exists, and no figure on this page belongs to it. Directional
+        accuracy, the L2L reclaim simulations, their equity curves and the trade replay gallery, each in its own
+        experiment and its own dataset version. Every figure is read from a committed artefact when the page opens;
+        nothing is typed here and nothing is fetched from a vendor.</p>
     </div>
     <nav class="br-links" aria-label="Related pages and evidence">
       <a href="backtest-engine-v2.html">Backtest Engine v2 control room ↗</a>
       <a href="index.html#backtesting">Backtesting tab ↗</a>
       <a href="data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json">Phase 22 results artefact ↗</a>
       <a href="data/usd-layer1-inputs/usd-llm-challenger-v1-diagnostic-v1.json">Astra V1 diagnostic artefact ↗</a>
+      <a href="#section-evidence">Session-level evidence, section 07 ↓</a>
+      <a href="#section-four-engine">Four-engine comparison, section 08 ↓</a>
     </nav>
   </header>
 
@@ -367,6 +383,8 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
       own card names. A directional accuracy and an L2L simulation are two different experiments on two different
       denominators and are never added together here.</p>
     <div id="brOverviewBody"></div>
+    <h3 class="br-subhead" id="brNamingTitle">The three things this page names, and keeps apart</h3>
+    <div id="brNamingBody"></div>
     <h3 class="br-subhead" id="brConditionsTitle">The four testing conditions, counted apart</h3>
     <div id="brConditionsBody"></div>
     <h3 class="br-subhead" id="brMeasuresTitle">The words this page uses</h3>
@@ -375,9 +393,10 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 
   <section class="br-section" id="section-comparison" data-br-section="analysis-engine-comparison" aria-labelledby="brComparisonTitle">
     <h2 id="brComparisonTitle"><span class="br-num">02</span> Analysis engine comparison</h2>
-    <p class="br-section-note">The programmatic 25-factor engine, Astra V1 and Astra V2, side by side on the one
-      experiment that put them on the same mornings: first one engine per row, then one engine per column. Astra V2's
-      column is awaiting its results artefact and reads not run until it is published.</p>
+    <p class="br-section-note">The Equal-Weighted Programmatic Baseline, the independent Astra analysis V1 and the
+      independent Astra analysis V2, side by side on the one experiment that put them on the same mornings: first one
+      engine per row, then one engine per column. Each keeps its own sample and its own denominator; the three are
+      never added together. The research-led programmatic candidate takes no column because it is not built.</p>
     <div id="brComparisonBody"></div>
   </section>
 
@@ -390,28 +409,63 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 
   <section class="br-section" id="section-strategies" data-br-section="strategy-performance" aria-labelledby="brStrategiesTitle">
     <h2 id="brStrategiesTitle"><span class="br-num">04</span> Strategy performance</h2>
-    <p class="br-section-note">Standalone and direction-filtered Full L2L 5R and Half L2L 3R. The standalone rows are the
-      Phase 22 simulation on the 41 ladder-eligible sessions; the direction-filtered rows read their own artefact when
-      it is published and say so rather than borrowing a number.</p>
+    <p class="br-section-note">Standalone and direction-filtered Full L2L 5R and Half L2L 3R, all of them the
+      Equal-Weighted Programmatic Baseline: the Phase 22 standalone rows on the 41 ladder-eligible sessions over the
+      archived 22-rung snapshot, which stays the historical record, and the direction-filtered and expanded-grid rows
+      from their own artefact and its mechanically extended grid, where the sessions before the anchors are the
+      retrospective fixed-grid reconstruction the caveat above names. A pass that is not published reads not run rather
+      than borrowing a number. No Astra answer enters this section.</p>
     <div id="brStrategiesBody"></div>
   </section>
 
   <section class="br-section" id="section-curves" data-br-section="equity-curves" aria-labelledby="brCurvesTitle">
     <h2 id="brCurvesTitle"><span class="br-num">05</span> Equity curves</h2>
-    <p class="br-section-note">Cumulative R started at 100 units, in date order, from the Phase 22 artefact: one curve
-      per strategy and market, plus the pooled curve. Nothing is smoothed and nothing is rescaled to money.</p>
+    <p class="br-section-note">Cumulative R started at 100 units, in date order, from the artefact behind each strategy
+      &mdash; the Phase 22 simulation or the expanded-grid pass: one curve per strategy and market, plus the pooled
+      curve. Every curve is the Equal-Weighted Programmatic Baseline's; the Astra analyses have no L2L pass and so no
+      curve. Nothing is smoothed and nothing is rescaled to money.</p>
     <div id="brCurvesBody"></div>
   </section>
 
   <section class="br-section" id="section-gallery" data-br-section="trade-replay-gallery" aria-labelledby="brGalleryTitle">
     <h2 id="brGalleryTitle"><span class="br-num">06</span> Trade replay gallery</h2>
-    <p class="br-section-note">Every filled L2L path the Phase 22 artefact publishes, as a schematic built from its own
-      prices: the reclaim line, the reclaim formation, the entry, the stop and the target, and where the trade ended.
+    <p class="br-section-note">Every filled L2L path the artefact behind the selected strategy publishes &mdash; the
+      Phase 22 simulation or the expanded-grid pass &mdash; as a schematic built from its own prices: the reclaim line,
+      the reclaim formation, the entry, the stop and the target, and where the trade ended. Every path here belongs to
+      the Equal-Weighted Programmatic Baseline; the Astra analyses give a direction and a trade answer on their own
+      mornings, have no L2L pass and therefore no path, so no path here is theirs.
       The private five-minute tape is not in this repository, so the shape between the marks is not drawn here; the
       authorised private preview draws it.</p>
     <div id="brGalleryBody"></div>
     <h3 class="br-subhead" id="brExamplesTitle">Five wins and five losses per market and strategy, selected by digest</h3>
     <div id="brExamplesBody"></div>
+  </section>
+
+  <section class="br-section" id="section-evidence" data-br-section="session-evidence" aria-labelledby="brEvidenceTitle">
+    <h2 id="brEvidenceTitle"><span class="br-num">07</span> Session-level evidence</h2>
+    <p class="br-section-note">One row per morning, or per morning and mapped market, for whichever of the four testing
+      conditions the reader picks, with the 25 factors behind a morning opened from its own row. Every cell is read from
+      the Equal-Weighted Programmatic Baseline's sealed per-morning record, the 25-factor register and Astra V2's own
+      assessment export; the per-morning replay and the factor-level audit are read only once they validate against the
+      sealed dataset, and until they do the cells they would fill read as awaiting, in words, rather than as a zero. No
+      algorithm is changed, no backtest is rerun and no band is invented for a model whose own record states no
+      calibration.</p>
+    <div id="brSessionEvidenceBody"></div>
+  </section>
+
+  <section class="br-section" id="section-four-engine" data-br-section="four-engine-comparison" aria-labelledby="brFourEngineTitle">
+    <h2 id="brFourEngineTitle"><span class="br-num">08</span> Four-engine comparison</h2>
+    <p class="br-section-note">The Equal-Weighted Programmatic Baseline, the research-led candidate, the live USD Layer 1
+      24H call and Astra's two runs, side by side on the one comparison the Data Gatherer built on 2026-12-28: the same
+      521 sealed mornings, the same five frozen outcomes and the same expanded ladder mechanics. The filters pick the
+      analysis engine, the full-period frame or the identical-date union (or one of the ten 32/32 market cohorts), the
+      market, the direction, the conviction band, the maximum-opportunity or native trade-approval arm, the Full L2L 5R
+      or Half L2L 3R ladder and the winning, losing, open and unfilled trades. Every count, denominator, directional
+      accuracy, execution win rate, net R and drawdown is the published artefact's own; the page reconciles each one
+      against the artefact's published totals before it draws a row, and an artefact that fails a check prints no figure
+      at all. Each engine keeps its own conviction scale, no band is invented for the candidate whose record says its
+      answer is not calibrated, and nothing here approves a rule or claims an edge.</p>
+    <div id="brFourEngineBody"></div>
   </section>
 
   <details class="br-disclosure" id="brSources">
@@ -423,6 +477,8 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 </main>
 
 <script src="backtester/assets/backtest-results-selection.js?v=20261227-examples"></script>
-<script src="backtester/assets/backtest-results.js?v=20261227-conditions-side-by-side"></script>
+<script src="backtester/assets/backtest-results-session-evidence.js?v=20261227-session-evidence"></script>
+<script src="backtester/assets/backtest-results-comparison.js?v=20261228-four-engine"></script>
+<script src="backtester/assets/backtest-results.js?v=20261228-four-engine"></script>
 </body>
 </html>

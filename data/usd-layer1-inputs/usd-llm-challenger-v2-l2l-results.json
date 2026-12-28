@@ -1,0 +1,3180 @@
+{
+  "schema_version": "usd-l1-llm-challenger-v2-l2l-results-v1",
+  "built_on": "2026-12-27",
+  "research_only": true,
+  "builder": "scripts/build_usd_llm_challenger_v2_l2l.js [--check] --package <dir> [--manifest <file>]",
+  "purpose": "conditions C and D of USD LLM Analysis Challenger V2: the full L2L 5R and half L2L 3R mechanics tests, run for the engine and the challenger with identical execution mechanics on the Phase 22 bid/ask tapes and the archived pre-session ladder, over the sessions that are both ladder-eligible and in the V2 sample",
+  "authority": "research only: a mechanics comparison, not an edge, an approval, a position or an order; the private tapes never enter this repository",
+  "source": {
+    "export": "data/usd-layer1-inputs/usd-llm-challenger-v2-assessment-export.json",
+    "export_sha256": "4fe3a7c87cc9af6e7ad33d3aec139296d574b6623d7d119b2deb985f790a487f",
+    "phase22_results": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
+    "phase22_results_sha256": "bfb1b3e0fbe33aaf54149972d31aa9950283131dc9a8ce3381d7d692f2f82b92",
+    "package_manifest_sha256": "20640f6b4241f448b0a413ac56a550d648daea591c7bffc60811e38eadea0f08",
+    "ladder_index": "data/usd-layer1-backtester/level-snapshots/index.json",
+    "ladder_snapshot": {
+      "file": "l2l-levels-2026-10-04T16-14-19Z.json",
+      "sha256": "a5dc10a32e0ccb50a0eb816b649d1e6cb0dd35a647c04c1e6f03dfb4b4793704",
+      "generated_at_utc": "2026-10-04T16:14:19Z",
+      "levels_per_instrument": {
+        "EURUSD": 22,
+        "XAUUSD": 22,
+        "US100.cash": 22,
+        "BTCUSD": 22
+      }
+    },
+    "package_directory": "D:/trading-agent-data-gatherer/.local/usd25f/dataset/outcome-execution-20261227"
+  },
+  "experiment": {
+    "id": "USD-LLM-ANALYSIS-CHALLENGER-V2",
+    "title": "USD LLM Analysis Challenger V2",
+    "status": "DIAGNOSTIC_ONLY",
+    "research_only": true,
+    "built_on": "2026-12-27",
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2|h1-v12|2026-12-27",
+    "benchmark": "DXY",
+    "cohorts": [
+      "engine_miss",
+      "engine_hit"
+    ],
+    "sessions": 64,
+    "balanced_primary": {
+      "sessions": 54,
+      "per_cohort": 27
+    },
+    "cutoff_local": "05:00 Europe/London",
+    "engine": "USD Layer 1 intended 25-factor engine, dataset version 12"
+  },
+  "adjudication": {
+    "document_id": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04",
+    "sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+    "bytes": 140703,
+    "lines": 780
+  },
+  "model": {
+    "provider": "OpenAI",
+    "model_id": "gpt-6.3-astra",
+    "api": "OpenAI Responses API",
+    "reasoning_effort": "high",
+    "returned_model": "gpt-6.3-astra",
+    "tokens": {
+      "input_tokens": 74137,
+      "cached_input_tokens": 0,
+      "cache_write_tokens": 74134,
+      "output_tokens": 7960,
+      "reasoning_tokens": 310,
+      "total_tokens": 82097
+    }
+  },
+  "sessions": {
+    "ladder_eligible": 41,
+    "ladder_eligible_first": "2026-10-05",
+    "ladder_eligible_last": "2026-11-30",
+    "sample_dates": 64,
+    "overlap_count": 2,
+    "overlap_dates": [
+      "2026-10-05",
+      "2026-11-06"
+    ],
+    "overlap_sessions": [
+      {
+        "session_id": "S24",
+        "date": "2026-10-05",
+        "balanced": true,
+        "engine_direction": "BULLISH",
+        "engine_trade": false,
+        "challenger_direction": "BULLISH",
+        "challenger_trade": true
+      },
+      {
+        "session_id": "S49",
+        "date": "2026-11-06",
+        "balanced": false,
+        "engine_direction": "BEARISH",
+        "engine_trade": false,
+        "challenger_direction": "NO_CALL",
+        "challenger_trade": false
+      }
+    ]
+  },
+  "mechanics": {
+    "module": "lib/layer1_backtesting/usd_llm_challenger_v2_l2l.js",
+    "version": "usd-llm-challenger-v2-l2l-mechanics-v1",
+    "rule_module": "lib/layer1_backtesting/l2l_reclaim.js",
+    "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+    "arming": "first_per_pair",
+    "rules": [
+      "documented_reclaim_5r",
+      "documented_reclaim_3r"
+    ],
+    "side_of_direction": {
+      "BULLISH": "short",
+      "BEARISH": "long",
+      "NO_CALL": null
+    },
+    "side_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+    "gates": {
+      "primary": "directional",
+      "secondary": "trade"
+    },
+    "points": {
+      "EURUSD": 0.00001,
+      "XAUUSD": 0.01,
+      "NAS100": 0.01,
+      "BTCUSD": 0.01
+    },
+    "identical_between_models": true
+  },
+  "comparison": {
+    "engine_directional": {
+      "model": "engine",
+      "gate": "directional",
+      "arming": "first_per_pair",
+      "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+      "rules": {
+        "documented_reclaim_5r": {
+          "rule": {
+            "id": "documented_reclaim_5r",
+            "version": "l2l-reclaim-backtest-v1",
+            "module": "lib/layer1_backtesting/l2l_reclaim.js",
+            "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+            "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+            "ladder": "original_levels",
+            "r_multiple": 5
+          },
+          "markets": {
+            "EURUSD": {
+              "market": "EURUSD",
+              "label": "EUR/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 2,
+              "setups_armed": 9,
+              "setups_taken": 2,
+              "orders": 2,
+              "filled": 2,
+              "target": 0,
+              "stop": 2,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 2,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -2,
+              "max_drawdown_r": 2,
+              "max_drawdown_pct": 2,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "direction": "short",
+                  "line": 1.11887,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                },
+                {
+                  "trade": 2,
+                  "date": "2026-11-06",
+                  "market": "EURUSD",
+                  "direction": "long",
+                  "line": 1.11887,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -2,
+                  "equity_units": 98,
+                  "drawdown_r": 2,
+                  "drawdown_pct": 2
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 1.11887,
+                  "entry": 1.11887,
+                  "stop": 1.119712,
+                  "target": 1.11466,
+                  "risk": 0.000842,
+                  "reward": 0.00421,
+                  "ladder": "original_levels",
+                  "target_level": 1.11466,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:25:00Z",
+                  "reclaim": {
+                    "line": 1.11887,
+                    "held_at_utc": "2026-10-05T05:30:00Z",
+                    "left_at_utc": "2026-10-05T06:20:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:25:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:55:00Z",
+                  "exit_at_utc": "2026-10-05T07:30:00Z",
+                  "exit": 1.119712,
+                  "candles_held": 8,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                },
+                {
+                  "date": "2026-11-06",
+                  "market": "EURUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "long",
+                  "line": 1.11887,
+                  "entry": 1.11887,
+                  "stop": 1.118028,
+                  "target": 1.12308,
+                  "risk": 0.000842,
+                  "reward": 0.00421,
+                  "ladder": "original_levels",
+                  "target_level": 1.12308,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-11-06T08:30:00Z",
+                  "reclaim": {
+                    "line": 1.11887,
+                    "held_at_utc": "2026-11-06T06:35:00Z",
+                    "left_at_utc": "2026-11-06T08:25:00Z",
+                    "reclaimed_at_utc": "2026-11-06T08:30:00Z"
+                  },
+                  "fill_at_utc": "2026-11-06T08:35:00Z",
+                  "exit_at_utc": "2026-11-06T08:55:00Z",
+                  "exit": 1.118028,
+                  "candles_held": 5,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "XAUUSD": {
+              "market": "XAUUSD",
+              "label": "XAU/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 2,
+              "setups_armed": 16,
+              "setups_taken": 2,
+              "orders": 2,
+              "filled": 2,
+              "target": 0,
+              "stop": 1,
+              "open": 1,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -0.1725,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 0.99,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "outcome": "open",
+                  "r_net": 0.8275,
+                  "cumulative_r": 0.8275,
+                  "equity_units": 100.8275,
+                  "drawdown_r": 0,
+                  "drawdown_pct": 0
+                },
+                {
+                  "trade": 2,
+                  "date": "2026-11-06",
+                  "market": "XAUUSD",
+                  "direction": "long",
+                  "line": 4069.03,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -0.1725,
+                  "equity_units": 99.8275,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 0.992
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "entry": 4140.51,
+                  "stop": 4154.806,
+                  "target": 4069.03,
+                  "risk": 14.296,
+                  "reward": 71.48,
+                  "ladder": "original_levels",
+                  "target_level": 4069.03,
+                  "outcome": "open",
+                  "filled": true,
+                  "first_event": "still_open",
+                  "armed_at_utc": "2026-10-05T13:40:00Z",
+                  "reclaim": {
+                    "line": 4140.51,
+                    "held_at_utc": "2026-10-05T05:55:00Z",
+                    "left_at_utc": "2026-10-05T13:35:00Z",
+                    "reclaimed_at_utc": "2026-10-05T13:40:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T13:50:00Z",
+                  "exit_at_utc": "2026-10-06T03:55:00Z",
+                  "exit": 4128.68,
+                  "candles_held": 155,
+                  "r_gross": 0.827504197,
+                  "r_net": 0.827504197,
+                  "cancelled": null,
+                  "closed_at_session_end": true
+                },
+                {
+                  "date": "2026-11-06",
+                  "market": "XAUUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "long",
+                  "line": 4069.03,
+                  "entry": 4069.03,
+                  "stop": 4054.734,
+                  "target": 4140.51,
+                  "risk": 14.296,
+                  "reward": 71.48,
+                  "ladder": "original_levels",
+                  "target_level": 4140.51,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-11-06T10:35:00Z",
+                  "reclaim": {
+                    "line": 4069.03,
+                    "held_at_utc": "2026-11-06T10:10:00Z",
+                    "left_at_utc": "2026-11-06T10:30:00Z",
+                    "reclaimed_at_utc": "2026-11-06T10:35:00Z"
+                  },
+                  "fill_at_utc": "2026-11-06T10:40:00Z",
+                  "exit_at_utc": "2026-11-06T13:30:00Z",
+                  "exit": 4054.734,
+                  "candles_held": 35,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "NAS100": {
+              "market": "NAS100",
+              "label": "NAS100",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 8,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "entry": 30774.61,
+                  "stop": 30829.574,
+                  "target": 30499.79,
+                  "risk": 54.964,
+                  "reward": 274.82,
+                  "ladder": "original_levels",
+                  "target_level": 30499.79,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:35:00Z",
+                  "reclaim": {
+                    "line": 30774.61,
+                    "held_at_utc": "2026-10-05T05:35:00Z",
+                    "left_at_utc": "2026-10-05T06:30:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:35:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:45:00Z",
+                  "exit_at_utc": "2026-10-05T08:05:00Z",
+                  "exit": 30829.574,
+                  "candles_held": 17,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "BTCUSD": {
+              "market": "BTCUSD",
+              "label": "BTC/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 2,
+              "setups_armed": 27,
+              "setups_taken": 2,
+              "orders": 2,
+              "filled": 2,
+              "target": 0,
+              "stop": 2,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 2,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -2,
+              "max_drawdown_r": 2,
+              "max_drawdown_pct": 2,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                },
+                {
+                  "trade": 2,
+                  "date": "2026-11-06",
+                  "market": "BTCUSD",
+                  "direction": "long",
+                  "line": 75839.31,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -2,
+                  "equity_units": 98,
+                  "drawdown_r": 2,
+                  "drawdown_pct": 2
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "entry": 86023.4,
+                  "stop": 86314.374,
+                  "target": 84568.53,
+                  "risk": 290.974,
+                  "reward": 1454.87,
+                  "ladder": "original_levels",
+                  "target_level": 84568.53,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T09:10:00Z",
+                  "reclaim": {
+                    "line": 86023.4,
+                    "held_at_utc": "2026-10-05T06:40:00Z",
+                    "left_at_utc": "2026-10-05T09:05:00Z",
+                    "reclaimed_at_utc": "2026-10-05T09:10:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T10:00:00Z",
+                  "exit_at_utc": "2026-10-05T13:45:00Z",
+                  "exit": 86314.374,
+                  "candles_held": 46,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                },
+                {
+                  "date": "2026-11-06",
+                  "market": "BTCUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "long",
+                  "line": 75839.31,
+                  "entry": 75839.31,
+                  "stop": 75548.336,
+                  "target": 77294.18,
+                  "risk": 290.974,
+                  "reward": 1454.87,
+                  "ladder": "original_levels",
+                  "target_level": 77294.18,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-11-06T13:45:00Z",
+                  "reclaim": {
+                    "line": 75839.31,
+                    "held_at_utc": "2026-11-06T13:30:00Z",
+                    "left_at_utc": "2026-11-06T13:40:00Z",
+                    "reclaimed_at_utc": "2026-11-06T13:45:00Z"
+                  },
+                  "fill_at_utc": "2026-11-06T13:55:00Z",
+                  "exit_at_utc": "2026-11-06T14:05:00Z",
+                  "exit": 75548.336,
+                  "candles_held": 3,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            }
+          },
+          "pooled": {
+            "sessions_tested": 2,
+            "market_sessions_tested": 8,
+            "market_sessions_with_a_setup": 7,
+            "orders": 7,
+            "filled": 7,
+            "target": 0,
+            "stop": 6,
+            "open": 1,
+            "no_fill": 0,
+            "resolved": 6,
+            "win_rate": 0,
+            "win_rate_pct": 0,
+            "r_net_total": -5.1725,
+            "max_drawdown_r": 5.1725,
+            "max_drawdown_pct": 5.17,
+            "equity_curve": [
+              {
+                "trade": 1,
+                "date": "2026-10-05",
+                "market": "EURUSD",
+                "direction": "short",
+                "line": 1.11887,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1,
+                "equity_units": 99,
+                "drawdown_r": 1,
+                "drawdown_pct": 1
+              },
+              {
+                "trade": 2,
+                "date": "2026-10-05",
+                "market": "XAUUSD",
+                "direction": "short",
+                "line": 4140.51,
+                "outcome": "open",
+                "r_net": 0.8275,
+                "cumulative_r": -0.1725,
+                "equity_units": 99.8275,
+                "drawdown_r": 0.1725,
+                "drawdown_pct": 0.172
+              },
+              {
+                "trade": 3,
+                "date": "2026-10-05",
+                "market": "NAS100",
+                "direction": "short",
+                "line": 30774.61,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1.1725,
+                "equity_units": 98.8275,
+                "drawdown_r": 1.1725,
+                "drawdown_pct": 1.172
+              },
+              {
+                "trade": 4,
+                "date": "2026-10-05",
+                "market": "BTCUSD",
+                "direction": "short",
+                "line": 86023.4,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -2.1725,
+                "equity_units": 97.8275,
+                "drawdown_r": 2.1725,
+                "drawdown_pct": 2.172
+              },
+              {
+                "trade": 5,
+                "date": "2026-11-06",
+                "market": "EURUSD",
+                "direction": "long",
+                "line": 1.11887,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -3.1725,
+                "equity_units": 96.8275,
+                "drawdown_r": 3.1725,
+                "drawdown_pct": 3.172
+              },
+              {
+                "trade": 6,
+                "date": "2026-11-06",
+                "market": "XAUUSD",
+                "direction": "long",
+                "line": 4069.03,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -4.1725,
+                "equity_units": 95.8275,
+                "drawdown_r": 4.1725,
+                "drawdown_pct": 4.172
+              },
+              {
+                "trade": 7,
+                "date": "2026-11-06",
+                "market": "BTCUSD",
+                "direction": "long",
+                "line": 75839.31,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -5.1725,
+                "equity_units": 94.8275,
+                "drawdown_r": 5.1725,
+                "drawdown_pct": 5.172
+              }
+            ]
+          },
+          "skipped": {
+            "no_direction": 0,
+            "trade_gated": 0,
+            "no_bars": 0
+          },
+          "refusals": {
+            "count": 0,
+            "by_code": {}
+          }
+        },
+        "documented_reclaim_3r": {
+          "rule": {
+            "id": "documented_reclaim_3r",
+            "version": "l2l-reclaim-backtest-v1",
+            "module": "lib/layer1_backtesting/l2l_reclaim.js",
+            "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+            "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+            "ladder": "levels_plus_midpoints",
+            "r_multiple": 3
+          },
+          "markets": {
+            "EURUSD": {
+              "market": "EURUSD",
+              "label": "EUR/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 2,
+              "setups_armed": 17,
+              "setups_taken": 2,
+              "orders": 2,
+              "filled": 2,
+              "target": 0,
+              "stop": 2,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 2,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -2,
+              "max_drawdown_r": 2,
+              "max_drawdown_pct": 2,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "direction": "short",
+                  "line": 1.116765,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                },
+                {
+                  "trade": 2,
+                  "date": "2026-11-06",
+                  "market": "EURUSD",
+                  "direction": "long",
+                  "line": 1.11887,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -2,
+                  "equity_units": 98,
+                  "drawdown_r": 2,
+                  "drawdown_pct": 2
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 1.116765,
+                  "entry": 1.116765,
+                  "stop": 1.117467,
+                  "target": 1.11466,
+                  "risk": 0.000702,
+                  "reward": 0.002105,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 1.11466,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T04:15:00Z",
+                  "reclaim": {
+                    "line": 1.116765,
+                    "held_at_utc": "2026-10-05T04:00:00Z",
+                    "left_at_utc": "2026-10-05T04:10:00Z",
+                    "reclaimed_at_utc": "2026-10-05T04:15:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T04:20:00Z",
+                  "exit_at_utc": "2026-10-05T04:40:00Z",
+                  "exit": 1.117467,
+                  "candles_held": 5,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                },
+                {
+                  "date": "2026-11-06",
+                  "market": "EURUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "long",
+                  "line": 1.11887,
+                  "entry": 1.11887,
+                  "stop": 1.118168,
+                  "target": 1.120975,
+                  "risk": 0.000702,
+                  "reward": 0.002105,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 1.120975,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-11-06T08:30:00Z",
+                  "reclaim": {
+                    "line": 1.11887,
+                    "held_at_utc": "2026-11-06T06:35:00Z",
+                    "left_at_utc": "2026-11-06T08:25:00Z",
+                    "reclaimed_at_utc": "2026-11-06T08:30:00Z"
+                  },
+                  "fill_at_utc": "2026-11-06T08:35:00Z",
+                  "exit_at_utc": "2026-11-06T08:55:00Z",
+                  "exit": 1.118168,
+                  "candles_held": 5,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "XAUUSD": {
+              "market": "XAUUSD",
+              "label": "XAU/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 2,
+              "setups_armed": 18,
+              "setups_taken": 2,
+              "orders": 2,
+              "filled": 2,
+              "target": 0,
+              "stop": 2,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 2,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -2,
+              "max_drawdown_r": 2,
+              "max_drawdown_pct": 2,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                },
+                {
+                  "trade": 2,
+                  "date": "2026-11-06",
+                  "market": "XAUUSD",
+                  "direction": "long",
+                  "line": 4069.03,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -2,
+                  "equity_units": 98,
+                  "drawdown_r": 2,
+                  "drawdown_pct": 2
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "entry": 4140.51,
+                  "stop": 4152.423333,
+                  "target": 4104.77,
+                  "risk": 11.913333,
+                  "reward": 35.74,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 4104.77,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T13:40:00Z",
+                  "reclaim": {
+                    "line": 4140.51,
+                    "held_at_utc": "2026-10-05T05:55:00Z",
+                    "left_at_utc": "2026-10-05T13:35:00Z",
+                    "reclaimed_at_utc": "2026-10-05T13:40:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T13:50:00Z",
+                  "exit_at_utc": "2026-10-06T01:00:00Z",
+                  "exit": 4152.423333,
+                  "candles_held": 120,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                },
+                {
+                  "date": "2026-11-06",
+                  "market": "XAUUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "long",
+                  "line": 4069.03,
+                  "entry": 4069.03,
+                  "stop": 4057.116667,
+                  "target": 4104.77,
+                  "risk": 11.913333,
+                  "reward": 35.74,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 4104.77,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-11-06T10:35:00Z",
+                  "reclaim": {
+                    "line": 4069.03,
+                    "held_at_utc": "2026-11-06T10:10:00Z",
+                    "left_at_utc": "2026-11-06T10:30:00Z",
+                    "reclaimed_at_utc": "2026-11-06T10:35:00Z"
+                  },
+                  "fill_at_utc": "2026-11-06T10:40:00Z",
+                  "exit_at_utc": "2026-11-06T13:10:00Z",
+                  "exit": 4057.116667,
+                  "candles_held": 31,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "NAS100": {
+              "market": "NAS100",
+              "label": "NAS100",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 9,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "entry": 30774.61,
+                  "stop": 30820.413333,
+                  "target": 30637.2,
+                  "risk": 45.803333,
+                  "reward": 137.41,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 30637.2,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:35:00Z",
+                  "reclaim": {
+                    "line": 30774.61,
+                    "held_at_utc": "2026-10-05T05:35:00Z",
+                    "left_at_utc": "2026-10-05T06:30:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:35:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:45:00Z",
+                  "exit_at_utc": "2026-10-05T07:50:00Z",
+                  "exit": 30820.413333,
+                  "candles_held": 14,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "BTCUSD": {
+              "market": "BTCUSD",
+              "label": "BTC/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 2,
+              "setups_armed": 30,
+              "setups_taken": 2,
+              "orders": 2,
+              "filled": 2,
+              "target": 0,
+              "stop": 2,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 2,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -2,
+              "max_drawdown_r": 2,
+              "max_drawdown_pct": 2,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                },
+                {
+                  "trade": 2,
+                  "date": "2026-11-06",
+                  "market": "BTCUSD",
+                  "direction": "long",
+                  "line": 75839.31,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -2,
+                  "equity_units": 98,
+                  "drawdown_r": 2,
+                  "drawdown_pct": 2
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "entry": 86023.4,
+                  "stop": 86265.878333,
+                  "target": 85295.965,
+                  "risk": 242.478333,
+                  "reward": 727.435,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 85295.965,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T09:10:00Z",
+                  "reclaim": {
+                    "line": 86023.4,
+                    "held_at_utc": "2026-10-05T06:40:00Z",
+                    "left_at_utc": "2026-10-05T09:05:00Z",
+                    "reclaimed_at_utc": "2026-10-05T09:10:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T10:00:00Z",
+                  "exit_at_utc": "2026-10-05T13:45:00Z",
+                  "exit": 86265.878333,
+                  "candles_held": 46,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                },
+                {
+                  "date": "2026-11-06",
+                  "market": "BTCUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "long",
+                  "line": 75839.31,
+                  "entry": 75839.31,
+                  "stop": 75596.831667,
+                  "target": 76566.745,
+                  "risk": 242.478333,
+                  "reward": 727.435,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 76566.745,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-11-06T13:45:00Z",
+                  "reclaim": {
+                    "line": 75839.31,
+                    "held_at_utc": "2026-11-06T13:30:00Z",
+                    "left_at_utc": "2026-11-06T13:40:00Z",
+                    "reclaimed_at_utc": "2026-11-06T13:45:00Z"
+                  },
+                  "fill_at_utc": "2026-11-06T13:55:00Z",
+                  "exit_at_utc": "2026-11-06T14:05:00Z",
+                  "exit": 75596.831667,
+                  "candles_held": 3,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            }
+          },
+          "pooled": {
+            "sessions_tested": 2,
+            "market_sessions_tested": 8,
+            "market_sessions_with_a_setup": 7,
+            "orders": 7,
+            "filled": 7,
+            "target": 0,
+            "stop": 7,
+            "open": 0,
+            "no_fill": 0,
+            "resolved": 7,
+            "win_rate": 0,
+            "win_rate_pct": 0,
+            "r_net_total": -7,
+            "max_drawdown_r": 7,
+            "max_drawdown_pct": 7,
+            "equity_curve": [
+              {
+                "trade": 1,
+                "date": "2026-10-05",
+                "market": "EURUSD",
+                "direction": "short",
+                "line": 1.116765,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1,
+                "equity_units": 99,
+                "drawdown_r": 1,
+                "drawdown_pct": 1
+              },
+              {
+                "trade": 2,
+                "date": "2026-10-05",
+                "market": "XAUUSD",
+                "direction": "short",
+                "line": 4140.51,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -2,
+                "equity_units": 98,
+                "drawdown_r": 2,
+                "drawdown_pct": 2
+              },
+              {
+                "trade": 3,
+                "date": "2026-10-05",
+                "market": "NAS100",
+                "direction": "short",
+                "line": 30774.61,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -3,
+                "equity_units": 97,
+                "drawdown_r": 3,
+                "drawdown_pct": 3
+              },
+              {
+                "trade": 4,
+                "date": "2026-10-05",
+                "market": "BTCUSD",
+                "direction": "short",
+                "line": 86023.4,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -4,
+                "equity_units": 96,
+                "drawdown_r": 4,
+                "drawdown_pct": 4
+              },
+              {
+                "trade": 5,
+                "date": "2026-11-06",
+                "market": "EURUSD",
+                "direction": "long",
+                "line": 1.11887,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -5,
+                "equity_units": 95,
+                "drawdown_r": 5,
+                "drawdown_pct": 5
+              },
+              {
+                "trade": 6,
+                "date": "2026-11-06",
+                "market": "XAUUSD",
+                "direction": "long",
+                "line": 4069.03,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -6,
+                "equity_units": 94,
+                "drawdown_r": 6,
+                "drawdown_pct": 6
+              },
+              {
+                "trade": 7,
+                "date": "2026-11-06",
+                "market": "BTCUSD",
+                "direction": "long",
+                "line": 75839.31,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -7,
+                "equity_units": 93,
+                "drawdown_r": 7,
+                "drawdown_pct": 7
+              }
+            ]
+          },
+          "skipped": {
+            "no_direction": 0,
+            "trade_gated": 0,
+            "no_bars": 0
+          },
+          "refusals": {
+            "count": 0,
+            "by_code": {}
+          }
+        }
+      }
+    },
+    "engine_trade": {
+      "model": "engine",
+      "gate": "trade",
+      "arming": "first_per_pair",
+      "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+      "rules": {
+        "documented_reclaim_5r": {
+          "rule": {
+            "id": "documented_reclaim_5r",
+            "version": "l2l-reclaim-backtest-v1",
+            "module": "lib/layer1_backtesting/l2l_reclaim.js",
+            "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+            "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+            "ladder": "original_levels",
+            "r_multiple": 5
+          },
+          "markets": {
+            "EURUSD": {
+              "market": "EURUSD",
+              "label": "EUR/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 0,
+              "setups_armed": 0,
+              "setups_taken": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": []
+            },
+            "XAUUSD": {
+              "market": "XAUUSD",
+              "label": "XAU/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 0,
+              "setups_armed": 0,
+              "setups_taken": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": []
+            },
+            "NAS100": {
+              "market": "NAS100",
+              "label": "NAS100",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 0,
+              "setups_armed": 0,
+              "setups_taken": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": []
+            },
+            "BTCUSD": {
+              "market": "BTCUSD",
+              "label": "BTC/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 0,
+              "setups_armed": 0,
+              "setups_taken": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": []
+            }
+          },
+          "pooled": {
+            "sessions_tested": 2,
+            "market_sessions_tested": 8,
+            "market_sessions_with_a_setup": 0,
+            "orders": 0,
+            "filled": 0,
+            "target": 0,
+            "stop": 0,
+            "open": 0,
+            "no_fill": 0,
+            "resolved": 0,
+            "win_rate": null,
+            "win_rate_pct": null,
+            "r_net_total": 0,
+            "max_drawdown_r": 0,
+            "max_drawdown_pct": 0,
+            "equity_curve": []
+          },
+          "skipped": {
+            "no_direction": 0,
+            "trade_gated": 8,
+            "no_bars": 0
+          },
+          "refusals": {
+            "count": 0,
+            "by_code": {}
+          }
+        },
+        "documented_reclaim_3r": {
+          "rule": {
+            "id": "documented_reclaim_3r",
+            "version": "l2l-reclaim-backtest-v1",
+            "module": "lib/layer1_backtesting/l2l_reclaim.js",
+            "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+            "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+            "ladder": "levels_plus_midpoints",
+            "r_multiple": 3
+          },
+          "markets": {
+            "EURUSD": {
+              "market": "EURUSD",
+              "label": "EUR/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 0,
+              "setups_armed": 0,
+              "setups_taken": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": []
+            },
+            "XAUUSD": {
+              "market": "XAUUSD",
+              "label": "XAU/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 0,
+              "setups_armed": 0,
+              "setups_taken": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": []
+            },
+            "NAS100": {
+              "market": "NAS100",
+              "label": "NAS100",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 0,
+              "setups_armed": 0,
+              "setups_taken": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": []
+            },
+            "BTCUSD": {
+              "market": "BTCUSD",
+              "label": "BTC/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 0,
+              "setups_armed": 0,
+              "setups_taken": 0,
+              "orders": 0,
+              "filled": 0,
+              "target": 0,
+              "stop": 0,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": []
+            }
+          },
+          "pooled": {
+            "sessions_tested": 2,
+            "market_sessions_tested": 8,
+            "market_sessions_with_a_setup": 0,
+            "orders": 0,
+            "filled": 0,
+            "target": 0,
+            "stop": 0,
+            "open": 0,
+            "no_fill": 0,
+            "resolved": 0,
+            "win_rate": null,
+            "win_rate_pct": null,
+            "r_net_total": 0,
+            "max_drawdown_r": 0,
+            "max_drawdown_pct": 0,
+            "equity_curve": []
+          },
+          "skipped": {
+            "no_direction": 0,
+            "trade_gated": 8,
+            "no_bars": 0
+          },
+          "refusals": {
+            "count": 0,
+            "by_code": {}
+          }
+        }
+      }
+    },
+    "challenger_directional": {
+      "model": "challenger",
+      "gate": "directional",
+      "arming": "first_per_pair",
+      "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+      "rules": {
+        "documented_reclaim_5r": {
+          "rule": {
+            "id": "documented_reclaim_5r",
+            "version": "l2l-reclaim-backtest-v1",
+            "module": "lib/layer1_backtesting/l2l_reclaim.js",
+            "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+            "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+            "ladder": "original_levels",
+            "r_multiple": 5
+          },
+          "markets": {
+            "EURUSD": {
+              "market": "EURUSD",
+              "label": "EUR/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 3,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "direction": "short",
+                  "line": 1.11887,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 1.11887,
+                  "entry": 1.11887,
+                  "stop": 1.119712,
+                  "target": 1.11466,
+                  "risk": 0.000842,
+                  "reward": 0.00421,
+                  "ladder": "original_levels",
+                  "target_level": 1.11466,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:25:00Z",
+                  "reclaim": {
+                    "line": 1.11887,
+                    "held_at_utc": "2026-10-05T05:30:00Z",
+                    "left_at_utc": "2026-10-05T06:20:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:25:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:55:00Z",
+                  "exit_at_utc": "2026-10-05T07:30:00Z",
+                  "exit": 1.119712,
+                  "candles_held": 8,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "XAUUSD": {
+              "market": "XAUUSD",
+              "label": "XAU/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 12,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 0,
+              "open": 1,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0.8275,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "outcome": "open",
+                  "r_net": 0.8275,
+                  "cumulative_r": 0.8275,
+                  "equity_units": 100.8275,
+                  "drawdown_r": 0,
+                  "drawdown_pct": 0
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "entry": 4140.51,
+                  "stop": 4154.806,
+                  "target": 4069.03,
+                  "risk": 14.296,
+                  "reward": 71.48,
+                  "ladder": "original_levels",
+                  "target_level": 4069.03,
+                  "outcome": "open",
+                  "filled": true,
+                  "first_event": "still_open",
+                  "armed_at_utc": "2026-10-05T13:40:00Z",
+                  "reclaim": {
+                    "line": 4140.51,
+                    "held_at_utc": "2026-10-05T05:55:00Z",
+                    "left_at_utc": "2026-10-05T13:35:00Z",
+                    "reclaimed_at_utc": "2026-10-05T13:40:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T13:50:00Z",
+                  "exit_at_utc": "2026-10-06T03:55:00Z",
+                  "exit": 4128.68,
+                  "candles_held": 155,
+                  "r_gross": 0.827504197,
+                  "r_net": 0.827504197,
+                  "cancelled": null,
+                  "closed_at_session_end": true
+                }
+              ]
+            },
+            "NAS100": {
+              "market": "NAS100",
+              "label": "NAS100",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 8,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "entry": 30774.61,
+                  "stop": 30829.574,
+                  "target": 30499.79,
+                  "risk": 54.964,
+                  "reward": 274.82,
+                  "ladder": "original_levels",
+                  "target_level": 30499.79,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:35:00Z",
+                  "reclaim": {
+                    "line": 30774.61,
+                    "held_at_utc": "2026-10-05T05:35:00Z",
+                    "left_at_utc": "2026-10-05T06:30:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:35:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:45:00Z",
+                  "exit_at_utc": "2026-10-05T08:05:00Z",
+                  "exit": 30829.574,
+                  "candles_held": 17,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "BTCUSD": {
+              "market": "BTCUSD",
+              "label": "BTC/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 12,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "entry": 86023.4,
+                  "stop": 86314.374,
+                  "target": 84568.53,
+                  "risk": 290.974,
+                  "reward": 1454.87,
+                  "ladder": "original_levels",
+                  "target_level": 84568.53,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T09:10:00Z",
+                  "reclaim": {
+                    "line": 86023.4,
+                    "held_at_utc": "2026-10-05T06:40:00Z",
+                    "left_at_utc": "2026-10-05T09:05:00Z",
+                    "reclaimed_at_utc": "2026-10-05T09:10:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T10:00:00Z",
+                  "exit_at_utc": "2026-10-05T13:45:00Z",
+                  "exit": 86314.374,
+                  "candles_held": 46,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            }
+          },
+          "pooled": {
+            "sessions_tested": 2,
+            "market_sessions_tested": 8,
+            "market_sessions_with_a_setup": 4,
+            "orders": 4,
+            "filled": 4,
+            "target": 0,
+            "stop": 3,
+            "open": 1,
+            "no_fill": 0,
+            "resolved": 3,
+            "win_rate": 0,
+            "win_rate_pct": 0,
+            "r_net_total": -2.1725,
+            "max_drawdown_r": 2.1725,
+            "max_drawdown_pct": 2.17,
+            "equity_curve": [
+              {
+                "trade": 1,
+                "date": "2026-10-05",
+                "market": "EURUSD",
+                "direction": "short",
+                "line": 1.11887,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1,
+                "equity_units": 99,
+                "drawdown_r": 1,
+                "drawdown_pct": 1
+              },
+              {
+                "trade": 2,
+                "date": "2026-10-05",
+                "market": "XAUUSD",
+                "direction": "short",
+                "line": 4140.51,
+                "outcome": "open",
+                "r_net": 0.8275,
+                "cumulative_r": -0.1725,
+                "equity_units": 99.8275,
+                "drawdown_r": 0.1725,
+                "drawdown_pct": 0.172
+              },
+              {
+                "trade": 3,
+                "date": "2026-10-05",
+                "market": "NAS100",
+                "direction": "short",
+                "line": 30774.61,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1.1725,
+                "equity_units": 98.8275,
+                "drawdown_r": 1.1725,
+                "drawdown_pct": 1.172
+              },
+              {
+                "trade": 4,
+                "date": "2026-10-05",
+                "market": "BTCUSD",
+                "direction": "short",
+                "line": 86023.4,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -2.1725,
+                "equity_units": 97.8275,
+                "drawdown_r": 2.1725,
+                "drawdown_pct": 2.172
+              }
+            ]
+          },
+          "skipped": {
+            "no_direction": 4,
+            "trade_gated": 0,
+            "no_bars": 0
+          },
+          "refusals": {
+            "count": 0,
+            "by_code": {}
+          }
+        },
+        "documented_reclaim_3r": {
+          "rule": {
+            "id": "documented_reclaim_3r",
+            "version": "l2l-reclaim-backtest-v1",
+            "module": "lib/layer1_backtesting/l2l_reclaim.js",
+            "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+            "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+            "ladder": "levels_plus_midpoints",
+            "r_multiple": 3
+          },
+          "markets": {
+            "EURUSD": {
+              "market": "EURUSD",
+              "label": "EUR/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 10,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "direction": "short",
+                  "line": 1.116765,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 1.116765,
+                  "entry": 1.116765,
+                  "stop": 1.117467,
+                  "target": 1.11466,
+                  "risk": 0.000702,
+                  "reward": 0.002105,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 1.11466,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T04:15:00Z",
+                  "reclaim": {
+                    "line": 1.116765,
+                    "held_at_utc": "2026-10-05T04:00:00Z",
+                    "left_at_utc": "2026-10-05T04:10:00Z",
+                    "reclaimed_at_utc": "2026-10-05T04:15:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T04:20:00Z",
+                  "exit_at_utc": "2026-10-05T04:40:00Z",
+                  "exit": 1.117467,
+                  "candles_held": 5,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "XAUUSD": {
+              "market": "XAUUSD",
+              "label": "XAU/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 12,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "entry": 4140.51,
+                  "stop": 4152.423333,
+                  "target": 4104.77,
+                  "risk": 11.913333,
+                  "reward": 35.74,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 4104.77,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T13:40:00Z",
+                  "reclaim": {
+                    "line": 4140.51,
+                    "held_at_utc": "2026-10-05T05:55:00Z",
+                    "left_at_utc": "2026-10-05T13:35:00Z",
+                    "reclaimed_at_utc": "2026-10-05T13:40:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T13:50:00Z",
+                  "exit_at_utc": "2026-10-06T01:00:00Z",
+                  "exit": 4152.423333,
+                  "candles_held": 120,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "NAS100": {
+              "market": "NAS100",
+              "label": "NAS100",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 9,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "entry": 30774.61,
+                  "stop": 30820.413333,
+                  "target": 30637.2,
+                  "risk": 45.803333,
+                  "reward": 137.41,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 30637.2,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:35:00Z",
+                  "reclaim": {
+                    "line": 30774.61,
+                    "held_at_utc": "2026-10-05T05:35:00Z",
+                    "left_at_utc": "2026-10-05T06:30:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:35:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:45:00Z",
+                  "exit_at_utc": "2026-10-05T07:50:00Z",
+                  "exit": 30820.413333,
+                  "candles_held": 14,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "BTCUSD": {
+              "market": "BTCUSD",
+              "label": "BTC/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 14,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "entry": 86023.4,
+                  "stop": 86265.878333,
+                  "target": 85295.965,
+                  "risk": 242.478333,
+                  "reward": 727.435,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 85295.965,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T09:10:00Z",
+                  "reclaim": {
+                    "line": 86023.4,
+                    "held_at_utc": "2026-10-05T06:40:00Z",
+                    "left_at_utc": "2026-10-05T09:05:00Z",
+                    "reclaimed_at_utc": "2026-10-05T09:10:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T10:00:00Z",
+                  "exit_at_utc": "2026-10-05T13:45:00Z",
+                  "exit": 86265.878333,
+                  "candles_held": 46,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            }
+          },
+          "pooled": {
+            "sessions_tested": 2,
+            "market_sessions_tested": 8,
+            "market_sessions_with_a_setup": 4,
+            "orders": 4,
+            "filled": 4,
+            "target": 0,
+            "stop": 4,
+            "open": 0,
+            "no_fill": 0,
+            "resolved": 4,
+            "win_rate": 0,
+            "win_rate_pct": 0,
+            "r_net_total": -4,
+            "max_drawdown_r": 4,
+            "max_drawdown_pct": 4,
+            "equity_curve": [
+              {
+                "trade": 1,
+                "date": "2026-10-05",
+                "market": "EURUSD",
+                "direction": "short",
+                "line": 1.116765,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1,
+                "equity_units": 99,
+                "drawdown_r": 1,
+                "drawdown_pct": 1
+              },
+              {
+                "trade": 2,
+                "date": "2026-10-05",
+                "market": "XAUUSD",
+                "direction": "short",
+                "line": 4140.51,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -2,
+                "equity_units": 98,
+                "drawdown_r": 2,
+                "drawdown_pct": 2
+              },
+              {
+                "trade": 3,
+                "date": "2026-10-05",
+                "market": "NAS100",
+                "direction": "short",
+                "line": 30774.61,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -3,
+                "equity_units": 97,
+                "drawdown_r": 3,
+                "drawdown_pct": 3
+              },
+              {
+                "trade": 4,
+                "date": "2026-10-05",
+                "market": "BTCUSD",
+                "direction": "short",
+                "line": 86023.4,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -4,
+                "equity_units": 96,
+                "drawdown_r": 4,
+                "drawdown_pct": 4
+              }
+            ]
+          },
+          "skipped": {
+            "no_direction": 4,
+            "trade_gated": 0,
+            "no_bars": 0
+          },
+          "refusals": {
+            "count": 0,
+            "by_code": {}
+          }
+        }
+      }
+    },
+    "challenger_trade": {
+      "model": "challenger",
+      "gate": "trade",
+      "arming": "first_per_pair",
+      "direction_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+      "rules": {
+        "documented_reclaim_5r": {
+          "rule": {
+            "id": "documented_reclaim_5r",
+            "version": "l2l-reclaim-backtest-v1",
+            "module": "lib/layer1_backtesting/l2l_reclaim.js",
+            "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+            "label": "Documented L2L reclaim, full grid, target the next marked line, stop at reward/5",
+            "ladder": "original_levels",
+            "r_multiple": 5
+          },
+          "markets": {
+            "EURUSD": {
+              "market": "EURUSD",
+              "label": "EUR/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 3,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "direction": "short",
+                  "line": 1.11887,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 1.11887,
+                  "entry": 1.11887,
+                  "stop": 1.119712,
+                  "target": 1.11466,
+                  "risk": 0.000842,
+                  "reward": 0.00421,
+                  "ladder": "original_levels",
+                  "target_level": 1.11466,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:25:00Z",
+                  "reclaim": {
+                    "line": 1.11887,
+                    "held_at_utc": "2026-10-05T05:30:00Z",
+                    "left_at_utc": "2026-10-05T06:20:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:25:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:55:00Z",
+                  "exit_at_utc": "2026-10-05T07:30:00Z",
+                  "exit": 1.119712,
+                  "candles_held": 8,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "XAUUSD": {
+              "market": "XAUUSD",
+              "label": "XAU/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 12,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 0,
+              "open": 1,
+              "no_fill": 0,
+              "resolved": 0,
+              "win_rate": null,
+              "win_rate_pct": null,
+              "r_net_total": 0.8275,
+              "max_drawdown_r": 0,
+              "max_drawdown_pct": 0,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "outcome": "open",
+                  "r_net": 0.8275,
+                  "cumulative_r": 0.8275,
+                  "equity_units": 100.8275,
+                  "drawdown_r": 0,
+                  "drawdown_pct": 0
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "entry": 4140.51,
+                  "stop": 4154.806,
+                  "target": 4069.03,
+                  "risk": 14.296,
+                  "reward": 71.48,
+                  "ladder": "original_levels",
+                  "target_level": 4069.03,
+                  "outcome": "open",
+                  "filled": true,
+                  "first_event": "still_open",
+                  "armed_at_utc": "2026-10-05T13:40:00Z",
+                  "reclaim": {
+                    "line": 4140.51,
+                    "held_at_utc": "2026-10-05T05:55:00Z",
+                    "left_at_utc": "2026-10-05T13:35:00Z",
+                    "reclaimed_at_utc": "2026-10-05T13:40:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T13:50:00Z",
+                  "exit_at_utc": "2026-10-06T03:55:00Z",
+                  "exit": 4128.68,
+                  "candles_held": 155,
+                  "r_gross": 0.827504197,
+                  "r_net": 0.827504197,
+                  "cancelled": null,
+                  "closed_at_session_end": true
+                }
+              ]
+            },
+            "NAS100": {
+              "market": "NAS100",
+              "label": "NAS100",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 8,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "entry": 30774.61,
+                  "stop": 30829.574,
+                  "target": 30499.79,
+                  "risk": 54.964,
+                  "reward": 274.82,
+                  "ladder": "original_levels",
+                  "target_level": 30499.79,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:35:00Z",
+                  "reclaim": {
+                    "line": 30774.61,
+                    "held_at_utc": "2026-10-05T05:35:00Z",
+                    "left_at_utc": "2026-10-05T06:30:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:35:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:45:00Z",
+                  "exit_at_utc": "2026-10-05T08:05:00Z",
+                  "exit": 30829.574,
+                  "candles_held": 17,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "BTCUSD": {
+              "market": "BTCUSD",
+              "label": "BTC/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 12,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "rule": "documented_reclaim_5r",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "entry": 86023.4,
+                  "stop": 86314.374,
+                  "target": 84568.53,
+                  "risk": 290.974,
+                  "reward": 1454.87,
+                  "ladder": "original_levels",
+                  "target_level": 84568.53,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T09:10:00Z",
+                  "reclaim": {
+                    "line": 86023.4,
+                    "held_at_utc": "2026-10-05T06:40:00Z",
+                    "left_at_utc": "2026-10-05T09:05:00Z",
+                    "reclaimed_at_utc": "2026-10-05T09:10:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T10:00:00Z",
+                  "exit_at_utc": "2026-10-05T13:45:00Z",
+                  "exit": 86314.374,
+                  "candles_held": 46,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            }
+          },
+          "pooled": {
+            "sessions_tested": 2,
+            "market_sessions_tested": 8,
+            "market_sessions_with_a_setup": 4,
+            "orders": 4,
+            "filled": 4,
+            "target": 0,
+            "stop": 3,
+            "open": 1,
+            "no_fill": 0,
+            "resolved": 3,
+            "win_rate": 0,
+            "win_rate_pct": 0,
+            "r_net_total": -2.1725,
+            "max_drawdown_r": 2.1725,
+            "max_drawdown_pct": 2.17,
+            "equity_curve": [
+              {
+                "trade": 1,
+                "date": "2026-10-05",
+                "market": "EURUSD",
+                "direction": "short",
+                "line": 1.11887,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1,
+                "equity_units": 99,
+                "drawdown_r": 1,
+                "drawdown_pct": 1
+              },
+              {
+                "trade": 2,
+                "date": "2026-10-05",
+                "market": "XAUUSD",
+                "direction": "short",
+                "line": 4140.51,
+                "outcome": "open",
+                "r_net": 0.8275,
+                "cumulative_r": -0.1725,
+                "equity_units": 99.8275,
+                "drawdown_r": 0.1725,
+                "drawdown_pct": 0.172
+              },
+              {
+                "trade": 3,
+                "date": "2026-10-05",
+                "market": "NAS100",
+                "direction": "short",
+                "line": 30774.61,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1.1725,
+                "equity_units": 98.8275,
+                "drawdown_r": 1.1725,
+                "drawdown_pct": 1.172
+              },
+              {
+                "trade": 4,
+                "date": "2026-10-05",
+                "market": "BTCUSD",
+                "direction": "short",
+                "line": 86023.4,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -2.1725,
+                "equity_units": 97.8275,
+                "drawdown_r": 2.1725,
+                "drawdown_pct": 2.172
+              }
+            ]
+          },
+          "skipped": {
+            "no_direction": 4,
+            "trade_gated": 0,
+            "no_bars": 0
+          },
+          "refusals": {
+            "count": 0,
+            "by_code": {}
+          }
+        },
+        "documented_reclaim_3r": {
+          "rule": {
+            "id": "documented_reclaim_3r",
+            "version": "l2l-reclaim-backtest-v1",
+            "module": "lib/layer1_backtesting/l2l_reclaim.js",
+            "execution_module": "lib/layer1_backtesting/l2l_reclaim_bid_ask.js",
+            "label": "Documented L2L reclaim, half grid, target the next half line, stop at reward/3",
+            "ladder": "levels_plus_midpoints",
+            "r_multiple": 3
+          },
+          "markets": {
+            "EURUSD": {
+              "market": "EURUSD",
+              "label": "EUR/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 10,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "direction": "short",
+                  "line": 1.116765,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "EURUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 1.116765,
+                  "entry": 1.116765,
+                  "stop": 1.117467,
+                  "target": 1.11466,
+                  "risk": 0.000702,
+                  "reward": 0.002105,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 1.11466,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T04:15:00Z",
+                  "reclaim": {
+                    "line": 1.116765,
+                    "held_at_utc": "2026-10-05T04:00:00Z",
+                    "left_at_utc": "2026-10-05T04:10:00Z",
+                    "reclaimed_at_utc": "2026-10-05T04:15:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T04:20:00Z",
+                  "exit_at_utc": "2026-10-05T04:40:00Z",
+                  "exit": 1.117467,
+                  "candles_held": 5,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "XAUUSD": {
+              "market": "XAUUSD",
+              "label": "XAU/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 12,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "XAUUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 4140.51,
+                  "entry": 4140.51,
+                  "stop": 4152.423333,
+                  "target": 4104.77,
+                  "risk": 11.913333,
+                  "reward": 35.74,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 4104.77,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T13:40:00Z",
+                  "reclaim": {
+                    "line": 4140.51,
+                    "held_at_utc": "2026-10-05T05:55:00Z",
+                    "left_at_utc": "2026-10-05T13:35:00Z",
+                    "reclaimed_at_utc": "2026-10-05T13:40:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T13:50:00Z",
+                  "exit_at_utc": "2026-10-06T01:00:00Z",
+                  "exit": 4152.423333,
+                  "candles_held": 120,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "NAS100": {
+              "market": "NAS100",
+              "label": "NAS100",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 9,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "NAS100",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 30774.61,
+                  "entry": 30774.61,
+                  "stop": 30820.413333,
+                  "target": 30637.2,
+                  "risk": 45.803333,
+                  "reward": 137.41,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 30637.2,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T06:35:00Z",
+                  "reclaim": {
+                    "line": 30774.61,
+                    "held_at_utc": "2026-10-05T05:35:00Z",
+                    "left_at_utc": "2026-10-05T06:30:00Z",
+                    "reclaimed_at_utc": "2026-10-05T06:35:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T06:45:00Z",
+                  "exit_at_utc": "2026-10-05T07:50:00Z",
+                  "exit": 30820.413333,
+                  "candles_held": 14,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            },
+            "BTCUSD": {
+              "market": "BTCUSD",
+              "label": "BTC/USD",
+              "sessions_tested": 2,
+              "sessions_with_a_setup": 1,
+              "setups_armed": 14,
+              "setups_taken": 1,
+              "orders": 1,
+              "filled": 1,
+              "target": 0,
+              "stop": 1,
+              "open": 0,
+              "no_fill": 0,
+              "resolved": 1,
+              "win_rate": 0,
+              "win_rate_pct": 0,
+              "r_net_total": -1,
+              "max_drawdown_r": 1,
+              "max_drawdown_pct": 1,
+              "equity_curve": [
+                {
+                  "trade": 1,
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "outcome": "stop",
+                  "r_net": -1,
+                  "cumulative_r": -1,
+                  "equity_units": 99,
+                  "drawdown_r": 1,
+                  "drawdown_pct": 1
+                }
+              ],
+              "refusals": {
+                "count": 0,
+                "by_code": {}
+              },
+              "paths": [
+                {
+                  "date": "2026-10-05",
+                  "market": "BTCUSD",
+                  "rule": "documented_reclaim_3r",
+                  "direction": "short",
+                  "line": 86023.4,
+                  "entry": 86023.4,
+                  "stop": 86265.878333,
+                  "target": 85295.965,
+                  "risk": 242.478333,
+                  "reward": 727.435,
+                  "ladder": "levels_plus_midpoints",
+                  "target_level": 85295.965,
+                  "outcome": "stop",
+                  "filled": true,
+                  "first_event": "stop",
+                  "armed_at_utc": "2026-10-05T09:10:00Z",
+                  "reclaim": {
+                    "line": 86023.4,
+                    "held_at_utc": "2026-10-05T06:40:00Z",
+                    "left_at_utc": "2026-10-05T09:05:00Z",
+                    "reclaimed_at_utc": "2026-10-05T09:10:00Z"
+                  },
+                  "fill_at_utc": "2026-10-05T10:00:00Z",
+                  "exit_at_utc": "2026-10-05T13:45:00Z",
+                  "exit": 86265.878333,
+                  "candles_held": 46,
+                  "r_gross": -1,
+                  "r_net": -1,
+                  "cancelled": null,
+                  "closed_at_session_end": false
+                }
+              ]
+            }
+          },
+          "pooled": {
+            "sessions_tested": 2,
+            "market_sessions_tested": 8,
+            "market_sessions_with_a_setup": 4,
+            "orders": 4,
+            "filled": 4,
+            "target": 0,
+            "stop": 4,
+            "open": 0,
+            "no_fill": 0,
+            "resolved": 4,
+            "win_rate": 0,
+            "win_rate_pct": 0,
+            "r_net_total": -4,
+            "max_drawdown_r": 4,
+            "max_drawdown_pct": 4,
+            "equity_curve": [
+              {
+                "trade": 1,
+                "date": "2026-10-05",
+                "market": "EURUSD",
+                "direction": "short",
+                "line": 1.116765,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -1,
+                "equity_units": 99,
+                "drawdown_r": 1,
+                "drawdown_pct": 1
+              },
+              {
+                "trade": 2,
+                "date": "2026-10-05",
+                "market": "XAUUSD",
+                "direction": "short",
+                "line": 4140.51,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -2,
+                "equity_units": 98,
+                "drawdown_r": 2,
+                "drawdown_pct": 2
+              },
+              {
+                "trade": 3,
+                "date": "2026-10-05",
+                "market": "NAS100",
+                "direction": "short",
+                "line": 30774.61,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -3,
+                "equity_units": 97,
+                "drawdown_r": 3,
+                "drawdown_pct": 3
+              },
+              {
+                "trade": 4,
+                "date": "2026-10-05",
+                "market": "BTCUSD",
+                "direction": "short",
+                "line": 86023.4,
+                "outcome": "stop",
+                "r_net": -1,
+                "cumulative_r": -4,
+                "equity_units": 96,
+                "drawdown_r": 4,
+                "drawdown_pct": 4
+              }
+            ]
+          },
+          "skipped": {
+            "no_direction": 4,
+            "trade_gated": 0,
+            "no_bars": 0
+          },
+          "refusals": {
+            "count": 0,
+            "by_code": {}
+          }
+        }
+      }
+    }
+  },
+  "phase22_reference": {
+    "note": "the accepted Phase 22 run (direction both, arming first_per_pair, all 41 ladder-eligible sessions, the engine’s own ladder rule, no model assessment): printed for reference only and never mixed into the overlap",
+    "source": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json#headline.l2l",
+    "primary": {
+      "documented_reclaim_5r": {
+        "eligible_sessions": 41,
+        "orders": 129,
+        "trades": 122,
+        "target": 11,
+        "stop": 95,
+        "open": 16,
+        "no_fill": 7,
+        "win_rate_pct": 10.38,
+        "r_net_total": -20.043,
+        "max_drawdown_r": 34.3244,
+        "max_drawdown_pct": 32.27
+      },
+      "documented_reclaim_3r": {
+        "eligible_sessions": 41,
+        "orders": 139,
+        "trades": 132,
+        "target": 32,
+        "stop": 96,
+        "open": 4,
+        "no_fill": 7,
+        "win_rate_pct": 25,
+        "r_net_total": 3.1498,
+        "max_drawdown_r": 13.9138,
+        "max_drawdown_pct": 12.09
+      }
+    },
+    "alternative": {
+      "documented_reclaim_5r": {
+        "eligible_sessions": 41,
+        "orders": 127,
+        "trades": 121,
+        "target": 11,
+        "stop": 93,
+        "open": 17,
+        "no_fill": 6,
+        "win_rate_pct": 10.58,
+        "r_net_total": -13.3074,
+        "max_drawdown_r": 23.6045,
+        "max_drawdown_pct": 22.21
+      },
+      "documented_reclaim_3r": {
+        "eligible_sessions": 41,
+        "orders": 139,
+        "trades": 133,
+        "target": 28,
+        "stop": 101,
+        "open": 4,
+        "no_fill": 6,
+        "win_rate_pct": 21.71,
+        "r_net_total": -13.5308,
+        "max_drawdown_r": 27.9189,
+        "max_drawdown_pct": 24.41
+      }
+    }
+  },
+  "limits": [
+    "the overlap is small and is reported as it is: only the sessions that are both ladder-eligible and in the V2 sample enter the comparison",
+    "a session is armed only on the side the model’s direction names, so the comparison reads the models’ calls, not the full ladder distribution",
+    "the Phase 22 reference figures cover all 41 eligible sessions with direction both and are not the same measurement as the overlap",
+    "a no_fill and an open position are never a win or a loss; a stop under one grid point is refused by the rule, never widened",
+    "the OANDA alternative source is not simulated here: the primary basis is the FTMO bid/ask tape, as in Phase 22"
+  ],
+  "not_claimed": [
+    "that any figure here is an edge, a validated strategy, an approval or a licence to trade",
+    "that the ladder can price any session before 2026-10-05: it cannot, and no level was seeded or back-dated",
+    "that an assessment-gated overlap measures the same thing as the 41-session mechanics run"
+  ]
+}

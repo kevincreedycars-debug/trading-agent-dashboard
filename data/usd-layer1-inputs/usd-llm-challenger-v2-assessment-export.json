@@ -1,0 +1,2193 @@
+{
+  "schema_version": "usd-l1-llm-challenger-v2-assessment-export-v1",
+  "built_on": "2026-12-27",
+  "research_only": true,
+  "purpose": "the USD LLM Analysis Challenger V2 assessments over the 64 untested DXY-scored mornings, exported in the shape the existing backtester reads so the two L2L mechanics tests can be run on them with the identical Phase 22 bid/ask tapes, three-leg reclaim and archived pre-session ladder",
+  "source": {
+    "selection_record": "data/usd-layer1-inputs/usd-llm-challenger-v2-selection.json",
+    "selection_sha256": "4bebccc0551bf82156f3e94aab9cce3e27de49904b213374fb91e539241386ad",
+    "run_file_sha256": "20aa046185610962bdae7bb190207bb75776020ccde6b08606aad75d22de11da",
+    "phase22_results": "data/usd-layer1-inputs/usd-25f-v12-phase22-execution-results-v1.json",
+    "phase22_executable_sha256": "75bb75a2431ad6c3841cfbfa80ccce8337b1385e04b3bdc8151bbd4866cf8c13",
+    "adjudication_sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76"
+  },
+  "experiment": {
+    "id": "USD-LLM-ANALYSIS-CHALLENGER-V2",
+    "title": "USD LLM Analysis Challenger V2",
+    "status": "DIAGNOSTIC_ONLY",
+    "research_only": true,
+    "built_on": "2026-12-27",
+    "seed": "USD-LLM-ANALYSIS-CHALLENGER-V2|h1-v12|2026-12-27",
+    "benchmark": "DXY",
+    "cohorts": [
+      "engine_miss",
+      "engine_hit"
+    ],
+    "sessions": 64,
+    "balanced_primary": {
+      "sessions": 54,
+      "per_cohort": 27
+    },
+    "cutoff_local": "05:00 Europe/London",
+    "engine": "USD Layer 1 intended 25-factor engine, dataset version 12"
+  },
+  "adjudication": {
+    "document_id": "USD_Asset_Level_Final_Adjudication_Stage3_2026-11-04",
+    "sha256": "7f71c76ff2f61db03be0b2ef2c4a13f4c4b1a03b496cc4a3fea73a266731ff76",
+    "bytes": 140703,
+    "lines": 780
+  },
+  "model": {
+    "provider": "OpenAI",
+    "model_id": "gpt-6.3-astra",
+    "api": "OpenAI Responses API",
+    "reasoning_effort": "high",
+    "returned_model": "gpt-6.3-astra",
+    "tokens": {
+      "input_tokens": 74137,
+      "cached_input_tokens": 0,
+      "cache_write_tokens": 74134,
+      "output_tokens": 7960,
+      "reasoning_tokens": 310,
+      "total_tokens": 82097
+    }
+  },
+  "assessment_contract": {
+    "direction": "BULLISH, BEARISH or NO_CALL",
+    "band": "the analyst’s own conviction, 1 to 5, null on NO_CALL",
+    "trade": "the analyst’s own yes or no, read as given",
+    "extra_fields": [
+      "key_factors",
+      "counter_narrative",
+      "rationale",
+      "abstention_reason"
+    ]
+  },
+  "l2l": {
+    "module": "lib/layer1_backtesting/usd_llm_challenger_v2_l2l.js",
+    "version": "usd-llm-challenger-v2-l2l-mechanics-v1",
+    "ladder_rule": "a session may be priced only by the latest archived snapshot stamped before its 05:00 London start; no level is invented, snapped or extrapolated",
+    "rules": [
+      "documented_reclaim_5r",
+      "documented_reclaim_3r"
+    ],
+    "arming": "first_per_pair",
+    "side_of_direction": {
+      "BULLISH": "short",
+      "BEARISH": "long",
+      "NO_CALL": null
+    },
+    "side_rule": "a BULLISH dollar call (USD up) arms the short side of every USD-quoted lane; a BEARISH dollar call arms the long side; a NO_CALL arms nothing. Applied identically to the engine’s direction and the challenger’s.",
+    "gates": {
+      "primary": "directional",
+      "secondary": "trade"
+    },
+    "eligible_sessions": [
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-30"
+    ],
+    "eligible_count": 41,
+    "overlap_sessions": [
+      {
+        "session_id": "S24",
+        "date": "2026-10-05",
+        "balanced": true
+      },
+      {
+        "session_id": "S49",
+        "date": "2026-11-06",
+        "balanced": false
+      }
+    ],
+    "overlap_count": 2,
+    "note": "the L2L simulation reads this export, the Phase 22 bid/ask tapes and the archived ladder through scripts/build_usd_llm_challenger_v2_l2l.js; the tapes stay in the private research store"
+  },
+  "per_session": [
+    {
+      "session_id": "S01",
+      "date": "2025-11-03",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 1.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.183197,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The dollar has already appreciated substantially against the euro, and the dovish Fed stance leaves room for a correction.",
+        "rationale": "A widening US yield advantage accompanies substantial dollar gains against both the euro and yen, supporting further appreciation despite some overnight consolidation.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S02",
+      "date": "2026-01-06",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2.6666666666666665,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.037485,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "Stable US yields and a slightly wider relative spread provide little fundamental impetus for sustained dollar selling.",
+        "rationale": "Fresh dollar weakness against both major currencies, rising gold and the euro holding near its overnight high suggest continued selling pressure.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S03",
+      "date": "2026-04-21",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BEARISH",
+      "band": 3,
+      "net_score": -3.3333333333333335,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.195291,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_5s_pct",
+          "vix_d5_chg"
+        ],
+        "counter_narrative": "The euro is near its overnight low and the dollar has edged higher against the yen, suggesting the decline may be losing momentum.",
+        "rationale": "The narrowing relative yield advantage and substantial easing of equity stress favour continued dollar weakness alongside the established euro advance.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S04",
+      "date": "2025-08-21",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 1.666666666666667,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.033766,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "fx_eurusd_momentum_5s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The persistent euro rally and sharp fall in implied equity volatility could sustain dollar selling despite higher US yields.",
+        "rationale": "Rising US yields and modest dollar strength against the yen conflict with pronounced euro appreciation, leaving no convincing common dollar direction.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S05",
+      "date": "2025-08-25",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -1.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.2874,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 3,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "us_10y_real_d5_bps",
+          "fx_eurusd_momentum_5s_pct"
+        ],
+        "counter_narrative": "The euro advance is already substantial, recent volatility has increased and the yen provides little confirmation of continued dollar weakness.",
+        "rationale": "Lower real yields and a narrower relative rate advantage support the euro rally, while rising gold is consistent with weaker demand for dollars.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S06",
+      "date": "2024-12-19",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BULLISH",
+      "band": 3,
+      "net_score": 3.666666666666667,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.091892,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "us_10y_real_d5_bps",
+          "gold_d5_pct"
+        ],
+        "counter_narrative": "Current bilateral momentum is absent, older currency gains may have reversed and the euro sits in the upper portion of its overnight range.",
+        "rationale": "Substantial increases in nominal and real US yields alongside falling gold favour dollar strength, although missing fresh currency momentum limits conviction.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S07",
+      "date": "2025-11-12",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.078341,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "us_de_2y_spread_d5_bps"
+        ],
+        "counter_narrative": "The dollar could resume its longer euro advance given fresh yen weakness and the euro's low overnight range position.",
+        "rationale": "The euro and yen send opposing dollar signals while small, somewhat aged rate changes offer little reason to prefer either direction.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S08",
+      "date": "2026-09-24",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2.6666666666666665,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.027461,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 4,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "A strong equity rally and falling volatility could support competing currencies, while the abrupt yen decline could reverse.",
+        "rationale": "A wider US rate advantage and higher real yields accompany decisive dollar appreciation against both the euro and yen, with little evidence of an immediate reversal.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S09",
+      "date": "2026-03-19",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BULLISH",
+      "band": 3,
+      "net_score": 3,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.043228,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "vix_d5_chg",
+          "fx_eurusd_momentum_5s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The relative yield spread barely moved and the large cumulative euro decline makes a corrective rebound plausible.",
+        "rationale": "The dollar continues gaining against both currencies amid sharply higher equity stress and heavy gold selling, consistent with persistent demand for dollar liquidity.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S10",
+      "date": "2025-07-10",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 1.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.021873,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_5s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "us_de_2y_spread_d5_bps"
+        ],
+        "counter_narrative": "The widening rate advantage and exceptional yen weakness could support a dollar recovery against the euro.",
+        "rationale": "Exceptionally large euro gains coexist with substantial dollar appreciation against the yen and favourable relative rates, making a broad directional inference unreliable.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S11",
+      "date": "2025-10-08",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 3,
+      "net_score": -3.6666666666666665,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 11,
+      "usable_families": 5,
+      "gate": "open",
+      "gate_value": 1.005888,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 1,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "fx_overnight_range_position"
+        ],
+        "counter_narrative": "Falling yields, rising gold and the dovish policy backdrop argue that the sudden dollar advance may not persist.",
+        "rationale": "Fresh gains against both currencies and the euro remaining near its overnight low narrowly favour continuation, although the unusually large yen move warrants caution.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S12",
+      "date": "2025-10-30",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 1.6666666666666665,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.251315,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "us_de_2y_spread_d5_bps",
+          "fx_overnight_range_position"
+        ],
+        "counter_narrative": "Higher US nominal and real yields could sustain the established dollar advance against the euro.",
+        "rationale": "Domestic yields have risen materially, but relative rates have deteriorated and the euro is near its overnight high against a freshly reiterated dovish policy backdrop.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S13",
+      "date": "2026-08-03",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 1,
+      "net_score": 1.3333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.29205,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "fx_usdjpy_momentum_1s_pct",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_overnight_range_position"
+        ],
+        "counter_narrative": "Coordinated recent dollar losses against the euro and yen could reflect a persistent reversal rather than temporary volatility.",
+        "rationale": "The extreme yen rally and euro rebound conflict with the longer euro decline, a recent hawkish policy shift and the euro's weak overnight finish.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S14",
+      "date": "2025-02-21",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.010486,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "us_10y_real_d5_bps",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The euro advance has stalled over the latest session and falling gold leaves room for a dollar rebound.",
+        "rationale": "Lower real yields and a narrowing US rate advantage coincide with pronounced yen strength and a sustained euro advance, favouring further dollar depreciation.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S15",
+      "date": "2026-03-23",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 3,
+      "net_score": 2.833333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.112212,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "fx_usdjpy_momentum_1s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "The US advantage over German yields narrowed sharply, and the extraordinary gold decline could reflect commodity liquidation rather than sustained dollar demand.",
+        "rationale": "Rising US yields and fresh dollar gains against the yen amid equity stress and severe gold selling suggest a modest dollar liquidity bid.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S16",
+      "date": "2026-07-29",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2.6666666666666665,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.098044,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_usdjpy_momentum_1s_pct",
+          "fx_eurusd_momentum_5s_pct"
+        ],
+        "counter_narrative": "The euro has stabilised near its overnight high after a considerable decline, while unchanged US short yields weaken the case for further appreciation.",
+        "rationale": "The wider relative yield advantage and fresh gains against the yen favour a continuation of the broader dollar advance despite signs of euro stabilisation.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S17",
+      "date": "2026-01-29",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -1.666666666666667,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.056384,
+      "calendar_staged": false,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The fresh hawkish policy shift and extraordinary gold rally create considerable potential for an abrupt dollar recovery.",
+        "rationale": "The narrowing relative spread and forceful dollar losses against both currencies favour continued weakness, but the policy shift and unstaged calendar discourage action.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S18",
+      "date": "2026-04-15",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.6666666666666665,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.069415,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "vix_d5_chg"
+        ],
+        "counter_narrative": "The relative rate spread has not deteriorated and the dollar has appreciated slightly against the yen, suggesting potentially euro-specific strength.",
+        "rationale": "Lower real yields, improving risk appetite and renewed euro appreciation favour further dollar weakness despite limited confirmation from the yen.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S19",
+      "date": "2025-01-07",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -1.6666666666666667,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.007889,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_usdjpy_momentum_1s_pct",
+          "broad_dollar_d5_pct"
+        ],
+        "counter_narrative": "The substantial narrowing of the US yield advantage and fresh euro strength could foreshadow broader dollar weakness.",
+        "rationale": "Dollar weakness against the euro and deteriorating relative rates contrast with a substantial gain against the yen and an earlier broad dollar advance.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S20",
+      "date": "2026-03-09",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 3,
+      "net_score": 2.833333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.002545,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "vix_d5_chg",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The relative yield spread narrowed and severe market stress could eventually favour the yen over the dollar.",
+        "rationale": "Higher short yields and dollar gains against both currencies during a sharp volatility surge suggest continued demand for dollars rather than an indiscriminate flight into alternative havens.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S21",
+      "date": "2026-10-01",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 1,
+      "net_score": 1.3333333333333335,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.167191,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct"
+        ],
+        "counter_narrative": "The yen is nearly unchanged against the dollar and the older broad currency readings show some reversal risk.",
+        "rationale": "The substantial real yield increase and wider relative spread give a plausible basis for continued dollar appreciation against the euro without an exceptionally extended currency move.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S22",
+      "date": "2025-08-05",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.6666666666666665,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.09852,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_eurusd_momentum_5s_pct"
+        ],
+        "counter_narrative": "The unusually large contraction in relative yields could reassert dollar selling once the sharp corrective bounce fades.",
+        "rationale": "A powerful recent dollar rebound against both currencies directly opposes markedly lower US yields and the prevailing euro rally, leaving continuation and reversal equally plausible.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S23",
+      "date": "2025-12-15",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 1,
+      "net_score": -1.333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.07359,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "Higher real yields and the euro's weak overnight finish suggest that the recent dollar selloff might be reversing.",
+        "rationale": "A meaningful erosion of the US yield advantage accompanies fresh dollar weakness against both currencies, with rising gold consistent with the same pressure.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S24",
+      "date": "2026-10-05",
+      "balanced": true,
+      "ladder_eligible": true,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 9,
+      "usable_families": 5,
+      "gate": "open",
+      "gate_value": 1.236712,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_overnight_range_position"
+        ],
+        "counter_narrative": "The yen shows virtually no dollar appreciation, and the unusually wide overnight euro range increases the risk of a sharp retracement.",
+        "rationale": "The pronounced relative yield widening supports the sustained euro decline, which remains near the bottom of a substantial overnight range.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S25",
+      "date": "2025-11-28",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 1,
+      "net_score": -1,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 9,
+      "usable_families": 5,
+      "gate": "open",
+      "gate_value": 1.030402,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "us_10y_real_d5_bps",
+          "gold_d5_pct"
+        ],
+        "counter_narrative": "Current currency moves are muted and the dollar has actually gained against the yen despite the earlier decline in yields.",
+        "rationale": "Lower relative and real yields favour dollar weakness, with rising gold lending context, although the rate readings are two business days old and currency confirmation is limited.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S26",
+      "date": "2025-01-16",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.666666666666667,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.048639,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "us_de_2y_spread_d5_bps"
+        ],
+        "counter_narrative": "The euro's pronounced decline and weak overnight finish could allow the dollar to strengthen even if the yen remains resilient.",
+        "rationale": "The dollar has gained substantially against the euro but lost even more against the yen, while modestly lower yields fail to resolve the divergence.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S27",
+      "date": "2025-02-28",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 1.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.033924,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "nasdaq100_d5_pct"
+        ],
+        "counter_narrative": "Severe equity losses and falling gold alongside euro weakness could signal growing demand for dollar liquidity.",
+        "rationale": "Substantial yield declines and yen strength argue against the dollar, whereas equity stress and a marked euro selloff support a competing defensive dollar narrative.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S28",
+      "date": "2026-01-05",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2.6666666666666665,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.070923,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 1,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "fx_overnight_range_position"
+        ],
+        "counter_narrative": "Flat short yields and the longer euro advance suggest that the recent dollar rebound could be temporary.",
+        "rationale": "The dollar has rebounded against both currencies and the euro remains low within a relatively wide overnight range, giving a slight continuation lean without strong rate support.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S29",
+      "date": "2026-09-17",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BULLISH",
+      "band": 3,
+      "net_score": 3,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.182436,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "us_10y_real_d5_bps",
+          "fx_eurusd_momentum_1s_pct"
+        ],
+        "counter_narrative": "The dollar has fallen sharply against the yen and the relative spread has barely widened despite the large domestic yield rise.",
+        "rationale": "Substantial increases in US nominal and real yields alongside falling gold and euro weakness favour dollar appreciation, but the yen divergence materially reduces conviction.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S30",
+      "date": "2025-04-04",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 1,
+      "net_score": -1.333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.274754,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 3,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "Severe equity stress could trigger dollar funding demand, while the exceptionally large cumulative euro rally makes a violent correction plausible.",
+        "rationale": "Sharp declines in US yields coincide with pronounced dollar losses against both currencies despite elevated volatility, suggesting that declining US rate support currently outweighs defensive demand.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S31",
+      "date": "2025-03-31",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 1,
+      "net_score": -1.333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.019722,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_5s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "A wider relative yield spread and intensifying equity stress could redirect defensive demand toward the dollar.",
+        "rationale": "The euro retains substantial gains while the yen and gold strengthen amid equity weakness, suggesting defensive demand is favouring alternatives to the dollar.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S32",
+      "date": "2026-01-27",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BEARISH",
+      "band": 3,
+      "net_score": -3.3333333333333335,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.149645,
+      "calendar_staged": false,
+      "trade": true,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "broad_dollar_d5_pct"
+        ],
+        "counter_narrative": "Rate changes are small and the euro is already near its overnight low, making a rebound after unusually large dollar losses plausible.",
+        "rationale": "Substantial dollar depreciation against both currencies extends earlier broad weakness, but the scale of the move and unstaged release calendar argue against acting.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S33",
+      "date": "2025-09-03",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.081348,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_eurusd_momentum_5s_pct",
+          "us_2y_d5_bps"
+        ],
+        "counter_narrative": "The forceful dollar rebound against both currencies and the euro's overnight low could mark a developing trend reversal.",
+        "rationale": "Fresh dollar strength conflicts with lower US short yields, a substantial longer euro advance and continued gold appreciation, leaving the durability of the rebound unclear.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S34",
+      "date": "2024-12-20",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.23776,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 4,
+        "trade": true,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "us_de_2y_spread_d5_bps",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The large yield adjustment may already be reflected in prices, and the tiny overnight euro range provides little evidence of continued selling pressure.",
+        "rationale": "A pronounced real yield increase and wider US rate advantage coincide with gains against both currencies and falling gold, supporting continued dollar demand.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S35",
+      "date": "2025-04-24",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BEARISH",
+      "band": 3,
+      "net_score": -3,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.182657,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The extreme cumulative euro appreciation and elevated volatility leave substantial scope for a short-covering dollar rally.",
+        "rationale": "Dollar losses remain pronounced against both currencies and the relative yield advantage has contracted, favouring continued weakness despite considerable reversal risk.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S36",
+      "date": "2026-04-09",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.20451,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "fx_eurusd_momentum_5s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "Lower real yields and improving equity conditions could renew dollar selling after the latest modest rebound.",
+        "rationale": "The established euro advance and lower real yields contrast with fresh dollar gains and a steep gold decline, while relative rates provide little discrimination.",
+        "abstention_reason": "no_clear_edge"
+      }
+    },
+    {
+      "session_id": "S37",
+      "date": "2025-01-22",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.666666666666667,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.190832,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "us_2y_d5_bps",
+          "fx_eurusd_momentum_1s_pct"
+        ],
+        "counter_narrative": "The dollar continues to appreciate against the yen, and the relative spread observation is older than the domestic yield readings.",
+        "rationale": "Material declines in nominal and real US yields alongside a fresh euro gain and stronger gold favour modest dollar weakness as equity stress recedes.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S38",
+      "date": "2026-08-31",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 4,
+      "net_score": 4,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.131512,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_usdjpy_momentum_1s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "The euro has rebounded towards its overnight high, and the exceptional yen and gold moves may reflect separate market disturbances.",
+        "rationale": "A wider relative rate advantage, substantial yen weakness and falling gold favour the dollar despite the latest euro recovery.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S39",
+      "date": "2025-03-03",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.179006,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "us_10y_real_d5_bps",
+          "us_de_2y_spread_d5_bps"
+        ],
+        "counter_narrative": "Equity losses and higher volatility may support defensive dollar demand, already visible in the gain against the yen.",
+        "rationale": "The considerable decline in US short and real yields includes a narrower relative advantage, making the fresh euro recovery more likely to persist.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S40",
+      "date": "2025-01-21",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.147476,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The yield readings are somewhat aged and the wide overnight range suggests that the recent currency repricing could reverse quickly.",
+        "rationale": "Fresh dollar weakness against both currencies is consistent with lower relative and real yields, while easing equity stress reduces the case for defensive dollar buying.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S41",
+      "date": "2025-02-04",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 1,
+      "net_score": -1.333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.273198,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "broad_dollar_d5_pct"
+        ],
+        "counter_narrative": "The yen and gold have strengthened while real yields have fallen, suggesting the latest euro decline may not represent broad dollar demand.",
+        "rationale": "A wider relative short-rate advantage and renewed euro weakness support continuation of the earlier broad dollar advance, although rising currency volatility limits conviction.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S42",
+      "date": "2026-04-01",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -1.3333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 11,
+      "usable_families": 5,
+      "gate": "open",
+      "gate_value": 1.054187,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "fx_usdjpy_momentum_1s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "The relative yield advantage has widened and elevated equity volatility could revive the earlier broad dollar advance.",
+        "rationale": "Lower US yields accompany fresh dollar losses against both currencies and a pronounced gold gain, favouring modest further weakness over the older positive dollar readings.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S43",
+      "date": "2026-07-14",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2.333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.030803,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The relative spread narrowed and the euro has recovered towards its overnight high after an unusually large decline.",
+        "rationale": "Higher US real yields and strong simultaneous dollar gains against both currencies favour continuation, although substantial recent appreciation leaves meaningful reversal risk.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S44",
+      "date": "2026-03-20",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 1.8333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.050245,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The wider relative spread, falling gold and euro weakness within the overnight range could signal renewed dollar buying.",
+        "rationale": "The latest dollar losses against both currencies oppose a substantial longer euro decline and wider relative yields, with elevated stress supporting competing interpretations.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S45",
+      "date": "2026-01-13",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 1,
+      "net_score": -1.3333333333333335,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.136474,
+      "calendar_staged": false,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The longer euro advance and rising gold suggest that the current dollar rebound may be short-lived.",
+        "rationale": "A wider short-rate advantage and simultaneous gains against both currencies favour the dollar, but weak real yield confirmation and an unstaged calendar limit commitment.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S46",
+      "date": "2026-03-04",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2.666666666666667,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.251591,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "vix_d5_chg"
+        ],
+        "counter_narrative": "The extraordinary single-session dollar surge vastly exceeds the relative rate adjustment and could unwind as market stress subsides.",
+        "rationale": "A sharp increase in equity volatility accompanies forceful dollar gains against both currencies and heavy gold selling, suggesting continued liquidity demand but substantial retracement risk.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S47",
+      "date": "2024-12-23",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.289737,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "Current dollar losses against both currencies and rising gold could indicate a sustained reversal of earlier yield-driven strength.",
+        "rationale": "Higher real and relative yields conflict with fresh dollar selling, and absent longer euro momentum makes it difficult to distinguish a correction from a developing reversal.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S48",
+      "date": "2025-11-26",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.666666666666667,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.013373,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 1,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "us_de_2y_spread_d5_bps",
+          "gold_d5_pct"
+        ],
+        "counter_narrative": "The dollar has gained substantially against the yen and its longer advance against the euro remains largely intact.",
+        "rationale": "Falling US short yields and a narrower relative advantage marginally favour dollar weakness, although recent currency performance offers little confirmation.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S49",
+      "date": "2026-11-06",
+      "balanced": false,
+      "ladder_eligible": true,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.07548,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "vix_d5_chg",
+          "us_2y_d5_bps",
+          "fx_eurusd_momentum_5s_pct"
+        ],
+        "counter_narrative": "Severe equity stress and falling gold could revive defensive dollar demand after the latest modest pullback.",
+        "rationale": "Sharply higher volatility and established dollar strength against the euro compete with declining US yields and fresh dollar losses against both currencies.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S50",
+      "date": "2026-03-17",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BULLISH",
+      "band": 4,
+      "net_score": 4.333333333333333,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.031022,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 4,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_5s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The latest gold rebound and elevated volatility could mark a shift towards alternative havens or a reversal of defensive dollar buying.",
+        "rationale": "Higher relative and real yields accompany sustained dollar appreciation against the euro and fresh gains against the yen, consistent with continued dollar demand during elevated stress.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S51",
+      "date": "2026-04-20",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.099435,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "vix_d5_chg",
+          "fx_eurusd_momentum_5s_pct"
+        ],
+        "counter_narrative": "The latest euro decline could mark a larger correction after substantial gains, especially if the equity recovery attracts US capital inflows.",
+        "rationale": "Lower US rates and sharply easing equity stress favour continued dollar weakness, with the euro recovering towards its overnight high despite its latest session loss.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S52",
+      "date": "2025-03-05",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 2,
+      "net_score": 2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.095481,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "Rising equity stress and the earlier broad dollar advance could produce renewed defensive buying after a large euro rally.",
+        "rationale": "The narrowing US rate advantage reinforces fresh dollar losses against both currencies, suggesting that lower yield support is outweighing defensive demand despite equity weakness.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S53",
+      "date": "2025-09-04",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BEARISH",
+      "band": 3,
+      "net_score": -3,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.133436,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The euro remains below its longer starting level and near its overnight low, while US short yields are unchanged.",
+        "rationale": "A narrower relative yield advantage and renewed dollar losses against both currencies favour modest weakness, although the euro recovery is not yet well established.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S54",
+      "date": "2025-09-22",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.085277,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "Coordinated dollar appreciation against both currencies and higher real yields could sustain the latest rebound.",
+        "rationale": "Fresh dollar strength competes with a recent dovish policy shift and rising gold, while negligible short-rate repricing provides no clear basis for choosing continuation.",
+        "abstention_reason": "no_clear_edge"
+      }
+    },
+    {
+      "session_id": "S55",
+      "date": "2025-05-26",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -1.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.013222,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "gold_d5_pct"
+        ],
+        "counter_narrative": "Higher US real yields and an already substantial euro rally leave considerable room for a corrective dollar rebound.",
+        "rationale": "Continued dollar losses against both currencies, a firm overnight euro finish and rising gold favour further weakness despite the absence of supportive rate repricing.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S56",
+      "date": "2025-10-03",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.074693,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_2y_d5_bps",
+          "fx_usdjpy_momentum_1s_pct",
+          "fx_eurusd_momentum_5s_pct"
+        ],
+        "counter_narrative": "The euro has stopped advancing over the latest session and gold has declined, offering some evidence of dollar stabilisation.",
+        "rationale": "Lower US short yields and continued yen strength fit the longer euro advance and dovish policy backdrop, favouring modest further dollar weakness.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S57",
+      "date": "2025-09-18",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BEARISH",
+      "band": 4,
+      "net_score": -4,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.006132,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The euro has slipped towards its overnight low and falling gold suggests the initial dollar selloff may already have exhausted much of its impetus.",
+        "rationale": "A fresh dovish policy shift is consistent with the narrowing relative spread and coordinated dollar losses against the euro and yen, supporting further weakness.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S58",
+      "date": "2025-03-24",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.053976,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "us_2y_d5_bps",
+          "fx_eurusd_momentum_1s_pct"
+        ],
+        "counter_narrative": "The yen offers little confirmation, gold has declined and the large euro advance may already reflect most of the US yield adjustment.",
+        "rationale": "Lower US nominal and real yields support continued euro appreciation, although limited relative spread movement and muted yen performance temper the broader dollar view.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S59",
+      "date": "2025-01-02",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 1,
+      "net_score": -1.333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 11,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.255038,
+      "calendar_staged": false,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "Fresh gains against both currencies could sustain dollar strength if equity weakness increases demand for liquidity.",
+        "rationale": "Current dollar appreciation clashes with older evidence of a substantially narrower yield advantage and stronger gold, while the unstaged calendar adds uncertainty to the mixed reading.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    },
+    {
+      "session_id": "S60",
+      "date": "2025-02-17",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -1.5,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.145732,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct"
+        ],
+        "counter_narrative": "The large simultaneous currency moves appear disproportionate to modest yield changes, and falling gold increases the possibility of a rapid correction.",
+        "rationale": "The narrowing relative yield advantage and pronounced dollar depreciation against both currencies favour continuation, but the scale of the latest move discourages chasing it.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S61",
+      "date": "2026-04-08",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 3,
+      "net_score": -2.333333333333333,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 11,
+      "usable_families": 5,
+      "gate": "open",
+      "gate_value": 1.093821,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BEARISH",
+        "band": 2,
+        "trade": false,
+        "key_factors": [
+          "fx_eurusd_momentum_1s_pct",
+          "fx_usdjpy_momentum_1s_pct",
+          "gold_d1_pct"
+        ],
+        "counter_narrative": "Elevated volatility and the exceptionally wide overnight range could produce a defensive dollar rebound, while the relative spread reading is four business days old.",
+        "rationale": "Dollar weakness against both currencies and strong gold appreciation suggest that defensive demand currently favours alternatives, with the euro holding towards the upper end of its overnight range.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S62",
+      "date": "2025-04-25",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BULLISH",
+      "band": 1,
+      "net_score": 1,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 9,
+      "usable_families": 5,
+      "gate": "open",
+      "gate_value": 1.132165,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 1,
+        "trade": false,
+        "key_factors": [
+          "fx_overnight_range_position",
+          "fx_usdjpy_momentum_1s_pct",
+          "fx_eurusd_momentum_5s_pct"
+        ],
+        "counter_narrative": "Lower real yields and the exceptionally strong longer euro advance could overwhelm the tentative dollar rebound.",
+        "rationale": "The euro is near the bottom of a wide overnight range after an extended rally, while fresh dollar gains against the yen suggest a possible corrective recovery.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S63",
+      "date": "2026-05-20",
+      "balanced": true,
+      "ladder_eligible": false,
+      "outcome": "allowed",
+      "direction": "BULLISH",
+      "band": 3,
+      "net_score": 3.333333333333333,
+      "failed_checks": [],
+      "usable_signals": 12,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.045441,
+      "calendar_staged": true,
+      "trade": true,
+      "challenger": {
+        "direction": "BULLISH",
+        "band": 3,
+        "trade": true,
+        "key_factors": [
+          "us_10y_real_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "broad_dollar_d5_pct"
+        ],
+        "counter_narrative": "The relative yield spread barely widened and the yen has held firm, raising the possibility that the sharp euro decline is currency-specific.",
+        "rationale": "A substantial increase in US real yields and renewed euro weakness support continuation of the earlier broad dollar rise, with falling gold consistent with the rate adjustment.",
+        "abstention_reason": null
+      }
+    },
+    {
+      "session_id": "S64",
+      "date": "2025-09-19",
+      "balanced": false,
+      "ladder_eligible": false,
+      "outcome": "abstained",
+      "direction": "BEARISH",
+      "band": 2,
+      "net_score": -2.166666666666667,
+      "failed_checks": [
+        "E6"
+      ],
+      "usable_signals": 10,
+      "usable_families": 6,
+      "gate": "open",
+      "gate_value": 1.05707,
+      "calendar_staged": true,
+      "trade": false,
+      "challenger": {
+        "direction": "NO_CALL",
+        "band": null,
+        "trade": false,
+        "key_factors": [
+          "us_de_2y_spread_d5_bps",
+          "fx_eurusd_momentum_1s_pct",
+          "us_10y_real_d5_bps"
+        ],
+        "counter_narrative": "Higher domestic yields and simultaneous recent dollar gains against the euro and yen could mark the beginning of a broader recovery.",
+        "rationale": "The recent dollar rebound and higher real yields conflict with a narrowing relative rate advantage, a fresh dovish policy shift and the longer euro advance.",
+        "abstention_reason": "conflicting_evidence"
+      }
+    }
+  ],
+  "summary": {
+    "sessions": 64,
+    "balanced_primary": 54,
+    "challenger_directions": {
+      "BULLISH": 21,
+      "BEARISH": 26,
+      "NO_CALL": 17
+    },
+    "challenger_trades": 13,
+    "challenger_abstention_reasons": {
+      "conflicting_evidence": 15,
+      "no_clear_edge": 2
+    },
+    "engine_trades": 10,
+    "ladder_overlap": [
+      "2026-10-05",
+      "2026-11-06"
+    ]
+  }
+}

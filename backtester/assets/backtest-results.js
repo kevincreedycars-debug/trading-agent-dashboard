@@ -9,15 +9,62 @@
  *   - data/usd-layer1-inputs/usd-llm-challenger-v1-diagnostic-v1.json     (the Astra V1 twenty-session diagnostic,
  *     transcribed from the challenger lane's build record, and the Astra V2 proposal's state);
  *   - data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json   (optional: the direction-filtered Full L2L
- *     5R and Half L2L 3R pass. Not published yet, so both are shown as not run with the reason; when the artefact
- *     lands, the same rows, cards, curves and gallery draw from it with no change to this page's structure);
- *   - data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json        (optional: Astra V2's results. Absent until
- *     the model is run, so V2 is shown as a proposal only; the shape the page reads is in
- *     docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md).
+ *     5R and Half L2L 3R pass and the expanded fixed grid. Published 2026-12-27 on this branch, so the rows, cards,
+ *     curves and gallery draw from it; where an optional artefact is absent the same rows read not run with the
+ *     reason and the page's structure does not change);
+ *   - data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json        (optional: Astra V2's results. Published
+ *     2026-12-27 on this branch, so the V2 column prints its figures; absent one, V2 is shown as a proposal only. The
+ *     shape the page reads is in docs/dashboard-design/BACKTEST_RESULTS_ARTEFACT_CONTRACTS_20261227.md).
+ *
+ * Section 07, the session-level evidence, reads five more artefacts when they exist and says so in words where one is
+ * absent (see renderSessionEvidence and backtester/assets/backtest-results-session-evidence.js):
+ *   - data/usd-layer1-inputs/usd-25f-intended-executable-v12.json        the Equal-Weighted Programmatic Baseline's
+ *     sealed per-morning record: the direction, the net score, the band, the gate, the checks and the trade answer for
+ *     every morning of the sealed window;
+ *   - data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json  the 25-factor register: code, name, role,
+ *     family and the source each factor is read from;
+ *   - data/usd-layer1-inputs/usd-llm-challenger-v2-assessment-export.json Astra V2's own per-morning answers on its
+ *     committed sample, each with the band its own answer states and no calibrated probability;
+ *   - data/usd-layer1-inputs/usd-l1-research-led-replay-v1.json           (optional) the per-morning replay of both
+ *     models over the sealed window, validated against the sealed record before a single cell is drawn;
+ *   - data/usd-layer1-inputs/usd-l1-research-led-factor-audit-v1.json     (optional) the factor-level audit: per
+ *     morning the four input counts and one row per factor with its source, timestamp, freshness and contribution.
+ * Both were published on 2026-12-28 and validate against the sealed record, so section 07 draws them; where either is
+ * absent it still prints its awaiting wording and borrows no figure from another artefact.
+ *
+ * Section 08, the four-engine comparison, reads the Data Gatherer's comparative package (2026-12-28) through
+ * backtester/assets/backtest-results-comparison.js:
+ *   - data/usd-layer1-inputs/usd-l1-four-engine-comparison-v1.json   the comparison: the 521-morning full period, the
+ *     88-morning identical-date union, the 455 live-supported mornings and the ten 32/32 cohorts; five arms' tallies,
+ *     conviction distributions and expanded-grid L2L blocks per venue, rule and trade gate;
+ *   - data/usd-layer1-inputs/usd-l1-four-engine-comparison-summary-v1.json  the shared summary the page and the
+ *     comparative evidence PDF both read, tabulated by the one module; the page compares it row for row on every open;
+ *   - data/usd-layer1-inputs/usd-l1-research-led-coordinator-transfer-v1.json, the two 8310 run files and
+ *     usd-llm-challenger-v2-cohort-results-v1.json  the hand-over manifest and Astra's 88-morning arm;
+ *   - docs/research/usd-session/comparative/USD_L1_FOUR_ENGINE_COMPARISON_20261228.pdf  the reviewed PDF, linked
+ *     prominently from section 08 the moment it exists (the written report beside it is read as a link only).
  *
  * Every experiment keeps its own denominator and its own period. A directional accuracy and an L2L simulation are
  * never added together, the twenty-session diagnostic is never printed as full-period performance, and where no
  * result has been published for a selection the page says so instead of showing a number.
+ *
+ * The page labels three different things and keeps them apart by name (see NAMING and renderNaming):
+ *   - the Equal-Weighted Programmatic Baseline: the frozen intended 25-factor engine as the two frozen books state
+ *     it, twelve voting signals in six voting families, one unit of say per family, the deadband, the band lookup and
+ *     the trade formula. Equal weighting is the book's own construction, not a choice made here: IR-8 of
+ *     config/usd_l1_factor_rulebook_v1.json reads "Six families, one unit each." and every family of
+ *     config/usd_l1_decision_rules_v1.json carries "weight": 1. Every figure whose card, column or row does not name
+ *     Astra is this baseline's;
+ *   - the independent Astra analysis: gpt-6.3-astra's own answers on the same mornings, V1 over the twenty-morning
+ *     stratified diagnostic and V2 over its own committed sample, each on its own denominator and never merged with
+ *     the baseline or with each other;
+ *   - the research-led programmatic candidate: named so that it cannot be taken for either of the two above. It is
+ *     not built: the one candidate artefact that exists is a proposal, status PROPOSED_NOT_RATIFIED, no weight,
+ *     aggregation, threshold or factor exclusion has been ratified for it, no run exists, and no figure on this page
+ *     belongs to it.
+ *
+ * The names are labels only. No weight, aggregation, threshold or factor treatment is changed by them and every
+ * number printed here is the number the committed artefact publishes.
  */
 (function () {
   "use strict";
@@ -27,6 +74,22 @@
   var DIAGNOSTIC_URL = "data/usd-layer1-inputs/usd-llm-challenger-v1-diagnostic-v1.json";
   var DIRECTION_FILTERED_URL = "data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json";
   var ASTRA_V2_URL = "data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json";
+  // Section 07's five sources. The last two are the paths the session-evidence module states as its contract; the page
+  // names them here too, so the request and the module read the one file, and a test holds the two to each other.
+  var EXECUTABLE_URL = "data/usd-layer1-inputs/usd-25f-intended-executable-v12.json";
+  var REQUIREMENTS_URL = "data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json";
+  var ASTRA_V2_EXPORT_URL = "data/usd-layer1-inputs/usd-llm-challenger-v2-assessment-export.json";
+  var REPLAY_URL = "data/usd-layer1-inputs/usd-l1-research-led-replay-v1.json";
+  var FACTOR_AUDIT_URL = "data/usd-layer1-inputs/usd-l1-research-led-factor-audit-v1.json";
+  // Section 08's sources: the four-engine comparison, the summary the comparative evidence PDF reads, the written
+  // report and the reviewed PDF (the last two links only: neither is fetched as data).
+  var COMPARISON_URL = "data/usd-layer1-inputs/usd-l1-four-engine-comparison-v1.json";
+  var COMPARISON_SUMMARY_URL = "data/usd-layer1-inputs/usd-l1-four-engine-comparison-summary-v1.json";
+  var COMPARISON_PDF_URL = "docs/research/usd-session/comparative/USD_L1_FOUR_ENGINE_COMPARISON_20261228.pdf";
+  var TRANSFER_URL = "data/usd-layer1-inputs/usd-l1-research-led-coordinator-transfer-v1.json";
+  var ASTRA_COHORT_ANSWERS_URL = "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-run-8310-answers.json";
+  var ASTRA_COHORT_RECORD_URL = "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-run-8310-record.json";
+  var ASTRA_COHORT_RESULTS_URL = "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-results-v1.json";
   var PRIVATE_PREVIEW_PAGE = "backtester/private/replay-preview.html";
 
   var MARKETS = [
@@ -43,17 +106,63 @@
     { id: "standalone_full_5r", label: "Standalone Full L2L 5R", rule: "documented_reclaim_5r", mode: "standalone" },
     { id: "standalone_half_3r", label: "Standalone Half L2L 3R", rule: "documented_reclaim_3r", mode: "standalone" },
     { id: "direction_filtered_full_5r", label: "Direction-filtered Full L2L 5R", rule: "documented_reclaim_5r", mode: "direction_filtered" },
-    { id: "direction_filtered_half_3r", label: "Direction-filtered Half L2L 3R", rule: "documented_reclaim_3r", mode: "direction_filtered" }
+    { id: "direction_filtered_half_3r", label: "Direction-filtered Half L2L 3R", rule: "documented_reclaim_3r", mode: "direction_filtered" },
+    { id: "standalone_full_5r_expanded", label: "Standalone Full L2L 5R \u00b7 expanded fixed grid", rule: "documented_reclaim_5r", mode: "standalone_expanded" },
+    { id: "standalone_half_3r_expanded", label: "Standalone Half L2L 3R \u00b7 expanded fixed grid", rule: "documented_reclaim_3r", mode: "standalone_expanded" }
   ];
   var DIRECTION_FILTERED_REASON =
     "no direction-filtered L2L pass has been published: the Phase 22 simulation armed direction \"both\" on the one " +
     "archived ladder, and the private five-minute tapes a direction-filtered pass needs are not in this repository. " +
     "Nothing is inferred here.";
+  var EXPANDED_REASON =
+    "no expanded-grid L2L pass has been published: the expanded standalone rows need the expanded grid and the " +
+    "private five-minute tapes for the whole window, which are not in this repository. Nothing is inferred here.";
 
+  // The engine filter offers the three things the page keeps apart, under the names the owner gave them on
+  // 2026-12-27. The ids stay as they are: they key the artefacts, not the labels.
   var ENGINES = [
-    { id: "programmatic_25f", label: "25-factor engine (programmatic)" },
-    { id: "astra_v1", label: "Astra V1 (gpt-6.3-astra)" },
-    { id: "astra_v2", label: "Astra V2 (upcoming)" }
+    { id: "programmatic_25f", label: "Equal-Weighted Programmatic Baseline (programmatic_25f)" },
+    { id: "astra_v1", label: "Independent Astra analysis \u00b7 V1 (gpt-6.3-astra, twenty-morning diagnostic)" },
+    { id: "astra_v2", label: "Independent Astra analysis \u00b7 V2 (gpt-6.3-astra, its own sample)" }
+  ];
+
+  // The three things this page names, and nothing else. `is` says what the thing is, `where` says where it is on the
+  // page; the candidate has no figures at all and says so in its own row rather than printing a dash that could be
+  // read as a zero.
+  var NAMING = [
+    {
+      id: "equal_weighted_programmatic_baseline",
+      label: "Equal-Weighted Programmatic Baseline",
+      is: "The frozen intended 25-factor engine exactly as the two frozen books state it: twelve voting signals in " +
+        "six voting families, one unit of say per family, then the deadband, the band lookup and the trade formula. " +
+        "The equal weighting is the book's own construction, not a choice made on this page: IR-8 of " +
+        "config/usd_l1_factor_rulebook_v1.json reads \u201cSix families, one unit each.\u201d, and each of the six " +
+        "voting families of config/usd_l1_decision_rules_v1.json carries \u201cweight\u201d: 1 with the family vote " +
+        "fixed as the mean of that family's usable signal votes.",
+      where: "Every figure on this page whose card, column or row does not name Astra: the sealed version 12 record, " +
+        "the Phase 22 L2L simulations, the expanded-grid runs and the matched-session comparison. This is the " +
+        "programmatic arm the Astra columns are measured against."
+    },
+    {
+      id: "astra_independent_analysis",
+      label: "Independent Astra analysis",
+      is: "gpt-6.3-astra's own answers on the same mornings, produced independently of the frozen rules: V1 over the " +
+        "twenty-morning stratified diagnostic, run once by hand; V2 over a freshly drawn sample of its own, run " +
+        "once. Neither is a change to the baseline's arithmetic and neither is a rule.",
+      where: "Astra V1 (twenty-morning diagnostic) and Astra V2 (its own sample) cards, columns and rows only. Each " +
+        "keeps its own denominator; the baseline, V1 and V2 are never added together into one number, and the " +
+        "ladder comparison prepared for V2 is prepared and not executed, so it carries no figure anywhere here."
+    },
+    {
+      id: "research_led_programmatic_candidate",
+      label: "Research-led programmatic candidate",
+      is: "A programmatic rule set to be built from the research programme's own factor adjudications \u2014 a " +
+        "different construction from the frozen equal-weight baseline, not a re-weighting of it. The one candidate " +
+        "artefact that exists is a proposal and its own status is PROPOSED_NOT_RATIFIED.",
+      where: "Nowhere on this page, because it is not built: no weight, aggregation, threshold or factor exclusion " +
+        "has been ratified for it, no run exists, and this page reads no candidate artefact. No figure here belongs to it " +
+        "and nothing here may be read as its result."
+    }
   ];
 
   var state = { dataset: "12", engine: "all", market: "all", strategy: "all", outcome: "all", shown: 18 };
@@ -123,15 +232,35 @@
   // defaulted and no figure is borrowed from another experiment to fill the gap.
   function directionFiltered() { return obj(data.directionFiltered); }
   function astraV2() { return obj(data.astraV2); }
-  function directionFilteredSource() {
-    return arr(directionFiltered().sources).filter(function (row) { return text(row.role) === "primary"; })[0] ||
-      arr(directionFiltered().sources)[0] || null;
+  /** One source of the expanded pass by role: `primary` (the direction-filtered run) or `standalone`. */
+  function directionFilteredSourceByRole(role) {
+    var rows = arr(directionFiltered().sources);
+    var match = rows.filter(function (row) { return text(row.role) === role; })[0] || null;
+    if (match) return match;
+    return role === "primary" ? rows[0] || null : null;
   }
+  function directionFilteredSource() { return directionFilteredSourceByRole("primary"); }
   function directionFilteredReady() { return !!directionFilteredSource(); }
+  function expandedStandaloneSource() { return directionFilteredSourceByRole("standalone"); }
+  /** The retrospective reconstruction label the expanded artefact states in its own words. */
+  function reconstruction() { return obj(directionFiltered().reconstruction); }
+  function expandedGrid() { return obj(directionFiltered().expanded_grid); }
+  function matchedSessions() { return obj(directionFiltered().matched_sessions); }
   function astraV2Engine() {
     return arr(astraV2().engines).filter(function (row) { return text(row.id) === "astra_v2"; })[0] || null;
   }
   function astraV2Ready() { return text(astraV2().status) === "published" && !!astraV2Engine(); }
+  /** How many mornings Astra V2's own sample holds: its report is 64, its balanced primary 54. */
+  function astraV2Mornings() {
+    var mornings = obj(astraV2().sample).mornings;
+    return isNumber(mornings) ? mornings : null;
+  }
+  function astraV2SampleWords() {
+    var mornings = astraV2Mornings();
+    if (mornings === null) return "not stated";
+    var balanced = obj(astraV2().sample).balanced_primary;
+    return mornings + " mornings" + (isNumber(balanced) ? " (" + balanced + " balanced primary)" : "");
+  }
   function sourceOf(role) {
     return arr(obj(phase22().l2l_simulation).sources).filter(function (row) { return text(row.role) === role; })[0] || null;
   }
@@ -140,7 +269,17 @@
     if (strategy.mode === "direction_filtered") {
       return directionFilteredReady() ? directionFilteredSource() : null;
     }
+    if (strategy.mode === "standalone_expanded") return expandedStandaloneSource();
     return sourceOf("primary");
+  }
+  function reasonFor(strategy) {
+    return strategy.mode === "standalone_expanded" ? EXPANDED_REASON : DIRECTION_FILTERED_REASON;
+  }
+  /** The sentence an empty section prints, naming the pass that is missing rather than a figure. */
+  function absentPassWords(kind) {
+    var missing = selectedStrategies().filter(function (row) { return !sourceForStrategy(row); })[0];
+    if (missing && missing.mode === "standalone_expanded") return "Expanded-grid " + kind + EXPANDED_REASON;
+    return "Direction-filtered " + kind + DIRECTION_FILTERED_REASON;
   }
   function ruleOf(source, ruleId) { return obj(obj(obj(source).rules)[ruleId]); }
   function pooledOf(source, ruleId) { return obj(ruleOf(source, ruleId).pooled); }
@@ -251,7 +390,7 @@
 
     var engine = document.getElementById("brEngine");
     clear(engine);
-    option(engine, "all", "All three engines");
+    option(engine, "all", "All three, each on its own denominator");
     ENGINES.forEach(function (row) { option(engine, row.id, row.label); });
     engine.value = state.engine;
 
@@ -263,9 +402,9 @@
 
     var strategy = document.getElementById("brStrategy");
     clear(strategy);
-    option(strategy, "all", "All four strategies");
+    option(strategy, "all", "All six strategies");
     STRATEGIES.forEach(function (row) {
-      option(strategy, row.id, row.label + (row.mode === "direction_filtered" ? " (not run)" : ""));
+      option(strategy, row.id, row.label + (sourceForStrategy(row) ? "" : " (not run)"));
     });
     strategy.value = state.strategy;
   }
@@ -294,13 +433,23 @@
       "sealed full-window figures, on their own denominators; the Astra figures are the diagnostic's and the two are " +
       "never combined into one number."
     ));
+    if (directionFilteredReady() && text(reconstruction().label)) {
+      var recon = reconstruction();
+      el("div",
+        "The expanded-grid rows price a grid that existed as a marking only from " +
+          text(recon.first_session_after_the_anchors) + ": for the " + text(recon.sessions_before_the_anchors) +
+          " earlier sessions they are a " + (text(recon.label) || "retrospective fixed-grid reconstruction") +
+          ", not a historical as-of-ladder result. The 41-session results on the archived 22-rung snapshot stay the " +
+          "historical record and are not replaced by them.",
+        host, "br-caveat");
+    }
     if (state.engine === "astra_v2") {
       if (astraV2Ready()) {
         var v2Ready = astraV2Summary();
         el("div",
           "Astra V2's results are read from " + ASTRA_V2_URL + " (built " + v2Ready.builtOn + "): " + v2Ready.label +
-            " on " + text(obj(v2Ready.sample).mornings) + " mornings. Its figures are its own and are never merged " +
-            "with the engine's or Astra V1's.",
+            " on " + astraV2SampleWords() + ", execution " + text(obj(v2Ready.execution).execution_id) +
+            ". Its figures are its own and are never merged with the engine's or Astra V1's.",
           host, "br-caveat");
       } else {
         var v2 = arr(diagnostic().engines).filter(function (row) { return row.id === "astra_v2"; })[0];
@@ -382,7 +531,7 @@
   }
 
   /** Section 01, the L2L cards for one source: trades, win rate, net R and drawdown, never summed with another. */
-  function l2lCardsFor(grid, strategies, source, lead, titlePrefix) {
+  function l2lCardsFor(grid, strategies, source, lead, titlePrefix, scopeWords) {
     var prefix = text(titlePrefix);
     var selection = l2lSelection();
     if (selection.none) {
@@ -400,10 +549,11 @@
       }).join(" / ");
     };
     var sides = source === sourceOf("primary") ? "the FTMO tick-rebuilt bid/ask sides"
-      : "the source the direction-filtered artefact names: " + (text(source.label) || "not stated");
+      : "the source the pass names: " + (text(source.label) || "not stated");
+    var scope = text(scopeWords) || eligibleWords() + " the archived ladder can price";
     var basis = (text(lead) || "") + (everyPooled
-      ? "pooled over the four markets on the " + eligibleWords() + " the archived ladder can price, on " + sides
-      : MARKET_LABEL[selection.markets[0]] + " on the " + eligibleWords() + " the archived ladder can price, on " + sides);
+      ? "pooled over the four markets on " + scope + ", on " + sides
+      : MARKET_LABEL[selection.markets[0]] + " on " + scope + ", on " + sides);
     var legend = strategies.length === 2 ? " (Full 5R / Half 3R)" : " \u00b7 " + strategies[0].label;
     var totalNetR = rows.reduce(function (total, entry) { return total + (obj(entry.pooled).r_net_total || 0); }, 0);
 
@@ -420,30 +570,46 @@
       "Largest peak-to-trough fall of the cumulative-R curve started at 100 units, in R and as a share of its peak. " + basis + ".");
   }
 
-  /** Section 01, the L2L cards: trades, win rate, net R and drawdown, from the Phase 22 artefact alone. */
-  function overviewL2lCards(grid) {
-    var primary = sourceOf("primary");
-    var strategies = selectedStrategies();
-    var standalone = strategies.filter(function (row) { return row.mode === "standalone"; });
-    var filtered = strategies.filter(function (row) { return row.mode === "direction_filtered"; });
-    if (!engineSelected("programmatic_25f")) {
-      metricCard(grid, "L2L trades, win rate, net R and drawdown", "no L2L for this engine",
-        "Neither challenger carries an entry, stop, target or R: Astra V1 answered a direction, a band and a trade yes or " +
-          "no on twenty mornings and V2 is a proposal. These figures belong to the 25-factor engine alone.");
-      return;
-    }
-    if (standalone.length) l2lCardsFor(grid, standalone, primary, "", "");
-    if (!filtered.length) return;
-    if (!directionFilteredReady()) {
-      metricCard(grid, "Direction-filtered L2L \u00b7 Full 5R and Half 3R", "not run", DIRECTION_FILTERED_REASON);
-      return;
-    }
-    var filter = obj(directionFiltered().direction_filter);
-    l2lCardsFor(grid, filtered, directionFilteredSource(),
-      "direction-filtered pass (armed direction " + (text(filter.armed_direction) || "not stated") + " by " +
-        (text(filter.rule) || "the artefact's own rule") + "); ", "Direction-filtered \u00b7 ");
-  }
-
+  /** Section 01, the L2L cards: trades, win rate, net R and drawdown, from the Phase 22 artefact alone. */
+  function overviewL2lCards(grid) {
+    var primary = sourceOf("primary");
+    var strategies = selectedStrategies();
+    var standalone = strategies.filter(function (row) { return row.mode === "standalone"; });
+    var filtered = strategies.filter(function (row) { return row.mode === "direction_filtered"; });
+    var expanded = strategies.filter(function (row) { return row.mode === "standalone_expanded"; });
+    if (!engineSelected("programmatic_25f")) {
+      metricCard(grid, "L2L trades, win rate, net R and drawdown", "no L2L for this engine",
+        "Neither Astra analysis carries an entry, stop, target or R: Astra V1 answered a direction, a band and a trade " +
+          "yes or no on its twenty mornings, and Astra V2 answered its own sample with its own 1-to-5 conviction and its " +
+          "own trade yes or no. Neither analysis carries an entry, stop, target or R, and these figures belong to the " +
+          "Equal-Weighted Programmatic Baseline alone.");
+      return;
+    }
+    if (standalone.length) l2lCardsFor(grid, standalone, primary, "", "");
+    if (expanded.length) {
+      var expandedSource = expandedStandaloneSource();
+      if (!expandedSource) {
+        metricCard(grid, "Expanded grid · Standalone Full 5R and Half 3R", "not run", EXPANDED_REASON);
+      } else {
+        var recon = reconstruction();
+        l2lCardsFor(grid, expanded, expandedSource, "", "Expanded grid · ",
+          text(obj(expandedSource.sessions).tested) + " sessions on the expanded fixed grid (" +
+            (text(recon.label) || "retrospective fixed-grid reconstruction") + " before " +
+            text(recon.first_session_after_the_anchors) + ")");
+      }
+    }
+    if (!filtered.length) return;
+    if (!directionFilteredReady()) {
+      metricCard(grid, "Direction-filtered L2L · Full 5R and Half 3R", "not run", DIRECTION_FILTERED_REASON);
+      return;
+    }
+    var filter = obj(directionFiltered().direction_filter);
+    l2lCardsFor(grid, filtered, directionFilteredSource(),
+      "direction-filtered pass (armed direction " + (text(filter.armed_direction) || "not stated") + " by " +
+        (text(filter.rule) || "the artefact's own rule") + "); ", "Direction-filtered · ",
+      text(obj(directionFilteredSource().sessions).tested) + " called sessions on the expanded fixed grid");
+  }
+
   function renderOverview() {
     var host = document.getElementById("brOverviewBody");
     clear(host);
@@ -532,6 +698,25 @@
         text(obj(sessions.abstentions).called_but_abstained) + " called but abstained), with " +
         text(obj(sessions.outcomes).blocked) + " mornings blocked and " + text(obj(sessions.outcomes).allowed) +
         " allowed. A call is not a trade and an abstention is neither a win nor a loss.",
+      host, "br-note");
+  }
+
+  // --- The three things this page keeps apart ------------------------------------------------------------------
+  // A label block and nothing else: it names the three things the owner named on 2026-12-27 so that no reader has to
+  // guess which is which, and it changes no weight, aggregation, threshold, factor treatment or published figure.
+  function renderNaming() {
+    var host = document.getElementById("brNamingBody");
+    if (!host) return;
+    clear(host);
+    var baseline = obj(arr(diagnostic().engines)[0]);
+    var rows = NAMING.map(function (row) { return [row.label, row.is, row.where]; });
+    table(host, ["Name", "What it is", "Where it is on this page"], rows);
+    el("p",
+      "The diagnostic artefact states the baseline in its own words: \u201c" + text(baseline.what) + "\u201d. The three " +
+        "names above are labels, not findings and not a rule change: the frozen books, the sealed version 12 record, " +
+        "the historical 41-session results and the Astra figures are printed exactly as the committed artefacts " +
+        "publish them. Nothing on this page re-weights the baseline, and nothing on this page stands in for the " +
+        "research-led candidate.",
       host, "br-note");
   }
 
@@ -652,7 +837,7 @@
         rows.push({
           cells: [
             v2Summary.label, "Published: " + text(astraV2().purpose), pillCell("run", "run"),
-            text(v2Summary.scored) + " of 20", pct(v2Summary.accuracy), pct(v2Summary.wilson),
+            text(v2Summary.scored) + " of " + text(astraV2Mornings()), pct(v2Summary.accuracy), pct(v2Summary.wilson),
             text(v2Summary.noCall), usd(obj(v2Summary.cost).total_usd) + " for " + text(obj(v2Summary.cost).requests) +
               " request" + (obj(v2Summary.cost).requests === 1 ? "" : "s")
           ]
@@ -693,8 +878,10 @@
       ["What it is", text(engineRow.what), text(astraRow.what),
         v2.ready ? text(astraV2().purpose) : "Proposal only: " + text(v2Row.what_changes)],
       ["State", "sealed", "run once", v2.ready ? "published" : "proposed, not built"],
-      ["DXY scored (twenty mornings)", text(engineSide.scored) + " of 20", text(astraSide.scored) + " of 20",
-        v2.ready ? text(v2.scored) + " of 20" : "not run"],
+      ["Sample", "the twenty diagnostic mornings", "the twenty diagnostic mornings",
+        v2.ready ? astraV2SampleWords() : "not run"],
+      ["DXY scored", text(engineSide.scored) + " of 20", text(astraSide.scored) + " of 20",
+        v2.ready ? text(v2.scored) + " of " + text(astraV2Mornings()) : "not run"],
       ["DXY accuracy", pct(engineSide.accuracy_pct), pct(astraSide.accuracy_pct), v2.ready ? pct(v2.accuracy) : "not run"],
       ["Wilson 95 % lower", pct(engineSide.wilson_lower_95_pct), pct(astraSide.wilson_lower_95_pct),
         v2.ready ? pct(v2.wilson) : "not run"],
@@ -706,10 +893,12 @@
           text(obj(v2.answers).NO_CALL) + " NO_CALL" : "not run"],
       ["Trade answer", "would trade " + text(engineAnswers.trade_yes) + " of 20",
         "would trade " + text(astraAnswers.trade_yes) + " of 20",
-        v2.ready ? "would trade " + text(obj(v2.answers).trade_yes) + " of 20" : "not run"],
+        v2.ready ? "would trade " + text(obj(v2.answers).trade_yes) + " of " + text(astraV2Mornings()) : "not run"],
       ["Execution trades, win rate, net R, drawdown",
         "not a twenty-morning figure: the engine's L2L simulation is printed in sections 03 to 05",
-        "none: Astra V1 carries no entry, stop, target or R", "none: Astra V2 carries no entry, stop, target or R"],
+        "none: Astra V1 carries no entry, stop, target or R",
+        "none of its own: its assessments supply a direction and a trade answer, and section 04 runs both arms on the " +
+          "same 64 sessions, grid and mechanics"],
       ["Cost of the run", "no API cost \u00b7 the sealed run", usd(obj(cost).total_usd) + " for one request",
         v2.ready ? usd(obj(v2.cost).total_usd) + " for " + text(obj(v2.cost).requests) + " request(s)" : "nothing paid, nothing built"]
     ];
@@ -968,6 +1157,13 @@
       var label = text(directionFilteredSource().label);
       return "direction-filtered pass" + (label ? ": " + label : "");
     }
+    if (strategy.mode === "standalone_expanded") {
+      var source = expandedStandaloneSource();
+      var label2 = text(obj(source).label);
+      return "expanded fixed grid" + (label2 ? ": " + label2 : "") +
+        " \u00b7 " + (text(reconstruction().label) || "retrospective fixed-grid reconstruction") +
+        " before " + text(reconstruction().first_session_after_the_anchors);
+    }
     return "FTMO MT5 tick-rebuilt bid/ask";
   }
 
@@ -979,7 +1175,7 @@
         rows.push({
           className: "is-muted",
           cells: [strategy.label, pillCell("not run", "pending"), "\u2014", "\u2014", "\u2014", "\u2014", "\u2014", "\u2014",
-            DIRECTION_FILTERED_REASON]
+            reasonFor(strategy)]
         });
         return;
       }
@@ -1009,6 +1205,68 @@
     return rows;
   }
 
+  // Astra V2's 64 committed assessments and the engine's own call on the same 64 mornings, run through the identical
+  // expanded grid and the identical mechanics. Each arm keeps its own gate reading and nothing is averaged.
+  var MATCHED_LABELS = {
+    engine_directional: "25-factor engine · directional gate",
+    engine_trade: "25-factor engine · trade gate",
+    astra_directional: "Astra V2 · directional gate",
+    astra_trade: "Astra V2 · trade gate"
+  };
+  var MATCHED_ORDER = ["engine_directional", "engine_trade", "astra_directional", "astra_trade"];
+
+  function renderMatchedSessions(host) {
+    var block = matchedSessions();
+    var sessions = block.sessions;
+    if (!isNumber(sessions) || !sessions) return;
+    var panel = el("div", null, host, "br-panel");
+    el("h3", "Matched sessions: Astra V2's assessments against the engine, same grid and same mechanics", panel);
+    el("p",
+      text(block.subject) + ". " + text(sessions) + " sessions (" + text(block.balanced_primary) +
+        " in the balanced primary sample), " + text(block.first_session) + " to " + text(block.last_session) +
+        "; arming " + text(block.arming) + ", the expanded fixed grid, the same rule module and the same bid/ask " +
+        "execution. A BULLISH dollar call arms the short side of every USD-quoted lane and a BEARISH call the long " +
+        "side; a NO_CALL arms nothing and is never a miss.",
+      panel, "br-note");
+    var arms = obj(block.arms);
+    var rows = [];
+    MATCHED_ORDER.forEach(function (id) {
+      var arm = obj(arms[id]);
+      if (!arm.rules) return;
+      ["documented_reclaim_5r", "documented_reclaim_3r"].forEach(function (ruleId) {
+        var pooled = obj(obj(obj(arm.rules)[ruleId]).pooled);
+        rows.push([
+          MATCHED_LABELS[id] || text(arm.label) || id,
+          CURVE_LABELS[ruleId] || ruleId,
+          text(pooled.sessions_tested) + " sessions",
+          text(pooled.orders),
+          text(pooled.filled) + " (" + text(pooled.target) + " target, " + text(pooled.stop) + " stop, " + text(pooled.open) +
+            " open, " + text(pooled.no_fill) + " never filled)",
+          pct(pooled.win_rate_pct),
+          signedR(pooled.r_net_total),
+          fixed(pooled.max_drawdown_r, 4) + " R (" + pct(pooled.max_drawdown_pct) + ")"
+        ]);
+      });
+    });
+    if (rows.length) {
+      table(panel, ["Arm", "Rule", "Sessions", "Orders", "Trades", "Win rate", "Net R", "Max drawdown"], rows,
+        { numeric: [2, 3, 4, 5, 6, 7] });
+    }
+    var exchange = arr(block.session_rows);
+    if (exchange.length) {
+      el("p", "The exchange row: what each arm said on each of the " + exchange.length + " sessions.", panel, "br-note");
+      table(panel, ["Session", "Date", "Balanced", "Engine direction", "Engine trade", "Astra direction", "Astra trade"],
+        exchange.map(function (row) {
+          return [text(row.session_id), text(row.date), row.balanced ? "yes" : "no", text(row.engine_direction),
+            row.engine_trade ? "yes" : "no", text(row.astra_direction), row.astra_trade ? "yes" : "no"];
+        }));
+    }
+    el("p",
+      "Mechanics on the same sessions, not a verdict on either model: the directional accuracy of each arm is printed in " +
+        "section 02 on its own sample and its own denominator, and neither arm's R is added to the other's.",
+      panel, "br-note");
+  }
+
   function renderStrategies() {
     var host = document.getElementById("brStrategiesBody");
     clear(host);
@@ -1018,8 +1276,8 @@
 
     if (!engineSelected("programmatic_25f")) {
       el("p",
-        "Neither challenger has an L2L result: the two simulations belong to the 25-factor engine's own Phase 22 package. " +
-          "Switch the engine filter to the 25-factor engine, or to all three engines, to see them.",
+        "Neither Astra analysis has an L2L result: the two simulations belong to the 25-factor engine's own Phase 22 package. " +
+          "Switch the engine filter to the Equal-Weighted Programmatic Baseline, or to all three, to see them.",
         host, "br-empty");
       return;
     }
@@ -1051,7 +1309,28 @@
         host, "br-note");
     }
 
+    // The expanded-grid pass: a second scope for the same two rules. The 41-session rows above stay the archived
+    // snapshot's own result; these rows price the whole window on a grid extended mechanically from the same
+    // anchors, and the artefact's own word for a session before those anchors is printed wherever they appear.
+    if (directionFilteredReady() && (text(reconstruction().label) || text(expandedGrid().path))) {
+      var recon = reconstruction();
+      var grid = expandedGrid();
+      var before = text(recon.sessions_before_the_anchors);
+      var after = text(recon.sessions_from_the_snapshot_on);
+      el("p",
+        "Expanded fixed grid, read from " + text(grid.path) + " (" + text(obj(grid.totals).full_rungs) + " full rungs and " +
+          text(obj(grid.totals).half_rungs) + " half rungs over the four lanes, the same anchors and the same spacing as the " +
+          "archived marks): " + (text(recon.label) || "retrospective fixed-grid reconstruction") + ". " +
+          (text(recon.statement) || "") + " " + before + " of the " + text(obj(obj(directionFiltered().source).window).sessions) +
+          " sessions opened before " + text(recon.first_session_after_the_anchors) + " and " + after + " did not; the " +
+          after + " keep their archived-snapshot result in the Phase 22 artefact, and the wider grid's own figure for them " +
+          "is filed here, apart and never added to it.",
+        host, "br-note");
+    }
+
     var split = el("div", null, host, "br-split");
+
+    renderMatchedSessions(host);
 
     var altPanel = el("div", null, split, "br-panel");
     el("h3", "Second source, filed apart and never blended", altPanel);
@@ -1091,7 +1370,21 @@
 
   // --- 05 Equity curves ----------------------------------------------------------------------------------------
   var CURVE_COLOURS = { documented_reclaim_5r: "#b8841a", documented_reclaim_3r: "#2a4e8a" };
+  var STRATEGY_COLOURS = {
+    standalone_full_5r: "#b8841a",
+    standalone_half_3r: "#2a4e8a",
+    direction_filtered_full_5r: "#c9552b",
+    direction_filtered_half_3r: "#2f7d7a",
+    standalone_full_5r_expanded: "#c9a227",
+    standalone_half_3r_expanded: "#6a8caf"
+  };
   var CURVE_LABELS = { documented_reclaim_5r: "Full L2L 5R", documented_reclaim_3r: "Half L2L 3R" };
+  function colourOf(strategy) { return STRATEGY_COLOURS[strategy.id] || CURVE_COLOURS[strategy.rule]; }
+  function seriesSuffix(strategy) {
+    if (strategy.mode === "direction_filtered") return " (direction-filtered)";
+    if (strategy.mode === "standalone_expanded") return " (expanded grid)";
+    return "";
+  }
 
   function curveChart(host, title, subtitle, series) {
     var card = el("div", null, host, "br-chart");
@@ -1152,9 +1445,9 @@
       if (!source) return;
       var scoped = marketKey === "pooled" ? pooledOf(source, strategy.rule) : marketOf(source, strategy.rule, marketKey);
       out.push({
-        colour: CURVE_COLOURS[strategy.rule],
+        colour: colourOf(strategy),
         points: arr(scoped.equity_curve),
-        words: CURVE_LABELS[strategy.rule] + (strategy.mode === "direction_filtered" ? " (direction-filtered)" : "") +
+        words: CURVE_LABELS[strategy.rule] + seriesSuffix(strategy) +
           ": " + text(scoped.filled) + " trades, net " + signedR(scoped.r_net_total) +
           " R, max drawdown " + fixed(scoped.max_drawdown_r, 4) + " R"
       });
@@ -1167,15 +1460,16 @@
     clear(host);
     if (!engineSelected("programmatic_25f")) {
       el("p",
-        "There is no equity curve for either challenger. Astra V1 answered a direction, a band and a trade yes or no on " +
-          "twenty mornings and carries no entry, stop, target or R; Astra V2 is a proposal. Only the 25-factor engine's " +
-          "Phase 22 simulation has a cumulative-R curve, and it is shown under the engine filter.",
+        "There is no equity curve for either Astra analysis. Astra V1 answered a direction, a band and a trade yes or no " +
+          "on its twenty mornings and carries no entry, stop, target or R; Astra V2 answered its own sample with its own " +
+          "1-to-5 conviction and its own trade yes or no and carries none either. Only the Equal-Weighted Programmatic " +
+          "Baseline's L2L simulations have a cumulative-R curve, and they are shown under the engine filter.",
         host, "br-empty");
       return;
     }
     var available = selectedStrategies().filter(function (row) { return !!sourceForStrategy(row); });
     if (!available.length) {
-      el("p", "Direction-filtered equity curves: " + DIRECTION_FILTERED_REASON, host, "br-empty");
+      el("p", absentPassWords("equity curves: "), host, "br-empty");
       return;
     }
     var markets = selectedL2lMarkets();
@@ -1205,7 +1499,7 @@
     available.forEach(function (strategy) {
       var item = el("span", null, legend);
       var swatch = el("span", null, item, "br-swatch");
-      swatch.style.background = CURVE_COLOURS[strategy.rule];
+      swatch.style.background = colourOf(strategy);
       item.append(document.createTextNode(strategy.label));
     });
     el("p",
@@ -1340,14 +1634,14 @@
     clear(host);
     if (!engineSelected("programmatic_25f")) {
       el("p",
-        "No trades are replayed for either challenger: neither has an entry, stop, target or R. The gallery holds the " +
+        "No trades are replayed for either Astra analysis: neither has an entry, stop, target or R. The gallery holds the " +
           "25-factor engine's own Phase 22 paths.",
         host, "br-empty");
       return;
     }
     var available = selectedStrategies().filter(function (row) { return !!sourceForStrategy(row); });
     if (!available.length) {
-      el("p", "Direction-filtered trades: " + DIRECTION_FILTERED_REASON, host, "br-empty");
+      el("p", absentPassWords("trades: "), host, "br-empty");
       return;
     }
     var trades = galleryTrades();
@@ -1423,7 +1717,11 @@
   // --- Reproducibly selected examples ---------------------------------------------------------------------------
   // Five wins and five losses per market, rule and pass, chosen by the digest rule in backtest-results-selection.js
   // and by nothing else: no example is picked by hand, and the same artefacts give the same ten on any machine.
-  var PASS_LABEL = { standalone: "Standalone", direction_filtered: "Direction-filtered" };
+  var PASS_LABEL = {
+    standalone: "Standalone",
+    direction_filtered: "Direction-filtered",
+    standalone_expanded: "Standalone (expanded grid)"
+  };
 
   function exampleWords(entry, selection) {
     var digest = selection.keyOf(entry).slice(0, 8);
@@ -1484,13 +1782,111 @@
           : "none: the group has no stop";
         return [
           MARKET_LABEL[group.market] || group.market,
-          label + (group.pass === "standalone" ? "" : " (pass)"),
+          label + (group.pass === "standalone" || group.pass === "standalone_expanded" ? "" : " (pass)"),
           text(group.targets) + (group.targets < picked.size ? " (fewer than " + picked.size + ")" : ""),
           text(group.stops) + (group.stops < picked.size ? " (fewer than " + picked.size + ")" : ""),
           winsWords,
           lossesWords
         ];
       }));
+  }
+
+  // --- 07 Session-level evidence --------------------------------------------------------------------------------
+  // The per-morning rows, the 25-factor register, the sealed record's own counts and the two validated artefacts (the
+  // per-morning replay and the factor-level audit) are drawn by backtester/assets/backtest-results-session-evidence.js.
+  // The page hands it the artefacts it has already read, builds the four testing conditions once and keeps them, and
+  // re-draws only when section 07's own filters move: a change in the bar above never rebuilds the 521 mornings.
+  function evidenceModule() {
+    return typeof window === "object" && window ? window.BacktestResultsSessionEvidence || null : null;
+  }
+  function artefactPresent(value) {
+    return !!value && typeof value === "object" && Object.keys(value).length > 0;
+  }
+  function sourcePresent(name) { return !!data && artefactPresent(data[name]); }
+  function sessionEvidence() {
+    if (!data) return null;
+    if (data.sessionEvidence) return data.sessionEvidence;
+    var module = evidenceModule();
+    if (!module) return null;
+    data.sessionEvidence = module.build({
+      executable: data.executable,
+      diagnostic: diagnostic(),
+      phase22: phase22(),
+      four: four(),
+      requirements: data.requirements,
+      directionFiltered: data.directionFiltered,
+      astraV2Export: data.astraV2Export,
+      replay: data.replay,
+      factorAudit: data.factorAudit
+    });
+    return data.sessionEvidence;
+  }
+  function renderSessionEvidence() {
+    var host = document.getElementById("brSessionEvidenceBody");
+    if (!host) return;
+    clear(host);
+    var module = evidenceModule();
+    var evidence = sessionEvidence();
+    if (!module || !evidence) {
+      el("p", "The module that draws the session-level evidence did not load, so no row is drawn here. Nothing is " +
+        "substituted for it.", host, "br-empty");
+      return;
+    }
+    if (!sourcePresent("executable")) {
+      el("p", "The Equal-Weighted Programmatic Baseline's sealed per-morning record is not published in this " +
+        "repository at " + EXECUTABLE_URL + ", so no morning is drawn here. Nothing is filled in from another " +
+        "artefact.", host, "br-empty");
+      return;
+    }
+    module.render(host, evidence);
+  }
+
+  // --- 08 Four-engine comparison ---------------------------------------------------------------------------------
+  // The Data Gatherer's comparative package (2026-12-28), drawn by backtester/assets/backtest-results-comparison.js.
+  // The module reconciles every published total before a row is drawn; this page hands it the two artefacts it has
+  // already read, the summary the comparative evidence PDF reads, and whether the reviewed PDF is published yet.
+  function comparisonModule() {
+    return typeof window === "object" && window ? window.BacktestResultsComparison || null : null;
+  }
+  function comparisonModel(module) {
+    if (!data) return null;
+    if (data.comparisonModel === undefined) {
+      data.comparisonModel = module.build({ comparison: data.comparison, replay: data.replay });
+    }
+    return data.comparisonModel;
+  }
+  /** Does the published summary the PDF reads carry the very rows this page has just computed? */
+  function comparisonSummaryCheck(module, model) {
+    var published = data.comparisonSummary;
+    if (!artefactPresent(published)) return null;
+    var summary = model && model.ok ? module.summaryOf(model) : null;
+    var directional = text(published && published.directional ? published.directional.length : "") === "" ? null : published.directional.length;
+    var execution = text(published && published.execution ? published.execution.length : "") === "" ? null : published.execution.length;
+    return {
+      present: true,
+      directionalRows: isNumber(directional) ? directional : null,
+      executionRows: isNumber(execution) ? execution : null,
+      matches: !!summary && JSON.stringify(published.directional) === JSON.stringify(summary.directional) &&
+        JSON.stringify(published.execution) === JSON.stringify(summary.execution),
+      builtOn: text(published.built_on),
+      digest: text(obj(published.source).comparison && obj(obj(published.source).comparison).sha256)
+    };
+  }
+  function renderFourEngineComparison() {
+    var host = document.getElementById("brFourEngineBody");
+    if (!host) return;
+    clear(host);
+    var module = comparisonModule();
+    if (!module) {
+      el("p", "The module that draws the four-engine comparison did not load, so no row is drawn here. Nothing is " +
+        "substituted for it.", host, "br-empty");
+      return;
+    }
+    var model = comparisonModel(module);
+    module.render(host, model, {
+      pdfPublished: data.comparisonPdf === true,
+      summary: comparisonSummaryCheck(module, model)
+    });
   }
 
   // --- Where every figure comes from ---------------------------------------------------------------------------
@@ -1516,16 +1912,108 @@
         text(diagnostic().schema_version) + " \u00b7 " + text(diagnostic().built_on)],
       [DIRECTION_FILTERED_URL,
         directionFilteredReady()
-          ? "the direction-filtered Full L2L 5R and Half L2L 3R pass, filed apart from the standalone simulation: " +
+          ? "the four expanded-grid L2L runs over the " + text(obj(obj(directionFiltered().source).window).sessions) +
+              "-session window: the programmatic 25-factor direction-filtered Full L2L 5R and Half L2L 3R (armed " +
               (text(obj(directionFiltered().direction_filter).armed_direction) || "direction not stated") + " by " +
-              (text(obj(directionFiltered().direction_filter).rule) || "the artefact's own rule")
-          : "not published yet: the direction-filtered Full L2L 5R and Half L2L 3R rows stay shown as not run, with the reason",
+              (text(obj(directionFiltered().direction_filter).rule) || "the artefact's own rule") +
+              "), the standalone Full L2L 5R and Half L2L 3R with direction both, and the matched-session comparison of " +
+              "Astra V2's " + text(matchedSessions().sessions) + " assessments against the engine, each filed apart"
+          : "not published yet: the direction-filtered and expanded-grid Full L2L 5R and Half L2L 3R rows stay shown as not run, with the reason",
         text(directionFiltered().schema_version) + (directionFilteredReady() ? " \u00b7 " + text(directionFiltered().built_on) : "")],
+      [text(expandedGrid().path),
+        directionFilteredReady()
+          ? "the mechanically extended ladders: the same two hand-marked anchors and the same spacing per lane, every rung " +
+              "from step " + text(obj(obj(expandedGrid().instruments).EURUSD).first_step) + " to " +
+              text(obj(obj(expandedGrid().instruments).EURUSD).last_step) + " on EUR/USD and the same for the other three, " +
+              "with the half grid as the midpoint of every adjacent pair and each rung's origin recorded"
+          : "not published yet: no expanded ladder exists on this page",
+        directionFilteredReady() ? text(expandedGrid().schema_version) + " \u00b7 " + text(directionFiltered().built_on) : ""],
       [ASTRA_V2_URL,
         astraV2Ready()
-          ? "Astra V2's published results: " + astraV2Summary().label + " over " + text(obj(astraV2Summary().sample).mornings) + " mornings"
+          ? "Astra V2's published results: " + astraV2Summary().label + " over " + text(obj(astraV2Summary().sample).mornings) +
+              " mornings, transcribed from the challenger lane's Coordinator report (execution " +
+              text(obj(astraV2Summary().execution).execution_id) + " of " +
+              text(obj(astraV2Summary().execution).n8n_workflow_id) + ") and its run record"
           : "not published yet: Astra V2 remains a proposal only and every V2 cell reads not run or proposed",
-        text(astraV2().schema_version) + (astraV2Ready() ? " \u00b7 " + text(astraV2().built_on) : "")]
+        text(astraV2().schema_version) + (astraV2Ready() ? " \u00b7 " + text(astraV2().built_on) : "")],
+      [EXECUTABLE_URL,
+        sourcePresent("executable")
+          ? "the Equal-Weighted Programmatic Baseline's sealed per-morning record: every morning of the sealed window " +
+              "with the direction, the net score the twelve voting signals summed to, the band the frozen lookup gave " +
+              "it, the gate reading, the checks it passed or failed and whether a trade was approved. Section 07 draws " +
+              "one row per morning from it and opens a morning onto the 25 factors"
+          : "not published yet: section 07 has no per-morning row to draw and says so in words",
+        text(obj(data.executable).schema_version) + (sourcePresent("executable") ? " \u00b7 " + text(obj(data.executable).built_on) : "")],
+      [REQUIREMENTS_URL,
+        sourcePresent("requirements")
+          ? "the 25-factor register: each factor's code, name, role, family and the sources it is read from, as the " +
+              "implementation requirements state them. Section 07 prints it beside the audit and names no factor the " +
+              "register does not"
+          : "not published yet: the register section 07 would print beside the audit is absent",
+        text(obj(data.requirements).schema_version) + (sourcePresent("requirements") ? " \u00b7 " + text(obj(data.requirements).built_on) : "")],
+      [ASTRA_V2_EXPORT_URL,
+        sourcePresent("astraV2Export")
+          ? "Astra V2's own per-morning answers on its committed sample: the direction, the band its own answer states, " +
+              "the trade answer and the outcome that answer met. Section 07 reads it as the second model and borrows " +
+              "nothing for it from the baseline"
+          : "not published yet: no Astra V2 per-morning answer is drawn in section 07",
+        text(obj(data.astraV2Export).schema_version) + (sourcePresent("astraV2Export") ? " \u00b7 " + text(obj(data.astraV2Export).built_on) : "")],
+      [REPLAY_URL,
+        sourcePresent("replay")
+          ? "the per-morning replay of both models over the sealed window, validated against the sealed record's own " +
+              "digest and morning list before a single cell is drawn from it"
+          : "not published yet: the replay is awaiting publication, so the cells it would fill read as awaiting in words",
+        text(obj(data.replay).schema_version) + (sourcePresent("replay") ? " \u00b7 " + text(obj(data.replay).built_on) : "")],
+      [FACTOR_AUDIT_URL,
+        sourcePresent("factorAudit")
+          ? "the factor-level audit: for each morning the counts of available, missing, older-but-valid and " +
+              "rejected-stale inputs and one row per factor with its source, its timestamp, its freshness class and its " +
+              "own contribution, validated against the 25-factor register before it is drawn"
+          : "not published yet: the audit is awaiting publication, so the factor rows keep their awaiting wording",
+        text(obj(data.factorAudit).schema_version) + (sourcePresent("factorAudit") ? " \u00b7 " + text(obj(data.factorAudit).built_on) : "")],
+      [COMPARISON_URL,
+        artefactPresent(data.comparison)
+          ? "the four-engine comparison: the Equal-Weighted Programmatic Baseline, the research-led candidate, the live " +
+              "USD Layer 1 24H call and Astra's runs 8310 and 8308 on the same 521 sealed mornings, the 88-morning " +
+              "identical-date union, the 455 live-supported mornings and the ten 32/32 cohorts, with the published " +
+              "tallies, conviction distributions and the expanded-grid L2L blocks per engine, venue, rule and trade gate"
+          : "not published yet: section 08 has no comparison row to draw and says so in words",
+        text(obj(data.comparison).schema_version) + (artefactPresent(data.comparison) ? " \u00b7 " + text(obj(data.comparison).built_on) : "")],
+      [COMPARISON_SUMMARY_URL,
+        artefactPresent(data.comparisonSummary)
+          ? "the shared comparison summary: the rows section 08 draws and the comparative evidence PDF reads, tabulated " +
+              "by the one module both use; the page compares the two row for row on every open"
+          : "not built yet: `node scripts/build_usd_l1_comparison_summary.js` writes the shared summary",
+        text(obj(data.comparisonSummary).schema_version) + (artefactPresent(data.comparisonSummary) ? " \u00b7 " + text(obj(data.comparisonSummary).built_on) : "")],
+      [TRANSFER_URL,
+        artefactPresent(data.transfer)
+          ? "the Data Gatherer's hand-over manifest: the crosswalk, the eight schema differences and their adapters, the " +
+              "adapted 8310 results block and the digest of every frozen original, each re-hashed before it was relied on"
+          : "not published yet: the transfer manifest is absent",
+        text(obj(data.transfer).schema_version) + (artefactPresent(data.transfer) ? " \u00b7 " + text(obj(data.transfer).built_on) : "")],
+      [ASTRA_COHORT_ANSWERS_URL,
+        artefactPresent(data.astraCohortAnswers)
+          ? "Astra's own answers on the 88-morning balanced-cohort union, execution 8310: the direction, the conviction " +
+              "band and the trade answer for each morning, staged byte-identical from the challenger lane"
+          : "not published yet: the 8310 answers are absent",
+        text(obj(data.astraCohortAnswers).execution_id || obj(data.astraCohortAnswers).schema_version || "")],
+      [ASTRA_COHORT_RECORD_URL,
+        artefactPresent(data.astraCohortRecord)
+          ? "the run record of execution 8310: what was sent, what returned and the capture digest"
+          : "not published yet: the 8310 run record is absent",
+        text(obj(data.astraCohortRecord).schema_version)],
+      [ASTRA_COHORT_RESULTS_URL,
+        artefactPresent(data.astraCohortResults)
+          ? "Astra run 8310 filed in the section 2 results shape: the 69 calls and 64 scored DXY mornings, the five " +
+              "markets and the cost of the one request, checked against the comparison artefact before it was filed"
+          : "not published yet: the 88-morning arm has no results file",
+        text(obj(data.astraCohortResults).schema_version) + (artefactPresent(data.astraCohortResults) ? " \u00b7 " + text(obj(data.astraCohortResults).built_on) : "")],
+      [COMPARISON_PDF_URL,
+        data.comparisonPdf === true
+          ? "the reviewed four-engine comparative evidence PDF, linked from section 08"
+          : "not published yet: the reviewed comparative PDF is awaited from the Designer; the written report is at " +
+              "docs/research/usd-session/comparative/USD_L1_FOUR_ENGINE_COMPARISON_20261228.md",
+        data.comparisonPdf === true ? "published" : ""]
     ];
     table(host, ["Artefact", "What it holds", "Built"], artefactRows);
 
@@ -1533,7 +2021,7 @@
     var limitsPanel = el("div", null, split, "br-panel");
     el("h3", "What this page does not claim", limitsPanel);
     var claimed = el("ul", null, limitsPanel);
-    arr(phase22().not_claimed).concat(arr(diagnostic().not_claimed)).forEach(function (line) {
+    arr(phase22().not_claimed).concat(arr(diagnostic().not_claimed), arr(directionFiltered().not_claimed), arr(astraV2().not_claimed)).forEach(function (line) {
       el("li", text(line), claimed);
     });
     el("p", text(obj(diagnostic().authority).words), limitsPanel, "br-note");
@@ -1541,7 +2029,7 @@
     var limitsList = el("div", null, split, "br-panel");
     el("h3", "Limits each artefact states in its own words", limitsList);
     var list = el("ul", null, limitsList);
-    arr(phase22().limits).concat(arr(diagnostic().limits)).forEach(function (line) {
+    arr(phase22().limits).concat(arr(diagnostic().limits), arr(directionFiltered().limits), arr(astraV2().limits)).forEach(function (line) {
       el("li", text(line), list);
     });
   }
@@ -1552,10 +2040,19 @@
     var provenance = obj(diagnostic().provenance);
     el("p",
       "Sources: " + PHASE22_URL + ", " + FOUR_URL + " and " + DIAGNOSTIC_URL + ", with " + DIRECTION_FILTERED_URL +
-        " and " + ASTRA_V2_URL + " read when they exist. The page reads them at open and prints what they hold; no " +
-        "figure is typed here and nothing is fetched from a vendor, a broker or a model. The private five-minute tapes " +
-        "behind the Phase 22 simulation are not in this repository: they are read only by the loopback preview at " +
-        PRIVATE_PREVIEW_PAGE + ".",
+        ", the expanded grid at " + (text(expandedGrid().path)) +
+        " and " + ASTRA_V2_URL + " (transcribed from the challenger lane's Coordinator report and run record 8308) read " +
+        "when they exist. Section 07 adds " + EXECUTABLE_URL + ", " + REQUIREMENTS_URL + " and " + ASTRA_V2_EXPORT_URL +
+        ", with " + REPLAY_URL + " and " + FACTOR_AUDIT_URL + " validated before any cell is drawn from them, and says " +
+        "in words where one of the two is still awaiting publication. Section 08 adds the Data Gatherer's four-engine " +
+        "comparison at " + COMPARISON_URL + ", the shared summary the comparative evidence PDF reads at " +
+        COMPARISON_SUMMARY_URL + ", the hand-over manifest at " + TRANSFER_URL + ", Astra's 8310 answers, run record and " +
+        "results at " + ASTRA_COHORT_ANSWERS_URL + ", " + ASTRA_COHORT_RECORD_URL + " and " + ASTRA_COHORT_RESULTS_URL +
+        ", and links the reviewed comparative PDF at " + COMPARISON_PDF_URL + " the moment it is published; the written " +
+        "report is docs/research/usd-session/comparative/USD_L1_FOUR_ENGINE_COMPARISON_20261228.md. The page reads them at open and prints what they " +
+        "hold; no figure is typed here and nothing is fetched from a vendor, a broker or a model. The private " +
+        "five-minute tapes behind the Phase 22 and expanded-grid simulations are not in this repository: they are read " +
+        "only by the loopback preview at " + PRIVATE_PREVIEW_PAGE + ".",
       host);
     el("p",
       "The Astra V1 diagnostic is recorded at execution " + text(obj(provenance.execution).execution_id) +
@@ -1571,6 +2068,7 @@
     renderFilterNote();
     renderCaveats();
     renderOverview();
+    renderNaming();
     renderConditions();
     renderMeasures();
     renderComparison();
@@ -1579,6 +2077,8 @@
     renderCurves();
     renderGallery();
     renderExamples();
+    renderSessionEvidence();
+    renderFourEngineComparison();
     renderSources();
   }
 
@@ -1610,13 +2110,20 @@
     }).catch(function () { return null; });
   }
 
+  // The reviewed comparative evidence PDF is a link, not data: the page asks whether it is published and prints the
+  // prominent link only when it is. A local checkout without the file answers false and the awaiting wording stays.
+  function fileExists(url) {
+    return fetch(url, { method: "HEAD" }).then(function (response) { return response.ok === true; })
+      .catch(function () { return false; });
+  }
+
   function fail(error) {
     var status = document.getElementById("brStatus");
     if (status) {
       status.setAttribute("data-tone", "error");
       status.textContent = "The published artefacts could not be loaded (" + error.message + "). Nothing is substituted for them.";
     }
-    ["brOverviewBody", "brComparisonBody", "brMarketsBody", "brStrategiesBody", "brCurvesBody", "brGalleryBody", "brSourcesBody"]
+    ["brOverviewBody", "brNamingBody", "brComparisonBody", "brMarketsBody", "brStrategiesBody", "brCurvesBody", "brGalleryBody", "brSessionEvidenceBody", "brFourEngineBody", "brSourcesBody"]
       .forEach(function (id) {
         var host = document.getElementById(id);
         if (!host) return;
@@ -1627,9 +2134,20 @@
 
   Promise.all([
     fetchJson(PHASE22_URL), fetchJson(FOUR_URL), fetchJson(DIAGNOSTIC_URL),
-    fetchOptional(DIRECTION_FILTERED_URL), fetchOptional(ASTRA_V2_URL)
+    fetchOptional(DIRECTION_FILTERED_URL), fetchOptional(ASTRA_V2_URL),
+    fetchOptional(EXECUTABLE_URL), fetchOptional(REQUIREMENTS_URL), fetchOptional(ASTRA_V2_EXPORT_URL),
+    fetchOptional(REPLAY_URL), fetchOptional(FACTOR_AUDIT_URL),
+    fetchOptional(COMPARISON_URL), fetchOptional(COMPARISON_SUMMARY_URL), fetchOptional(TRANSFER_URL),
+    fetchOptional(ASTRA_COHORT_ANSWERS_URL), fetchOptional(ASTRA_COHORT_RECORD_URL), fetchOptional(ASTRA_COHORT_RESULTS_URL),
+    fileExists(COMPARISON_PDF_URL)
   ]).then(function (loaded) {
-      data = { phase22: loaded[0], four: loaded[1], diagnostic: loaded[2], directionFiltered: loaded[3], astraV2: loaded[4] };
+      data = {
+        phase22: loaded[0], four: loaded[1], diagnostic: loaded[2], directionFiltered: loaded[3], astraV2: loaded[4],
+        executable: loaded[5], requirements: loaded[6], astraV2Export: loaded[7], replay: loaded[8], factorAudit: loaded[9],
+        comparison: loaded[10], comparisonSummary: loaded[11], transfer: loaded[12], astraCohortAnswers: loaded[13],
+        astraCohortRecord: loaded[14], astraCohortResults: loaded[15], comparisonPdf: loaded[16] === true,
+        sessionEvidence: null, comparisonModel: undefined
+      };
       fillFilters();
       wire();
       applyState();
@@ -1641,10 +2159,22 @@
           "Read from the three committed artefacts: the sealed Phase 22 results over dataset version " +
           text(obj(obj(data.phase22).source).dataset_version) + " (seal " + text(obj(obj(data.phase22).source).seal_id) +
           "), the four-condition report, and the Astra V1 diagnostic recorded at execution " +
-          text(obj(provenance.execution).execution_id) + ". The direction-filtered L2L pass and the Astra V2 results " +
+          text(obj(provenance.execution).execution_id) + ". Section 07 reads the sealed per-morning record, the 25-factor " +
+          "register and Astra V2's assessment export as they stand: " +
+          (sourcePresent("executable") ? "the sealed per-morning record is present" : "no sealed per-morning record yet") + ", " +
+          (sourcePresent("requirements") ? "the 25-factor register is present" : "no 25-factor register yet") + ", " +
+          (sourcePresent("astraV2Export") ? "Astra V2's assessment export is present" : "no Astra V2 assessment export yet") +
+          "; of the two artefacts section 07 validates, " +
+          (sourcePresent("replay") ? "the per-morning replay is present" : "no per-morning replay yet") + " and " +
+          (sourcePresent("factorAudit") ? "the factor-level audit is present" : "no factor-level audit yet") +
+          ". The direction-filtered L2L pass and the Astra V2 results " +
           "artefact are read when published: " +
           (directionFilteredReady() ? "the direction-filtered pass is present" : "no direction-filtered pass yet") + ", " +
-          (astraV2Ready() ? "Astra V2's results are present" : "no Astra V2 results yet") + ".";
+          (astraV2Ready() ? "Astra V2's results are present" : "no Astra V2 results yet") + ". Section 08 reads the " +
+          "four-engine comparison and the summary the comparative evidence PDF reads: " +
+          (artefactPresent(data.comparison) ? "the comparison artefact is present" : "no comparison artefact yet") + ", " +
+          (artefactPresent(data.comparisonSummary) ? "the shared summary is present" : "no shared summary yet") + ", the " +
+          "reviewed PDF " + (data.comparisonPdf === true ? "is published" : "is awaited") + ".";
       }
     })
     .catch(fail);
