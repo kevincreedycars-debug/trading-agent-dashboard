@@ -5,9 +5,11 @@
  *
  * The page is a static shell and its script draws every figure from three committed artefacts, with seven more read
  * when they exist: the two optional passes of the earlier sections and the five sources of section 07, the session-level
- * evidence, whose own module is tested beside this file. These tests hold the shell to its seven sections in order, hold
- * it to the ten artefact URLs and to no other source of figures, hold the navigation to the partial's render, and hold
- * the words that keep the twenty-session Astra diagnostic apart from the engine's sealed full-window results.
+ * evidence, whose own module is tested beside this file. These tests hold the shell to its nine sections in order, hold
+ * the page script to the sixteen USD artefact URLs and to no other source of figures, hold the navigation to the
+ * partial's render, and hold the words that keep the twenty-session Astra diagnostic apart from the engine's sealed
+ * full-window results. Section 09 keeps three artefacts of its own under data/standalone-layer1-inputs/, read by its own
+ * module and guarded by tests/backtest_results_standalone_layer1.test.js: the page script names none of them.
  */
 
 const test = require("node:test");
@@ -33,11 +35,12 @@ const SECTIONS = [
   ["section-curves", "equity-curves", "Equity curves"],
   ["section-gallery", "trade-replay-gallery", "Trade replay gallery"],
   ["section-evidence", "session-evidence", "Session-level evidence"],
-  ["section-four-engine", "four-engine-comparison", "Four-engine comparison"]
+  ["section-four-engine", "four-engine-comparison", "Four-engine comparison"],
+  ["section-standalone-layer1", "standalone-layer1-baseline", "Standalone Layer 1 baseline"]
 ];
 const STRATEGY_IDS = ["standalone_full_5r", "standalone_half_3r", "direction_filtered_full_5r", "direction_filtered_half_3r"];
 
-test("the page carries the seven sections, in order, each as its own element with its own host", () => {
+test("the page carries the nine sections, in order, each as its own element with its own host", () => {
   let lastIndex = -1;
   SECTIONS.forEach(([id, key, title], position) => {
     const index = page.indexOf(`id="${id}"`);
@@ -46,9 +49,9 @@ test("the page carries the seven sections, in order, each as its own element wit
     assert.ok(page.includes(`data-br-section="${key}"`), `${id} must carry its own section key ${key}`);
     assert.ok(page.includes(`<span class="br-num">0${position + 1}</span> ${title}</h2>`), `${id} must carry the heading ${title}`);
     const region = page.slice(index, page.indexOf("</section>", index));
-    assert.match(region, /id="br[A-Za-z]+Body"/, `section ${title} must own its own render host`);
+    assert.match(region, /id="br[A-Za-z0-9]+Body"/, `section ${title} must own its own render host`);
   });
-  ["brOverviewBody", "brComparisonBody", "brMarketsBody", "brStrategiesBody", "brCurvesBody", "brGalleryBody", "brSessionEvidenceBody", "brFourEngineBody"].forEach((host) => {
+  ["brOverviewBody", "brComparisonBody", "brMarketsBody", "brStrategiesBody", "brCurvesBody", "brGalleryBody", "brSessionEvidenceBody", "brFourEngineBody", "brStandaloneLayer1Body"].forEach((host) => {
     assert.equal(page.split(`id="${host}"`).length - 1, 1, `${host} must be one host, not two`);
   });
 });
@@ -115,6 +118,16 @@ test("the page reads the three committed artefacts, the optional ones, and nothi
   assert.equal(page.split('src="backtester/assets/backtest-results-comparison.js?v=20261228-four-engine"').length - 1, 1, "the page loads the four-engine comparison module once");
   assert.equal(page.split('id="section-four-engine"').length - 1, 1, "the page carries one four-engine section");
   assert.equal(page.split('href="#section-four-engine"').length - 1, 1, "the page links its four-engine section once");
+  // Section 09 is its own section, its own script and its own host: the sixteen USD artefacts above are untouched by it.
+  assert.equal(page.split('src="backtester/assets/backtest-results-standalone-layer1.js?v=20261228-standalone-layer1"').length - 1, 1,
+    "the page loads the standalone Layer 1 module once");
+  assert.equal(page.split('id="section-standalone-layer1"').length - 1, 1, "the page carries one standalone Layer 1 section");
+  assert.equal(page.split('href="#section-standalone-layer1"').length - 1, 1, "the page links its standalone Layer 1 section once");
+  assert.equal(page.split('id="brStandaloneLayer1Body"').length - 1, 1, "the section owns one render host");
+  assert.ok(page.indexOf('id="section-standalone-layer1"') > page.indexOf('id="section-four-engine"'),
+    "section 09 follows section 08");
+  assert.ok(page.indexOf('src="backtester/assets/backtest-results-standalone-layer1.js') >
+    page.indexOf('src="backtester/assets/backtest-results-comparison.js'), "the standalone module loads after section 08's");
   assert.ok(page.includes('<link rel="stylesheet" href="styles.css?v=20261117-header-tidy">'), "the page wears the dashboard's own stylesheet");
 });
 

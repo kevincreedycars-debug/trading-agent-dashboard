@@ -2,15 +2,17 @@
 
 // Backtest Results is the page that prints the committed backtest artefacts, so this guard opens it the way a
 // reader meets it: under the shared bar and rail, over the repository's own server, with JavaScript on. It reads the
-// seven sections back, holds the twenty-session Astra diagnostic to the words that keep it apart from the engine's
+// nine sections back, holds the twenty-session Astra diagnostic to the words that keep it apart from the engine's
 // sealed full-window figures, works every filter, and checks the gallery narrows and pages without inventing a trade.
 // Section 07 is held to the same rule from the other side: its per-morning rows are drawn from the sealed record, an
 // Astra V2 cell says in words that nothing is published for that model, and the two artefacts it validates but this
 // commit does not carry read as awaiting rather than as zeroes. The per-morning replay is then served at its contracted
 // URL twice: once sealed over this dataset, where its own words fill the outcome cells, and once sealed over another,
 // where it is refused in full and the cells go back to awaiting.
-// It also counts the requests the page makes: its own files, its fonts, the three committed artefacts and the seven
-// optional ones, and nothing else.
+// Section 09 stands apart from all of it: it asks for its own three artefacts under data/standalone-layer1-inputs/, none
+// of which is committed on this branch, so it reads Awaiting, names those three paths and prints no figure.
+// It also counts the requests the page makes: its own files, its fonts, the three committed artefacts, the thirteen
+// optional USD ones and section 09's own three, and nothing else.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -38,7 +40,7 @@ const flat = value => value.replace(/\s+/g, ' ').trim();
 const ready = page => page.waitForFunction(() => /Read from the three committed artefacts/.test(document.getElementById('brStatus').textContent), null, { timeout: 20000 });
 const bodyText = async (page, id) => flat(await page.locator(`#${id}`).innerText());
 
-test('the page draws its seven sections from the three committed artefacts and the seven optional ones, under the shared bar and rail, and asks for nothing else', async () => {
+test('the page draws its nine sections from the three committed artefacts, the thirteen optional USD ones and section 09\'s own three, under the shared bar and rail, and asks for nothing else', async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -46,11 +48,12 @@ test('the page draws its seven sections from the three committed artefacts and t
     const errors = [];
     const outside = [];
     const optional = [];
+    const standalone = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
-      // The per-morning replay and the factor-level audit are absent on this commit, so the browser logs one 404 for
-      // each: that is the awaiting state section 07 names, not a script error, and the requests below prove both were
-      // asked for.
+      // Optional USD artefacts are absent on this commit, and so is section 09's whole package, so the browser logs a
+      // 404 for each: that is the awaiting state sections 07 and 09 name, not a script error, and the requests below
+      // prove every one of them was asked for.
       if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
     });
     page.on('request', request => {
@@ -59,11 +62,18 @@ test('the page draws its seven sections from the three committed artefacts and t
       if (/direction-filtered-l2l|challenger-v2-results|intended-executable-v12|implementation-requirements-v1|challenger-v2-assessment-export|research-led-replay|research-led-factor-audit|four-engine-comparison|coordinator-transfer|cohort-run-8310|cohort-results/.test(url.pathname)) {
         optional.push(url.pathname);
       }
+      if (/standalone-layer1-inputs/.test(url.pathname)) standalone.push(url.pathname);
     });
+    // Section 09's three requests are issued on DOMContentLoaded and settle after the page's own status line, so they
+    // are awaited by URL: the page is only finished when its last section has its answer.
+    const standaloneSettled = ['standalone-l1-results-v1.json', 'standalone-l1-l2l-v1.json', 'standalone-l1-vs-usd-l1-v1.json']
+      .map(name => page.waitForResponse(response => response.url().endsWith('/data/standalone-layer1-inputs/' + name),
+        { timeout: 20000 }));
 
     const response = await page.goto(`http://127.0.0.1:${server.address().port}/backtest-results.html`, { waitUntil: 'load' });
     assert.equal(response.status(), 200);
     await ready(page);
+    await Promise.all(standaloneSettled);
     assert.deepEqual(errors, [], 'the page must open without a script error');
     assert.deepEqual(outside, [], 'the page must fetch nothing outside the repository and its fonts');
     assert.deepEqual(optional.sort(), [
@@ -81,6 +91,11 @@ test('the page draws its seven sections from the three committed artefacts and t
       '/data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-run-8310-record.json',
       '/data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json'
     ], 'the page asks for every optional artefact once and degrades when one is absent');
+    assert.deepEqual(standalone.sort(), [
+      '/data/standalone-layer1-inputs/standalone-l1-l2l-v1.json',
+      '/data/standalone-layer1-inputs/standalone-l1-results-v1.json',
+      '/data/standalone-layer1-inputs/standalone-l1-vs-usd-l1-v1.json'
+    ], 'section 09 asks for its own three artefacts once, and the USD sections ask for none of them');
 
     // One bar, one rail, and the rail entry the button on the control room also offers.
     assert.equal(await page.locator('.topbar.site-nav').count(), 1);
@@ -92,15 +107,16 @@ test('the page draws its seven sections from the three committed artefacts and t
     const mainBox = await page.locator('#backtestResults').boundingBox();
     assert.ok(mainBox.x >= railBox.x + railBox.width - 100, 'the page must sit beside the rail, not under its column');
 
-    // The eight sections, in the agreed order, each with its own host filled.
+    // The nine sections, in the agreed order, each with its own host filled.
     const headings = (await page.locator('.br-section > h2').allInnerTexts()).map(flat);
     assert.deepEqual(headings, [
       '01 Performance overview', '02 Analysis engine comparison', '03 Market performance',
       '04 Strategy performance', '05 Equity curves', '06 Trade replay gallery', '07 Session-level evidence',
-      '08 Four-engine comparison'
+      '08 Four-engine comparison', '09 Standalone Layer 1 baseline'
     ]);
     for (const id of ['brOverviewBody', 'brConditionsBody', 'brMeasuresBody', 'brComparisonBody', 'brMarketsBody',
-      'brStrategiesBody', 'brCurvesBody', 'brGalleryBody', 'brExamplesBody', 'brSessionEvidenceBody', 'brFourEngineBody']) {
+      'brStrategiesBody', 'brCurvesBody', 'brGalleryBody', 'brExamplesBody', 'brSessionEvidenceBody', 'brFourEngineBody',
+      'brStandaloneLayer1Body']) {
       assert.ok(await page.locator(`#${id} > *`).count() > 0, `${id} must be drawn`);
     }
     // The four testing conditions, the words, the selected examples and the private preview pointer.
@@ -181,6 +197,30 @@ test('the page draws its seven sections from the three committed artefacts and t
     assert.equal(/Awaiting the per-morning replay/.test(evidence), false, 'the published replay fills the outcome cells');
     assert.match(evidence, /Per-morning outcomes published in the validated replay: 521 of 585 rows carry an outcome cell/);
     assert.match(evidence, /Input counts and factor rows published in the validated audit: 25 factor rows per morning/);
+
+    // 09 Standalone Layer 1 baseline: no package is published on this branch, so the section reads Awaiting, names the
+    // three paths it would read, and prints no figure, no zero and no table - nothing borrowed from the USD sections.
+    const standaloneText = await bodyText(page, 'brStandaloneLayer1Body');
+    assert.deepEqual(await page.locator('#brStandaloneLayer1Body .br-pill').allTextContents(), ['Awaiting']);
+    assert.match(standaloneText,
+      /The standalone Layer 1 package is not published in this repository: data\/standalone-layer1-inputs\/standalone-l1-results-v1\.json, data\/standalone-layer1-inputs\/standalone-l1-l2l-v1\.json, data\/standalone-layer1-inputs\/standalone-l1-vs-usd-l1-v1\.json are absent, so no figure is drawn here\./);
+    assert.match(standaloneText, /Nothing is substituted for the package/);
+    assert.equal(/\d+(\.\d+)? ?%/.test(standaloneText), false, 'a section awaiting its package prints no percentage');
+    assert.equal(await page.locator('#brStandaloneLayer1Body table').count(), 0,
+      'no table is drawn for a package that is absent');
+    assert.equal(await page.locator('#brStandaloneLayer1Body svg').count(), 0,
+      'no chart is drawn for a package that is absent');
+    assert.equal(await page.locator('#brStandaloneLayer1Body select').count(), 0,
+      'its own filters are not offered until there is a package to filter');
+    assert.equal(await page.locator('#brStandaloneLayer1Body [data-br-standalone-host]').count(), 0,
+      'the host names the section, not the other way round');
+    assert.equal(await page.locator('#brStandaloneLayer1Body').getAttribute('data-br-standalone-host'),
+      'standalone-layer1-baseline', 'the module mounts on its own host and marks it');
+    // The page's own four filters do not reach section 09, and it sets none of them.
+    await page.selectOption('#brMarket', 'EURUSD');
+    assert.equal(await bodyText(page, 'brStandaloneLayer1Body'), standaloneText,
+      'the page-wide market filter leaves section 09 alone');
+    await page.selectOption('#brMarket', 'all');
   } finally {
     await browser.close();
     server.close();
