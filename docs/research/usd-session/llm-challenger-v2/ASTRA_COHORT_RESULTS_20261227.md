@@ -159,6 +159,8 @@ The 88-morning request replaces that arm rather than topping it up.
 | `node scripts/build_usd_llm_challenger_v2_cohort_report.js --check` | ok, report 394,751 B, digest unchanged |
 | `node --test tests/usd_llm_challenger_v2_cohort_report.test.js` | 15 of 15 pass |
 | the six existing challenger suites with it | 82 of 82 pass |
+| `node scripts/test-local.js unit`, this checkout | 2,223 tests, 2,165 pass, 47 fail |
+| the same suite on the parent commit (`90eafa519`), no cohort files | 2,208 tests, 2,149 pass, 48 fail — the same 47 names plus one flaky; none of the 47 is in this lane (controller replay, workflow bundle hashes, lane 2 tickets, older registry digests on this branch's base), and this change adds 15 tests and removes no green one |
 | `ListExecutions workflowId=d4bZMtPctf0q2dh2` after the run | one execution, 8310, success |
 | what was NOT done | no second paid call, no page change, no data file outside this checkout touched |
 
