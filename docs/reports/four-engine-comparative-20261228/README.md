@@ -1,5 +1,9 @@
 # Four-Engine Comparative Backtest Report — review copy v1.0
 
+> Rebuilt as **v1.1** from the sealed 2026-12-28 Data Gatherer package: see
+> `four-engine-comparative-report-v1.1.pdf`, `four-engine-comparative-report-v1.1.html` and `evidence-v1.1/`, built by
+> `scripts/build_four_engine_report_v11.js`. The v1.0 files below are untouched.
+
 Issued 28 December 2026 by the dashboard design lane. Research only: status `REVIEW COPY`, not an owner-approved
 reference. Nothing here calls a model, runs a workflow, changes a data file, changes a published figure or edits the
 Coordinator's dashboard.
@@ -52,6 +56,15 @@ all-25-factor evaluation is specified and PREPARED_NOT_RUN — separate from thi
 node scripts/build_four_engine_report.js                 # write HTML, PDF, evidence and page renders
 node scripts/build_four_engine_report.js --check         # verify the committed copy byte for byte
 node --test tests/four_engine_report.test.js             # the report's guards
+```
+
+The v1.1 rebuild has its own builder, evidence folder and guards, and reads only the sealed 2026-12-28 package
+(`FOUR_ENGINE_SEALED_DIR` points the build at a copy of it elsewhere):
+
+```bash
+node scripts/build_four_engine_report_v11.js             # write the v1.1 HTML, PDF, evidence-v1.1 and page renders
+node scripts/build_four_engine_report_v11.js --check     # verify the committed v1.1 copy byte for byte
+node --test tests/four_engine_report_v11.test.js         # the rebuild's ten guards
 ```
 
 The builder reads nine committed artefacts and refuses to build on a digest mismatch. The challenger arms

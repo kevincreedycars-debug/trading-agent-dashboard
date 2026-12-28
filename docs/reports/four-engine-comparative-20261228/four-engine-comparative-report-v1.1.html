@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Four-Engine Comparative Backtest Report — review copy v1.1, 28 December 2026</title>
+<meta name="description" content="Four-engine comparative backtest report v1.1: the answer, the cross-market view, the strength labels, execution on the identical 88 sessions, the R curves, the reconciliation and the limits — rebuilt from the sealed 2026-12-28 Data Gatherer package.">
+<meta name="generator" content="scripts/build_four_engine_report_v11.js">
+<style>
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1B2330; font-size: 10.4pt; line-height: 1.44;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff;
+  page-break-after: always; break-after: page; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.eyebrow { position: absolute; left: 16mm; top: 15.05mm; right: 16mm;
+  font-size: 8.4pt; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #6B7A8A; line-height: 1.2; }
+.badge { position: absolute; right: 16mm; top: 13.450000000000001mm; font-size: 7.6pt; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; padding: 1.1mm 2.4mm; border: 1.2px solid #7A4D00; color: #7A4D00;
+  background: #fdf3e3; border-radius: 1mm; line-height: 1.1; }
+.badge.blue { border-color: #1F5FA9; color: #1F5FA9; background: #F4F8FD; }
+h1.title { position: absolute; left: 16mm; top: 20.53mm; right: 46mm; margin: 0;
+  font-size: 15.6pt; line-height: 1.25; font-weight: 700; color: #1B2330; }
+.rule { position: absolute; left: 16mm; top: 30.16mm; width: 178mm; height: 1pt; background: #1F5FA9; }
+.lead { position: absolute; left: 16mm; top: 33.48mm; width: 178mm;
+  font-size: 11.4pt; line-height: 1.42; color: #25313F; margin: 0; }
+.content { position: absolute; left: 16mm; top: 55.74mm; width: 178mm;
+  height: 182.73mm; overflow: hidden; }
+.note { position: absolute; left: 16mm; top: 242.7mm; width: 178mm; height: 26.1mm;
+  border-left: 2pt solid #1F5FA9; background: #F4F8FD; padding: 2.2mm 3mm; overflow: hidden; }
+.note.wait { border-left-color: #7A4D00; }
+.note .lbl { font-size: 7.8pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #1F5FA9; margin: 0 0 .9mm; }
+.note.wait .lbl { color: #7A4D00; }
+.note .txt { font-size: 9.6pt; line-height: 1.38; color: #1B2330; margin: 0; }
+.evidence { position: absolute; left: 16mm; top: 274.5mm; width: 178mm;
+  font-size: 8pt; line-height: 1.35; color: #5D6B7A; }
+.evidence .lbl { font-size: 7.4pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #6B7A8A; margin-right: 1.6mm; }
+.evidence a { color: #1F5FA9; text-decoration: none; font-weight: 700; }
+.foot { position: absolute; left: 16mm; right: 16mm; top: 283.8mm; padding-top: 1.1mm;
+  border-top: 1px solid #E3E8EE; display: flex; justify-content: space-between; font-size: 7.8pt; color: #7A8796; }
+h2.sec { font-size: 10.6pt; font-weight: 700; color: #1B2330; margin: 0 0 1.2mm; letter-spacing: .01em; }
+h2.sec .num { display: inline-block; min-width: 6.4mm; color: #1F5FA9; font-size: 7.4pt; letter-spacing: .1em; vertical-align: .4mm; }
+p.sub { font-size: 8.2pt; color: #5D6B7A; margin: 0 0 1.6mm; line-height: 1.35; }
+.stack > * + * { margin-top: 2.6mm; }
+.legend { display: flex; gap: 4mm; align-items: center; font-size: 7.6pt; color: #5D6B7A; margin: 0 0 1.8mm; flex-wrap: wrap; }
+.legend b { color: #1B2330; }
+.keyswatch { display: inline-block; width: 2.6mm; height: 2.6mm; border-radius: .6mm; margin-right: 1.1mm; vertical-align: -.2mm; }
+table.t { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.6pt; line-height: 1.3; }
+table.t th, table.t td { border-bottom: 0.6pt solid #DFE4EA; padding: 1.35mm 1.4mm; vertical-align: top; text-align: left; }
+table.t thead th { background: #F2F5F9; font-size: 7.4pt; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: #6B7A8A; border-bottom: 1pt solid #C9D3DE; padding: 1.2mm 1.4mm; }
+table.t td.r, table.t th.r { text-align: right; }
+table.t td.c, table.t th.c { text-align: center; }
+table.t tr.alt td { background: #FAFBFD; }
+table.t td.k { font-weight: 600; color: #1B2330; }
+table.t .num { font-weight: 700; font-size: 9.6pt; }
+table.t.small { font-size: 7.6pt; }
+table.t.small th, table.t.small td { padding: 1.05mm 1.2mm; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.2mm; }
+.card { border: 0.8pt solid #DFE4EA; border-left: 2pt solid #1B2330; border-radius: 1.4mm; padding: 2mm 2.2mm 1.8mm; background: #fff; }
+.card .en { font-size: 9.6pt; font-weight: 700; color: #1B2330; line-height: 1.2; }
+.card .es { font-size: 7.2pt; color: #5D6B7A; line-height: 1.3; margin-top: .5mm; min-height: 5.2mm; }
+.card .em { font-size: 7.2pt; color: #5D6B7A; line-height: 1.34; margin-top: 1mm; }
+.card .em b { color: #1B2330; font-weight: 600; }
+.tag { display: inline-block; font-size: 6.4pt; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; padding: .45mm 1.3mm;
+  border-radius: .7mm; margin-top: 1.2mm; border: 0.7pt solid; }
+.tag.ok { color: #1F7A44; border-color: #1F7A44; background: #EAF4EE; }
+.tag.wait { color: #7A4D00; border-color: #A5720A; background: #FDF3E3; }
+.tag.na { color: #5D6B7A; border-color: #5D6B7A; background: #F2F5F9; }
+.st { font-size: 6.4pt; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.st.ok { color: #1F7A44; } .st.wait { color: #7A4D00; } .st.na { color: #5D6B7A; }
+.muted { color: #5D6B7A; } .quiet { color: #7A8796; }
+.big { font-size: 15pt; font-weight: 700; line-height: 1.05; color: #1B2330; }
+.mid { font-size: 10pt; font-weight: 700; line-height: 1.1; color: #1B2330; }
+.mini { font-size: 7.6pt; color: #5D6B7A; line-height: 1.3; }
+.tiny { font-size: 7pt; color: #5D6B7A; line-height: 1.32; }
+.bar { position: relative; height: 1.5mm; background: #DBE2EA; border-radius: .4mm; margin-top: .8mm; width: 100%; }
+.bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: .4mm; }
+.bar > em { position: absolute; top: -0.35mm; bottom: -0.35mm; width: 0.5mm; background: #1B2330; }
+.mix { display: flex; height: 1.5mm; width: 100%; border-radius: .4mm; overflow: hidden; background: #DBE2EA; margin-top: .8mm; }
+.mix > i { display: block; height: 100%; }
+figure.chart { margin: 0; border: 0.6pt solid #E3E8EE; border-radius: 1.4mm; padding: 1.4mm 1.6mm 1mm; }
+figure.chart svg { display: block; width: 100%; height: auto; }
+figcaption { font-size: 8.2pt; color: #5D6B7A; padding: 1mm .4mm .2mm; line-height: 1.32; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.grid2wide { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3mm; }
+.tags { display: flex; gap: 1.4mm; flex-wrap: wrap; align-items: center; }
+.eng { display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: .5mm; vertical-align: -.25mm; margin-right: 1mm; }
+.list { margin: 0; padding-left: 3.6mm; }
+.list li { margin-bottom: 1.5mm; font-size: 7.8pt; line-height: 1.36; }
+.card .en { font-size: 9.2pt; }
+.kv { display: grid; grid-template-columns: 34mm 1fr; gap: 1.1mm 2.4mm; font-size: 8.2pt; margin: 0; }
+.kv dt { color: #5D6B7A; } .kv dd { margin: 0; color: #1B2330; }
+.callout { border-left: 2pt solid #1F5FA9; background: #F4F8FD; padding: 2mm 3mm; }
+.callout.wait { border-left-color: #7A4D00; }
+.callout .lbl { font-size: 7.8pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #1F5FA9; margin: 0 0 .8mm; }
+.callout.wait .lbl { color: #7A4D00; }
+.callout .txt { font-size: 8.4pt; line-height: 1.38; color: #1B2330; margin: 0; }
+table.t.tight th, table.t.tight td { padding: .8mm 1.1mm; }
+table.t.tight { font-size: 7.2pt; }
+table.t.xs { font-size: 7pt; }
+table.t.xs th, table.t.xs td { padding: .7mm 1mm; }
+table.t thead th { white-space: normal; }
+</style>
+</head>
+<body>
+<section class="page" id="FEC-R01" data-page="FEC-R01">
+<div class="eyebrow">FEC-R01 · USD session · Four-engine comparative · rebuild</div>
+<div class="badge">Review copy</div>
+<h1 class="title">The answer: four engines on one sealed package, and no separable winner</h1>
+<div class="rule"></div>
+<p class="lead">The Data Gatherer's sealed 28 December package scores four USD engines on one frozen contract. On the identical 88-session frame the four DXY accuracies run from 42.19 % to 49.35 %, no engine's Wilson lower bound clears another's point accuracy, and of the eight execution arms only one ends above zero.</p>
+<div class="content"><div class="stack">
+<div class="cards"><div class="card" style="border-left-color:#1B2330">
+<div class="en"><span class="eng" style="background:#1B2330"></span>A · Live Layer 1 (USD 24H)</div>
+<div class="es">88-session union · 85 calls · 85 approved days</div>
+<div class="em"><b>DXY 49.35 %</b> · 38/77 scored · Wilson ≥ 38.48 %</div>
+<div class="em">5R / 3R net R: <b>−19.90</b> / <b>−38.63</b></div>
+</div>
+<div class="card" style="border-left-color:#5B3FD1">
+<div class="en"><span class="eng" style="background:#5B3FD1"></span>B · Equal-weighted baseline (v12 book)</div>
+<div class="es">88-session union · 88 calls · 14 approved days</div>
+<div class="em"><b>DXY 43.75 %</b> · 35/80 scored · Wilson ≥ 33.41 %</div>
+<div class="em">5R / 3R net R: <b>+4.39</b> / <b>−4.23</b></div>
+</div>
+<div class="card" style="border-left-color:#1F5FA9">
+<div class="en"><span class="eng" style="background:#1F5FA9"></span>C · Research-led programmatic</div>
+<div class="es">88-session union · 82 calls · 77 approved days</div>
+<div class="em"><b>DXY 45.95 %</b> · 34/74 scored · Wilson ≥ 35.07 %</div>
+<div class="em">5R / 3R net R: <b>−9.23</b> / <b>−3.79</b></div>
+</div>
+<div class="card" style="border-left-color:#0F766E">
+<div class="en"><span class="eng" style="background:#0F766E"></span>D · Independent Astra (run 8310)</div>
+<div class="es">88-session union · 69 calls · 26 approved days</div>
+<div class="em"><b>DXY 42.19 %</b> · 27/64 scored · Wilson ≥ 30.87 %</div>
+<div class="em">5R / 3R net R: <b>−47.20</b> / <b>−35.63</b></div>
+</div></div>
+<h2 class="sec"><span class="num">01</span>DXY directional accuracy on both frames, with its denominator</h2>
+<table class="t small">
+<colgroup><col style="width:8%"><col style="width:13%"><col style="width:9%"><col style="width:24%"><col style="width:13%"><col style="width:15%"><col style="width:18%"></colgroup>
+<thead><tr><th>Engine</th><th>Frame</th><th class="r">Calls</th><th>DXY accuracy (hit / scored)</th><th class="r">Wilson ≥ 95&nbsp;%</th><th class="r">Approved days</th><th class="r">Approved DXY accuracy</th></tr></thead>
+<tbody>
+<tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>521 sessions</td><td class="r">507</td>
+<td><b>50.55 %</b><span class="mini"> 184/364</span></td>
+<td class="r">45.43 %</td><td class="r">507</td><td class="r">50.55 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>521 sessions</td><td class="r">109</td>
+<td><b>44.05 %</b><span class="mini"> 37/84</span></td>
+<td class="r">33.92 %</td><td class="r">17</td><td class="r">33.33 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td>521 sessions</td><td class="r">196</td>
+<td><b>50.00 %</b><span class="mini"> 70/140</span></td>
+<td class="r">41.83 %</td><td class="r">189</td><td class="r">50.00 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>88 union</td><td class="r">85</td>
+<td><b>49.35 %</b><span class="mini"> 38/77</span></td>
+<td class="r">38.48 %</td><td class="r">85</td><td class="r">49.35 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>88 union</td><td class="r">88</td>
+<td><b>43.75 %</b><span class="mini"> 35/80</span></td>
+<td class="r">33.41 %</td><td class="r">14</td><td class="r">33.33 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td>88 union</td><td class="r">82</td>
+<td><b>45.95 %</b><span class="mini"> 34/74</span></td>
+<td class="r">35.07 %</td><td class="r">77</td><td class="r">46.38 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>88 union</td><td class="r">69</td>
+<td><b>42.19 %</b><span class="mini"> 27/64</span></td>
+<td class="r">30.87 %</td><td class="r">26</td><td class="r">54.17 %</td></tr>
+</tbody></table>
+<p class="sub">A, B and C answer all 521 sessions; D the 88-morning union only, the identical frame. Approved days are each engine's own gate, never like-for-like.</p>
+<h2 class="sec"><span class="num">02</span>The four owner questions, answered on the sealed package</h2>
+<table class="t small xs"><colgroup><col style="width:22%"><col style="width:65%"><col style="width:13%"></colgroup>
+<thead><tr><th>Question</th><th>What the sealed package shows</th><th class="r">See page</th></tr></thead>
+<tbody><tr><td class="k">Which engine called DXY best?</td><td><span class="eng" style="background:#1B2330"></span><b>A</b> leads on both frames — 50.55 % on 521 sessions, 49.35 % on the 88 union — but on neither frame does its Wilson 95&nbsp;% lower bound (45.43 % and 38.48 %) clear the best point accuracy of another engine (50.00 % and 45.95 %). The four are not separable on this evidence.</td><td class="r"><span class="mini">1</span></td></tr>
+<tr><td class="k">Does the DXY order carry to the traded markets?</td><td>No. The leader changes by market: DXY A, EURUSD A, XAUUSD D, NAS100 C, BTCUSD B on the 88 union. A's own four traded-market accuracies run from 44.44 % to 57.97 %.</td><td class="r"><span class="mini">2</span></td></tr>
+<tr><td class="k">Do the higher bands call or trade better?</td><td>No. In every engine that labels strength the top band is not the most accurate on DXY (A's WEAK band is its best at 60.61 %). In execution A's VERY_STRONG band turns 113 of its 152 orders for −29.40 R, its worst band, while its WEAK band turns 12 orders for +10.81 R.</td><td class="r"><span class="mini">3</span></td></tr>
+<tr><td class="k">What did the frozen rule return?</td><td>On the identical 88 sessions at FTMO MT5 ticks, max-opportunity gate, 5R net R: A −19.90, B +4.39, C −9.23, D −47.20. On the 3R rule: A −38.63, B −4.23, C −3.79, D −35.63. 1 of the eight arms ends above zero.</td><td class="r"><span class="mini">4–5</span></td></tr></tbody></table>
+</div></div>
+<div class="note"><p class="lbl">The verdict</p><p class="txt">Descriptive comparison on sealed evidence, not a validated replacement. No engine is shown to be the better caller, no rule or model is approved, no position or order follows, and no figure here is an edge claim. The v1.0 files are untouched; the owner chooses which engine, if any, becomes the reference for the next phase.</p></div>
+<div class="evidence"><span class="lbl">Evidence</span><a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-evidence-summary-v1.json">sealed evidence summary</a> · <a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-execution-v1.json">execution ledger</a></div>
+<div class="foot"><span>Four-Engine Comparative Backtest Report · Review copy · v1.1 · 28 December 2026 · rebuild from the sealed package</span><span>FEC-R01 · 1 / 8</span></div>
+</section>
+<section class="page" id="FEC-R02" data-page="FEC-R02">
+<div class="eyebrow">FEC-R02 · USD session · Four-engine comparative · rebuild</div>
+<div class="badge">Review copy</div>
+<h1 class="title">Cross-market: the DXY order does not carry into a stable ranking</h1>
+<div class="rule"></div>
+<p class="lead">The identical 88 sessions scored on all five markets: the leader changes by market — DXY A, EURUSD A, XAUUSD D, NAS100 C, BTCUSD B — and no gap on any market clears the Wilson bound printed beside it.</p>
+<div class="content"><div class="stack">
+<div class="legend"><span><span class="keyswatch" style="background:#1B2330"></span><b>A</b> Live Layer 1 (USD 24H)</span><span><span class="keyswatch" style="background:#5B3FD1"></span><b>B</b> Equal-weighted baseline (v12 book)</span><span><span class="keyswatch" style="background:#1F5FA9"></span><b>C</b> Research-led programmatic</span><span><span class="keyswatch" style="background:#0F766E"></span><b>D</b> Independent Astra (run 8310)</span></div>
+<figure class="chart"><svg viewBox="0 0 500 148" role="img" aria-label="Directional accuracy on the identical 88 sessions: four engines, five markets"><text x="4.0" y="10.0" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="7.6" fill="#1B2330" font-weight="700" text-anchor="start" opacity="1">Directional accuracy on the identical 88 sessions: four engines, five markets</text><line x1="62.0" y1="14" x2="62.0" y2="136.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="62.0" y="144.0" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">0%</text><line x1="151.5" y1="14" x2="151.5" y2="136.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="151.5" y="144.0" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">25%</text><line x1="241.0" y1="14" x2="241.0" y2="136.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="241.0" y="144.0" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">50%</text><line x1="330.5" y1="14" x2="330.5" y2="136.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="330.5" y="144.0" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">75%</text><line x1="420.0" y1="14" x2="420.0" y2="136.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="420.0" y="144.0" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">100%</text><text x="4.0" y="23.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="8" fill="#1B2330" font-weight="700" text-anchor="start" opacity="1">DXY</text><text x="4.0" y="32.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="start" opacity="1">64–80 scored</text><rect x="62" y="18.0" width="176.7" height="2.4" rx="0.8" fill="#1B2330"/><text x="241.7" y="19.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">A 49.4 %</text><rect x="62" y="22.0" width="156.6" height="2.4" rx="0.8" fill="#5B3FD1"/><text x="221.6" y="23.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">B 43.8 %</text><rect x="62" y="26.0" width="164.5" height="2.4" rx="0.8" fill="#1F5FA9"/><text x="229.5" y="27.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">C 46.0 %</text><rect x="62" y="30.0" width="151.0" height="2.4" rx="0.8" fill="#0F766E"/><text x="216.0" y="31.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">D 42.2 %</text><line x1="4" y1="36.5" x2="496" y2="36.5" stroke="#EEF1F5" stroke-width="0.5"/><text x="4.0" y="47.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="8" fill="#1B2330" font-weight="700" text-anchor="start" opacity="1">EURUSD</text><text x="4.0" y="56.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="start" opacity="1">48–64 scored</text><rect x="62" y="42.0" width="196.3" height="2.4" rx="0.8" fill="#1B2330"/><text x="261.3" y="43.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">A 54.8 %</text><rect x="62" y="46.0" width="179.0" height="2.4" rx="0.8" fill="#5B3FD1"/><text x="244.0" y="47.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">B 50.0 %</text><rect x="62" y="50.0" width="176.1" height="2.4" rx="0.8" fill="#1F5FA9"/><text x="241.1" y="51.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">C 49.2 %</text><rect x="62" y="54.0" width="164.1" height="2.4" rx="0.8" fill="#0F766E"/><text x="229.1" y="55.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">D 45.8 %</text><line x1="4" y1="60.5" x2="496" y2="60.5" stroke="#EEF1F5" stroke-width="0.5"/><text x="4.0" y="71.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="8" fill="#1B2330" font-weight="700" text-anchor="start" opacity="1">XAUUSD</text><text x="4.0" y="80.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="start" opacity="1">56–72 scored</text><rect x="62" y="66.0" width="207.5" height="2.4" rx="0.8" fill="#1B2330"/><text x="272.5" y="67.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">A 58.0 %</text><rect x="62" y="70.0" width="198.9" height="2.4" rx="0.8" fill="#5B3FD1"/><text x="263.9" y="71.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">B 55.6 %</text><rect x="62" y="74.0" width="200.7" height="2.4" rx="0.8" fill="#1F5FA9"/><text x="265.7" y="75.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">C 56.1 %</text><rect x="62" y="78.0" width="211.0" height="2.4" rx="0.8" fill="#0F766E"/><text x="276.0" y="79.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">D 58.9 %</text><line x1="4" y1="84.5" x2="496" y2="84.5" stroke="#EEF1F5" stroke-width="0.5"/><text x="4.0" y="95.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="8" fill="#1B2330" font-weight="700" text-anchor="start" opacity="1">NAS100</text><text x="4.0" y="104.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="start" opacity="1">59–75 scored</text><rect x="62" y="90.0" width="159.1" height="2.4" rx="0.8" fill="#1B2330"/><text x="224.1" y="91.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">A 44.4 %</text><rect x="62" y="94.0" width="190.9" height="2.4" rx="0.8" fill="#5B3FD1"/><text x="255.9" y="95.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">B 53.3 %</text><rect x="62" y="98.0" width="194.4" height="2.4" rx="0.8" fill="#1F5FA9"/><text x="259.4" y="99.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">C 54.3 %</text><rect x="62" y="102.0" width="127.4" height="2.4" rx="0.8" fill="#0F766E"/><text x="192.4" y="103.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">D 35.6 %</text><line x1="4" y1="108.5" x2="496" y2="108.5" stroke="#EEF1F5" stroke-width="0.5"/><text x="4.0" y="119.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="8" fill="#1B2330" font-weight="700" text-anchor="start" opacity="1">BTCUSD</text><text x="4.0" y="128.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.6" fill="#5D6B7A" font-weight="400" text-anchor="start" opacity="1">54–64 scored</text><rect x="62" y="114.0" width="170.5" height="2.4" rx="0.8" fill="#1B2330"/><text x="235.5" y="115.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">A 47.6 %</text><rect x="62" y="118.0" width="179.0" height="2.4" rx="0.8" fill="#5B3FD1"/><text x="244.0" y="119.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">B 50.0 %</text><rect x="62" y="122.0" width="166.6" height="2.4" rx="0.8" fill="#1F5FA9"/><text x="231.6" y="123.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">C 46.5 %</text><rect x="62" y="126.0" width="152.5" height="2.4" rx="0.8" fill="#0F766E"/><text x="217.5" y="127.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.9" fill="#1B2330" font-weight="600" text-anchor="start" opacity="1">D 42.6 %</text><line x1="4" y1="132.5" x2="496" y2="132.5" stroke="#EEF1F5" stroke-width="0.5"/></svg><figcaption>Identical 88 sessions; each bar is one engine's directional accuracy on that market. Denominators differ by engine and both tables below carry them.</figcaption></figure>
+<h2 class="sec"><span class="num">01</span>The long window (521 sessions): three engines across five markets</h2>
+<table class="t small xs">
+<colgroup><col style="width:9%"><col style="width:18.2%"><col style="width:18.2%"><col style="width:18.2%"><col style="width:18.2%"><col style="width:18.2%"></colgroup>
+<thead><tr><th>Engine</th><th>DXY</th><th>EURUSD</th><th>XAUUSD</th><th>NAS100</th><th>BTCUSD</th></tr></thead>
+<tbody><tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td><b>50.55 %</b><span class="mini"> 184/364 · ≥ 45.43 %</span></td><td><b>52.38 %</b><span class="mini"> 165/315 · ≥ 46.87 %</span></td><td><b>51.98 %</b><span class="mini"> 223/429 · ≥ 47.26 %</span></td><td><b>51.24 %</b><span class="mini"> 207/404 · ≥ 46.37 %</span></td><td><b>47.43 %</b><span class="mini"> 175/369 · ≥ 42.38 %</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td><b>44.05 %</b><span class="mini"> 37/84 · ≥ 33.92 %</span></td><td><b>46.38 %</b><span class="mini"> 32/69 · ≥ 35.11 %</span></td><td><b>58.82 %</b><span class="mini"> 50/85 · ≥ 48.20 %</span></td><td><b>51.69 %</b><span class="mini"> 46/89 · ≥ 41.45 %</span></td><td><b>49.37 %</b><span class="mini"> 39/79 · ≥ 38.63 %</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td><b>50.00 %</b><span class="mini"> 70/140 · ≥ 41.83 %</span></td><td><b>49.57 %</b><span class="mini"> 57/115 · ≥ 40.59 %</span></td><td><b>50.64 %</b><span class="mini"> 79/156 · ≥ 42.87 %</span></td><td><b>50.90 %</b><span class="mini"> 85/167 · ≥ 43.38 %</span></td><td><b>48.97 %</b><span class="mini"> 71/145 · ≥ 40.96 %</span></td></tr></tbody></table>
+<p class="sub">521-session window, calls A 507 / B 109 / C 196. Cell: accuracy, hit / scored, Wilson bound; D does not answer this window.</p>
+<h2 class="sec"><span class="num">02</span>Fair same-day: the balanced cohorts, restricted to dates every engine scored</h2>
+<table class="t small xs">
+<colgroup><col style="width:15%"><col style="width:11%"><col style="width:18.5%"><col style="width:18.5%"><col style="width:18.5%"><col style="width:18.5%"></colgroup>
+<thead><tr><th>Market</th><th class="r">Common scored</th><th class="r">A</th><th class="r">B</th><th class="r">C</th><th class="r">D</th></tr></thead>
+<tbody><tr><td class="k">DXY</td><td class="r">48 of 64</td><td class="r"><b>43.75 %</b><div class="mini">21/48 · ≥ 30.70 %</div></td><td class="r"><b>50.00 %</b><div class="mini">24/48 · ≥ 36.39 %</div></td><td class="r"><b>47.92 %</b><div class="mini">23/48 · ≥ 34.47 %</div></td><td class="r"><b>41.67 %</b><div class="mini">20/48 · ≥ 28.85 %</div></td></tr>
+<tr><td class="k">EURUSD</td><td class="r">46 of 64</td><td class="r"><b>45.65 %</b><div class="mini">21/46 · ≥ 32.15 %</div></td><td class="r"><b>47.83 %</b><div class="mini">22/46 · ≥ 34.12 %</div></td><td class="r"><b>43.48 %</b><div class="mini">20/46 · ≥ 30.21 %</div></td><td class="r"><b>43.48 %</b><div class="mini">20/46 · ≥ 30.21 %</div></td></tr>
+<tr><td class="k">XAUUSD</td><td class="r">45 of 64</td><td class="r"><b>55.56 %</b><div class="mini">25/45 · ≥ 41.18 %</div></td><td class="r"><b>48.89 %</b><div class="mini">22/45 · ≥ 34.96 %</div></td><td class="r"><b>51.11 %</b><div class="mini">23/45 · ≥ 37.00 %</div></td><td class="r"><b>53.33 %</b><div class="mini">24/45 · ≥ 39.08 %</div></td></tr>
+<tr><td class="k">NAS100</td><td class="r">50 of 64</td><td class="r"><b>38.00 %</b><div class="mini">19/50 · ≥ 25.86 %</div></td><td class="r"><b>46.00 %</b><div class="mini">23/50 · ≥ 32.97 %</div></td><td class="r"><b>48.00 %</b><div class="mini">24/50 · ≥ 34.80 %</div></td><td class="r"><b>32.00 %</b><div class="mini">16/50 · ≥ 20.76 %</div></td></tr>
+<tr><td class="k">BTCUSD</td><td class="r">50 of 64</td><td class="r"><b>42.00 %</b><div class="mini">21/50 · ≥ 29.38 %</div></td><td class="r"><b>48.00 %</b><div class="mini">24/50 · ≥ 34.80 %</div></td><td class="r"><b>44.00 %</b><div class="mini">22/50 · ≥ 31.16 %</div></td><td class="r"><b>42.00 %</b><div class="mini">21/50 · ≥ 29.38 %</div></td></tr></tbody></table>
+<p class="sub">Five balanced 32/32 cohorts (64 dates each), restricted to the dates every engine scored on that market. On DXY only 48 of 64 dates are common (16 no call). On the common dates the order moves: B leads DXY at 50.00 %, A is 43.75 %.</p>
+</div></div>
+<div class="note"><p class="lbl">How to read the spreads</p><p class="txt">Accuracy is measured on the declared benchmark at the frozen flat band, not on a tradeable price, and denominators differ by engine because abstentions differ. On none of the five markets does any engine's Wilson lower bound clear the best point accuracy of the other three: no market ranking is established here.</p></div>
+<div class="evidence"><span class="lbl">Evidence</span><a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-evidence-summary-v1.json">sealed evidence summary</a></div>
+<div class="foot"><span>Four-Engine Comparative Backtest Report · Review copy · v1.1 · 28 December 2026 · rebuild from the sealed package</span><span>FEC-R02 · 2 / 8</span></div>
+</section>
+<section class="page" id="FEC-R03" data-page="FEC-R03">
+<div class="eyebrow">FEC-R03 · USD session · Four-engine comparative · rebuild</div>
+<div class="badge">Review copy</div>
+<h1 class="title">Strength labels: three scales, none harmonised, and the top band is not the best</h1>
+<div class="rule"></div>
+<p class="lead">A labels WEAK to VERY_STRONG, B and D print a band 1–5, C emits no band at all (NOT_CALIBRATED). Printed as the engines hold them — never averaged, never read as a probability — the highest band is not the most accurate in any engine that has one, and in execution it is A's worst.</p>
+<div class="content"><div class="stack">
+<h2 class="sec"><span class="num">01</span>DXY accuracy by each engine's own strength label</h2>
+<table class="t small xs">
+<colgroup><col style="width:8%"><col style="width:20%"><col style="width:8%"><col style="width:9%"><col style="width:37%"><col style="width:18%"></colgroup>
+<thead><tr><th>Engine</th><th>Band as printed</th><th>Frame</th><th class="r">Calls</th><th>DXY accuracy (hit / scored)</th><th class="r">Wilson ≥ 95&nbsp;%</th></tr></thead>
+<tbody><tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>WEAK</td><td>521</td><td class="r">46</td>
+<td><b>60.61 %</b><span class="mini"> 20/33</span></td>
+<td class="r">43.68 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>MODERATE</td><td>521</td><td class="r">22</td>
+<td><b>52.94 %</b><span class="mini"> 9/17</span></td>
+<td class="r">30.96 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>STRONG</td><td>521</td><td class="r">66</td>
+<td><b>50.00 %</b><span class="mini"> 24/48</span></td>
+<td class="r">36.39 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>VERY STRONG</td><td>521</td><td class="r">373</td>
+<td><b>49.25 %</b><span class="mini"> 131/266</span></td>
+<td class="r">43.29 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>1</td><td>521</td><td class="r">15</td>
+<td><b>53.85 %</b><span class="mini"> 7/13</span></td>
+<td class="r">29.14 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>2</td><td>521</td><td class="r">65</td>
+<td><b>44.00 %</b><span class="mini"> 22/50</span></td>
+<td class="r">31.16 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>3</td><td>521</td><td class="r">25</td>
+<td><b>44.44 %</b><span class="mini"> 8/18</span></td>
+<td class="r">24.56 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>4</td><td>521</td><td class="r">4</td>
+<td><b>0.00 %</b><span class="mini"> 0/3</span></td>
+<td class="r">0.00 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>1</td><td>88</td><td class="r">14</td>
+<td><b>41.67 %</b><span class="mini"> 5/12</span></td>
+<td class="r">19.33 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>2</td><td>88</td><td class="r">25</td>
+<td><b>37.50 %</b><span class="mini"> 9/24</span></td>
+<td class="r">21.16 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>3</td><td>88</td><td class="r">23</td>
+<td><b>39.13 %</b><span class="mini"> 9/23</span></td>
+<td class="r">22.16 %</td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>4</td><td>88</td><td class="r">7</td>
+<td><b>80.00 %</b><span class="mini"> 4/5</span></td>
+<td class="r">37.55 %</td></tr></tbody></table>
+<p class="sub">A's labels are the node's verdict_strength: the node own verdict_strength: |net edge| &gt;= 40 VERY_STRONG, &gt;= 25 STRONG, &gt;= 15 MODERATE, else WEAK. B and D print a band 1–5, and band 5 is never observed in either frame. C emits no band: band_status NOT_CALIBRATED on its 196 DXY calls.</p>
+<h2 class="sec"><span class="num">02</span>What the strength label actually is, engine by engine</h2>
+<table class="t small xs">
+<colgroup><col style="width:6%"><col style="width:38%"><col style="width:8%"><col style="width:9%"><col style="width:39%"></colgroup>
+<thead><tr><th>Engine</th><th>Scale the engine uses</th><th class="r">Calls</th><th class="r">Mean</th><th>Distribution over its calls</th></tr></thead>
+<tbody><tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>0-100: the exported node own conviction (winning-side argument %)</td><td class="r">507</td><td class="r">83.75</td><td>VERY_STRONG 373 · MODERATE 22 · WEAK 46 · STRONG 66</td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>band 1-5 (the frozen rulebook band; not calibrated)</td><td class="r">109</td><td class="r">—</td><td>1 15 · 2 65 · 3 25 · 4 4</td></tr>
+<tr><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td>none</td><td class="r">196</td><td class="r">—</td><td><span class="muted">NOT_CALIBRATED — no band, no confidence invented</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>conviction 1-5 (the analyst own, Astra run 8310)</td><td class="r">69</td><td class="r">2.33</td><td>1 14 · 2 25 · 3 23 · 4 7</td></tr></tbody></table>
+<h2 class="sec"><span class="num">03</span>C: raw-score strength, separately labelled</h2>
+<table class="t small xs">
+<colgroup><col style="width:22%"><col style="width:10%"><col style="width:12%"><col style="width:12%"><col style="width:24%"><col style="width:20%"></colgroup>
+<thead><tr><th>|score| / deadband</th><th class="r">Calls</th><th class="r">Share of calls</th><th>DXY hit / scored</th><th>DXY accuracy</th><th class="r">Wilson ≥ 95&nbsp;%</th></tr></thead>
+<tbody><tr><td class="k">tau to 2tau</td><td class="r">7</td><td class="r">3.57 %</td><td>1/3</td>
+<td><b>33.33 %</b><span class="mini"> 1/3</span></td>
+<td class="r">6.15 %</td></tr>
+<tr><td class="k">2tau to 3tau</td><td class="r">10</td><td class="r">5.10 %</td><td>5/6</td>
+<td><b>83.33 %</b><span class="mini"> 5/6</span></td>
+<td class="r">43.65 %</td></tr>
+<tr><td class="k">3tau to 4tau</td><td class="r">8</td><td class="r">4.08 %</td><td>4/5</td>
+<td><b>80.00 %</b><span class="mini"> 4/5</span></td>
+<td class="r">37.55 %</td></tr>
+<tr><td class="k">4tau to 8tau</td><td class="r">23</td><td class="r">11.73 %</td><td>7/15</td>
+<td><b>46.67 %</b><span class="mini"> 7/15</span></td>
+<td class="r">24.81 %</td></tr>
+<tr><td class="k">8tau to 16tau</td><td class="r">59</td><td class="r">30.10 %</td><td>22/44</td>
+<td><b>50.00 %</b><span class="mini"> 22/44</span></td>
+<td class="r">35.83 %</td></tr>
+<tr><td class="k">16tau and above</td><td class="r">89</td><td class="r">45.41 %</td><td>31/67</td>
+<td><b>46.27 %</b><span class="mini"> 31/67</span></td>
+<td class="r">34.86 %</td></tr></tbody></table>
+<p class="sub">τ = 0.25, declared in the model's own thresholds; 196 calls in the window. the model emits no conviction, its band status is NOT_CALIBRATED, and no threshold was chosen against an outcome.</p>
+</div></div>
+<div class="note"><p class="lbl">Not a probability, not comparable</p><p class="txt">No scale is converted into another. A's 0–100 conviction is the node's winning-side argument, B's band the frozen rulebook's and uncalibrated, D's the analyst's own, C's null (NOT_CALIBRATED), its raw-score bins a magnitude, not a confidence. No band figure is read as a probability.</p></div>
+<div class="evidence"><span class="lbl">Evidence</span><a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-evidence-summary-v1.json">sealed evidence summary</a></div>
+<div class="foot"><span>Four-Engine Comparative Backtest Report · Review copy · v1.1 · 28 December 2026 · rebuild from the sealed package</span><span>FEC-R03 · 3 / 8</span></div>
+</section>
+<section class="page" id="FEC-R04" data-page="FEC-R04">
+<div class="eyebrow">FEC-R04 · USD session · Four-engine comparative · rebuild</div>
+<div class="badge">Review copy</div>
+<h1 class="title">Execution: one frozen rule geometry, two gates, and one positive 5R arm</h1>
+<div class="rule"></div>
+<p class="lead">All four engines trade the same 88 sessions on the frozen ladder grid at FTMO MT5 ticks. Under max_opportunity at 5R only B ends above zero; 24 of A's 140 fills were still open at the window's end. The only engines with any positive cell on this frame are B.</p>
+<div class="content"><div class="stack">
+<h2 class="sec"><span class="num">01</span>Gate 1 — max_opportunity: every eligible setup on the called side</h2>
+<table class="t small xs">
+<colgroup><col style="width:7%"><col style="width:11%"><col style="width:9%"><col style="width:8%"><col style="width:6%"><col style="width:14%"><col style="width:11%"><col style="width:10%"><col style="width:5%"><col style="width:19%"></colgroup>
+<thead><tr><th>Engine</th><th>Rule</th><th class="r">Eligible</th><th class="r">Orders</th><th class="r">Fills</th><th class="r">Win/loss/open</th><th class="r">Closed WR</th><th class="r">Net R</th><th class="r">PF</th><th class="r">Max drawdown</th></tr></thead>
+<tbody><tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>Full L2L 5R</td>
+<td class="r">1779</td><td class="r">152</td><td class="r">140</td>
+<td class="r">12 / 104 / 24</td><td class="r">10.34 %</td>
+<td class="r"><b>−19.90</b></td><td class="r">0.577</td>
+<td class="r">26.73 R <span class="mini">· 26.21 %</span></td></tr>
+<tr class="alt"><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>Half L2L 3R</td>
+<td class="r">3617</td><td class="r">167</td><td class="r">145</td>
+<td class="r">25 / 116 / 4</td><td class="r">17.73 %</td>
+<td class="r"><b>−38.63</b></td><td class="r">0.642</td>
+<td class="r">46.86 R <span class="mini">· 45.49 %</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>Full L2L 5R</td>
+<td class="r">1860</td><td class="r">149</td><td class="r">135</td>
+<td class="r">15 / 96 / 24</td><td class="r">13.51 %</td>
+<td class="r"><b>+4.39</b></td><td class="r">0.781</td>
+<td class="r">22.56 R <span class="mini">· 18.81 %</span></td></tr>
+<tr class="alt"><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>Half L2L 3R</td>
+<td class="r">3760</td><td class="r">169</td><td class="r">144</td>
+<td class="r">33 / 106 / 5</td><td class="r">23.74 %</td>
+<td class="r"><b>−4.23</b></td><td class="r">0.934</td>
+<td class="r">25.46 R <span class="mini">· 24.72 %</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td>Full L2L 5R</td>
+<td class="r">1742</td><td class="r">141</td><td class="r">130</td>
+<td class="r">13 / 95 / 22</td><td class="r">12.04 %</td>
+<td class="r"><b>−9.23</b></td><td class="r">0.684</td>
+<td class="r">31.31 R <span class="mini">· 27.20 %</span></td></tr>
+<tr class="alt"><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td>Half L2L 3R</td>
+<td class="r">3520</td><td class="r">159</td><td class="r">139</td>
+<td class="r">32 / 102 / 5</td><td class="r">23.88 %</td>
+<td class="r"><b>−3.79</b></td><td class="r">0.934</td>
+<td class="r">24.02 R <span class="mini">· 23.32 %</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>Full L2L 5R</td>
+<td class="r">1470</td><td class="r">132</td><td class="r">121</td>
+<td class="r">6 / 93 / 22</td><td class="r">6.06 %</td>
+<td class="r"><b>−47.20</b></td><td class="r">0.323</td>
+<td class="r">50.08 R <span class="mini">· 49.10 %</span></td></tr>
+<tr class="alt"><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>Half L2L 3R</td>
+<td class="r">2962</td><td class="r">142</td><td class="r">126</td>
+<td class="r">21 / 101 / 4</td><td class="r">17.21 %</td>
+<td class="r"><b>−35.63</b></td><td class="r">0.619</td>
+<td class="r">38.86 R <span class="mini">· 37.73 %</span></td></tr></tbody></table>
+<p class="sub">max_opportunity takes every eligible setup on the called side; arming first_per_pair caps one order per lane-session.</p>
+<h2 class="sec"><span class="num">02</span>Gate 2 — native_approval: only each engine's own approved days</h2>
+<table class="t small xs">
+<colgroup><col style="width:7%"><col style="width:11%"><col style="width:9%"><col style="width:8%"><col style="width:6%"><col style="width:14%"><col style="width:11%"><col style="width:10%"><col style="width:5%"><col style="width:19%"></colgroup>
+<thead><tr><th>Engine</th><th>Rule</th><th class="r">Eligible</th><th class="r">Orders</th><th class="r">Fills</th><th class="r">Win/loss/open</th><th class="r">Closed WR</th><th class="r">Net R</th><th class="r">PF</th><th class="r">Max drawdown</th></tr></thead>
+<tbody><tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>Full L2L 5R</td>
+<td class="r">1779</td><td class="r">152</td><td class="r">140</td>
+<td class="r">12 / 104 / 24</td><td class="r">10.34 %</td>
+<td class="r"><b>−19.90</b></td><td class="r">0.577</td>
+<td class="r">26.73 R <span class="mini">· 26.21 %</span></td></tr>
+<tr class="alt"><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td>Half L2L 3R</td>
+<td class="r">3617</td><td class="r">167</td><td class="r">145</td>
+<td class="r">25 / 116 / 4</td><td class="r">17.73 %</td>
+<td class="r"><b>−38.63</b></td><td class="r">0.642</td>
+<td class="r">46.86 R <span class="mini">· 45.49 %</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>Full L2L 5R</td>
+<td class="r">331</td><td class="r">23</td><td class="r">20</td>
+<td class="r">3 / 14 / 3</td><td class="r">17.65 %</td>
+<td class="r"><b>+1.11</b></td><td class="r">1.071</td>
+<td class="r">10.83 R <span class="mini">· 9.67 %</span></td></tr>
+<tr class="alt"><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td>Half L2L 3R</td>
+<td class="r">644</td><td class="r">28</td><td class="r">25</td>
+<td class="r">3 / 21 / 1</td><td class="r">12.50 %</td>
+<td class="r"><b>−12.77</b></td><td class="r">0.429</td>
+<td class="r">16.77 R <span class="mini">· 16.12 %</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td>Full L2L 5R</td>
+<td class="r">1617</td><td class="r">135</td><td class="r">125</td>
+<td class="r">13 / 91 / 21</td><td class="r">12.50 %</td>
+<td class="r"><b>−6.06</b></td><td class="r">0.714</td>
+<td class="r">29.70 R <span class="mini">· 25.50 %</span></td></tr>
+<tr class="alt"><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td>Half L2L 3R</td>
+<td class="r">3303</td><td class="r">153</td><td class="r">134</td>
+<td class="r">29 / 100 / 5</td><td class="r">22.48 %</td>
+<td class="r"><b>−10.79</b></td><td class="r">0.864</td>
+<td class="r">26.02 R <span class="mini">· 25.26 %</span></td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>Full L2L 5R</td>
+<td class="r">509</td><td class="r">47</td><td class="r">43</td>
+<td class="r">3 / 30 / 10</td><td class="r">9.09 %</td>
+<td class="r"><b>−8.86</b></td><td class="r">0.500</td>
+<td class="r">13.69 R <span class="mini">· 13.42 %</span></td></tr>
+<tr class="alt"><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td>Half L2L 3R</td>
+<td class="r">1063</td><td class="r">52</td><td class="r">49</td>
+<td class="r">11 / 35 / 3</td><td class="r">23.91 %</td>
+<td class="r"><b>−1.17</b></td><td class="r">0.923</td>
+<td class="r">8.77 R <span class="mini">· 8.15 %</span></td></tr></tbody></table>
+<p class="sub">native_approval takes setups only on each engine's own approved days: A 152, B 23, C 135, D 47 orders at 5R against 152, 149, 141, 132 at max_opportunity. Identical mechanics, identical tapes; only the eligible days differ.</p>
+<p class="sub">Appendix arm D_alt (64 mornings, never pooled with D): max-opportunity 5R 88 orders, −25.64 R; 3R 101 orders, −29.17 R. PF is over closed trades only; net R carries positions still open at the 05:00 London endpoint, marked at the last close — hence a positive R beside a PF below 1. No cost, slippage or funding is charged; the grid is the retrospective expanded grid, not the archived 22-rung ladder.</p>
+<h2 class="sec"><span class="num">03</span>Where the R sits inside each engine's own bands (FTMO, max-opportunity, 5R)</h2>
+<table class="t small xs">
+<colgroup><col style="width:28%"><col style="width:28%"><col style="width:28%"><col style="width:16%"></colgroup>
+<thead><tr><th><span class="eng" style="background:#1B2330"></span>A · highest band first</th><th><span class="eng" style="background:#5B3FD1"></span>B · highest band first</th><th><span class="eng" style="background:#0F766E"></span>D · highest band first</th><th><span class="eng" style="background:#1F5FA9"></span>C · no band</th></tr></thead>
+<tbody><tr><td><b>−29.40</b> <span class="mini">R · VERY STRONG · 113 ord · PF 0.449</span></td><td><b>−1.24</b> <span class="mini">R · 4 · 6 ord · PF 0.000</span></td><td><b>−1.00</b> <span class="mini">R · 4 · 10 ord · PF 0.833</span></td><td rowspan="4"><b>−9.23</b> <span class="mini">R · NOT CALIBRATED · 141 ord</span><div class="mini">no band emitted; one marker row, never split</div></td></tr>
+<tr><td><b>+5.33</b> <span class="mini">R · STRONG · 17 ord · PF 1.364</span></td><td><b>−3.57</b> <span class="mini">R · 3 · 32 ord · PF 0.682</span></td><td><b>−13.86</b> <span class="mini">R · 3 · 43 ord · PF 0.333</span></td></tr>
+<tr><td><b>−6.64</b> <span class="mini">R · MODERATE · 10 ord · PF 0.000</span></td><td><b>+10.69</b> <span class="mini">R · 2 · 93 ord · PF 0.862</span></td><td><b>−31.98</b> <span class="mini">R · 2 · 50 ord · PF 0.000</span></td></tr>
+<tr><td><b>+10.81</b> <span class="mini">R · WEAK · 12 ord · PF 1.429</span></td><td><b>−1.48</b> <span class="mini">R · 1 · 18 ord · PF 0.769</span></td><td><b>−0.35</b> <span class="mini">R · 1 · 29 ord · PF 0.938</span></td></tr></tbody></table>
+<p class="sub">Own scale top-down, never comparable across columns; each cell is FTMO MT5 ticks, max_opportunity, 5R, 88 sessions.</p>
+</div></div>
+<div class="note"><p class="lbl">What the R is, and is not</p><p class="txt">The rule module is lib/layer1_backtesting/l2l_reclaim.js (l2l-reclaim-backtest-v1); direction both; session 05:00 to 05:00 Europe/London; no bar at or after the endpoint is read; arming first_per_pair — one setup per market-session, so eligible setups exceed orders by design. R is arithmetic on frozen paths, not a realised profit.</p></div>
+<div class="evidence"><span class="lbl">Evidence</span><a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-execution-v1.json">execution ledger</a> · <a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/armed-counts-v1.json">armed counts</a></div>
+<div class="foot"><span>Four-Engine Comparative Backtest Report · Review copy · v1.1 · 28 December 2026 · rebuild from the sealed package</span><span>FEC-R04 · 4 / 8</span></div>
+</section>
+<section class="page" id="FEC-R05" data-page="FEC-R05">
+<div class="eyebrow">FEC-R05 · USD session · Four-engine comparative · rebuild</div>
+<div class="badge">Review copy</div>
+<h1 class="title">Where the R came from: paths, venues and the four traded markets</h1>
+<div class="rule"></div>
+<p class="lead">Cumulative R on the identical 88 sessions at FTMO MT5 ticks, max-opportunity gate. B alone ends its 5R arm above zero at +4.39 R after peaking at +19.97 R; on the OANDA second source that same arm is −19.87 R, so the one positive 5R arm does not survive the venue swap.</p>
+<div class="content"><div class="stack">
+<div class="legend"><span><span class="keyswatch" style="background:#1B2330"></span><b>A</b> Live Layer 1 (USD 24H)</span><span><span class="keyswatch" style="background:#5B3FD1"></span><b>B</b> Equal-weighted baseline (v12 book)</span><span><span class="keyswatch" style="background:#1F5FA9"></span><b>C</b> Research-led programmatic</span><span><span class="keyswatch" style="background:#0F766E"></span><b>D</b> Independent Astra (run 8310)</span></div>
+<figure class="chart"><svg viewBox="0 0 500 80" role="img" aria-label="cumulative R, Full L2L 5R, FTMO ticks, max-opportunity gate, 88 sessions"><line x1="34" y1="60.0" x2="492" y2="60.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="62.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−50 R</text><line x1="34" y1="52.6" x2="492" y2="52.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="55.0" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−40 R</text><line x1="34" y1="45.1" x2="492" y2="45.1" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="47.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−30 R</text><line x1="34" y1="37.7" x2="492" y2="37.7" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="40.1" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−20 R</text><line x1="34" y1="30.3" x2="492" y2="30.3" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="32.7" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−10 R</text><line x1="34" y1="22.9" x2="492" y2="22.9" stroke="#B9C4D0" stroke-width="0.8"/><text x="31.0" y="25.3" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">0 R</text><line x1="34" y1="15.4" x2="492" y2="15.4" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="17.8" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">+10 R</text><line x1="34" y1="8.0" x2="492" y2="8.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="10.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">+20 R</text><line x1="34.0" y1="60" x2="34.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="34.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="start" opacity="1">12-19</text><line x1="42.5" y1="60" x2="42.5" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="42.5" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">01-01</text><line x1="62.8" y1="60" x2="62.8" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="62.8" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">02-01</text><line x1="81.1" y1="60" x2="81.1" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="81.1" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">03-01</text><line x1="101.4" y1="60" x2="101.4" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="101.4" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">04-01</text><line x1="121.0" y1="60" x2="121.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="121.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">05-01</text><line x1="141.3" y1="60" x2="141.3" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="141.3" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">06-01</text><line x1="160.9" y1="60" x2="160.9" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="160.9" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">07-01</text><line x1="181.2" y1="60" x2="181.2" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="181.2" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">08-01</text><line x1="201.5" y1="60" x2="201.5" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="201.5" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">09-01</text><line x1="221.1" y1="60" x2="221.1" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="221.1" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">10-01</text><line x1="241.4" y1="60" x2="241.4" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="241.4" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">11-01</text><line x1="261.0" y1="60" x2="261.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="261.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">12-01</text><line x1="281.3" y1="60" x2="281.3" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="281.3" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">01-01</text><line x1="301.6" y1="60" x2="301.6" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="301.6" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">02-01</text><line x1="319.9" y1="60" x2="319.9" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="319.9" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">03-01</text><line x1="340.2" y1="60" x2="340.2" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="340.2" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">04-01</text><line x1="359.8" y1="60" x2="359.8" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="359.8" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">05-01</text><line x1="380.1" y1="60" x2="380.1" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="380.1" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">06-01</text><line x1="399.7" y1="60" x2="399.7" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="399.7" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">07-01</text><line x1="420.0" y1="60" x2="420.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="420.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">08-01</text><line x1="440.3" y1="60" x2="440.3" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="440.3" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">09-01</text><line x1="459.9" y1="60" x2="459.9" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="459.9" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">10-01</text><line x1="480.2" y1="60" x2="480.2" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="480.2" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">11-01</text><line x1="492.0" y1="60" x2="492.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="492.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">11-19</text><path d="M34.0,22.9 L34.0,23.6 L34.0,24.3 L34.7,25.1 L46.4,24.4 L46.4,25.1 L52.3,25.9 L52.3,26.6 L55.6,22.9 L55.6,23.6 L55.6,24.4 L56.2,22.9 L56.2,23.6 L60.2,24.3 L60.2,25.1 L60.2,21.4 L64.8,22.1 L73.3,22.9 L75.9,23.6 L75.9,23.1 L75.9,23.8 L80.5,24.6 L80.5,25.3 L82.4,26.0 L82.4,26.8 L83.7,27.5 L100.7,28.3 L100.7,29.0 L115.8,29.8 L115.8,30.5 L115.8,31.2 L116.4,32.0 L116.4,30.4 L116.4,31.2 L117.1,31.9 L117.1,32.6 L123.6,30.5 L123.6,31.3 L128.9,32.0 L128.9,32.8 L137.4,33.5 L137.4,34.3 L137.4,35.0 L144.6,35.7 L144.6,36.5 L151.1,37.2 L166.8,33.5 L166.8,34.3 L171.4,34.7 L171.4,35.4 L183.8,34.3 L183.8,35.1 L183.8,35.8 L194.3,32.1 L195.0,32.9 L196.9,33.6 L196.9,32.7 L196.9,32.3 L196.9,33.0 L202.8,29.3 L203.5,30.0 L203.5,30.8 L210.7,28.7 L212.6,28.0 L213.3,28.7 L215.2,29.4 L215.2,30.2 L215.2,30.6 L222.4,30.0 L225.7,30.8 L225.7,31.5 L240.1,32.3 L240.1,28.6 L240.1,29.3 L248.6,27.3 L248.6,26.9 L259.1,27.6 L270.2,27.3 L270.2,28.0 L283.9,28.8 L283.9,29.5 L283.9,30.3 L284.6,31.0 L289.2,29.6 L289.2,30.3 L297.7,31.1 L298.3,27.3 L299.6,28.1 L299.6,28.8 L309.5,29.6 L321.9,30.3 L321.9,31.1 L321.9,31.8 L325.2,32.5 L325.2,33.3 L330.4,34.0 L331.7,34.8 L344.8,35.5 L345.4,31.8 L346.1,28.1 L349.4,24.4 L349.4,25.1 L352.6,24.4 L353.3,25.2 L353.3,25.9 L364.4,26.7 L364.4,27.4 L364.4,28.1 L371.6,28.9 L372.3,29.6 L372.3,30.4 L372.3,31.1 L408.3,31.9 L408.3,32.6 L408.3,33.3 L408.9,34.1 L421.3,34.8 L421.3,35.6 L421.3,36.3 L439.7,36.0 L439.7,36.7 L439.7,37.4 L439.7,37.2 L440.3,37.9 L446.9,36.9 L446.9,37.6 L446.9,38.4 L446.9,39.1 L448.8,39.9 L450.8,40.3 L450.8,41.1 L450.8,41.2 L459.9,37.5 L459.9,38.3 L462.6,39.0 L462.6,38.4 L480.9,39.1 L480.9,39.9 L483.5,40.6 L483.5,36.9 L492.0,37.6" fill="none" stroke="#1B2330" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="492.0" cy="37.6" r="1.7" fill="#1B2330"/><path d="M34.0,22.9 L34.0,23.6 L34.0,24.3 L34.7,25.1 L43.2,25.8 L46.4,25.1 L46.4,25.9 L52.3,26.6 L52.3,27.3 L55.6,23.6 L55.6,24.4 L55.6,25.1 L56.2,23.6 L56.2,24.3 L60.2,25.1 L60.2,25.8 L60.2,22.1 L64.8,22.9 L73.3,23.6 L75.9,24.3 L80.5,25.1 L80.5,25.8 L82.4,26.6 L83.7,27.3 L83.7,26.9 L83.7,27.7 L100.7,28.4 L100.7,29.1 L115.8,25.4 L116.4,21.7 L117.1,22.5 L117.1,23.2 L123.6,21.1 L123.6,21.8 L128.9,22.6 L128.9,23.3 L137.4,24.1 L137.4,24.8 L137.4,25.6 L144.6,26.3 L144.6,27.0 L151.1,27.8 L166.8,24.1 L166.8,24.8 L183.8,23.8 L183.8,24.5 L183.8,25.2 L194.3,21.5 L195.0,22.3 L196.9,23.0 L196.9,22.1 L196.9,21.7 L196.9,22.4 L202.8,18.7 L203.5,19.4 L203.5,20.2 L210.7,18.1 L212.6,17.4 L213.3,16.8 L215.2,17.5 L222.4,16.9 L225.7,17.7 L240.1,18.4 L240.1,14.7 L240.1,15.4 L248.6,13.5 L248.6,13.0 L259.1,13.7 L270.2,13.4 L270.2,14.2 L283.9,14.9 L283.9,15.7 L283.9,16.4 L284.6,12.7 L284.6,11.0 L284.6,11.7 L289.2,12.5 L297.7,13.2 L298.3,9.5 L299.6,10.2 L299.6,11.0 L309.5,11.7 L321.9,12.5 L321.9,13.2 L321.9,14.0 L325.2,14.7 L325.2,15.4 L330.4,16.2 L331.7,16.9 L332.4,17.7 L332.4,18.4 L344.8,19.2 L345.4,15.4 L346.1,11.7 L349.4,8.0 L349.4,8.8 L352.6,8.1 L353.3,8.8 L353.3,9.6 L364.4,10.3 L371.6,11.1 L372.3,11.8 L372.3,12.5 L372.3,13.3 L408.3,14.0 L408.3,14.8 L408.3,15.5 L408.9,16.3 L418.1,17.0 L418.1,17.7 L418.1,18.5 L418.1,19.2 L418.7,20.0 L418.7,20.7 L421.3,19.9 L439.7,19.5 L439.7,20.2 L439.7,21.0 L439.7,20.7 L440.3,21.5 L446.9,20.5 L446.9,21.2 L446.9,21.9 L446.9,22.7 L448.8,23.4 L450.8,23.9 L450.8,24.6 L450.8,24.8 L459.9,21.1 L459.9,21.8 L462.6,22.6 L462.6,21.9 L480.9,21.8 L483.5,22.6 L483.5,18.9 L492.0,19.6" fill="none" stroke="#5B3FD1" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="492.0" cy="19.6" r="1.7" fill="#5B3FD1"/><path d="M34.0,22.9 L34.0,23.6 L34.0,24.3 L34.7,25.1 L46.4,24.4 L46.4,25.1 L52.3,25.9 L52.3,26.6 L55.6,22.9 L55.6,23.6 L55.6,24.4 L56.2,22.9 L56.2,23.6 L60.2,24.3 L60.2,25.1 L60.2,21.4 L64.8,22.1 L73.3,22.9 L75.9,23.6 L75.9,23.1 L75.9,23.8 L80.5,24.6 L80.5,25.3 L82.4,26.0 L100.7,26.8 L100.7,27.5 L115.8,23.8 L116.4,20.1 L123.6,18.0 L123.6,18.7 L128.9,19.5 L128.9,20.2 L137.4,21.0 L137.4,21.7 L137.4,22.5 L144.6,23.2 L144.6,23.9 L151.1,24.7 L166.8,21.0 L166.8,21.7 L171.4,22.1 L171.4,22.9 L183.8,21.8 L183.8,22.6 L183.8,23.3 L194.3,19.6 L195.0,20.3 L196.9,21.1 L196.9,20.1 L196.9,19.7 L196.9,20.5 L202.8,16.8 L203.5,17.5 L203.5,18.2 L210.7,16.1 L212.6,15.4 L215.2,16.2 L222.4,15.6 L225.7,16.3 L240.1,17.1 L240.1,13.4 L240.1,14.1 L248.6,12.1 L248.6,11.6 L259.1,12.4 L270.2,12.1 L270.2,12.8 L283.9,13.6 L283.9,14.3 L283.9,15.1 L284.6,15.8 L297.7,16.6 L298.3,12.8 L299.6,13.6 L299.6,14.3 L309.5,15.1 L321.9,15.8 L321.9,16.6 L321.9,17.3 L325.2,18.0 L325.2,18.8 L330.4,19.5 L331.7,20.3 L332.4,21.0 L332.4,21.8 L344.8,22.5 L345.4,18.8 L349.4,15.1 L349.4,15.8 L352.6,15.1 L353.3,15.9 L353.3,16.6 L364.4,17.4 L371.6,18.1 L372.3,18.8 L372.3,19.6 L372.3,20.3 L408.3,21.1 L408.3,21.8 L408.3,22.6 L408.9,23.3 L418.1,24.0 L418.1,24.8 L418.1,25.5 L418.1,26.3 L418.7,27.0 L418.7,27.8 L421.3,28.5 L421.3,29.2 L421.3,30.0 L439.7,29.6 L439.7,30.4 L439.7,31.1 L439.7,30.9 L440.3,31.6 L446.9,30.6 L446.9,31.3 L446.9,32.1 L446.9,32.8 L448.8,33.5 L450.8,34.0 L450.8,34.8 L450.8,34.9 L459.9,31.2 L459.9,31.9 L462.6,32.7 L462.6,32.1 L480.9,31.9 L483.5,32.7 L483.5,29.0 L492.0,29.7" fill="none" stroke="#1F5FA9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="492.0" cy="29.7" r="1.7" fill="#1F5FA9"/><path d="M34.0,22.9 L34.0,23.6 L34.0,24.3 L34.7,25.1 L46.4,24.4 L46.4,25.1 L52.3,25.9 L52.3,26.6 L55.6,22.9 L55.6,23.6 L55.6,24.4 L56.2,22.9 L56.2,23.6 L60.2,24.3 L60.2,25.1 L60.2,21.4 L73.3,22.1 L75.9,22.9 L75.9,22.3 L75.9,23.1 L80.5,23.8 L80.5,24.6 L82.4,25.3 L82.4,26.0 L83.7,26.8 L100.7,27.5 L100.7,28.3 L115.8,29.0 L115.8,29.8 L115.8,30.5 L117.1,31.2 L117.1,32.0 L128.9,32.7 L128.9,33.5 L137.4,34.2 L137.4,35.0 L137.4,35.7 L144.6,36.4 L144.6,37.2 L171.4,37.6 L171.4,38.3 L183.8,37.3 L183.8,38.0 L183.8,38.8 L195.0,39.5 L196.9,40.3 L196.9,39.3 L196.9,38.9 L196.9,39.7 L202.8,40.4 L202.8,38.4 L202.8,39.1 L203.5,39.8 L203.5,40.6 L212.6,39.9 L215.2,40.6 L215.2,41.4 L215.2,41.8 L222.4,41.2 L225.7,42.0 L225.7,42.7 L259.1,43.5 L270.2,43.2 L270.2,43.9 L283.9,44.7 L283.9,45.4 L283.9,46.1 L284.6,46.9 L289.2,45.4 L289.2,46.2 L297.7,46.9 L298.3,43.2 L321.9,43.9 L321.9,44.7 L321.9,45.4 L325.2,46.2 L325.2,46.9 L330.4,47.7 L331.7,48.4 L344.8,49.1 L346.1,45.4 L349.4,41.7 L349.4,42.5 L352.6,41.8 L353.3,42.5 L353.3,43.3 L364.4,44.0 L364.4,44.7 L364.4,45.5 L371.6,46.2 L372.3,47.0 L372.3,47.7 L372.3,48.5 L408.3,49.2 L408.3,49.9 L408.3,50.7 L408.9,51.4 L421.3,52.2 L421.3,52.9 L421.3,53.7 L439.7,53.3 L439.7,54.0 L439.7,54.8 L439.7,54.5 L440.3,55.3 L446.9,54.2 L446.9,55.0 L446.9,55.7 L446.9,56.5 L448.8,57.2 L450.8,57.7 L450.8,58.4 L450.8,58.6 L459.9,54.9 L459.9,55.6 L462.6,56.3 L462.6,55.7 L480.9,56.5 L480.9,57.2 L483.5,57.1 L483.5,57.2 L492.0,57.9" fill="none" stroke="#0F766E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="492.0" cy="57.9" r="1.7" fill="#0F766E"/></svg><figcaption>Full L2L 5R — cumulative r_net over fills in date order: A −19.90 R · B +4.39 R · C −9.23 R · D −47.20 R. An open position is marked at the last close, never a win or a loss.</figcaption></figure>
+<figure class="chart"><svg viewBox="0 0 500 80" role="img" aria-label="cumulative R, Half L2L 3R, FTMO ticks, max-opportunity gate, 88 sessions"><line x1="34" y1="60.0" x2="492" y2="60.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="62.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−50 R</text><line x1="34" y1="51.3" x2="492" y2="51.3" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="53.7" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−40 R</text><line x1="34" y1="42.7" x2="492" y2="42.7" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="45.1" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−30 R</text><line x1="34" y1="34.0" x2="492" y2="34.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="36.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−20 R</text><line x1="34" y1="25.3" x2="492" y2="25.3" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="27.7" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">−10 R</text><line x1="34" y1="16.7" x2="492" y2="16.7" stroke="#B9C4D0" stroke-width="0.8"/><text x="31.0" y="19.1" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">0 R</text><line x1="34" y1="8.0" x2="492" y2="8.0" stroke="#DBE2EA" stroke-width="0.6"/><text x="31.0" y="10.4" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">+10 R</text><line x1="34.0" y1="60" x2="34.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="34.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="start" opacity="1">12-19</text><line x1="42.5" y1="60" x2="42.5" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="42.5" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">01-01</text><line x1="62.8" y1="60" x2="62.8" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="62.8" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">02-01</text><line x1="81.1" y1="60" x2="81.1" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="81.1" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">03-01</text><line x1="101.4" y1="60" x2="101.4" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="101.4" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">04-01</text><line x1="121.0" y1="60" x2="121.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="121.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">05-01</text><line x1="141.3" y1="60" x2="141.3" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="141.3" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">06-01</text><line x1="160.9" y1="60" x2="160.9" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="160.9" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">07-01</text><line x1="181.2" y1="60" x2="181.2" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="181.2" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">08-01</text><line x1="201.5" y1="60" x2="201.5" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="201.5" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">09-01</text><line x1="221.1" y1="60" x2="221.1" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="221.1" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">10-01</text><line x1="241.4" y1="60" x2="241.4" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="241.4" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">11-01</text><line x1="261.0" y1="60" x2="261.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="261.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">12-01</text><line x1="281.3" y1="60" x2="281.3" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="281.3" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">01-01</text><line x1="301.6" y1="60" x2="301.6" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="301.6" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">02-01</text><line x1="319.9" y1="60" x2="319.9" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="319.9" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">03-01</text><line x1="340.2" y1="60" x2="340.2" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="340.2" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">04-01</text><line x1="359.8" y1="60" x2="359.8" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="359.8" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">05-01</text><line x1="380.1" y1="60" x2="380.1" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="380.1" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">06-01</text><line x1="399.7" y1="60" x2="399.7" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="399.7" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">07-01</text><line x1="420.0" y1="60" x2="420.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="420.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">08-01</text><line x1="440.3" y1="60" x2="440.3" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="440.3" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">09-01</text><line x1="459.9" y1="60" x2="459.9" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="459.9" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">10-01</text><line x1="480.2" y1="60" x2="480.2" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="480.2" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="middle" opacity="1">11-01</text><line x1="492.0" y1="60" x2="492.0" y2="62.6" stroke="#DBE2EA" stroke-width="0.6"/><text x="492.0" y="70.5" font-family='"Segoe UI", "Helvetica Neue", Arial, sans-serif' font-size="6.4" fill="#5D6B7A" font-weight="400" text-anchor="end" opacity="1">11-19</text><path d="M34.0,16.7 L34.0,14.1 L34.0,14.9 L34.7,15.8 L34.7,16.7 L46.4,17.5 L52.3,18.4 L52.3,19.3 L55.6,20.1 L55.6,21.0 L56.2,21.9 L56.2,19.3 L60.2,20.1 L60.2,21.0 L60.2,21.9 L64.8,22.7 L64.8,23.6 L73.3,24.5 L75.9,26.0 L75.9,25.2 L80.5,26.1 L82.4,27.0 L82.4,27.8 L83.7,28.7 L100.7,29.6 L100.7,30.4 L115.8,31.3 L115.8,32.2 L115.8,33.0 L116.4,33.9 L117.1,34.8 L117.1,35.6 L123.6,36.5 L123.6,37.4 L128.9,36.0 L128.9,36.9 L137.4,37.8 L137.4,38.6 L144.6,39.5 L144.6,40.4 L151.1,41.2 L166.8,42.1 L166.8,43.0 L166.8,43.8 L171.4,44.7 L171.4,45.6 L183.8,46.4 L183.8,43.8 L183.8,44.7 L196.9,43.4 L196.9,44.3 L202.8,45.1 L203.5,46.0 L203.5,46.9 L210.7,44.3 L212.6,45.1 L212.6,46.0 L213.3,46.9 L215.2,47.7 L215.2,48.6 L222.4,49.5 L225.7,50.3 L225.7,51.2 L240.1,52.1 L240.1,52.9 L242.7,53.8 L248.6,51.2 L248.6,48.6 L258.4,49.5 L258.4,46.9 L259.1,44.3 L270.2,45.1 L283.9,46.0 L283.9,46.9 L283.9,47.7 L284.6,48.6 L284.6,46.0 L284.6,43.4 L289.2,44.3 L289.2,45.1 L289.2,46.0 L298.3,46.9 L299.6,47.7 L299.6,48.6 L309.5,49.5 L309.5,50.3 L321.9,51.2 L321.9,52.1 L325.2,52.9 L325.2,53.8 L325.2,54.7 L325.2,52.1 L345.4,49.5 L345.4,46.9 L346.1,47.7 L346.1,45.1 L349.4,42.5 L349.4,43.4 L349.4,44.3 L349.4,41.7 L352.6,39.1 L352.6,36.5 L352.6,37.3 L353.3,38.2 L353.3,39.1 L364.4,39.9 L364.4,40.8 L371.6,41.7 L372.3,42.5 L372.3,43.4 L408.3,44.3 L408.3,45.1 L408.3,46.0 L417.4,43.4 L418.7,40.8 L418.7,41.7 L421.3,42.5 L421.3,43.4 L421.3,44.3 L439.7,45.1 L439.7,46.0 L440.3,46.9 L446.9,44.3 L446.9,41.7 L446.9,42.5 L446.9,39.9 L448.8,40.8 L450.8,41.5 L450.8,42.3 L450.8,43.2 L455.4,44.1 L455.4,44.9 L459.9,45.8 L459.9,43.2 L459.9,44.1 L462.6,44.9 L462.6,45.8 L480.9,46.7 L480.9,47.5 L483.5,48.4 L487.4,49.3 L487.4,50.1 L487.4,47.5 L492.0,48.4 L492.0,49.3 L492.0,50.1" fill="none" stroke="#1B2330" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="492.0" cy="50.1" r="1.7" fill="#1B2330"/><path d="M34.0,16.7 L34.0,14.1 L34.0,14.9 L34.7,15.8 L34.7,16.7 L43.2,17.5 L43.2,14.9 L46.4,15.8 L52.3,16.7 L52.3,17.5 L55.6,18.4 L55.6,19.3 L56.2,20.1 L56.2,17.5 L60.2,18.4 L60.2,19.3 L60.2,20.1 L73.3,21.0 L75.9,21.9 L80.5,22.7 L80.5,20.1 L82.4,20.3 L83.7,21.1 L83.7,20.6 L83.7,21.4 L100.7,22.3 L100.7,23.2 L115.8,24.0 L116.4,21.4 L116.4,22.3 L116.4,23.2 L117.1,24.0 L117.1,24.9 L123.6,25.8 L123.6,26.6 L128.9,25.3 L128.9,26.2 L137.4,27.0 L137.4,27.9 L144.6,28.8 L144.6,29.6 L151.1,30.5 L166.8,31.4 L166.8,32.2 L166.8,33.1 L171.4,34.0 L183.8,34.8 L183.8,32.2 L183.8,33.1 L196.9,31.8 L196.9,32.7 L202.8,33.5 L203.5,34.4 L203.5,35.3 L210.7,32.7 L212.6,33.5 L212.6,34.4 L213.3,35.3 L213.3,36.1 L215.2,33.5 L215.2,34.4 L222.4,35.3 L225.7,32.7 L225.7,30.1 L240.1,30.9 L240.1,31.8 L242.7,32.7 L248.6,30.1 L248.6,27.5 L258.4,28.3 L258.4,25.7 L259.1,23.1 L270.2,24.0 L283.9,24.9 L283.9,25.7 L283.9,26.6 L284.6,27.5 L298.3,28.3 L299.6,29.2 L299.6,30.1 L309.5,30.9 L309.5,31.8 L321.9,32.7 L321.9,33.5 L325.2,34.4 L325.2,35.3 L325.2,36.1 L325.2,33.5 L332.4,30.9 L332.4,28.3 L332.4,29.2 L345.4,26.6 L345.4,24.0 L346.1,24.9 L346.1,22.3 L349.4,19.7 L349.4,20.5 L349.4,21.4 L349.4,18.8 L352.6,16.2 L352.6,13.6 L352.6,14.5 L353.3,15.3 L353.3,16.2 L364.4,17.1 L364.4,17.9 L371.6,18.8 L372.3,19.7 L372.3,20.5 L408.3,21.4 L408.3,22.3 L408.3,23.1 L417.4,20.5 L418.1,17.9 L418.1,18.8 L418.1,19.7 L418.1,20.5 L418.7,21.4 L421.3,18.8 L439.7,19.7 L439.7,20.5 L440.3,21.4 L446.9,18.8 L446.9,16.2 L446.9,17.1 L446.9,14.5 L448.8,15.3 L450.8,16.0 L450.8,16.9 L450.8,17.7 L455.4,18.6 L455.4,19.5 L459.9,20.3 L459.9,17.7 L459.9,18.6 L462.6,19.5 L462.6,20.3 L480.9,17.7 L483.5,18.6 L487.4,19.5 L487.4,20.3 L487.4,17.7 L492.0,18.6 L492.0,19.5 L492.0,20.3" fill="none" stroke="#5B3FD1" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="492.0" cy="20.3" r="1.7" fill="#5B3FD1"/><path d="M34.0,16.7 L34.0,14.1 L34.0,14.9 L34.7,15.8 L34.7,16.7 L46.4,17.5 L52.3,18.4 L52.3,19.3 L55.6,20.1 L55.6,21.0 L56.2,21.9 L56.2,19.3 L60.2,20.1 L60.2,21.0 L60.2,21.9 L73.3,22.7 L75.9,24.2 L75.9,23.5 L80.5,24.4 L80.5,21.8 L82.4,21.9 L100.7,22.8 L100.7,23.7 L115.8,24.5 L116.4,21.9 L116.4,22.8 L116.4,23.7 L123.6,24.5 L123.6,25.4 L128.9,24.1 L128.9,24.9 L137.4,25.8 L137.4,26.7 L144.6,27.5 L144.6,28.4 L151.1,29.3 L166.8,30.1 L166.8,31.0 L166.8,31.9 L171.4,32.7 L171.4,33.6 L183.8,34.5 L183.8,31.9 L183.8,32.7 L196.9,31.4 L196.9,32.3 L202.8,33.1 L203.5,34.0 L203.5,34.9 L210.7,32.3 L212.6,33.1 L212.6,34.0 L215.2,31.4 L215.2,32.3 L222.4,33.1 L225.7,30.5 L225.7,27.9 L240.1,28.8 L240.1,29.7 L242.7,30.5 L248.6,27.9 L248.6,25.3 L258.4,26.2 L258.4,23.6 L259.1,21.0 L270.2,21.9 L283.9,22.7 L283.9,23.6 L283.9,24.5 L284.6,25.3 L284.6,22.7 L284.6,20.1 L298.3,21.0 L299.6,21.9 L299.6,22.7 L309.5,23.6 L309.5,24.5 L321.9,25.3 L321.9,26.2 L325.2,27.1 L325.2,27.9 L325.2,28.8 L325.2,26.2 L332.4,23.6 L332.4,21.0 L332.4,21.9 L345.4,19.3 L345.4,16.7 L349.4,14.1 L349.4,14.9 L349.4,15.8 L349.4,13.2 L352.6,10.6 L352.6,8.0 L352.6,8.9 L353.3,9.7 L353.3,10.6 L364.4,11.5 L364.4,12.3 L371.6,13.2 L372.3,14.1 L372.3,14.9 L408.3,15.8 L408.3,16.7 L408.3,17.5 L417.4,14.9 L418.1,12.3 L418.1,13.2 L418.1,14.1 L418.1,14.9 L418.7,15.8 L421.3,16.7 L421.3,17.5 L421.3,18.4 L439.7,19.3 L439.7,20.1 L440.3,21.0 L446.9,18.4 L446.9,15.8 L446.9,16.7 L446.9,14.1 L448.8,14.9 L450.8,15.6 L450.8,16.5 L450.8,17.3 L455.4,18.2 L455.4,19.1 L459.9,19.9 L459.9,17.3 L459.9,18.2 L462.6,19.1 L462.6,19.9 L480.9,17.3 L483.5,18.2 L487.4,19.1 L487.4,19.9 L487.4,17.3 L492.0,18.2 L492.0,19.1 L492.0,19.9" fill="none" stroke="#1F5FA9" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="492.0" cy="19.9" r="1.7" fill="#1F5FA9"/><path d="M34.0,16.7 L34.0,14.1 L34.0,14.9 L34.7,15.8 L34.7,16.7 L46.4,17.5 L52.3,18.4 L52.3,19.3 L55.6,20.1 L55.6,21.0 L56.2,21.9 L56.2,19.3 L60.2,20.1 L60.2,21.0 L60.2,21.9 L73.3,22.7 L75.9,24.2 L75.9,23.5 L80.5,24.4 L80.5,21.8 L82.4,22.6 L82.4,23.5 L83.7,24.4 L100.7,25.2 L100.7,26.1 L115.8,27.0 L115.8,27.8 L115.8,28.7 L117.1,29.6 L117.1,30.4 L128.9,29.1 L128.9,30.0 L137.4,30.8 L137.4,31.7 L144.6,32.6 L144.6,33.4 L171.4,34.3 L171.4,35.2 L183.8,36.0 L183.8,33.4 L183.8,34.3 L196.9,33.0 L196.9,33.9 L202.8,34.7 L202.8,35.6 L202.8,36.5 L203.5,37.3 L203.5,38.2 L212.6,39.1 L212.6,39.9 L215.2,40.8 L215.2,41.7 L222.4,42.5 L225.7,43.4 L225.7,44.3 L242.7,45.1 L258.4,46.0 L258.4,43.4 L259.1,40.8 L270.2,41.7 L283.9,42.5 L283.9,43.4 L283.9,44.3 L284.6,45.1 L284.6,42.5 L284.6,39.9 L289.2,40.8 L289.2,41.7 L289.2,42.5 L298.3,43.4 L321.9,44.3 L321.9,45.1 L325.2,46.0 L325.2,46.9 L325.2,47.7 L325.2,45.1 L346.1,46.0 L346.1,43.4 L349.4,40.8 L349.4,41.7 L349.4,42.5 L349.4,39.9 L352.6,37.3 L352.6,34.7 L352.6,35.6 L353.3,36.5 L353.3,37.3 L364.4,38.2 L364.4,39.1 L371.6,39.9 L372.3,40.8 L372.3,41.7 L408.3,42.5 L408.3,43.4 L408.3,44.3 L417.4,41.7 L421.3,42.5 L421.3,43.4 L421.3,44.3 L439.7,45.1 L439.7,46.0 L440.3,46.9 L446.9,44.3 L446.9,41.7 L446.9,42.5 L446.9,39.9 L448.8,40.8 L450.8,41.5 L450.8,42.3 L450.8,43.2 L455.4,44.1 L455.4,44.9 L459.9,45.8 L459.9,43.2 L459.9,44.1 L462.6,44.9 L462.6,45.8 L480.9,46.7 L480.9,47.5 L483.5,44.9 L483.5,45.8 L487.4,46.7 L487.4,47.5 L487.4,44.9 L492.0,45.8 L492.0,46.7 L492.0,47.5" fill="none" stroke="#0F766E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="492.0" cy="47.5" r="1.7" fill="#0F766E"/></svg><figcaption>Half L2L 3R — cumulative r_net over fills in date order: A −38.63 R · B −4.23 R · C −3.79 R · D −35.63 R. An open position is marked at the last close, never a win or a loss.</figcaption></figure>
+<h2 class="sec"><span class="num">01</span>Both venues, both rules — net R, with its fills and drawdown</h2>
+<table class="t small xs">
+<colgroup><col style="width:8%"><col style="width:23%"><col style="width:23%"><col style="width:23%"><col style="width:23%"></colgroup>
+<thead><tr><th>Engine</th><th class="r">5R · FTMO ticks</th><th class="r">5R · OANDA M5</th><th class="r">3R · FTMO ticks</th><th class="r">3R · OANDA M5</th></tr></thead>
+<tbody><tr><td class="k"><span class="eng" style="background:#1B2330"></span>A</td><td class="r"><b>−19.90</b><div class="mini">140 fills · PF 0.577 · DD 26.73 R</div></td><td class="r"><b>−33.84</b><div class="mini">134 fills · PF 0.519 · DD 37.84 R</div></td><td class="r"><b>−38.63</b><div class="mini">145 fills · PF 0.642 · DD 46.86 R</div></td><td class="r"><b>−25.74</b><div class="mini">146 fills · PF 0.743 · DD 28.84 R</div></td></tr>
+<tr><td class="k"><span class="eng" style="background:#5B3FD1"></span>B</td><td class="r"><b>+4.39</b><div class="mini">135 fills · PF 0.781 · DD 22.56 R</div></td><td class="r"><b>−19.87</b><div class="mini">134 fills · PF 0.637 · DD 29.85 R</div></td><td class="r"><b>−4.23</b><div class="mini">144 fills · PF 0.934 · DD 25.46 R</div></td><td class="r"><b>−2.11</b><div class="mini">147 fills · PF 0.953 · DD 16.01 R</div></td></tr>
+<tr><td class="k"><span class="eng" style="background:#1F5FA9"></span>C</td><td class="r"><b>−9.23</b><div class="mini">130 fills · PF 0.684 · DD 31.31 R</div></td><td class="r"><b>−28.80</b><div class="mini">127 fills · PF 0.556 · DD 33.98 R</div></td><td class="r"><b>−3.79</b><div class="mini">139 fills · PF 0.934 · DD 24.02 R</div></td><td class="r"><b>+1.09</b><div class="mini">140 fills · PF 0.980 · DD 19.90 R</div></td></tr>
+<tr><td class="k"><span class="eng" style="background:#0F766E"></span>D</td><td class="r"><b>−47.20</b><div class="mini">121 fills · PF 0.323 · DD 50.08 R</div></td><td class="r"><b>−42.58</b><div class="mini">116 fills · PF 0.435 · DD 46.58 R</div></td><td class="r"><b>−35.63</b><div class="mini">126 fills · PF 0.619 · DD 38.86 R</div></td><td class="r"><b>−21.74</b><div class="mini">126 fills · PF 0.742 · DD 28.84 R</div></td></tr></tbody></table>
+<p class="sub">Venues apart, never blended: outside B's 5R arm only C's 3R at OANDA M5 ends above zero (+1.09 R, 156 orders).</p>
+<h2 class="sec"><span class="num">02</span>By traded market: FTMO ticks, max-opportunity, 5R, 88 sessions</h2>
+<table class="t small xs">
+<colgroup><col style="width:12%"><col style="width:22%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup>
+<thead><tr><th>Market</th><th class="r"><span class="eng" style="background:#1B2330"></span>A</th><th class="r"><span class="eng" style="background:#5B3FD1"></span>B</th><th class="r"><span class="eng" style="background:#1F5FA9"></span>C</th><th class="r"><span class="eng" style="background:#0F766E"></span>D</th></tr></thead>
+<tbody><tr><td class="k">EURUSD</td><td class="r"><b>−4.09</b> <span class="mini">36 fills · PF 0.714</span></td><td class="r"><b>+0.71</b> <span class="mini">39 fills · PF 0.862</span></td><td class="r"><b>−3.09</b> <span class="mini">35 fills · PF 0.741</span></td><td class="r"><b>−13.75</b> <span class="mini">30 fills · PF 0.400</span></td></tr>
+<tr><td class="k">XAUUSD</td><td class="r"><b>+3.42</b> <span class="mini">23 fills · PF 0.385</span></td><td class="r"><b>+7.73</b> <span class="mini">28 fills · PF 0.667</span></td><td class="r"><b>+4.45</b> <span class="mini">26 fills · PF 0.667</span></td><td class="r"><b>−0.65</b> <span class="mini">19 fills · PF 0.000</span></td></tr>
+<tr><td class="k">NAS100</td><td class="r"><b>−4.37</b> <span class="mini">40 fills · PF 0.536</span></td><td class="r"><b>+0.81</b> <span class="mini">31 fills · PF 0.682</span></td><td class="r"><b>−0.73</b> <span class="mini">33 fills · PF 0.652</span></td><td class="r"><b>−16.84</b> <span class="mini">35 fills · PF 0.185</span></td></tr>
+<tr><td class="k">BTCUSD</td><td class="r"><b>−14.86</b> <span class="mini">41 fills · PF 0.571</span></td><td class="r"><b>−4.86</b> <span class="mini">37 fills · PF 0.833</span></td><td class="r"><b>−9.86</b> <span class="mini">36 fills · PF 0.667</span></td><td class="r"><b>−15.95</b> <span class="mini">37 fills · PF 0.484</span></td></tr></tbody></table>
+<p class="sub">Whole 521-session window: 6 positive cells (net R, orders in brackets) — B 5R FTMO max +37.64 R (185); B 5R FTMO native +9.11 R (27); B 5R OANDA max +1.36 R (181); C 5R FTMO max +15.69 R (346); C 5R FTMO native +15.87 R (337); D_alt 5R OANDA native +4.01 R (22).</p>
+</div></div>
+<div class="note"><p class="lbl">Venues, lanes and windows</p><p class="txt">The two tick sources are reported apart and never blended; the frozen rule lanes only the four traded markets, so the currency index has no execution cell. The 521-session window has no rows for D and is not the like-for-like frame; its positive cells are listed with their orders so they can be read beside the 88-session table, not instead of it.</p></div>
+<div class="evidence"><span class="lbl">Evidence</span><a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-execution-v1.json">execution ledger</a> · <a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-trade-ledger-v1.json">trade ledger</a></div>
+<div class="foot"><span>Four-Engine Comparative Backtest Report · Review copy · v1.1 · 28 December 2026 · rebuild from the sealed package</span><span>FEC-R05 · 5 / 8</span></div>
+</section>
+<section class="page" id="FEC-R06" data-page="FEC-R06">
+<div class="eyebrow">FEC-R06 · USD session · Four-engine comparative · rebuild</div>
+<div class="badge">Review copy</div>
+<h1 class="title">Reconciliation: 507 calls, 455 strict, and two different 455s</h1>
+<div class="rule"></div>
+<p class="lead">The sealed window's five direction labels add to exactly 521: 507 directional when the 52 lean calls count, 455 strict when they do not. A second 455 counts sessions whose scoring inputs are all present — a different set. The F7/F8 counterfactual bounds what the two absent inputs could move and is never scored.</p>
+<div class="content"><div class="stack">
+<h2 class="sec"><span class="num">01</span>The sealed 521-session window: every label adds up</h2>
+<table class="t small xs">
+<colgroup><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:10%"><col style="width:15%"></colgroup>
+<thead><tr><th class="r">BEARISH</th><th class="r">BULLISH</th><th class="r">BULLISH LEAN</th><th class="r">BEARISH LEAN</th><th class="r">NO CLEAR BIAS</th><th class="r">Total</th><th class="r">Directional</th></tr></thead>
+<tbody><tr><td class="r"><b>264</b></td><td class="r"><b>191</b></td><td class="r"><b>29</b></td><td class="r"><b>23</b></td><td class="r"><b>14</b></td><td class="r"><b>521</b></td>
+<td class="r"><b>507</b> incl. 52 lean<div class="mini">455 non-lean</div></td></tr></tbody></table>
+<p class="sub">264 BEARISH + 191 BULLISH + 29 BULLISH_LEAN + 23 BEARISH_LEAN + 14 NO_CLEAR_BIAS = 521. lib/l2l_strategy.js sideForDirection and data/confidence-band-delivery.json direction_mapping both treat a _LEAN as a directional call, so the delivered count is 507; the non-lean count is 455. Neither is an error: the two differ by the 52 lean calls.</p>
+<h2 class="sec"><span class="num">02</span>Two different 455s — one a property of the inputs, one of the calls</h2>
+<table class="t small xs">
+<colgroup><col style="width:22%"><col style="width:15%"><col style="width:21%"><col style="width:21%"><col style="width:21%"></colgroup>
+<thead><tr><th>Both totals read 455</th><th class="r">Sessions</th><th class="r">Strict call</th><th class="r">Lean call</th><th class="r">No clear bias</th></tr></thead>
+<tbody>
+<tr><td class="k">All seven scoring inputs present</td><td class="r"><b>455</b></td><td class="r">392</td><td class="r">49</td><td class="r">14</td></tr>
+<tr class="alt"><td class="k">Non-lean directional call</td><td class="r"><b>455</b></td><td class="r">392</td><td class="r">—</td><td class="r">—</td></tr>
+</tbody></table>
+<p class="sub">the two 455s are different sets: the supported count is a property of the inputs, the non-lean count is a property of the calls: 63 strict calls sit on a session that is not fully supported, and 14 fully supported sessions carry no clear bias.</p>
+<h2 class="sec"><span class="num">03</span>The archived 584-row live window: a 14-call gap, 2.82 % of the replay</h2>
+<table class="t small xs">
+<colgroup><col style="width:26%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:24%"></colgroup>
+<thead><tr><th>Archive, 584 matched rows</th><th class="r">Scheduled</th><th class="r">Calls</th><th class="r">Bullish</th><th class="r">Bearish</th><th class="r">No clear bias</th></tr></thead>
+<tbody>
+<tr><td class="k">Stored calls (engine_stored_archive)</td><td class="r">584</td><td class="r"><b>511</b></td><td class="r">208</td><td class="r">303</td><td class="r">72</td></tr>
+<tr class="alt"><td class="k">Replayed as-of (engine_replayed_asof)</td><td class="r">584</td><td class="r"><b>497</b></td><td class="r">195</td><td class="r">302</td><td class="r">86</td></tr>
+<tr><td class="k">Gap, replay below stored</td><td class="r">—</td><td class="r"><b>14</b></td><td class="r">−13</td><td class="r">−1</td><td class="r">2.82 % of replay</td></tr>
+</tbody></table>
+<p class="sub">2024-01-02 to 2026-04-30, 604 archive rows, 584 matched rows. the archive is an older window on the older research dataset and its per-row stored calls are not in this checkout, so the comparison is aggregate only. The file names the cause itself: the replay ran with the event and Fed-bias families explicitly missing. Stored outcomes: WRONG 175, FLAT 172, CORRECT 197, NOT_EVALUABLE 25, NO_CALL 15. File digest 6c3bb34dd4ba… over 71474 bytes; per-row calls are not carried.</p>
+<h2 class="sec"><span class="num">04</span>F7 and F8: what the two missing inputs could move, never scored</h2>
+<table class="t small xs">
+<colgroup><col style="width:26%"><col style="width:8%"><col style="width:8%"><col style="width:16%"><col style="width:6%"><col style="width:11%"><col style="width:13%"><col style="width:12%"></colgroup>
+<thead><tr><th>Counterfactual scenario</th><th class="r">F7</th><th class="r">F8</th><th class="r">Sessions moved</th><th class="r">Flips</th><th class="r">New calls</th><th class="r">Strict after</th><th class="r">Incl. lean</th></tr></thead>
+<tbody><tr><td class="k">F7 bullish</td>
+<td class="r">BULLISH</td><td class="r">—</td><td class="r"><b>271</b></td><td class="r">158</td><td class="r">14</td><td class="r">388</td><td class="r">509</td></tr>
+<tr class="alt"><td class="k">F7 bearish</td>
+<td class="r">BEARISH</td><td class="r">—</td><td class="r"><b>205</b></td><td class="r">121</td><td class="r">14</td><td class="r">425</td><td class="r">512</td></tr>
+<tr><td class="k">F8 hawkish</td>
+<td class="r">—</td><td class="r">hawkish</td><td class="r"><b>181</b></td><td class="r">81</td><td class="r">14</td><td class="r">413</td><td class="r">521</td></tr>
+<tr class="alt"><td class="k">F8 dovish</td>
+<td class="r">—</td><td class="r">dovish</td><td class="r"><b>142</b></td><td class="r">71</td><td class="r">14</td><td class="r">430</td><td class="r">519</td></tr>
+<tr><td class="k">F7 bullish F8 hawkish</td>
+<td class="r">BULLISH</td><td class="r">hawkish</td><td class="r"><b>321</b></td><td class="r">229</td><td class="r">14</td><td class="r">407</td><td class="r">521</td></tr>
+<tr class="alt"><td class="k">F7 bullish F8 dovish</td>
+<td class="r">BULLISH</td><td class="r">dovish</td><td class="r"><b>196</b></td><td class="r">74</td><td class="r">14</td><td class="r">344</td><td class="r">514</td></tr>
+<tr><td class="k">F7 bearish F8 hawkish</td>
+<td class="r">BEARISH</td><td class="r">hawkish</td><td class="r"><b>171</b></td><td class="r">71</td><td class="r">14</td><td class="r">374</td><td class="r">519</td></tr>
+<tr class="alt"><td class="k">F7 bearish F8 dovish</td>
+<td class="r">BEARISH</td><td class="r">dovish</td><td class="r"><b>252</b></td><td class="r">167</td><td class="r">14</td><td class="r">424</td><td class="r">521</td></tr></tbody></table>
+<p class="sub">each row is the exported node re-run on all 521 sessions with that input supplied. sessions_changed counts the sessions whose direction label differs from the sealed replay; direction_flips counts BULLISH &lt;-&gt; BEARISH moves; the counterfactual directions are NOT scored and NOT a call. Baseline: 507 directional including lean, 455 strict. the repository acceptance record notes latest_us_event and fed_bias each had a value on only 11 of 725 legacy mornings, and us_de_2y_spread_d5_bps on 11 of 725</p>
+</div></div>
+<div class="note"><p class="lbl">The discrepancy, resolved</p><p class="txt">507, 455 and 511 are three different counts: the first includes the 52 lean calls, the second does not, the third sits on an older window and dataset. no historical event or Fed-bias value is reconstructed: the counterfactual directions are never scored and never enter a directional or execution table</p></div>
+<div class="evidence"><span class="lbl">Evidence</span><a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-evidence-summary-v1.json">sealed evidence summary</a> · <a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/live-f7-f8-counterfactual-v1.json">F7/F8 counterfactual</a></div>
+<div class="foot"><span>Four-Engine Comparative Backtest Report · Review copy · v1.1 · 28 December 2026 · rebuild from the sealed package</span><span>FEC-R06 · 6 / 8</span></div>
+</section>
+<section class="page" id="FEC-R07" data-page="FEC-R07">
+<div class="eyebrow">FEC-R07 · USD session · Four-engine comparative · rebuild</div>
+<div class="badge">Review copy</div>
+<h1 class="title">Integrity: sixteen identities re-run and eleven gaps left as found</h1>
+<div class="rule"></div>
+<p class="lead">Every arithmetic identity the sealed execution ledger names was re-run on the sealed files and all 16 pass; the band cells add to their pooled cells within 0.0002 R; D and D_alt carry identical cells on their two frames. The 11 compatibility gaps are reproduced verbatim, none of them filled by substitution.</p>
+<div class="content"><div class="stack">
+<h2 class="sec"><span class="num">01</span>What this build re-ran, and what the sealed file already settled</h2>
+<table class="t small xs">
+<colgroup><col style="width:56%"><col style="width:44%"></colgroup>
+<thead><tr><th>What was checked</th><th class="r">Result</th></tr></thead>
+<tbody>
+<tr><td class="k">Sealed self-checks (directional · execution · summary)</td><td class="r"><b>15/15 · 16/16 · 10/10</b></td></tr>
+<tr class="alt"><td class="k">Execution identities re-run by this build</td><td class="r"><b>16 / 16</b> pass</td></tr>
+</tbody></table>
+<p class="sub">All 16 execution identities were re-run here and hold on all four engines; band cells: 80 against their pooled cell, 10 drifted, max 0.0002 R; 7674 armed orders against the ledger's own, 0 mismatched; 12361 trade-ledger rows read for the curves.</p>
+<h2 class="sec"><span class="num">02</span>Compatibility gaps: what is missing from the sealed dataset, stated as found</h2>
+<table class="t small xs">
+<colgroup><col style="width:46%"><col style="width:42%"><col style="width:12%"></colgroup>
+<thead><tr><th>Effect on the record</th><th>How the package handles it</th><th class="r">Sessions</th></tr></thead>
+<tbody><tr>
+<td>F7 US Economic Surprise (weight 24 of the 100 24H weights) scores NEUTRAL on all 521 sessions by the node own missing-input rule<div class="mini">live_f7_latest_us_event_absent_from_the_sealed_dataset</div></td>
+<td>left absent; never proxied from the release calendar (which records the scheduled count, not a surprise direction)</td>
+<td class="r"><b>521</b></td></tr>
+<tr class="alt">
+<td>F8 Fed Bias (weight 12 of 100) scores NEUTRAL on all 521 sessions; F9 Dollar Smile reads VIX alone<div class="mini">live_f8_fed_bias_absent_from_the_sealed_dataset</div></td>
+<td>left absent; the FOMC statement archive is not a point-in-time classification and is not turned into one</td>
+<td class="r"><b>521</b></td></tr>
+<tr>
+<td>F5 DXY Delta (weight 14) falls back to the node own dxy_d5 rule where the derived five-session ice change exists and is NEUTRAL where neither exists<div class="mini">live_dxy_d1_absent_before_2024_12_12</div></td>
+<td>dxy_d5 is derived from the ice bundle own 05:00 price series (five sessions back), labelled derived in the per-session source map</td>
+<td class="r"><b>44</b></td></tr>
+<tr class="alt">
+<td>F6 Gold Delta (weight 4) scores NEUTRAL on those seven<div class="mini">live_gold_d5_absent_on_seven_sessions</div></td>
+<td><span class="mini">not stated in the package; recorded here as a limit, not corrected</span></td>
+<td class="r"><b>7</b></td></tr>
+<tr>
+<td>F10 Equity Regime (weight 1) scores NEUTRAL on those 35<div class="mini">live_nq_d5_absent_from_2026_10_13</div></td>
+<td><span class="mini">not stated in the package; recorded here as a limit, not corrected</span></td>
+<td class="r"><b>35</b></td></tr>
+<tr class="alt">
+<td>the node own rule (nq_d1_pct when present, else nq_d5_pct) reads the 5-day return for F10 (weight 1)<div class="mini">live_nq_d1_not_a_sealed_field</div></td>
+<td>no 1-day NQ return is manufactured from the 5-day series</td>
+<td class="r"><b>521</b></td></tr>
+<tr>
+<td>the snapshot-selection step is not reproduced; the scoring node is replayed directly on the sealed fields<div class="mini">live_de_2y_yield_and_the_usable_snapshot_test</div></td>
+<td>the node scoring inputs do not read de_2y_yield, so the replay is unaffected; the gap is stated rather than papered over</td>
+<td class="r"><b>521</b></td></tr>
+<tr class="alt">
+<td>both numbers are carried (conviction_node, conviction_headline) and neither is averaged with another engine scale<div class="mini">live_conviction_scales_differ_between_node_and_replay_core</div></td>
+<td>conviction_node is the live published number: the 2026-12-11 layer1.json USD row carries 86, which is the node winning-side argument</td>
+<td class="r"><b>521</b></td></tr>
+<tr>
+<td>no Astra V1 arm is scored; the 8 NEW dates had no prior Astra exposure and are covered by run 8310<div class="mini">astra_v1_carries_no_per_session_answers_here</div></td>
+<td><span class="mini">not stated in the package; recorded here as a limit, not corrected</span></td>
+<td class="r"><b>20</b></td></tr>
+<tr class="alt">
+<td>the two arms are kept apart (astra_run_8308 / astra_cohort_8310) and never merged<div class="mini">astra_run_8308_and_cohort_8310_answer_different_payloads</div></td>
+<td><span class="mini">not stated in the package; recorded here as a limit, not corrected</span></td>
+<td class="r">—</td></tr>
+<tr>
+<td>trade_approved counts and trade-approved L2L arms are not like-for-like across engines; the direction-matched arms are the comparable ones<div class="mini">trade_gates_are_not_the_same_thing_across_engines</div></td>
+<td><span class="mini">not stated in the package; recorded here as a limit, not corrected</span></td>
+<td class="r">—</td></tr></tbody></table>
+<p class="sub">11 compatibility gaps from the sealed summary, unedited: each row gives the gap's effect and its handling in the package's own words, and its sealed id. F7 and F8 bear on the live counts and are bounded on page 6; the rest are left as found, never proxied.</p>
+</div></div>
+<div class="note"><p class="lbl">Why the gaps stay gaps</p><p class="txt">A missing input that is proxied silently stops being a missing input, so nothing here is proxied: the event and Fed-bias families stay absent, the DXY and gold and NQ coverage holes stay open, and each row names the sessions it touches. Where the sealed package records no handling, the cell says so rather than inventing one.</p></div>
+<div class="evidence"><span class="lbl">Evidence</span><a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-evidence-summary-v1.json">sealed evidence summary</a> · <a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/armed-counts-v1.json">armed counts</a></div>
+<div class="foot"><span>Four-Engine Comparative Backtest Report · Review copy · v1.1 · 28 December 2026 · rebuild from the sealed package</span><span>FEC-R07 · 7 / 8</span></div>
+</section>
+<section class="page" id="FEC-R08" data-page="FEC-R08">
+<div class="eyebrow">FEC-R08 · USD session · Four-engine comparative · rebuild</div>
+<div class="badge">Review copy</div>
+<h1 class="title">Limits, what is not claimed, and the seven sealed files behind every figure</h1>
+<div class="rule"></div>
+<p class="lead">Seven limits and four things this report does not claim, stated in the package's own words. Everything on the eight pages is arithmetic on these seven sealed files: nothing is re-fitted, nothing is proxied, and no number was carried over from the rejected v1.0.</p>
+<div class="content"><div class="stack">
+<h2 class="sec"><span class="num">01</span>Limits — what this comparison is, and is not</h2>
+<ol class="list"><li>research arithmetic on sealed evidence; the 521-session window and the 88 cohort mornings are exposed, published and not a fresh test</li><li>directional accuracy is measured on declared benchmarks at frozen flat bands, not on tradeable prices</li><li>execution R is arithmetic on the frozen L2L rule geometry and the retrospective expanded grid, not a profit; no spread, cost, slippage or funding is charged</li><li>engine trade gates differ and the live lane gate approves any direction; the trade-approved arms are not like-for-like</li><li>A, B and C answer 521 sessions, D answers 88 and D_alt 64; nothing is imputed elsewhere</li><li>conviction scales are the engines own and are not harmonised, averaged or read as probabilities; C has no conviction</li><li>the live engine F7/F8 inputs are absent from the sealed dataset: the counterfactual is a bound, not a call, and is never scored</li></ol>
+<h2 class="sec"><span class="num">02</span>Not claimed</h2>
+<ol class="list"><li>any validated edge, any profit, any trade or any approval</li><li>that the four engines are alternatives of the same kind or that their trade answers are comparable</li><li>that the cohorts are a fresh test</li><li>that the archived 41-session Phase 22 record is pooled with the expanded grid: it is not</li></ol>
+<h2 class="sec"><span class="num">03</span>The sealed package this report reads</h2>
+<table class="t small xs">
+<colgroup><col style="width:38%"><col style="width:22%"><col style="width:10%"><col style="width:30%"></colgroup>
+<thead><tr><th>File in the sealed package</th><th>Role</th><th class="r">Bytes</th><th class="r">SHA-256</th></tr></thead>
+<tbody><tr><td class="k" style="font-family:Consolas,monospace;letter-spacing:-.01em">usd-l1-four-engine-evidence-summary-v1.json</td><td>summary</td><td class="r">1,352,884</td><td class="r"><span class="mini" style="font-family:Consolas,monospace;letter-spacing:-.01em">373a6b683024eaab…</span></td></tr>
+<tr class="alt"><td class="k" style="font-family:Consolas,monospace;letter-spacing:-.01em">usd-l1-four-engine-directional-v1.json</td><td>directional</td><td class="r">985,547</td><td class="r"><span class="mini" style="font-family:Consolas,monospace;letter-spacing:-.01em">ace9071028f7b75f…</span></td></tr>
+<tr><td class="k" style="font-family:Consolas,monospace;letter-spacing:-.01em">usd-l1-four-engine-execution-v1.json</td><td>execution</td><td class="r">13,106,423</td><td class="r"><span class="mini" style="font-family:Consolas,monospace;letter-spacing:-.01em">ac06c2a76e696dde…</span></td></tr>
+<tr class="alt"><td class="k" style="font-family:Consolas,monospace;letter-spacing:-.01em">usd-l1-four-engine-session-ledger-v1.json</td><td>session ledger</td><td class="r">724,822</td><td class="r"><span class="mini" style="font-family:Consolas,monospace;letter-spacing:-.01em">5d96b6e203783aaa…</span></td></tr>
+<tr><td class="k" style="font-family:Consolas,monospace;letter-spacing:-.01em">usd-l1-four-engine-trade-ledger-v1.json</td><td>trade ledger</td><td class="r">6,817,814</td><td class="r"><span class="mini" style="font-family:Consolas,monospace;letter-spacing:-.01em">a2b2bb75d2adf281…</span></td></tr>
+<tr class="alt"><td class="k" style="font-family:Consolas,monospace;letter-spacing:-.01em">live-f7-f8-counterfactual-v1.json</td><td>live counterfactual</td><td class="r">5,073</td><td class="r"><span class="mini" style="font-family:Consolas,monospace;letter-spacing:-.01em">9a84293de74fdafd…</span></td></tr>
+<tr><td class="k" style="font-family:Consolas,monospace;letter-spacing:-.01em">armed-counts-v1.json</td><td>armed counts</td><td class="r">902,537</td><td class="r"><span class="mini" style="font-family:Consolas,monospace;letter-spacing:-.01em">1b6a6caea8849d0d…</span></td></tr></tbody></table>
+<p class="sub">Seven files hashed from D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228; three are parsed here (the summary, the execution ledger and the F7/F8 counterfactual), the other four are verified and cited, and each page's <i>Evidence</i> strip links the ones it draws on. Sixteen hex digits of each digest are printed here, the full digest sits in the build record beside this PDF, and the build refuses to run if any digest moves.</p>
+</div></div>
+<div class="note"><p class="lbl">What the owner is being asked</p><p class="txt">Not to approve a model, a rule or an order. No engine is separable: on the identical 88 sessions no engine's Wilson bound clears another's point accuracy, and of the execution arms only B's 5R arm ends above zero, on one venue. The owner chooses the reference for the next phase, if any, with the gaps on page 7 left open.</p></div>
+<div class="evidence"><span class="lbl">Evidence</span><a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-evidence-summary-v1.json">sealed evidence summary</a> · <a href="file:///D:/trading-agent-data-gatherer/.local/comparative-evidence-20261228/usd-l1-four-engine-execution-v1.json">execution ledger</a></div>
+<div class="foot"><span>Four-Engine Comparative Backtest Report · Review copy · v1.1 · 28 December 2026 · rebuild from the sealed package</span><span>FEC-R08 · 8 / 8</span></div>
+</section>
+</body>
+</html>
