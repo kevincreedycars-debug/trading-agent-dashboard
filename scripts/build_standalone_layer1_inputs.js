@@ -18,9 +18,18 @@
  * were sealed. Every figure this script writes is checked against the package's own published aggregate before the
  * file is written, and the script exits non-zero when a single one disagrees.
  *
- *   node scripts/build_standalone_layer1_inputs.js --package <comparative dir> [--dry-run]
+ * The ladder package, standalone-l1-l2l-v1.json, is the Gatherer's second delivery: `.local/comparative-4asset-l2l-20261229/`
+ * (`four-asset-l2l-521-v1.json` and `four-asset-layer1-l2l-v1.json`, 2026-12-29). It is read at `--l2l-package`; by
+ * default the sibling of the directional package, `comparative-4asset-l2l-20261229`. Nothing is re-run and no figure
+ * is recomputed from prices: the blocks are the sealed package's own counts and its own per-trade rows, joined to its
+ * own path rows for the trade marks, and every aggregate is re-derived from those rows before the file is written.
+ * A pending-review statement travels with the ladder artefact: the Gold 5R execution audit and the explicit-null versus
+ * omitted-field fidelity question were open when this intake was built, so the results are not marked validated and
+ * are not final.
+ *
+ *   node scripts/build_standalone_layer1_inputs.js --package <comparative dir> [--l2l-package <ladder dir>] [--dry-run]
  *   node scripts/build_standalone_layer1_inputs.js --package <comparative dir> --check   compare with the committed
- *   STANDALONE_L1_PACKAGE=<dir> may stand in for --package
+ *   STANDALONE_L1_PACKAGE=<dir> and STANDALONE_L1_L2L_PACKAGE=<dir> may stand in for the two flags
  *
  * Research only. Nothing here approves a rule, claims an edge, sizes a position or places a trade.
  */
@@ -32,9 +41,27 @@ const crypto = require("node:crypto");
 const ROOT = path.join(__dirname, "..");
 const RESULTS_PATH = "data/standalone-layer1-inputs/standalone-l1-results-v1.json";
 const SAME_DATE_PATH = "data/standalone-layer1-inputs/standalone-l1-vs-usd-l1-v1.json";
+const L2L_PATH = "data/standalone-layer1-inputs/standalone-l1-l2l-v1.json";
 const USD_COMPARISON_PATH = "data/usd-layer1-inputs/usd-l1-four-engine-comparison-v1.json";
 const BUILT_ON = "2026-12-29";
 const HOUR_MS = 3600000;
+
+/** The ladder package: its default directory name beside the directional package, its manifest, its two artefacts. */
+const L2L_DIR_NAME = "comparative-4asset-l2l-20261229";
+const L2L_MANIFEST = "comparative-4asset-l2l-build-outputs-v1.json";
+const L2L_BLOCKS = "four-asset-l2l-521-v1.json";
+const L2L_LEDGER = "four-asset-layer1-l2l-v1.json";
+const L2L_SCHEMA = Object.freeze({ blocks: "comparative-4asset-l2l-521-v1", ledger: "comparative-4asset-layer1-l2l-v1" });
+
+/** The two gates section 09 keeps apart, each the name of the arm the ladder package publishes it under. */
+const L2L_GATES = Object.freeze([
+  Object.freeze({ id: "direction_matched", arm: "maximum_eligible_opportunity",
+    note: "Maximum eligible opportunity: every path the expanded grid armed on the model's own market, with no Layer 1 gate." }),
+  Object.freeze({ id: "trade_approved_and_direction_matched", arm: "native_approval",
+    note: "Native approval: only the paths whose side the model's own live Layer 1 24h call approves; a *_LEAN and a " +
+      "NO_CLEAR_BIAS arm nothing." })
+]);
+
 
 /** The four models of the assignment, each on its own market, with the tape its 24h move is read from. */
 const MODELS = Object.freeze([
@@ -495,18 +522,323 @@ function sameDateArtefact(ctx, dates) {
   return artefact;
 }
 
+// ---------------------------------------------------------------------------------------------------- ladder
+
+/** A four-decimal round, the precision the ladder package publishes its R figures to. */
+const r4 = (value) => (typeof value === "number" && isFinite(value) ? Math.round(value * 10000) / 10000 : null);
+
+/** The module's own aggregation of one block's per-trade rows: the figures section 09 re-derives on load. */
+function aggregateCurve(rows) {
+  let filled = 0, target = 0, stop = 0, open = 0, rNet = 0, peak = 0, maxDrawdownR = 0, maxDrawdownPct = 0;
+  for (const row of rows) {
+    const outcome = String(row.outcome);
+    filled += 1;
+    if (outcome === "target") target += 1;
+    else if (outcome === "stop") stop += 1;
+    else open += 1;
+    rNet += typeof row.r_net === "number" ? row.r_net : 0;
+    if (rNet > peak) peak = rNet;
+    const drawdownR = peak - rNet;
+    if (drawdownR > maxDrawdownR) maxDrawdownR = drawdownR;
+    const peakEquity = 100 + peak;
+    if (peakEquity > 0) {
+      const drawdownPct = ((peakEquity - (100 + rNet)) / peakEquity) * 100;
+      if (drawdownPct > maxDrawdownPct) maxDrawdownPct = drawdownPct;
+    }
+  }
+  const resolved = target + stop;
+  return { filled, target, stop, open, resolved, win_rate_pct: resolved > 0 ? r2((target / resolved) * 100) : null,
+    net_r: r4(rNet), max_drawdown_r: r4(maxDrawdownR), max_drawdown_pct: r2(maxDrawdownPct) };
+}
+
+/** Records a disagreement between what the package's own rows say and what its published figure says. */
+function disagree(problems, what, derived, published) {
+  if (derived === published) return;
+  if (typeof derived === "number" && typeof published === "number" && Math.abs(derived - published) <= 0.02) return;
+  problems.push({ what, derived, published });
+}
+
+/**
+ * One gate's block for one model, rule and venue: the package's own counts, its own per-trade rows in the order it
+ * published them and its per-market counts. `arm` is the published aggregate, `paths` the package's own per-order rows
+ * for the same ledger (one order per market-session) and `marketArm` the same ledger restricted to the model's market.
+ * The trade marks are the path's own entry, stop, target and exit; a trade the path does not mark is left unmarked.
+ */
+function ladderBlock(arm, paths, marketArm, market, at, problems) {
+  const curve = Array.isArray(arm.equity_curve) ? arm.equity_curve : [];
+  disagree(problems, at + "/orders_are_its_own_path_rows", paths.length, arm.orders);
+  disagree(problems, at + "/filled_plus_no_fill", arm.filled + arm.no_fill, arm.orders);
+  disagree(problems, at + "/filled_is_the_curve_length", arm.filled, curve.length);
+  disagree(problems, at + "/resolved_is_wins_plus_losses", arm.wins + arm.losses, arm.resolved);
+  disagree(problems, at + "/filled_is_wins_losses_open", arm.wins + arm.losses + arm.open, arm.filled);
+
+  const byDate = new Map();
+  for (const row of paths) {
+    if (byDate.has(row.date)) problems.push({ what: at + "/one_order_per_session", derived: row.date, published: "unique" });
+    byDate.set(row.date, row);
+  }
+  const rows = [];
+  for (const row of curve) {
+    const hit = byDate.get(row.date);
+    if (!hit || hit.filled !== true) {
+      problems.push({ what: at + "/curve_row_without_a_filled_path", derived: row.date, published: "a filled path" });
+      continue;
+    }
+    if (hit.outcome !== row.outcome || hit.r_net !== row.r_net || hit.direction !== row.direction) {
+      problems.push({ what: at + "/curve_row_differs_from_its_path", derived: row.date + " " + hit.outcome + " " + hit.r_net,
+        published: row.outcome + " " + row.r_net });
+    }
+    const trade = { date: row.date, market: String(row.market), direction: String(row.direction),
+      outcome: String(row.outcome), r_net: row.r_net };
+    if (typeof hit.entry === "number" && isFinite(hit.entry)) trade.entry = hit.entry;
+    if (typeof hit.stop === "number" && isFinite(hit.stop)) trade.stop = hit.stop;
+    if (typeof hit.target === "number" && isFinite(hit.target)) trade.target = hit.target;
+    if (typeof hit.exit === "number" && isFinite(hit.exit)) trade.exit_price = hit.exit;
+    rows.push(trade);
+  }
+  for (const row of paths) {
+    if (row.filled === true && curve.every((line) => line.date !== row.date)) {
+      problems.push({ what: at + "/filled_path_missing_from_the_curve", derived: row.date, published: "in the curve" });
+    }
+  }
+
+  const pooled = {
+    orders: arm.orders, filled: arm.filled, target: arm.wins, stop: arm.losses, open: arm.open, no_fill: arm.no_fill,
+    resolved: arm.resolved, win_rate_pct: arm.win_rate_pct, net_r: arm.net_r, max_drawdown_r: arm.max_drawdown_r,
+    max_drawdown_pct: arm.max_drawdown_pct, equity_curve: rows
+  };
+  // The recount section 09 runs on load, run here before the file is written: every aggregate from the trade rows.
+  const agg = aggregateCurve(rows);
+  ["filled", "target", "stop", "open", "resolved"].forEach((key) => disagree(problems, at + "/" + key, agg[key], pooled[key]));
+  disagree(problems, at + "/win_rate_pct", agg.win_rate_pct, pooled.win_rate_pct);
+  disagree(problems, at + "/net_r", agg.net_r, pooled.net_r);
+  disagree(problems, at + "/max_drawdown_r", agg.max_drawdown_r, pooled.max_drawdown_r);
+  disagree(problems, at + "/max_drawdown_pct", agg.max_drawdown_pct, pooled.max_drawdown_pct);
+
+  // The per-market counts are the package's own for the model's market, and they must add up to the pooled block.
+  const own = { orders: marketArm.orders, filled: marketArm.filled, target: marketArm.wins, stop: marketArm.losses,
+    open: marketArm.open, no_fill: marketArm.no_fill };
+  ["orders", "filled", "target", "stop", "open", "no_fill"].forEach((key) => {
+    disagree(problems, at + "/by_market/" + market + "/" + key, own[key], pooled[key]);
+  });
+  const byMarket = {};
+  byMarket[market] = own;
+  return { pooled, by_market: byMarket };
+}
+
+/** The pending-review statement the ladder artefact carries: open when the intake was built, so nothing is final. */
+function ladderReviewStatus(manifest, manifestSha) {
+  return {
+    status: "pending-audits",
+    validated: false,
+    final: false,
+    statement: "The ladder package is published for review on the dashboard branch and is not marked fully validated " +
+      "and not final. Every figure is the Data Gatherer's sealed 2026-12-29 package as delivered: no backtest was " +
+      "re-run on intake and no figure was changed. Two items were open when this artefact was built:",
+    pending: [
+      { id: "gold-5r-execution-audit",
+        what: "Focused Gold 5R execution audit in progress between the Data Gatherer and the Designer: ten full-session " +
+          "trade charts, directional alignment, L2L execution verification and subsequent re-entry opportunities." },
+      { id: "explicit-null-vs-omitted-field",
+        what: "Unresolved explicit-null versus omitted-field discrepancy affecting live-model fidelity: the package's " +
+          "panel policy is omit-never-null where the served production snapshot rows carry an explicit null, and the " +
+          "audited question is which inputs a faithful replay feeds. The published 24h figures are the supplied-part " +
+          "figures either way." }
+    ],
+    figures: "quoted from " + L2L_MANIFEST + " at SHA-256 " + manifestSha + " (built " + manifest.built_on + "); no " +
+      "figure re-run, re-simulated or changed on intake"
+  };
+}
+
+/**
+ * The ladder artefact: the Gatherer's 2026-12-29 four-asset 5R/3R package, read into the shape the section's contract
+ * states. Returns `{ artefact, problems }`; a single disagreement leaves the artefact null and stops the intake.
+ */
+function l2lArtefact(ctx, l2lDir) {
+  const problems = [];
+  const manifestFile = path.join(l2lDir, L2L_MANIFEST);
+  if (!fs.existsSync(manifestFile)) {
+    return { artefact: null, problems: [{ what: "l2l/manifest", derived: "absent", published: manifestFile }] };
+  }
+  const manifestBuf = fs.readFileSync(manifestFile);
+  const manifest = JSON.parse(manifestBuf.toString("utf8").replace(/^\uFEFF/, ""));
+  const manifestSha = sha256(manifestBuf);
+  const sha = {}, bytes = {};
+  Object.keys(manifest.artefacts || {}).forEach((name) => {
+    const ref = manifest.artefacts[name];
+    const file = path.join(l2lDir, name);
+    if (!fs.existsSync(file)) { problems.push({ what: "l2l/artefact/" + name, derived: "absent", published: ref.sha256 }); return; }
+    const buf = fs.readFileSync(file);
+    sha[name] = sha256(buf);
+    bytes[name] = buf.length;
+    disagree(problems, "l2l/artefact/" + name + "/bytes", buf.length, ref.bytes);
+    if (sha[name] !== ref.sha256) problems.push({ what: "l2l/artefact/" + name + "/sha256", derived: sha[name], published: ref.sha256 });
+  });
+  [L2L_BLOCKS, L2L_LEDGER].forEach((name) => {
+    if (!sha[name]) problems.push({ what: "l2l/artefact/" + name, derived: "absent", published: "required" });
+  });
+  if (problems.length) return { artefact: null, problems };
+  disagree(problems, "l2l/built_on", BUILT_ON, manifest.built_on);
+
+  const blocks = readJson(path.join(l2lDir, L2L_BLOCKS));
+  const ledger = readJson(path.join(l2lDir, L2L_LEDGER));
+  if (blocks.schema_version !== L2L_SCHEMA.blocks) {
+    problems.push({ what: "l2l/schema_version/blocks", derived: blocks.schema_version, published: L2L_SCHEMA.blocks });
+  }
+  if (ledger.schema_version !== L2L_SCHEMA.ledger) {
+    problems.push({ what: "l2l/schema_version/ledger", derived: ledger.schema_version, published: L2L_SCHEMA.ledger });
+  }
+  if (blocks.research_only !== true || ledger.research_only !== true) {
+    problems.push({ what: "l2l/research_only", derived: [blocks.research_only, ledger.research_only], published: true });
+  }
+
+  const venues = (ledger.l2l_simulation && ledger.l2l_simulation.sources) || [];
+  const conditioned = (ledger.layer1_conditioned && ledger.layer1_conditioned.assets) || [];
+  const ruleIds = Object.keys((((blocks.assets || {}).eur || {}).strategies) || {});
+  if (!venues.length) problems.push({ what: "l2l/venues", derived: 0, published: "the package's own venues" });
+  if (ruleIds.length !== 2) problems.push({ what: "l2l/rules", derived: ruleIds, published: ["documented_reclaim_5r", "documented_reclaim_3r"] });
+  if (problems.length) return { artefact: null, problems };
+
+  const built = {
+    schema_version: "standalone-l1-l2l-v1",
+    research_only: true,
+    built_on: BUILT_ON,
+    venues: venues.map((venue) => ({ id: venue.key, label: venue.label, role: venue.role,
+      instrument_identity: venue.instrument_identity })),
+    rules: ruleIds.map((id) => {
+      const spec = blocks.assets.eur.strategies[id];
+      return { id, label: spec.label, ladder: spec.rule.ladder, r_multiple: spec.rule.r_multiple,
+        version: spec.rule.version, module: "lib/layer1_backtesting/l2l_reclaim.js" };
+    }),
+    execution: {
+      ladder: ruleIds.map((id) => blocks.assets.eur.strategies[id].label + " (" + id + ": ladder " +
+        blocks.assets.eur.strategies[id].rule.ladder + ", " + blocks.assets.eur.strategies[id].rule.r_multiple + "R, " +
+        blocks.assets.eur.strategies[id].rule.version + ")").join("; "),
+      costs: (blocks.limits || []).filter((line) => /^gross of costs/.test(line))[0] || "not stated by the package",
+      description: [
+        "Rule: " + ((blocks.authority || {}).rule || "not stated"),
+        "Venues: " + ((blocks.conventions || {}).venue || "not stated"),
+        "One order per session: " + ((blocks.conventions || {}).one_order_per_session || "not stated"),
+        "Polarity: " + ((blocks.conventions || {}).polarity || "not stated"),
+        "Equity curve: " + ((blocks.conventions || {}).equity_curve || "not stated")
+      ].join(" \u00b7 "),
+      gates: Object.fromEntries(L2L_GATES.map((gate) => [gate.id, gate.note])),
+      package_arm_names: Object.fromEntries(L2L_GATES.map((gate) => [gate.id, gate.arm]))
+    },
+    blocks: {},
+    provenance: {},
+    limits: (blocks.limits || []).slice(),
+    not_claimed: (blocks.not_claimed || []).slice(),
+    review_status: ladderReviewStatus(manifest, manifestSha)
+  };
+
+  for (const rule of ruleIds) {
+    built.blocks[rule] = {};
+    for (const venue of venues) {
+      const vIndex = venues.map((row) => row.key).indexOf(venue.key);
+      built.blocks[rule][venue.key] = {};
+      for (const model of MODELS) {
+        const at = rule + "/" + venue.key + "/" + model.id;
+        const strategies = (blocks.assets[model.asset] || {}).strategies || {};
+        if (!strategies[rule]) { problems.push({ what: "l2l/" + at, derived: "absent", published: "a block" }); continue; }
+        const source = strategies[rule].sources[venue.key];
+        const asset = conditioned.filter((row) => row.asset === model.asset)[0];
+        if (!source || !asset) { problems.push({ what: "l2l/" + at, derived: "absent", published: "a block" }); continue; }
+        disagree(problems, "l2l/" + at + "/market", asset.market, model.market);
+        const ledgerVenue = (asset.sources || []).filter((row) => row.key === venue.key)[0];
+        const simulation = ledger.l2l_simulation.sources[vIndex].rules[rule].markets[model.market];
+        if (!ledgerVenue || !ledgerVenue.rules[rule] || !simulation) {
+          problems.push({ what: "l2l/" + at + "/ledger", derived: "absent", published: "a block" });
+          continue;
+        }
+        built.blocks[rule][venue.key][model.id] = {};
+        for (const gate of L2L_GATES) {
+          const arm = source[gate.arm];
+          // The two package artefacts publish the same block: they must agree figure for figure and row for row.
+          const twin = gate.arm === "maximum_eligible_opportunity"
+            ? asset.maximum_eligible_opportunity[rule][venue.key]
+            : ledgerVenue.rules[rule].pooled;
+          const marketArm = gate.arm === "maximum_eligible_opportunity"
+            ? simulation
+            : ledgerVenue.rules[rule].markets[model.market];
+          const paths = gate.arm === "maximum_eligible_opportunity"
+            ? simulation.paths
+            : ledgerVenue.rules[rule].pooled.paths;
+          if (!arm || !twin || !marketArm || !paths) {
+            problems.push({ what: "l2l/" + at + "/" + gate.id, derived: "absent", published: "a block" });
+            continue;
+          }
+          ["orders", "filled", "wins", "losses", "open", "no_fill", "resolved", "win_rate_pct", "net_r",
+            "max_drawdown_r", "max_drawdown_pct"].forEach((key) => {
+            disagree(problems, "l2l/" + at + "/" + gate.id + "/cross_file/" + key, arm[key], twin[key]);
+          });
+          disagree(problems, "l2l/" + at + "/" + gate.id + "/cross_file/curve_rows", arm.equity_curve.length, twin.equity_curve.length);
+          built.blocks[rule][venue.key][model.id][gate.id] = ladderBlock(arm, paths, marketArm, model.market,
+            "l2l/" + at + "/" + gate.id, problems);
+        }
+        // The native gate selects orders out of the same ledger: never more orders, never a different trade.
+        const wide = built.blocks[rule][venue.key][model.id].direction_matched;
+        const narrow = built.blocks[rule][venue.key][model.id].trade_approved_and_direction_matched;
+        if (wide && narrow) {
+          if (narrow.pooled.orders > wide.pooled.orders) {
+            problems.push({ what: "l2l/" + at + "/gate_orders", derived: narrow.pooled.orders, published: wide.pooled.orders });
+          }
+          const wideByDate = new Map(wide.pooled.equity_curve.map((row) => [row.date, row]));
+          for (const row of narrow.pooled.equity_curve) {
+            const hit = wideByDate.get(row.date);
+            if (!hit || hit.outcome !== row.outcome || hit.r_net !== row.r_net || hit.direction !== row.direction) {
+              problems.push({ what: "l2l/" + at + "/gate_selects_the_same_trade", derived: row.date, published: "same trade" });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (problems.length) return { artefact: null, problems };
+
+  const artefacts = {};
+  Object.keys(manifest.artefacts || {}).forEach((name) => {
+    artefacts[name] = { bytes: bytes[name], sha256: sha[name] };
+  });
+  const directionalPath = ((ctx.manifest || {}).artefacts || {})["runs-521.json"];
+  built.provenance = {
+    package: {
+      path: ".local/" + path.basename(l2lDir),
+      manifest: L2L_MANIFEST,
+      sha256: manifestSha,
+      built_on: manifest.built_on,
+      scope: manifest.scope,
+      run: manifest.run
+    },
+    artefacts,
+    sealed_inputs: blocks.inputs || {},
+    engines: ledger.engine_sha256 || blocks.engine_sha256 || {},
+    window: blocks.window || ledger.window || {},
+    direction_filter: ledger.direction_filter || {},
+    intake: "node scripts/build_standalone_layer1_inputs.js --package " +
+      (directionalPath ? path.posix.dirname(directionalPath.path) : "<comparative dir>") +
+      " --l2l-package .local/" + path.basename(l2lDir) + " --check"
+  };
+  return { artefact: built, problems };
+}
+
 // ---------------------------------------------------------------------------------------------------------- main
 
 function parseArgs(argv) {
-  const args = { packageDir: process.env.STANDALONE_L1_PACKAGE || "", dryRun: false, check: false };
+  const args = { packageDir: process.env.STANDALONE_L1_PACKAGE || "", l2lPackageDir: process.env.STANDALONE_L1_L2L_PACKAGE || "",
+    dryRun: false, check: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--package") { args.packageDir = argv[i + 1] || ""; i += 1; }
+    else if (arg === "--l2l-package") { args.l2lPackageDir = argv[i + 1] || ""; i += 1; }
     else if (arg === "--dry-run") args.dryRun = true;
     else if (arg === "--check") args.check = true;
     else throw new Error("unknown argument: " + arg);
   }
   if (!args.packageDir) throw new Error("--package <comparative-4asset dir> is required (or STANDALONE_L1_PACKAGE)");
+  // The ladder package sits beside the directional one unless it is named; nothing is guessed beyond that sibling.
+  if (!args.l2lPackageDir) args.l2lPackageDir = path.join(path.resolve(args.packageDir), "..", L2L_DIR_NAME);
   return args;
 }
 
@@ -674,9 +1006,19 @@ function runRest(ctx, args, data) {
   }
   delete sameDateOut.problems;
 
+  // The ladder package: the Gatherer's 2026-12-29 5R/3R delivery, read into the shape the contract states.
+  const ladder = l2lArtefact(ctx, path.resolve(args.l2lPackageDir));
+  if (!ladder.artefact) {
+    fail(["intake stopped: the ladder package does not reconcile", JSON.stringify(ladder.problems.slice(0, 30), null, 1),
+      String(ladder.problems.length) + " disagreement(s) in total"]);
+  }
+  const l2lOut = ladder.artefact;
+  ctx.l2l = l2lOut;
+
   const files = [
     { rel: RESULTS_PATH, text: JSON.stringify(resultsOut, null, 2) + "\n" },
-    { rel: SAME_DATE_PATH, text: JSON.stringify(sameDateOut, null, 2) + "\n" }
+    { rel: SAME_DATE_PATH, text: JSON.stringify(sameDateOut, null, 2) + "\n" },
+    { rel: L2L_PATH, text: JSON.stringify(l2lOut, null, 2) + "\n" }
   ];
   if (args.check) {
     const bad = files.filter((file) => {
@@ -684,7 +1026,7 @@ function runRest(ctx, args, data) {
       return !fs.existsSync(full) || fs.readFileSync(full, "utf8") !== file.text;
     });
     if (bad.length) fail(["the committed artefacts differ from a rebuild: " + bad.map((file) => file.rel).join(", ")]);
-    console.log("both artefacts match a rebuild: " + files.map((file) => file.rel).join(", "));
+    console.log("all three artefacts match a rebuild: " + files.map((file) => file.rel).join(", "));
     return;
   }
   if (!args.dryRun) {
@@ -713,6 +1055,24 @@ function printReport(ctx, sessions, rowsByModel, verified, files, args) {
       "curve " + check.curve.total + " %", "mdd " + check.curve.mdd + " %",
       "bands " + check.bands.map((band) => band.band + ":" + band.calls).join("/")
     ].join(" | "));
+  });
+  const l2l = ctx.l2l;
+  console.log("ladder package " + l2l.provenance.package.manifest + " sha256 " + l2l.provenance.package.sha256 +
+    " built " + l2l.provenance.package.built_on + " review " + l2l.review_status.status);
+  ["documented_reclaim_5r", "documented_reclaim_3r"].forEach((rule) => {
+    MODELS.forEach((model) => {
+      ["ftmo_mt5_ticks", "oanda_m5_ba"].forEach((venue) => {
+        const block = (((l2l.blocks[rule] || {})[venue] || {})[model.id] || {});
+        const wide = (block.direction_matched || {}).pooled || {};
+        const narrow = (block.trade_approved_and_direction_matched || {}).pooled || {};
+        console.log([
+          rule.padEnd(22), model.id.padEnd(5), venue.padEnd(16),
+          "max eligible orders " + wide.orders, "filled " + wide.filled, "W " + wide.target, "L " + wide.stop,
+          "open " + wide.open, "net R " + wide.net_r, "DD " + wide.max_drawdown_r,
+          "| native orders " + narrow.orders, "filled " + narrow.filled, "net R " + narrow.net_r
+        ].join(" "));
+      });
+    });
   });
 }
 

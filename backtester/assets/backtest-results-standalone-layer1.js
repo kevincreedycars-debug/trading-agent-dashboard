@@ -16,6 +16,10 @@
  * invents a band. Every published count is re-derived from the artefact's own rows before it is drawn, and a package
  * that fails any check is reported in full and draws nothing. With no package the section reads Awaiting, in words,
  * and prints no figure, no zero and no placeholder table.
+ *
+ * A package whose ladder artefact carries a `review_status` is drawn with that statement quoted above its first
+ * table: Published here means the three artefacts are present and every reconciliation check passed on load, never
+ * that a result is validated or final. A pending audit stays visibly pending on the page.
  */
 (function (root) {
   "use strict";
@@ -663,6 +667,28 @@
     el("p", "Every figure below is read from " + PATHS.results + ", " + PATHS.l2l + " and " + PATHS.sameDate +
       " and from no other file. Each count is recounted from the artefact's own per-morning rows and each ladder " +
       "aggregate from the artefact's own per-trade rows before it is drawn.", panel, "br-note");
+    paintReviewStatus(host, model);
+  }
+
+  /**
+   * The review statement the ladder package carries, quoted where a reader meets it. A package still under audit is
+   * drawn as given, with its own words: this never prints Published as final and never invents a verdict.
+   */
+  function paintReviewStatus(host, model) {
+    var review = obj(obj(model.l2l).review_status);
+    if (!text(review.status)) return;
+    var panel = el("div", null, host, "br-panel br-compare-head");
+    el("p", "Review status: " + text(review.status) + " \u00b7 validated: " + (review.validated === true ? "yes" : "no") +
+      " \u00b7 final: " + (review.final === true ? "yes" : "no") + ". " + text(review.statement), panel, "br-note");
+    var pending = arr(review.pending);
+    if (pending.length) {
+      var list = el("ul", null, panel);
+      pending.forEach(function (item) {
+        var row = obj(item);
+        el("li", (text(row.id) ? text(row.id) + " \u00b7 " : "") + text(row.what), list);
+      });
+    }
+    if (text(review.figures)) el("p", "Figures: " + text(review.figures) + ".", panel, "br-note");
   }
 
   function paint(host, model, options) {
@@ -1116,6 +1142,7 @@
       ["Rules", arr(model.rules).map(function (rule) { return text(obj(rule).id) + " \u2014 " +
         (text(obj(rule).label) || "no label"); }).join("; ")],
       ["Execution", text(obj(model.l2l.execution).description) || "not stated"],
+      ["Review status", text(obj(model.l2l.review_status).status) || "not stated"],
       ["Flat bands (%)", Object.keys(obj(model.bands)).map(function (market) {
         return marketLabel(market) + " " + obj(model.bands)[market];
       }).join("; ")],

@@ -119,8 +119,8 @@ test("the page reads the three committed artefacts, the optional ones, and nothi
   assert.equal(page.split('id="section-four-engine"').length - 1, 1, "the page carries one four-engine section");
   assert.equal(page.split('href="#section-four-engine"').length - 1, 1, "the page links its four-engine section once");
   // Section 09 is its own section, its own script and its own host: the sixteen USD artefacts above are untouched by it.
-  assert.equal(page.split('src="backtester/assets/backtest-results-standalone-layer1.js?v=20261228-standalone-layer1"').length - 1, 1,
-    "the page loads the standalone Layer 1 module once");
+  assert.equal(page.split('src="backtester/assets/backtest-results-standalone-layer1.js?v=20261229-l2l-ladder"').length - 1, 1,
+    "the page loads the standalone Layer 1 module once, at the ladder package's own cache key");
   assert.equal(page.split('id="section-standalone-layer1"').length - 1, 1, "the page carries one standalone Layer 1 section");
   assert.equal(page.split('href="#section-standalone-layer1"').length - 1, 1, "the page links its standalone Layer 1 section once");
   assert.equal(page.split('id="brStandaloneLayer1Body"').length - 1, 1, "the section owns one render host");

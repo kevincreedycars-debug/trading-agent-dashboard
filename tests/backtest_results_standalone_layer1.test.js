@@ -578,6 +578,30 @@ test("a published package paints every block, an absent one paints Awaiting and 
       "the USD-only arm is printed by the two same-date gate tables alone, as the third artefact's own count");
     assert.match(painted, /USD-only arm: Live USD Layer 1 24H \(live_layer1_usd_24h\), read by /,
       "the arm is named with its own id and source, quoted from the comparison artefact");
+    assert.equal(/Review status: /.test(painted), false,
+      "a ladder artefact with no review statement prints no review line; the coverage table says it is not stated");
+    assert.match(painted, /Review status not stated/, "the coverage table names the missing statement rather than hiding it");
+
+    // A ladder artefact that carries a pending-review statement has it quoted where a reader meets it, and the section
+    // still draws its tables: the statement is the package's, never a verdict invented here.
+    const underReview = clone(packageOf());
+    underReview.l2l.review_status = {
+      status: "pending-audits", validated: false, final: false,
+      statement: "A synthetic ladder package under audit; invented for this guard alone.",
+      pending: [{ id: "gold-5r-execution-audit", what: "A synthetic audit pending." }],
+      figures: "invented for the guard alone"
+    };
+    const reviewedHost = globalThis.document.createElement("div");
+    const reviewedModel = api.build(underReview);
+    assert.equal(reviewedModel.ok, true, "the review statement is quoted, not a check of its own");
+    assert.equal(reviewedModel.checks.length, 21, "no check is added for the review statement");
+    api.render(reviewedHost, reviewedModel);
+    const reviewedWords = wordsOf(reviewedHost);
+    assert.match(reviewedWords, /Review status: pending-audits \u00b7 validated: no \u00b7 final: no\. A synthetic ladder package under audit/);
+    assert.match(reviewedWords, /gold-5r-execution-audit \u00b7 A synthetic audit pending\./);
+    assert.match(reviewedWords, /Figures: invented for the guard alone\./);
+    assert.deepEqual(classesOf(reviewedHost, "br-pill").map((node) => node.textContent), ["Published"]);
+    assert.ok(tagged(reviewedHost, "TABLE").length >= 6, "the statement sits above the tables and removes none of them");
   } finally {
     if (previous === undefined) delete globalThis.document;
     else globalThis.document = previous;

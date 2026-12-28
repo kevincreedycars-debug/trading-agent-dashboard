@@ -9,9 +9,10 @@
 // commit does not carry read as awaiting rather than as zeroes. The per-morning replay is then served at its contracted
 // URL twice: once sealed over this dataset, where its own words fill the outcome cells, and once sealed over another,
 // where it is refused in full and the cells go back to awaiting.
-// Section 09 stands apart from all of it: it asks for its own three artefacts under data/standalone-layer1-inputs/. The
-// results package and the same-date comparison are committed, the ladder package is still pending, so the section reads
-// Awaiting, names the one path that is missing and prints no figure.
+// Section 09 stands apart from all of it: it asks for its own three artefacts under data/standalone-layer1-inputs/.
+// All three are committed - the results package, the ladder package and the same-date comparison - so the section reads
+// Published, passes its own checks on load, draws both ladders from the ladder package's own per-trade rows and quotes
+// the pending-review statement that ladder artefact carries: the results are not marked validated and are not final.
 // It also counts the requests the page makes: its own files, its fonts, the three committed artefacts, the thirteen
 // optional USD ones and section 09's own three, and nothing else.
 const test = require('node:test');
@@ -52,9 +53,9 @@ test('the page draws its nine sections from the three committed artefacts, the t
     const standalone = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
-      // Optional USD artefacts are absent on this commit, and so is section 09's pending ladder package, so the browser
-      // logs a 404 for each: that is the awaiting state sections 07 and 09 name, not a script error, and the requests
-      // below prove every one of them was asked for.
+      // Optional USD artefacts are absent on this commit, so the browser logs a 404 for each: that is the awaiting
+      // state section 07 names, not a script error, and the requests below prove every one of them was asked for.
+      // Section 09's three own artefacts are all committed, so it makes no 404.
       if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
     });
     page.on('request', request => {
@@ -199,31 +200,41 @@ test('the page draws its nine sections from the three committed artefacts, the t
     assert.match(evidence, /Per-morning outcomes published in the validated replay: 521 of 585 rows carry an outcome cell/);
     assert.match(evidence, /Input counts and factor rows published in the validated audit: 25 factor rows per morning/);
 
-    // 09 Standalone Layer 1 baseline: the results package and the same-date comparison are published, the ladder
-    // package is still pending, so the section reads Awaiting, names the path it is missing, and prints no figure,
-    // no zero and no table - nothing borrowed from the USD sections.
+    // 09 Standalone Layer 1 baseline: all three of its own artefacts are committed - the results package, the ladder
+    // package and the same-date comparison - so the section reads Published, passes its own checks on load, draws both
+    // ladders from the ladder package's own per-trade rows, and quotes the pending-review statement the ladder artefact
+    // carries. Nothing here is borrowed from the USD sections.
     const standaloneText = await bodyText(page, 'brStandaloneLayer1Body');
-    const standalonePaths = ['standalone-l1-results-v1.json', 'standalone-l1-l2l-v1.json', 'standalone-l1-vs-usd-l1-v1.json']
-      .map(name => 'data/standalone-layer1-inputs/' + name);
-    const standaloneAbsent = standalonePaths.filter(rel => !fs.existsSync(path.join(ROOT, rel)));
-    assert.ok(standaloneAbsent.length > 0, 'this guard covers the checkout that is still waiting for part of the package');
-    assert.deepEqual(await page.locator('#brStandaloneLayer1Body .br-pill').allTextContents(), ['Awaiting']);
-    assert.ok(standaloneText.includes('The standalone Layer 1 package is not published in this repository: ' +
-      standaloneAbsent.join(', ') + (standaloneAbsent.length === 1 ? ' is' : ' are') +
-      ' absent, so no figure is drawn here.'),
-      'the awaiting line names exactly the paths that are absent: ' + standaloneAbsent.join(', '));
-    assert.match(standaloneText, /Nothing is substituted for the package/);
-    assert.equal(/\d+(\.\d+)? ?%/.test(standaloneText), false, 'a section awaiting its package prints no percentage');
-    assert.equal(await page.locator('#brStandaloneLayer1Body table').count(), 0,
-      'no table is drawn for a package that is absent');
-    assert.equal(await page.locator('#brStandaloneLayer1Body svg').count(), 0,
-      'no chart is drawn for a package that is absent');
-    assert.equal(await page.locator('#brStandaloneLayer1Body select').count(), 0,
-      'its own filters are not offered until there is a package to filter');
-    assert.equal(await page.locator('#brStandaloneLayer1Body [data-br-standalone-host]').count(), 0,
-      'the host names the section, not the other way round');
+    assert.deepEqual(await page.locator('#brStandaloneLayer1Body .br-pill').allTextContents(), ['Published']);
+    assert.match(standaloneText, /21 checks passed on load · four standalone models, each on its own market · research only, no rule approved, no PA-1 signed, no trade placed, no edge claimed/);
+    // The review statement: pending audits, not validated and not final, printed above the tables rather than buried.
+    assert.match(standaloneText, /Review status: pending-audits · validated: no · final: no\./);
+    assert.match(standaloneText, /not marked fully validated and not final/);
+    assert.match(standaloneText, /no backtest was re-run on intake and no figure was changed/);
+    assert.match(standaloneText, /gold-5r-execution-audit · Focused Gold 5R execution audit in progress between the Data Gatherer and the Designer: ten full-session trade charts, directional alignment, L2L execution verification and subsequent re-entry opportunities\./);
+    assert.match(standaloneText, /explicit-null-vs-omitted-field · Unresolved explicit-null versus omitted-field discrepancy affecting live-model fidelity/);
     assert.equal(await page.locator('#brStandaloneLayer1Body').getAttribute('data-br-standalone-host'),
       'standalone-layer1-baseline', 'the module mounts on its own host and marks it');
+    // Its own five controls, and the page's own four filters do not reach it.
+    assert.deepEqual(await page.$$eval('#brStandaloneLayer1Body select', nodes => nodes.map(node => node.id)),
+      ['brStandaloneModel', 'brStandaloneVenue', 'brStandaloneGate', 'brStandaloneRule', 'brStandaloneOutcome']);
+    assert.ok(await page.locator('#brStandaloneLayer1Body table').count() >= 6,
+      'directional, conviction, both ladders, the same-date comparison and the coverage block are drawn');
+    assert.equal(await page.locator('#brStandaloneLayer1Body svg').count(), 2, 'one pooled cumulative-R chart per ladder');
+    // Full L2L 5R at the primary venue, on the maximum-opportunity gate the section opens with.
+    assert.match(standaloneText, /Full L2L 5R · pooled and own market, FTMO MT5 tick-rebuilt five-minute bid\/ask tapes/);
+    assert.match(standaloneText, /EUR Layer 1 EUR\/USD Pooled, every market 485 457 52 358 47 28 410 12\.68 % -35\.9762 49\.7910 48\.87 %/);
+    assert.match(standaloneText, /Gold Layer 1 Gold \(XAU\/USD\) Pooled, every market 376 351 22 218 111 25 240 9\.17 % \+0\.0894 30\.9501 29\.94 %/);
+    assert.match(standaloneText, /Half L2L 3R · pooled and own market/);
+    assert.match(standaloneText, /EUR Layer 1 EUR\/USD Pooled, every market 516 462 103 352 7 54 455 22\.64 % -41\.7877 51\.4188 51\.19 %/);
+    assert.match(standaloneText, /Execution: Full L2L 5R \(documented_reclaim_5r: ladder original_levels, 5R, l2l-reclaim-backtest-v1\)/);
+    assert.match(standaloneText, /costs: gross of costs: no spread, commission, slippage or swap is charged/);
+    // The replay examples are the artefact's own first filled trades, with the marks the package's path rows carry.
+    assert.match(standaloneText, /2024-12-02 · EUR Layer 1 · EUR\/USD · long · stop · R -1\.0000 · entry 1\.05151 · stop 1\.050668 · target 1\.05572 · exit_price 1\.050668/);
+    // The same-date comparison names the USD-only arm and keeps its two gates apart; it is the only USD figure here.
+    assert.match(standaloneText, /USD-only arm: Live USD Layer 1 24H call \(the call the live trading lanes read\) \(live_layer1_usd_24h\)/);
+    assert.equal(await page.locator('#brStandaloneLayer1Body table').filter({ hasText: 'usd_only' }).count(), 2,
+      'the USD-only arm is printed by the two same-date gate tables alone');
     // The page's own four filters do not reach section 09, and it sets none of them.
     await page.selectOption('#brMarket', 'EURUSD');
     assert.equal(await bodyText(page, 'brStandaloneLayer1Body'), standaloneText,
@@ -530,12 +541,16 @@ test('the trade replay gallery narrows by outcome and pages in batches, and ever
     }
     assert.equal(await page.locator('[data-br-outcome="target"]').getAttribute('aria-pressed'), 'true');
 
-    // Paging adds the next batch rather than replacing the first.
-    await page.click('[data-br-more="true"]');
+    // Paging adds the next batch rather than replacing the first. The pager is the gallery's own: section 09 carries a
+    // pager of its own on the same attribute, so every selector here stays inside the gallery.
+    await page.click('#brGalleryBody [data-br-more="true"]');
     assert.equal(await cards().count(), 36, 'the next eighteen are added');
-    await page.click('[data-br-more="true"]');
+    await page.click('#brGalleryBody [data-br-more="true"]');
     assert.equal(await cards().count(), 54, 'each click adds eighteen more');
-    assert.equal(await page.locator('[data-br-more="true"]').count(), 1, 'the list is not whole yet: 746 targets remain filtered');
+    assert.equal(await page.locator('#brGalleryBody [data-br-more="true"]').count(), 1,
+      'the list is not whole yet: 746 targets remain filtered');
+    assert.equal(await page.locator('#brStandaloneLayer1Body [data-br-more="true"]').count(), 1,
+      'section 09 keeps its own session pager and it is untouched by the gallery');
 
     // Stops only, and then open: the class on the card is the outcome the artefact states.
     await page.click('[data-br-outcome="stop"]');
