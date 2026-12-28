@@ -1,0 +1,829 @@
+{
+  "schema_version": "usd-l1-llm-challenger-v3-all25-evaluation-spec-v1",
+  "prepared_on": "2026-12-28",
+  "research_only": true,
+  "status": "PREPARED_NOT_RUN",
+  "executed": false,
+  "builder": "scripts/build_usd_llm_challenger_v3_all25_spec.js [--check]",
+  "experiment": {
+    "id": "USD-LLM-ANALYSIS-CHALLENGER-V3-ALL25",
+    "title": "USD LLM Analysis Challenger V3 — explicit 25-factor evaluation",
+    "name_status": "the V3 label is a proposal; the owner names the evaluation before any workflow is built"
+  },
+  "purpose": "a specification, not a run: the next paid gpt-6.3-astra evaluation over the same 88-morning balanced union, in which the analyst must account explicitly for every one of the rulebook’s 25 factors on every morning, so each direction can be read against the factor views that produced it",
+  "authority": "research only: a specification awaiting the owner’s go-ahead; no workflow is built or registered, no model is called, no cost is incurred and nothing outside this repository is written",
+  "relation_to_previous": {
+    "cohort_expansion_88": {
+      "results": {
+        "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-results-v1.json",
+        "bytes": 311602,
+        "sha256": "54c5aa4c6cfa80474ca340d0c75f908e4dde474316b232289f931ac203c21d91"
+      },
+      "export": {
+        "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-assessment-export.json",
+        "bytes": 216909,
+        "sha256": "1f98836975be9be4f36270a1160ba0be1fdefc6a0c695bf375ae0ff67374d753"
+      },
+      "rule": "the same 88 dates, so the paid V2 answer and the engine answer already exist on every morning for comparison"
+    },
+    "published_64": {
+      "results": {
+        "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json",
+        "bytes": 13224,
+        "sha256": "cd709369327444f8f4d1f7f2647ee060b013709b613cbd0e0954db24c8ffbffb"
+      },
+      "rule": "untouched; never merged with this evaluation"
+    },
+    "arms_rule": "separate arm: no figure is averaged, merged or read as one number across the arms"
+  },
+  "provenance": {
+    "rulebook": {
+      "path": "config/usd_l1_factor_rulebook_v1.json",
+      "bytes": 38281,
+      "sha256": "1f12c64f019e38056330a8beb3ffb85314e2ff5a25c46af91c18bf078cf9f6a0"
+    },
+    "report": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-report.json",
+      "bytes": 394751,
+      "sha256": "54c9bd391e1d8b16a1a7582139e90522eec677732c0864ed1dfb633beb9887de"
+    },
+    "selection": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-selection.json",
+      "bytes": 204367,
+      "sha256": "69e07bff3b5e8b313f4a011bfeef57bfa0fea64d715afd682cacdb2dcb6afdae"
+    },
+    "export": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-assessment-export.json",
+      "bytes": 216909,
+      "sha256": "1f98836975be9be4f36270a1160ba0be1fdefc6a0c695bf375ae0ff67374d753"
+    },
+    "results": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-results-v1.json",
+      "bytes": 311602,
+      "sha256": "54c5aa4c6cfa80474ca340d0c75f908e4dde474316b232289f931ac203c21d91"
+    },
+    "purchased_results": {
+      "path": "data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json",
+      "bytes": 13224,
+      "sha256": "cd709369327444f8f4d1f7f2647ee060b013709b613cbd0e0954db24c8ffbffb"
+    }
+  },
+  "request_plan": {
+    "provider": "OpenAI",
+    "model_id": "gpt-6.3-astra",
+    "api": "OpenAI Responses API",
+    "reasoning_effort": "high",
+    "built_in_tools": "disabled",
+    "requests": 1,
+    "retry": false,
+    "schedule": null,
+    "webhook": null,
+    "writes": null,
+    "trigger": "one manual Execute click, only after the owner’s go-ahead for this request",
+    "workflow": "not built and not registered; this file authorises nothing"
+  },
+  "sample": {
+    "mornings": 88,
+    "dates_source": "data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-selection.json",
+    "dates_sha256": "4a3d996b94fe5b49f7a5aa8d529a3cfb5714789100b760aebdee5bfc938f8ef6",
+    "first_date": "2026-02-13",
+    "last_date": "2025-05-13",
+    "design": "the Data Gatherer's ten balanced cohorts: five markets by 32 engine hits and 32 engine misses, date-deduplicated across markets into one union of 88 mornings",
+    "exposure": {
+      "V2": 64,
+      "V1": 16,
+      "NEW": 8
+    },
+    "splits": {
+      "dev": 17,
+      "val": 24,
+      "holdout": 47,
+      "outside": 0
+    },
+    "cohorts": {
+      "DXY|hit": 32,
+      "DXY|miss": 32,
+      "EURUSD|hit": 32,
+      "EURUSD|miss": 32,
+      "XAUUSD|hit": 32,
+      "XAUUSD|miss": 32,
+      "NAS100|hit": 32,
+      "NAS100|miss": 32,
+      "BTCUSD|hit": 32,
+      "BTCUSD|miss": 32
+    }
+  },
+  "prompt_requirements": [
+    "the whole 25-factor adjudication is supplied, as in the cohort expansion prompt, with every factor’s role, usability rule and interaction",
+    "the frozen 24-field morning payload is supplied for each morning: no factor value is computed from the answer and no candidate value is injected",
+    "the rulebook’s 25 factor ids are listed verbatim in the prompt under the exact keys the answer must use",
+    "the stance vocabulary allowed for each factor’s role is stated in the prompt, beside that factor",
+    "no date, no engine answer, no outcome and no voting rule appears in the payload",
+    "the requested reply is one JSON object: one entry per morning with its factor views"
+  ],
+  "answer_contract": {
+    "per_morning_fields": [
+      "session_id",
+      "direction",
+      "conviction",
+      "trade",
+      "factor_views"
+    ],
+    "direction": "BULLISH, BEARISH or NO_CALL",
+    "conviction": "1 to 5, null on NO_CALL",
+    "trade": "true or false, the analyst’s own yes or no, read as given",
+    "factor_views": "an object whose keys are exactly the 25 rulebook factor ids: one view per factor, no missing factor, no unknown id, no duplicate",
+    "factor_view_fields": {
+      "stance": "one value from the stance vocabulary allowed for that factor’s role",
+      "note": "one sentence, 5 to 25 words, naming the value(s) read or the rulebook usability rule that withholds the factor"
+    },
+    "stance_by_role": {
+      "direction": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "counted_elsewhere": [
+        "reflected_in_counted_factor",
+        "not_usable"
+      ],
+      "excluded": [
+        "excluded_by_rulebook",
+        "not_usable"
+      ],
+      "inactive": [
+        "inactive_by_rulebook",
+        "not_usable"
+      ],
+      "event_missing": [
+        "no_data_at_cutoff",
+        "not_usable"
+      ],
+      "calendar_window": [
+        "clear",
+        "risk_inside_window",
+        "not_usable"
+      ],
+      "gate": [
+        "usable",
+        "not_usable"
+      ]
+    },
+    "validation": [
+      "every morning carries exactly one factor view for each of the 25 rulebook factor ids",
+      "a missing factor, an unknown factor id or a duplicated factor id on any morning fails the whole reply",
+      "a stance outside the vocabulary allowed for that factor’s role on any morning fails the whole reply",
+      "an empty note or a note that names no value and no usability rule fails the whole reply",
+      "a reply is never repaired: a failed reply is recorded as failed and not re-requested without a fresh go-ahead"
+    ]
+  },
+  "factor_count": 25,
+  "factor_roles": {
+    "direction": 11,
+    "counted_elsewhere": 6,
+    "excluded": 2,
+    "event_missing": 2,
+    "inactive": 1,
+    "calendar_window": 2,
+    "gate": 1
+  },
+  "factor_requirements": [
+    {
+      "factor_id": "live.f1-vix-level",
+      "role": "direction",
+      "inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "applies_when": "Every morning on which a VIXCLS print dated strictly before the session date exists and a five-session change can be formed.",
+      "usability": {
+        "becomes_usable": "the VIXCLS observation dated strictly before the session date, received before the cutoff",
+        "carried_unchanged": "the same print is carried across non-print days and London mornings until it is four business days old",
+        "expires": "no print at or before the cutoff, or a carried print older than four business days"
+      },
+      "interactions": [
+        "IR-1",
+        "IR-6"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "risk.vix-level-and-change-at-cutoff",
+      "role": "counted_elsewhere",
+      "inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "applies_when": "Every morning on which F1's print is present. The row never adds a third vote on that print.",
+      "usability": {
+        "becomes_usable": "with F1, from the same VIXCLS print",
+        "carried_unchanged": "with F1; the row owns no clock of its own",
+        "expires": "with F1"
+      },
+      "interactions": [
+        "IR-1"
+      ],
+      "stances": [
+        "reflected_in_counted_factor",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f2-us-2y-delta",
+      "role": "direction",
+      "inputs": [
+        "us_2y_d5_bps",
+        "us_2y_yield"
+      ],
+      "applies_when": "Every morning on which DGS2 has an observation strictly older than the session date and a five-session change can be formed.",
+      "usability": {
+        "becomes_usable": "the DGS2 print at or before the cutoff, plus the five earlier sessions the change needs",
+        "carried_unchanged": "level and change are carried together; a non-print day does not reset the window",
+        "expires": "no print, a newest print older than four business days, or fewer than six observations behind the change"
+      },
+      "interactions": [
+        "IR-2",
+        "IR-8"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f3-us-de-2y-spread-delta",
+      "role": "counted_elsewhere",
+      "inputs": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "applies_when": "Every morning on which both legs of the US minus Germany differential exist at their own as-of instants.",
+      "usability": {
+        "becomes_usable": "when both legs are usable; the differential has no print of its own",
+        "carried_unchanged": "with the older leg, which sets its age",
+        "expires": "when either leg expires"
+      },
+      "interactions": [
+        "IR-2"
+      ],
+      "stances": [
+        "reflected_in_counted_factor",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f4-real-yield-delta",
+      "role": "direction",
+      "inputs": [
+        "us_10y_real_d5_bps",
+        "us_10y_real_yield"
+      ],
+      "applies_when": "Every morning on which DFII10 has an observation strictly older than the session date and a five-session change can be formed.",
+      "usability": {
+        "becomes_usable": "the DFII10 print at or before the cutoff, plus the five earlier sessions the change needs",
+        "carried_unchanged": "carried across non-print days until four business days old",
+        "expires": "no print, a print older than four business days, or a change that cannot be formed"
+      },
+      "interactions": [
+        "IR-3",
+        "IR-8"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "rates.us-front-end-delta",
+      "role": "counted_elsewhere",
+      "inputs": [
+        "us_2y_d5_bps"
+      ],
+      "applies_when": "Every morning on which F2's DGS2 print is usable. It adds no information of its own.",
+      "usability": {
+        "becomes_usable": "with F2, from the same DGS2 print",
+        "carried_unchanged": "with F2",
+        "expires": "with F2"
+      },
+      "interactions": [
+        "IR-2"
+      ],
+      "stances": [
+        "reflected_in_counted_factor",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "rates.relative-front-end-delta",
+      "role": "direction",
+      "inputs": [
+        "us_de_2y_spread_d5_bps",
+        "us_2y_yield",
+        "de_2y_yield"
+      ],
+      "applies_when": "Every morning on which both legs of the differential exist and a five-session change can be formed.",
+      "usability": {
+        "becomes_usable": "when the US leg and the German leg are both usable at their own as-of instants",
+        "carried_unchanged": "with the older leg; a German holiday does not invalidate the differential",
+        "expires": "when either leg expires, or when the five-session change cannot be formed"
+      },
+      "interactions": [
+        "IR-2",
+        "IR-8"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "rates.real-yield-delta",
+      "role": "counted_elsewhere",
+      "inputs": [
+        "us_10y_real_d5_bps"
+      ],
+      "applies_when": "Every morning on which F4's DFII10 print is usable.",
+      "usability": {
+        "becomes_usable": "with F4, from the same DFII10 print",
+        "carried_unchanged": "with F4",
+        "expires": "with F4"
+      },
+      "interactions": [
+        "IR-3"
+      ],
+      "stances": [
+        "reflected_in_counted_factor",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "rates.term-premium-and-curve",
+      "role": "excluded",
+      "inputs": [],
+      "applies_when": "Never. The adjudication excludes it and no decision signal consumes it.",
+      "usability": {
+        "becomes_usable": "not applicable: no proposed definition survived adjudication",
+        "carried_unchanged": "not applicable",
+        "expires": "not applicable"
+      },
+      "interactions": [
+        "IR-9"
+      ],
+      "stances": [
+        "excluded_by_rulebook",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "rates.credit-spread-delta",
+      "role": "excluded",
+      "inputs": [],
+      "applies_when": "Never. The adjudication excludes it and no decision signal consumes it.",
+      "usability": {
+        "becomes_usable": "not applicable: the credit channel was not accepted at this horizon",
+        "carried_unchanged": "not applicable",
+        "expires": "not applicable"
+      },
+      "interactions": [
+        "IR-9"
+      ],
+      "stances": [
+        "excluded_by_rulebook",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f5-dxy-delta",
+      "role": "direction",
+      "inputs": [
+        "broad_dollar_d5_pct",
+        "broad_dollar_d1_pct"
+      ],
+      "applies_when": "Every morning on which the broad dollar series has an observation strictly older than the session date and a five-session change can be formed.",
+      "usability": {
+        "becomes_usable": "the newest broad-dollar print at or before the cutoff",
+        "carried_unchanged": "carried across non-print days until four business days old",
+        "expires": "no print, or a carried print older than four business days"
+      },
+      "interactions": [
+        "IR-8"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f6-gold-delta",
+      "role": "direction",
+      "inputs": [
+        "gold_d5_pct",
+        "gold_price"
+      ],
+      "applies_when": "Every morning on which the cached gold H1 tape has a bar at the cutoff and a five-session change can be formed.",
+      "usability": {
+        "becomes_usable": "the hourly bar opening at or before the cutoff",
+        "carried_unchanged": "intraday probes are never carried past the previous session",
+        "expires": "a tape end earlier than the previous session, or a change that cannot be formed"
+      },
+      "interactions": [
+        "IR-8"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f9-dollar-smile",
+      "role": "counted_elsewhere",
+      "inputs": [
+        "vix_level",
+        "vix_d5_chg"
+      ],
+      "applies_when": "Every morning on which the VIX print is usable. The smile is read through the VIX signals, not beside them.",
+      "usability": {
+        "becomes_usable": "with F1's VIX print",
+        "carried_unchanged": "with F1",
+        "expires": "with F1"
+      },
+      "interactions": [
+        "IR-1",
+        "IR-9"
+      ],
+      "stances": [
+        "reflected_in_counted_factor",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f10-equity-versus-usd",
+      "role": "direction",
+      "inputs": [
+        "nasdaq100_d5_pct",
+        "nasdaq100_price"
+      ],
+      "applies_when": "Every morning on which the cached NAS100 H1 tape has a bar at the cutoff and a five-session change can be formed.",
+      "usability": {
+        "becomes_usable": "the hourly bar opening at or before the cutoff",
+        "carried_unchanged": "intraday probes are never carried past the previous session",
+        "expires": "a tape end earlier than the previous session, or a change that cannot be formed"
+      },
+      "interactions": [
+        "IR-8"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f7-economic-surprise",
+      "role": "event_missing",
+      "inputs": [],
+      "applies_when": "Never in version 1. The release clock is staged for FOMC statements only, and a surprise needs a consensus and a first print for the same release.",
+      "usability": {
+        "becomes_usable": "when a release calendar with consensus and first print is staged before the cutoff",
+        "carried_unchanged": "not applicable",
+        "expires": "not applicable"
+      },
+      "interactions": [
+        "IR-4",
+        "IR-10"
+      ],
+      "stances": [
+        "no_data_at_cutoff",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "live.f8-fed-bias",
+      "role": "direction",
+      "inputs": [],
+      "applies_when": "Every morning on which the archived FOMC statements contain one released at or before the cutoff.",
+      "usability": {
+        "becomes_usable": "a policy statement whose release instant is at or before the cutoff",
+        "carried_unchanged": "the most recent statement is carried forward until a newer one is released, with its age recorded",
+        "expires": "never by age: the label describes the last stance, and a newer statement replaces it"
+      },
+      "interactions": [
+        "IR-4",
+        "IR-5",
+        "IR-10"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "macro.release-surprise-at-first-print",
+      "role": "event_missing",
+      "inputs": [],
+      "applies_when": "Never in version 1. It describes the same event channel as F7 and inherits the same gap.",
+      "usability": {
+        "becomes_usable": "when a release calendar with consensus and first print is staged before the cutoff",
+        "carried_unchanged": "not applicable",
+        "expires": "not applicable"
+      },
+      "interactions": [
+        "IR-4"
+      ],
+      "stances": [
+        "no_data_at_cutoff",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "fx.usd-session-momentum",
+      "role": "direction",
+      "inputs": [
+        "fx_eurusd_momentum_1s_pct",
+        "fx_eurusd_momentum_5s_pct"
+      ],
+      "applies_when": "Every morning on which both cached H1 tapes reach back one session; the pair votes once, never twice.",
+      "usability": {
+        "becomes_usable": "the EURUSD and USDJPY H1 bars behind the one-session mirrors, both opening at or before the cutoff",
+        "carried_unchanged": "intraday probes are never carried past the previous session",
+        "expires": "a tape end earlier than the previous session on either leg, because the vote averages both"
+      },
+      "interactions": [
+        "IR-7"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "fx.usd-overnight-range-position",
+      "role": "direction",
+      "inputs": [
+        "fx_overnight_range_position",
+        "fx_overnight_range_pips"
+      ],
+      "applies_when": "Every morning on which the cached EURUSD tape covers the overnight window ending at the cutoff.",
+      "usability": {
+        "becomes_usable": "the overnight window's high, low and last price, all from bars opening at or before the cutoff",
+        "carried_unchanged": "intraday probes are never carried past the previous session",
+        "expires": "a tape end earlier than the previous session, an empty or flat range"
+      },
+      "interactions": [
+        "IR-7",
+        "IR-9"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "fx.usd-session-volatility-regime",
+      "role": "inactive",
+      "inputs": [
+        "fx_eurusd_volatility_ratio_60s",
+        "fx_eurusd_volatility_120h_pct"
+      ],
+      "applies_when": "Never. The row is inactive: it names no signal, so no morning can turn it on.",
+      "usability": {
+        "becomes_usable": "not applicable until a signal is attached to it in a later version",
+        "carried_unchanged": "not applicable",
+        "expires": "not applicable"
+      },
+      "interactions": [
+        "IR-9"
+      ],
+      "stances": [
+        "inactive_by_rulebook",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "risk.usd-safe-haven-demand",
+      "role": "direction",
+      "inputs": [
+        "gold_d1_pct",
+        "usdjpy_d1_pct",
+        "usdchf_d1_pct"
+      ],
+      "applies_when": "Every morning on which all three one-day changes exist at or before the cutoff.",
+      "usability": {
+        "becomes_usable": "the gold, USDJPY and USDCHF one-session changes, each from its own series",
+        "carried_unchanged": "daily legs are carried to their own profile age; the row takes the oldest leg",
+        "expires": "when any leg expires, because the composite needs all three"
+      },
+      "interactions": [
+        "IR-6"
+      ],
+      "stances": [
+        "supports_usd_up",
+        "supports_usd_down",
+        "neutral",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "risk.risk-on-off-cross-asset-state",
+      "role": "counted_elsewhere",
+      "inputs": [
+        "vix_level",
+        "nasdaq100_d5_pct",
+        "gold_d5_pct"
+      ],
+      "applies_when": "Every morning on which the VIX, NAS100 and gold readings it assembles are each usable.",
+      "usability": {
+        "becomes_usable": "when all three component rows are usable",
+        "carried_unchanged": "with the oldest of its three components",
+        "expires": "when any component expires"
+      },
+      "interactions": [
+        "IR-1",
+        "IR-6",
+        "IR-9"
+      ],
+      "stances": [
+        "reflected_in_counted_factor",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "calendar.known-releases-between-cutoff-and-endpoint",
+      "role": "calendar_window",
+      "inputs": [],
+      "applies_when": "Every morning, as a description. It records which staged releases fall between the cutoff and the outcome endpoint; it never votes.",
+      "usability": {
+        "becomes_usable": "when the staged release clock covers the window from the cutoff to the endpoint",
+        "carried_unchanged": "not applicable: the window is rebuilt for each morning",
+        "expires": "not applicable"
+      },
+      "interactions": [
+        "IR-4",
+        "IR-10"
+      ],
+      "stances": [
+        "clear",
+        "risk_inside_window",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "calendar.days-since-and-until-high-impact-events",
+      "role": "calendar_window",
+      "inputs": [],
+      "applies_when": "Every morning, as a description of distance from the nearest staged release. It never votes.",
+      "usability": {
+        "becomes_usable": "when the staged clock's nearest past and nearest future release can both be identified",
+        "carried_unchanged": "not applicable: distances are recomputed each morning",
+        "expires": "not applicable"
+      },
+      "interactions": [
+        "IR-4"
+      ],
+      "stances": [
+        "clear",
+        "risk_inside_window",
+        "not_usable"
+      ],
+      "required": true
+    },
+    {
+      "factor_id": "data.quality-gate-for-abstention",
+      "role": "gate",
+      "inputs": [
+        "fx_eurusd_volatility_ratio_60s"
+      ],
+      "applies_when": "Every morning. It is checked before any vote is counted, and it can stop the morning regardless of how many factors are usable.",
+      "usability": {
+        "becomes_usable": "when the quality diagnostics for the morning can be computed at all",
+        "carried_unchanged": "not applicable: a gate is evaluated for its own morning or not at all",
+        "expires": "not applicable"
+      },
+      "interactions": [
+        "IR-6",
+        "IR-10"
+      ],
+      "stances": [
+        "usable",
+        "not_usable"
+      ],
+      "required": true
+    }
+  ],
+  "scoring": {
+    "direction": "identical to the cohort expansion: one polarity rule per market and the frozen flat band, hits over scored mornings, Wilson 95% lower bound",
+    "markets": [
+      "DXY",
+      "EURUSD",
+      "XAUUSD",
+      "NAS100",
+      "BTCUSD"
+    ],
+    "factor_coverage": "reported first: how many mornings carry all 25 factor views, which must be 88 of 88 for a valid reply",
+    "stance_tallies": "per factor and per role, the count of each stance across the 88 mornings",
+    "not_usable_rate": "per factor, the mornings answered not_usable, read beside that factor’s rulebook usability rule",
+    "direction_alignment": "on direction-role factors, the share of counted stances that agree with the morning’s own direction (supports_usd_up on BULLISH, supports_usd_down on BEARISH)",
+    "conviction_bands": "the analyst’s own 1 to 5 per band, as in the cohort expansion, not the engine’s rulebook band",
+    "trade_approved_accuracy": "hit rate on the mornings each arm answered trade, by market, as in the cohort expansion",
+    "comparability": "read beside the published cohort expansion and engine figures; never merged into one number"
+  },
+  "cost": {
+    "basis": "measured from execution 8310 (88 answers, one request): 88656 input tokens and 10301 output tokens, $1.298594 at the published rates recorded in the cohort report; the input side is carried at its measured cost and the output side adds one factor view per factor per morning",
+    "measured": {
+      "execution_id": 8310,
+      "sessions": 88,
+      "input_tokens": 88656,
+      "output_tokens": 10301,
+      "output_tokens_per_morning": 117.06,
+      "cost_usd": 1.298594,
+      "input_cost_usd": 0.886554,
+      "output_rate_per_million_usd": 40
+    },
+    "factor_views_per_morning": 25,
+    "tokens_per_factor_view": {
+      "low": 10,
+      "high": 22
+    },
+    "output_tokens": {
+      "low": 32301,
+      "high": 58701
+    },
+    "total_usd": {
+      "low": 2.178594,
+      "high": 3.234594
+    },
+    "budget_usd": 3.25,
+    "hard_cap_usd": 4,
+    "note": "one request only, no retry: the reply is either accepted whole or the request is not repeated without a fresh go-ahead; a 40-morning half sample would roughly halve the whole figure and is kept as the cheaper alternative, not the proposal"
+  },
+  "gates": [
+    "the owner’s go-ahead for one paid request at the budget above, before anything is built",
+    "a workflow built, prompt-checked and registered inactive, and the registration read back node for node",
+    "one manual Execute click; no schedule, no webhook, no retry, no write",
+    "a validation node that fails a missing, unknown, duplicated or out-of-vocabulary factor view and repairs nothing",
+    "after the run: the capture read back, then the offline report, the page-ready results file and the Data Gatherer export as separate, later steps"
+  ],
+  "not_authorised": [
+    "no n8n workflow, credential, prompt build or model call is made by this specification",
+    "no further spend of any kind; the band and cap above are a proposal pending the owner’s go-ahead",
+    "no change to the published 64-morning arm, the 88-morning cohort arm, the engine or the dashboard page"
+  ],
+  "limits": [
+    "a specification only: nothing here is measured, and the cost band is an estimate off one measured request",
+    "the 88 mornings are the cohort expansion’s own preselected union, not a fresh blind sample: 80 of the 88 have been seen by an Astra challenger before",
+    "factor views are the analyst’s own words, not measured factor weights, and they carry no entry, stop, target or R, so l2l stays null",
+    "answer length is capped by the token band; a note that runs long would raise the output cost above the estimate"
+  ],
+  "not_claimed": [
+    "that this evaluation would establish an edge, approve a factor, a rule or a strategy, or license a position",
+    "that 25 explicit factor views would improve accuracy over the 88-morning cohort answer: that is what it would test",
+    "that any figure from a later run is comparable inside one number with the published arms"
+  ]
+}

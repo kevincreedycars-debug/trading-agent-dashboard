@@ -164,4 +164,27 @@ The 88-morning request replaces that arm rather than topping it up.
 | `ListExecutions workflowId=d4bZMtPctf0q2dh2` after the run | one execution, 8310, success |
 | what was NOT done | no second paid call, no page change, no data file outside this checkout touched |
 
+## 12. The artefacts prepared from this run (2026-12-28)
+
+| artefact | builder | size | sha256 |
+| --- | --- | --- | --- |
+| `data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-results-v1.json` (page-ready, status `published`) | `scripts/build_usd_llm_challenger_v2_cohort_results_v1.js [--check]` | 311,602 | `54c5aa4c…` |
+| `data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-assessment-export.json` (Data Gatherer, expanded L2L) | `scripts/export_usd_llm_challenger_v2_cohort_assessments.js [--check]` | 216,909 | `1f988369…` |
+| `data/usd-layer1-inputs/usd-llm-challenger-v3-all25-evaluation-spec-v1.json` (next evaluation, `PREPARED_NOT_RUN`) | `scripts/build_usd_llm_challenger_v3_all25_spec.js [--check]` | 30,183 | `c3499382…` |
+
+- The page-ready file carries the ten balanced 32/32 comparisons, the five conviction bands, both arms'
+  trade-approved accuracy, the 19 abstentions and the 88 per-morning assessments, in the contract's own
+  shape (`l2l: null`, one engine block `astra_v2_cohort_expansion`). It is for an additions-only page entry;
+  the page itself is the dashboard line's step and was not changed.
+- The export carries 88 engine-compatible rows and the `l2l` handover block: 41 archived-ladder sessions, the
+  5-morning overlap (S20, S29, S31, S51, S84), the side rule and the two gate readings. No simulation run.
+- The specification requires one view of each of the rulebook's 25 factors per morning; cost band $2.18–$3.23
+  from the measured run, budget $3.25, hard cap $4.00; nothing built, registered or called.
+- Handover: `COORDINATOR_COHORT_HANDOVER_20261228.md`. Spec note: `ASTRA_V3_ALL25_EVALUATION_SPEC_20261228.md`.
+- Verified: three `--check` ok; `tests/usd_llm_challenger_v2_cohort_results.test.js` 13 of 13; the nine
+  challenger suites 95 of 95. Unchanged: this report (394,751 B, sha `54c9bd39…`) and the published 64-morning
+  results (13,224 B, sha `cd709369…`).
+- Not done: no page change, no n8n call, no spend, no L2L run, no file outside this checkout.
+
+
 
