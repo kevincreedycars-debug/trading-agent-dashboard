@@ -9,8 +9,9 @@
 // commit does not carry read as awaiting rather than as zeroes. The per-morning replay is then served at its contracted
 // URL twice: once sealed over this dataset, where its own words fill the outcome cells, and once sealed over another,
 // where it is refused in full and the cells go back to awaiting.
-// Section 09 stands apart from all of it: it asks for its own three artefacts under data/standalone-layer1-inputs/, none
-// of which is committed on this branch, so it reads Awaiting, names those three paths and prints no figure.
+// Section 09 stands apart from all of it: it asks for its own three artefacts under data/standalone-layer1-inputs/. The
+// results package and the same-date comparison are committed, the ladder package is still pending, so the section reads
+// Awaiting, names the one path that is missing and prints no figure.
 // It also counts the requests the page makes: its own files, its fonts, the three committed artefacts, the thirteen
 // optional USD ones and section 09's own three, and nothing else.
 const test = require('node:test');
@@ -51,9 +52,9 @@ test('the page draws its nine sections from the three committed artefacts, the t
     const standalone = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
-      // Optional USD artefacts are absent on this commit, and so is section 09's whole package, so the browser logs a
-      // 404 for each: that is the awaiting state sections 07 and 09 name, not a script error, and the requests below
-      // prove every one of them was asked for.
+      // Optional USD artefacts are absent on this commit, and so is section 09's pending ladder package, so the browser
+      // logs a 404 for each: that is the awaiting state sections 07 and 09 name, not a script error, and the requests
+      // below prove every one of them was asked for.
       if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
     });
     page.on('request', request => {
@@ -198,12 +199,19 @@ test('the page draws its nine sections from the three committed artefacts, the t
     assert.match(evidence, /Per-morning outcomes published in the validated replay: 521 of 585 rows carry an outcome cell/);
     assert.match(evidence, /Input counts and factor rows published in the validated audit: 25 factor rows per morning/);
 
-    // 09 Standalone Layer 1 baseline: no package is published on this branch, so the section reads Awaiting, names the
-    // three paths it would read, and prints no figure, no zero and no table - nothing borrowed from the USD sections.
+    // 09 Standalone Layer 1 baseline: the results package and the same-date comparison are published, the ladder
+    // package is still pending, so the section reads Awaiting, names the path it is missing, and prints no figure,
+    // no zero and no table - nothing borrowed from the USD sections.
     const standaloneText = await bodyText(page, 'brStandaloneLayer1Body');
+    const standalonePaths = ['standalone-l1-results-v1.json', 'standalone-l1-l2l-v1.json', 'standalone-l1-vs-usd-l1-v1.json']
+      .map(name => 'data/standalone-layer1-inputs/' + name);
+    const standaloneAbsent = standalonePaths.filter(rel => !fs.existsSync(path.join(ROOT, rel)));
+    assert.ok(standaloneAbsent.length > 0, 'this guard covers the checkout that is still waiting for part of the package');
     assert.deepEqual(await page.locator('#brStandaloneLayer1Body .br-pill').allTextContents(), ['Awaiting']);
-    assert.match(standaloneText,
-      /The standalone Layer 1 package is not published in this repository: data\/standalone-layer1-inputs\/standalone-l1-results-v1\.json, data\/standalone-layer1-inputs\/standalone-l1-l2l-v1\.json, data\/standalone-layer1-inputs\/standalone-l1-vs-usd-l1-v1\.json are absent, so no figure is drawn here\./);
+    assert.ok(standaloneText.includes('The standalone Layer 1 package is not published in this repository: ' +
+      standaloneAbsent.join(', ') + (standaloneAbsent.length === 1 ? ' is' : ' are') +
+      ' absent, so no figure is drawn here.'),
+      'the awaiting line names exactly the paths that are absent: ' + standaloneAbsent.join(', '));
     assert.match(standaloneText, /Nothing is substituted for the package/);
     assert.equal(/\d+(\.\d+)? ?%/.test(standaloneText), false, 'a section awaiting its package prints no percentage');
     assert.equal(await page.locator('#brStandaloneLayer1Body table').count(), 0,
