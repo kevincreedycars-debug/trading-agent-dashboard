@@ -1,6 +1,6 @@
 # Standalone Layer 1 baseline: section 09 of Backtest Results (2026-12-28)
 
-**Status: prepared, awaiting the Data Gatherer's package.** This document is the contract for **09 Standalone Layer 1
+**Status: the package has arrived and section 09 reads it.** This document is the contract for **09 Standalone Layer 1
 baseline**, the section `backtest-results.html` now carries for the four standalone Layer 1 models of the assignment
 (EUR, Gold, Nasdaq, Bitcoin) and for nothing else. Section 09 is additions-only: it adds one section, one script, three
 artefact URLs under a new directory, one design document and its own tests, and it edits no figure of the USD, Astra or
@@ -8,10 +8,15 @@ four-engine lanes. The section reads `data/standalone-layer1-inputs/*`; no file 
 by its module, and no count, denominator, band or R on the page is recomputed from a USD artefact to fill a standalone
 cell.
 
-The three artefacts do not exist in this repository yet. The section therefore renders its awaiting state today: the
-pill reads `Awaiting`, it names the three paths, and it prints no figure, no zero and no placeholder table. When the
-package is published under the paths below the section fills without a structural change. The Phase 3 handover list is
-the last section of this document.
+The three artefacts this contract named are no longer awaited: the Data Gatherer's sealed 2026-12-29 four-asset
+521-session package was taken in on the intake path `node scripts/build_standalone_layer1_inputs.js --package
+.local/comparative-4asset-20261229 --check` — the results package and the same-date USD arm in `b49d10208`, the
+Full 5R and Half 3R ladder package in `0abe94834` — each with `built_on: 2026-12-29` and `research_only: true`,
+the ladder package carrying its own `review_status`: `pending-audits`, not validated and not final, with the two items
+still open named there. Section 09 fills from them without a structural change, and the awaiting state described below
+is now what a partial or absent package gets: the pill reads `Awaiting`, it names the paths still missing, and it prints
+no figure, no zero and no placeholder table. The Phase 3 handover list is the last section of this document, kept as
+written: it is what the delivered package is held to on intake.
 
 ## 1. What the section is, and the three things it is not
 

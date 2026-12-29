@@ -352,6 +352,9 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
       <a href="#section-evidence">Session-level evidence, section 07 ↓</a>
       <a href="#section-four-engine">Four-engine comparison, section 08 ↓</a>
       <a href="#section-standalone-layer1">Standalone Layer 1 baseline, section 09 ↓</a>
+      <a href="#section-review-arrival">Arrival statistics, section 10 ↓</a>
+      <a href="#section-review-ledger">The ladder ledger, section 12 ↓</a>
+      <a href="#section-review-limits">The artefacts read and the limits, section 14 ↓</a>
     </nav>
   </header>
 
@@ -484,6 +487,66 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
     <div id="brStandaloneLayer1Body"></div>
   </section>
 
+  <section class="br-section" id="section-review-arrival" data-br-section="usd-layer1-review-arrival" aria-labelledby="brReviewArrivalTitle">
+    <h2 id="brReviewArrivalTitle"><span class="br-num">10</span> Arrival statistics &mdash; the 521 sealed mornings</h2>
+    <p class="br-section-note">The first of the five sections of the four-artefact review: how many mornings the sealed USD
+      Layer 1 version 12 window contains, which of them were calls, which a gate closed, which abstained, and what each
+      of the four published testing conditions arrived as. Every figure is read from the four-condition report under
+      data/usd-layer1-inputs/ and re-added here from its own counts before a card is drawn: allowed, blocked and
+      abstained must sum to the window, the two directions to the calls, the five conviction bands to the calls again.
+      A blocked morning is never a denominator on this page, E5 and E6 are printed as the tallies they are rather than
+      as blocks, and the two ladder conditions print blocked with the report's own reason for it. This section carries
+      no filter of its own and reads no other file.</p>
+    <div id="brReviewArrivalBody"></div>
+  </section>
+
+  <section class="br-section" id="section-review-models" data-br-section="usd-layer1-review-models" aria-labelledby="brReviewModelsTitle">
+    <h2 id="brReviewModelsTitle"><span class="br-num">11</span> The four USD models &mdash; three frames, five markets</h2>
+    <p class="br-section-note">The second section of the review: models A to D &mdash; the live USD Layer 1 24H call, the
+      Equal-Weighted Programmatic Baseline, the research-led candidate v0.2.1 and Astra run 8310 &mdash; on the
+      identical-date 88-morning union, the full 521-morning period and the 455 live-supported mornings, across DXY,
+      EUR/USD, Gold, Nasdaq and BTC/USD. The summary is the comparison artefact's own; this section re-derives each row's
+      accuracy and its Wilson lower bound from the record's own hit, miss and scored counts before it draws, keeps each
+      model on its own denominator and in a fixed A to D order rather than a ranking, and keeps Astra run 8308 apart from
+      model D exactly as the artefact does. Its two controls are its own; the page's four filters do not reach it.</p>
+    <div id="brReviewModelsBody"></div>
+  </section>
+
+  <section class="br-section" id="section-review-ledger" data-br-section="usd-layer1-review-ledger" aria-labelledby="brReviewLedgerTitle">
+    <h2 id="brReviewLedgerTitle"><span class="br-num">12</span> The ladder ledger &mdash; simulation, replay and the 64 matched mornings</h2>
+    <p class="br-section-note">The third section of the review, and the one place in it that carries an R figure. Three
+      records are printed apart and never added: the 521-morning historical simulation on the expanded fixed grid (480 of
+      those mornings precede the anchors and are a retrospective reconstruction), the 41-morning live-fidelity replay on
+      the single archived pre-session snapshot, and the 64 mornings on which the engine and Astra V2 were given the same
+      grid and the same mechanics. The direction-filtered source and the unfiltered control that arms both sides are two
+      separate sources and are never pooled; every lane block is re-added to its pooled total and every pooled win rate,
+      mean R and net R re-derives from the ledger's own counts before a row is drawn. Returns are in R on a grid extended
+      mechanically from two hand-marked anchors: nothing here approves a rule, signs a PA-1 or claims an edge.</p>
+    <div id="brReviewExecutionBody"></div>
+  </section>
+
+  <section class="br-section" id="section-review-gallery" data-br-section="usd-layer1-review-gallery" aria-labelledby="brReviewGalleryTitle">
+    <h2 id="brReviewGalleryTitle"><span class="br-num">13</span> The order-row gallery &mdash; every card is a ledger row</h2>
+    <p class="br-section-note">The fourth section of the review: the ledger's own order rows, one card each, on the source,
+      ladder, market and outcome the reader picks, newest first. A card prints the row as the artefact prints it &mdash;
+      the line and its step, the entry, stop and target, the fill and close time, the candles held, R gross and R net
+      &mdash; and nothing is drawn that the record does not contain: a morning with no fill keeps its dashes, a cancelled
+      row names its own reason. The count line above the cards is re-added from the rows themselves. Below the cards the
+      64 matched mornings are printed one row each with the arm each engine gave them. Its three controls are its own.</p>
+    <div id="brReviewGalleryBody"></div>
+  </section>
+
+  <section class="br-section" id="section-review-limits" data-br-section="usd-layer1-review-limits" aria-labelledby="brReviewLimitsTitle">
+    <h2 id="brReviewLimitsTitle"><span class="br-num">14</span> The four artefacts read, the checks and the limits</h2>
+    <p class="br-section-note">The fifth and last section of the review: the four committed files the five sections above
+      read, the path, schema and build date of each, the full list of reconciliations re-run in the browser with the
+      figure each one re-derived, and what each record itself refuses to claim. A missing file paints awaiting and
+      prints no figure, no zero and no placeholder table; a file that fails a single reconciliation paints rejected and
+      prints the failed checks alone. The section also states, in the artefacts' own words, that a figure of
+      &ldquo;Astra +49.48 R&rdquo; cannot be verified against these four files and is not repeated here.</p>
+    <div id="brReviewStatusBody"></div>
+  </section>
+
   <details class="br-disclosure" id="brSources">
     <summary>Where every figure comes from, and what this page does not claim</summary>
     <div id="brSourcesBody"></div>
@@ -497,5 +560,6 @@ body > aside.site-nav.side-rail ~ *{margin-left:232px;max-width:calc(100% - 232p
 <script src="backtester/assets/backtest-results-comparison.js?v=20261228-four-engine"></script>
 <script src="backtester/assets/backtest-results.js?v=20261228-four-engine"></script>
 <script src="backtester/assets/backtest-results-standalone-layer1.js?v=20261229-l2l-ladder"></script>
+<script src="backtester/assets/backtest-results-section-review.js?v=20261229-four-artefact-review"></script>
 </body>
 </html>

@@ -13,6 +13,10 @@
 // All three are committed - the results package, the ladder package and the same-date comparison - so the section reads
 // Published, passes its own checks on load, draws both ladders from the ladder package's own per-trade rows and quotes
 // the pending-review statement that ladder artefact carries: the results are not marked validated and are not final.
+// Sections 10 to 14 are the four-artefact review: its module reads four committed USD artefacts of its own - the
+// expanded grid is new to the page, while the four-condition report, the direction-filtered ladder pass and the
+// comparison summary the sections above already read are read a second time, because the review reconciles its own
+// four from its own read - and it paints all five of its hosts.
 // It also counts the requests the page makes: its own files, its fonts, the three committed artefacts, the thirteen
 // optional USD ones and section 09's own three, and nothing else.
 const test = require('node:test');
@@ -42,7 +46,7 @@ const flat = value => value.replace(/\s+/g, ' ').trim();
 const ready = page => page.waitForFunction(() => /Read from the three committed artefacts/.test(document.getElementById('brStatus').textContent), null, { timeout: 20000 });
 const bodyText = async (page, id) => flat(await page.locator(`#${id}`).innerText());
 
-test('the page draws its nine sections from the three committed artefacts, the thirteen optional USD ones and section 09\'s own three, under the shared bar and rail, and asks for nothing else', async () => {
+test('the page draws its fourteen sections from the three committed artefacts, the thirteen optional USD ones, section 09\'s own three and the review\'s own four, under the shared bar and rail, and asks for nothing else', async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -51,6 +55,7 @@ test('the page draws its nine sections from the three committed artefacts, the t
     const outside = [];
     const optional = [];
     const standalone = [];
+    const review = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
       // Optional USD artefacts are absent on this commit, so the browser logs a 404 for each: that is the awaiting
@@ -65,6 +70,9 @@ test('the page draws its nine sections from the three committed artefacts, the t
         optional.push(url.pathname);
       }
       if (/standalone-layer1-inputs/.test(url.pathname)) standalone.push(url.pathname);
+      // The two artefacts no optional bucket above covers: the expanded grid is the review's alone, while the
+      // four-condition report is the one section 01 already reads for its four testing conditions.
+      if (/usd-25f-v12-(four-condition-report|l2l-expanded-grid)-v1\.json$/.test(url.pathname)) review.push(url.pathname);
     });
     // Section 09's three requests are issued on DOMContentLoaded and settle after the page's own status line, so they
     // are awaited by URL: the page is only finished when its last section has its answer.
@@ -76,12 +84,22 @@ test('the page draws its nine sections from the three committed artefacts, the t
     assert.equal(response.status(), 200);
     await ready(page);
     await Promise.all(standaloneSettled);
+    // The four-artefact review issues its own four reads on DOMContentLoaded and fills its last host only once all
+    // four have settled, so the page's requests are only complete when that host is drawn.
+    await page.waitForFunction(() => {
+      const host = document.getElementById('brReviewStatusBody');
+      return !!host && host.children.length > 0;
+    }, null, { timeout: 20000 });
     assert.deepEqual(errors, [], 'the page must open without a script error');
     assert.deepEqual(outside, [], 'the page must fetch nothing outside the repository and its fonts');
     assert.deepEqual(optional.sort(), [
       '/data/usd-layer1-inputs/usd-25f-implementation-requirements-v1.json',
       '/data/usd-layer1-inputs/usd-25f-intended-executable-v12.json',
       '/data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json',
+      // The review reads the direction-filtered pass and the comparison summary again, from its own read, rather
+      // than borrowing the copies the sections above drew.
+      '/data/usd-layer1-inputs/usd-25f-v12-direction-filtered-l2l-v1.json',
+      '/data/usd-layer1-inputs/usd-l1-four-engine-comparison-summary-v1.json',
       '/data/usd-layer1-inputs/usd-l1-four-engine-comparison-summary-v1.json',
       '/data/usd-layer1-inputs/usd-l1-four-engine-comparison-v1.json',
       '/data/usd-layer1-inputs/usd-l1-research-led-coordinator-transfer-v1.json',
@@ -92,7 +110,15 @@ test('the page draws its nine sections from the three committed artefacts, the t
       '/data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-run-8310-answers.json',
       '/data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-run-8310-record.json',
       '/data/usd-layer1-inputs/usd-llm-challenger-v2-results-v1.json'
-    ], 'the page asks for every optional artefact once and degrades when one is absent');
+    ], 'the page asks for every optional artefact once, and the review\'s two shared reads a second time, and degrades when one is absent');
+    // The review's two artefacts that no bucket above counts: the expanded grid is asked for once, by the review
+    // alone, and the four-condition report twice - once by section 01's four testing conditions and once by the
+    // review, which keeps to its own read.
+    assert.deepEqual(review.sort(), [
+      '/data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json',
+      '/data/usd-layer1-inputs/usd-25f-v12-four-condition-report-v1.json',
+      '/data/usd-layer1-inputs/usd-25f-v12-l2l-expanded-grid-v1.json'
+    ], 'the four-artefact review asks for the expanded grid once and reads the four-condition report as its own too');
     assert.deepEqual(standalone.sort(), [
       '/data/standalone-layer1-inputs/standalone-l1-l2l-v1.json',
       '/data/standalone-layer1-inputs/standalone-l1-results-v1.json',
@@ -109,16 +135,21 @@ test('the page draws its nine sections from the three committed artefacts, the t
     const mainBox = await page.locator('#backtestResults').boundingBox();
     assert.ok(mainBox.x >= railBox.x + railBox.width - 100, 'the page must sit beside the rail, not under its column');
 
-    // The nine sections, in the agreed order, each with its own host filled.
+    // The fourteen sections, in the agreed order, each with its own host filled.
     const headings = (await page.locator('.br-section > h2').allInnerTexts()).map(flat);
     assert.deepEqual(headings, [
       '01 Performance overview', '02 Analysis engine comparison', '03 Market performance',
       '04 Strategy performance', '05 Equity curves', '06 Trade replay gallery', '07 Session-level evidence',
-      '08 Four-engine comparison', '09 Standalone Layer 1 baseline'
+      '08 Four-engine comparison', '09 Standalone Layer 1 baseline',
+      '10 Arrival statistics \u2014 the 521 sealed mornings', '11 The four USD models \u2014 three frames, five markets',
+      '12 The ladder ledger \u2014 simulation, replay and the 64 matched mornings',
+      '13 The order-row gallery \u2014 every card is a ledger row',
+      '14 The four artefacts read, the checks and the limits'
     ]);
     for (const id of ['brOverviewBody', 'brConditionsBody', 'brMeasuresBody', 'brComparisonBody', 'brMarketsBody',
       'brStrategiesBody', 'brCurvesBody', 'brGalleryBody', 'brExamplesBody', 'brSessionEvidenceBody', 'brFourEngineBody',
-      'brStandaloneLayer1Body']) {
+      'brStandaloneLayer1Body', 'brReviewArrivalBody', 'brReviewModelsBody', 'brReviewExecutionBody',
+      'brReviewGalleryBody', 'brReviewStatusBody']) {
       assert.ok(await page.locator(`#${id} > *`).count() > 0, `${id} must be drawn`);
     }
     // The four testing conditions, the words, the selected examples and the private preview pointer.
