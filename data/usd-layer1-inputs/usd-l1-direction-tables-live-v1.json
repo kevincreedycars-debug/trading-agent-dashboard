@@ -1,0 +1,5196 @@
+{
+ "schema_version": "direction-tables-live-v1",
+ "built_on": "2026-12-29",
+ "research_only": true,
+ "phase": "Phase 3 of the five-phase Layer 1 USD comparison: the standalone and USD direction tables on the live rules",
+ "purpose": "the standalone Layer 1 engines and the USD four models A/B/C/D on their directional calls, on the live session rule: the 05:00 Europe/London cutoff recomputed from the IANA rule for all 521 sessions, the measured outcome horizon and its 24h vs Friday-to-Monday split, the 270/270 inverse EURUSD-to-DXY pair confirmation, and every accuracy figure carried with the band native to its own source (standalone hit_rate_ci95, USD Wilson 95 % lower, each model own confidence band) - no harmonised band and no invented probability",
+ "authority": "research arithmetic on the sealed version 12 dataset, the sealed four-engine session ledger, the sealed directional package and the sealed 4-asset standalone runs; no rule is approved, no PA-1 is signed, no trade is placed and no edge is claimed",
+ "definitions": {
+  "session": "05:00 Europe/London on the session date to 05:00 Europe/London on the next local date (the live trader own session: scripts/run-live-trading-trader.js line 3287); the cutoff is 05:00Z in GMT and 04:00Z in BST",
+  "direction_call": "standalone: the asset engine 24h call (BULLISH/BEARISH, lean included; hard_call = strict only); USD models: BULLISH USD -> short EURUSD/XAUUSD/NAS100/BTCUSD and long DXY, BEARISH USD the reverse (the frozen Phase 22 polarity)",
+  "outcome": "the sealed ledger session outcome: the 05:00 London cutoff close to the next eligible 05:00 London cutoff close, in percent, at the frozen flat band (DXY 0.086 %, EURUSD 0.100 %, XAUUSD 0.152 %, NAS100 0.210 %, BTCUSD 0.553 %); a move inside the band is counted and never enters the denominator",
+  "scored": "hit + miss; a session with a missing outcome or a flat move is never in the denominator",
+  "native_confidence_band": "the band a source already carries: results-521 hit_rate_ci95 for the standalone engine, the Wilson 95 % lower bound for the USD tallies, and for the band tables each model own scale (A verdict_strength, B band 1-5, D conviction 1-4, standalone conviction buckets, C none)",
+  "frames": {
+   "window_521": "every session of the sealed version 12 window, 2024-12-02 to 2026-11-30",
+   "astra_union_88": "the 88 mornings on which the Astra analyst returned an answer (ledger rows carrying an engine D record); carried separately and never pooled with the 521"
+  }
+ },
+ "inputs": {
+  "window": {
+   "path": "data/usd-layer1-inputs/window-v1.json",
+   "bytes": 115129,
+   "sha256": "1e103ac6e9ee7dac02199618b733f450b502a5caadc062c4fc7d8926ca54b90f",
+   "present": true
+  },
+  "p22_sessions": {
+   "path": ".local/usd25f/phase22-20261227/p22-sessions.json",
+   "bytes": 114857,
+   "sha256": "53a0ac182694a5d36d1fd7a1e444a94d6431ee3a951fba7cbf0843abfa8774d4",
+   "present": true
+  },
+  "ice_h1_v12": {
+   "path": ".local/usd25f/dataset/h1-v12/ice.json",
+   "bytes": 751251,
+   "sha256": "f4053bc27023a92b3cf56bf92f37c54da10653bc96a7e6d4727feb9df0ec69d3",
+   "present": true
+  },
+  "session_ledger": {
+   "path": ".local/comparative-evidence-20261228/usd-l1-four-engine-session-ledger-v1.json",
+   "bytes": 724822,
+   "sha256": "5d96b6e203783aaaff6d4418f2966116c6226642303b27e0f874c92235de2fc3",
+   "present": true
+  },
+  "directional_artefact": {
+   "path": ".local/comparative-evidence-20261228/usd-l1-four-engine-directional-v1.json",
+   "bytes": 985547,
+   "sha256": "ace9071028f7b75f728b94ec8de4734baccaf13d91353ba5c68a6b44ad7a9d38",
+   "present": true
+  },
+  "runs_521": {
+   "path": ".local/comparative-4asset-20261229/runs-521.json",
+   "bytes": 2689810,
+   "sha256": "f098f413d898b26e2cf23d5b13e7333c9b2bed52ebe7d95488bfe610157d46c6",
+   "present": true
+  },
+  "results_521": {
+   "path": ".local/comparative-4asset-20261229/results-521.json",
+   "bytes": 20361,
+   "sha256": "cec4c78c76632bde3d934ec8b29752ee07e2e2cfdf64935d27256ac6649d9d25",
+   "present": true
+  },
+  "live_trader": {
+   "path": "scripts/run-live-trading-trader.js",
+   "bytes": 390260,
+   "sha256": "980d3081525c2235e61bc7d1c11ed15355a393beabbc2869128c308b8398a29a",
+   "present": true
+  }
+ },
+ "session_boundary": {
+  "sessions": 521,
+  "computation": "for every session date the cutoff is rebuilt as 05:00 Europe/London with Intl (IANA rule) and no stored offset is read; the rebuilt instant is compared with the cutoff stored in window-v1.json, p22-sessions.json and the four-engine session ledger, and the rebuild is round-tripped back to 05:00 local",
+  "cutoff_rebuild": {
+   "matched_all_three_sources": 521,
+   "mismatched": 0,
+   "mismatches": [],
+   "round_trip_local_05_00": 521
+  },
+  "endpoint_agreement": {
+   "window_p22_ledger": 521,
+   "mismatched": 0,
+   "mismatches": []
+  },
+  "stored_offset_abbrev": {
+   "GMT": 221,
+   "BST": 300
+  },
+  "offset_minutes_at_cutoff": {
+   "0_gmt": 221,
+   "60_bst": 300,
+   "other": {}
+  },
+  "nominal_window_hours": {
+   "24": 521
+  },
+  "clock_changes": [
+   {
+    "kind": "GMT -> BST",
+    "at_utc": "2025-03-30T01:00:00Z",
+    "from_offset_minutes": 0,
+    "to_offset_minutes": 60,
+    "last_session_before": {
+     "date": "2025-03-28",
+     "cutoff_at_utc": "2025-03-28T05:00:00Z",
+     "endpoint_at_utc": "2025-03-29T05:00:00Z",
+     "offset_at_cutoff_minutes": 0
+    },
+    "first_session_after": {
+     "date": "2025-03-31",
+     "cutoff_at_utc": "2025-03-31T04:00:00Z",
+     "endpoint_at_utc": "2025-04-01T04:00:00Z",
+     "offset_at_cutoff_minutes": 60
+    }
+   },
+   {
+    "kind": "BST -> GMT",
+    "at_utc": "2025-10-26T01:00:00Z",
+    "from_offset_minutes": 60,
+    "to_offset_minutes": 0,
+    "last_session_before": {
+     "date": "2025-10-24",
+     "cutoff_at_utc": "2025-10-24T04:00:00Z",
+     "endpoint_at_utc": "2025-10-25T04:00:00Z",
+     "offset_at_cutoff_minutes": 60
+    },
+    "first_session_after": {
+     "date": "2025-10-27",
+     "cutoff_at_utc": "2025-10-27T05:00:00Z",
+     "endpoint_at_utc": "2025-10-28T05:00:00Z",
+     "offset_at_cutoff_minutes": 0
+    }
+   },
+   {
+    "kind": "GMT -> BST",
+    "at_utc": "2026-03-29T01:00:00Z",
+    "from_offset_minutes": 0,
+    "to_offset_minutes": 60,
+    "last_session_before": {
+     "date": "2026-03-27",
+     "cutoff_at_utc": "2026-03-27T05:00:00Z",
+     "endpoint_at_utc": "2026-03-28T05:00:00Z",
+     "offset_at_cutoff_minutes": 0
+    },
+    "first_session_after": {
+     "date": "2026-03-30",
+     "cutoff_at_utc": "2026-03-30T04:00:00Z",
+     "endpoint_at_utc": "2026-03-31T04:00:00Z",
+     "offset_at_cutoff_minutes": 60
+    }
+   },
+   {
+    "kind": "BST -> GMT",
+    "at_utc": "2026-10-25T01:00:00Z",
+    "from_offset_minutes": 60,
+    "to_offset_minutes": 0,
+    "last_session_before": {
+     "date": "2026-10-23",
+     "cutoff_at_utc": "2026-10-23T04:00:00Z",
+     "endpoint_at_utc": "2026-10-24T04:00:00Z",
+     "offset_at_cutoff_minutes": 60
+    },
+    "first_session_after": {
+     "date": "2026-10-26",
+     "cutoff_at_utc": "2026-10-26T05:00:00Z",
+     "endpoint_at_utc": "2026-10-27T05:00:00Z",
+     "offset_at_cutoff_minutes": 0
+    }
+   }
+  ],
+  "sessions_crossing_a_clock_change": 0,
+  "live_trader_rule": {
+   "file": "scripts/run-live-trading-trader.js",
+   "line": 3287,
+   "quote": "05:00 to 05:00 in London on the next local date** (owner, 2026-12-06). It used to be the calendar day the FTMO",
+   "comment_block": [
+    {
+     "line": 3286,
+     "text": "The day `--max-per-day` counts in, and the day every other reading counts in: **the strategy's own session,"
+    },
+    {
+     "line": 3287,
+     "text": "05:00 to 05:00 in London on the next local date** (owner, 2026-12-06). It used to be the calendar day the FTMO"
+    },
+    {
+     "line": 3288,
+     "text": "account's own limits roll on - `Europe/Prague`, whose midnight is 23:00 in London - which was a reading of the"
+    },
+    {
+     "line": 3289,
+     "text": "broker's clock rather than an instruction. The count is now the same window the levels are judged in, so the"
+    },
+    {
+     "line": 3290,
+     "text": "number a reader sees beside a run and the session a target retires a set-up in can never be two different days."
+    },
+    {
+     "line": 3291,
+     "text": "The zone is named rather than expressed as an offset, so both clock changes are the platform's arithmetic and"
+    },
+    {
+     "line": 3292,
+     "text": "not a table kept here. This is a placement counter, not a loss-limit guard."
+    }
+   ],
+   "previous_rule_line": 3288,
+   "previous_rule_quote": "account's own limits roll on - `Europe/Prague`, whose midnight is 23:00 in London - which was a reading of the"
+  },
+  "note": "the stored offset abbreviation is GMT/BST and the stored cutoff clock is 05:00Z in GMT and 04:00Z in BST; the nominal session window is 24 hours on every one of the 521 sessions (next calendar day 05:00 London), which is NOT the benchmark outcome horizon on Fridays and holiday-straddling sessions - that is the horizon_split section"
+ },
+ "horizon_split": {
+  "horizon_source": "h1-v12 ice.json record interval, round((operands[1] - operands[0]) hours): the return from the session 05:00 London cutoff close to the next ELIGIBLE 05:00 London boundary close",
+  "measured_horizon_hours": {
+   "24": 377,
+   "48": 4,
+   "71": 2,
+   "72": 90,
+   "73": 2,
+   "96": 2
+  },
+  "measured_horizon_hours_by_weekday": {
+   "1": {
+    "24": 96
+   },
+   "2": {
+    "24": 95,
+    "48": 2
+   },
+   "3": {
+    "24": 93,
+    "48": 2
+   },
+   "4": {
+    "24": 93,
+    "96": 2
+   },
+   "5": {
+    "71": 2,
+    "72": 90,
+    "73": 2
+   }
+  },
+  "sessions_without_ice_record": 34,
+  "weekday_class": {
+   "midweek": 417,
+   "friday": 104
+  },
+  "horizon_class": {
+   "midweek_24h": 377,
+   "midweek_holiday_extended": 6,
+   "weekend_hold": 104,
+   "unmeasured": 34
+  },
+  "definitions": {
+   "midweek_24h": "Monday to Thursday with a 24-hour measured ice record (the ordinary session)",
+   "midweek_holiday_extended": "Monday to Thursday whose measured ice record is 48 h or 96 h (holiday-straddling sessions); listed in extended_midweek_sessions",
+   "weekend_hold": "Friday: the outcome holds the weekend, measured 71-73 h on the 94 Friday sessions that have a record; 10 Friday sessions have no ice record (no DXY outcome, but XAUUSD / NAS100 / BTCUSD outcomes exist)",
+   "unmeasured": "no ice record for the session: the DXY outcome is missing; the other markets may still carry an outcome"
+  },
+  "extended_midweek_sessions": [
+   {
+    "date": "2024-12-24",
+    "weekday": 2,
+    "horizon_hours": 48,
+    "cutoff_at_utc": "2024-12-24T05:00:00Z",
+    "endpoint_at_utc": "2024-12-25T05:00:00Z"
+   },
+   {
+    "date": "2024-12-31",
+    "weekday": 2,
+    "horizon_hours": 48,
+    "cutoff_at_utc": "2024-12-31T05:00:00Z",
+    "endpoint_at_utc": "2025-01-01T05:00:00Z"
+   },
+   {
+    "date": "2025-04-17",
+    "weekday": 4,
+    "horizon_hours": 96,
+    "cutoff_at_utc": "2025-04-17T04:00:00Z",
+    "endpoint_at_utc": "2025-04-18T04:00:00Z"
+   },
+   {
+    "date": "2025-12-24",
+    "weekday": 3,
+    "horizon_hours": 48,
+    "cutoff_at_utc": "2025-12-24T05:00:00Z",
+    "endpoint_at_utc": "2025-12-25T05:00:00Z"
+   },
+   {
+    "date": "2025-12-31",
+    "weekday": 3,
+    "horizon_hours": 48,
+    "cutoff_at_utc": "2025-12-31T05:00:00Z",
+    "endpoint_at_utc": "2026-01-01T05:00:00Z"
+   },
+   {
+    "date": "2026-04-02",
+    "weekday": 4,
+    "horizon_hours": 96,
+    "cutoff_at_utc": "2026-04-02T04:00:00Z",
+    "endpoint_at_utc": "2026-04-03T04:00:00Z"
+   }
+  ],
+  "outcome_availability": {
+   "DXY": {
+    "present": 471,
+    "missing": 50,
+    "flat": 97,
+    "scored": 374,
+    "by_class": {
+     "midweek_24h": {
+      "sessions": 377,
+      "present": 377,
+      "missing": 0,
+      "flat": 75,
+      "scored": 302
+     },
+     "midweek_holiday_extended": {
+      "sessions": 6,
+      "present": 0,
+      "missing": 6,
+      "flat": 0,
+      "scored": 0
+     },
+     "weekend_hold": {
+      "sessions": 104,
+      "present": 94,
+      "missing": 10,
+      "flat": 22,
+      "scored": 72
+     },
+     "unmeasured": {
+      "sessions": 34,
+      "present": 0,
+      "missing": 34,
+      "flat": 0,
+      "scored": 0
+     }
+    }
+   },
+   "EURUSD": {
+    "present": 409,
+    "missing": 112,
+    "flat": 88,
+    "scored": 321,
+    "by_class": {
+     "midweek_24h": {
+      "sessions": 377,
+      "present": 377,
+      "missing": 0,
+      "flat": 82,
+      "scored": 295
+     },
+     "midweek_holiday_extended": {
+      "sessions": 6,
+      "present": 2,
+      "missing": 4,
+      "flat": 2,
+      "scored": 0
+     },
+     "weekend_hold": {
+      "sessions": 104,
+      "present": 0,
+      "missing": 104,
+      "flat": 0,
+      "scored": 0
+     },
+     "unmeasured": {
+      "sessions": 34,
+      "present": 30,
+      "missing": 4,
+      "flat": 4,
+      "scored": 26
+     }
+    }
+   },
+   "XAUUSD": {
+    "present": 506,
+    "missing": 15,
+    "flat": 67,
+    "scored": 439,
+    "by_class": {
+     "midweek_24h": {
+      "sessions": 377,
+      "present": 377,
+      "missing": 0,
+      "flat": 51,
+      "scored": 326
+     },
+     "midweek_holiday_extended": {
+      "sessions": 6,
+      "present": 0,
+      "missing": 6,
+      "flat": 0,
+      "scored": 0
+     },
+     "weekend_hold": {
+      "sessions": 104,
+      "present": 101,
+      "missing": 3,
+      "flat": 13,
+      "scored": 88
+     },
+     "unmeasured": {
+      "sessions": 34,
+      "present": 28,
+      "missing": 6,
+      "flat": 3,
+      "scored": 25
+     }
+    }
+   },
+   "NAS100": {
+    "present": 498,
+    "missing": 23,
+    "flat": 81,
+    "scored": 417,
+    "by_class": {
+     "midweek_24h": {
+      "sessions": 377,
+      "present": 368,
+      "missing": 9,
+      "flat": 62,
+      "scored": 306
+     },
+     "midweek_holiday_extended": {
+      "sessions": 6,
+      "present": 1,
+      "missing": 5,
+      "flat": 0,
+      "scored": 1
+     },
+     "weekend_hold": {
+      "sessions": 104,
+      "present": 100,
+      "missing": 4,
+      "flat": 13,
+      "scored": 87
+     },
+     "unmeasured": {
+      "sessions": 34,
+      "present": 29,
+      "missing": 5,
+      "flat": 6,
+      "scored": 23
+     }
+    }
+   },
+   "BTCUSD": {
+    "present": 510,
+    "missing": 11,
+    "flat": 133,
+    "scored": 377,
+    "by_class": {
+     "midweek_24h": {
+      "sessions": 377,
+      "present": 377,
+      "missing": 0,
+      "flat": 97,
+      "scored": 280
+     },
+     "midweek_holiday_extended": {
+      "sessions": 6,
+      "present": 6,
+      "missing": 0,
+      "flat": 1,
+      "scored": 5
+     },
+     "weekend_hold": {
+      "sessions": 104,
+      "present": 93,
+      "missing": 11,
+      "flat": 25,
+      "scored": 68
+     },
+     "unmeasured": {
+      "sessions": 34,
+      "present": 34,
+      "missing": 0,
+      "flat": 10,
+      "scored": 24
+     }
+    }
+   }
+  },
+  "the_asymmetry": "EURUSD carries no Friday outcome at all (0 present / 104 missing: the EURUSD benchmark reads the next local date 05:00) while DXY, XAUUSD, NAS100 and BTCUSD do; EURUSD therefore has an empty weekend_hold column and every EURUSD direction figure rests on Monday-Thursday sessions only",
+  "outcome_definitions": "the sealed ledger outcomes (version 12 market benchmarks at the frozen flat bands; DXY is the FTMO DXY.cash broker CFD, see directional-20261229 section 1)"
+ },
+ "eurusd_dxy_inverse": {
+  "claim_checked": "EURUSD moves against DXY on 100 % of the scored pairs (270 of 270)",
+  "source_of_claim": ".local/directional-20261229/DXY_RECONCILIATION_AND_DIRECTIONAL_TABLES_20261229.md section 3 (hand-off item 5)",
+  "carrying_open_item": "PHASE2_LIVE_FIDELITY_AUDIT_20261229.md section 10 item 3 named this the Phase 3 unconfirmed claim",
+  "definition": "a scored pair is a session on which both the DXY and the EURUSD outcome are present and outside their frozen flat bands (DXY 0.086 %, EURUSD 0.100 %)",
+  "counts": {
+   "both_present": 377,
+   "both_non_flat": 270,
+   "inverse": 270,
+   "same_direction": 0,
+   "either_flat": 107,
+   "one_present_only": 126,
+   "dxy_present_eurusd_missing": 94,
+   "eurusd_present_dxy_missing": 32,
+   "both_missing": 18
+  },
+  "non_flat_by_horizon_class": {
+   "midweek_24h": 270
+  },
+  "exceptions": [],
+  "pearson_r_both_present": -0.9768,
+  "eurusd_to_dxy_ratio": {
+   "median": -1.0334,
+   "p05": -2.2858,
+   "p95": 0.4871,
+   "min": -15.0825,
+   "max": 110.7283
+  },
+  "by_calendar_year": {
+   "2024": {
+    "scored_pairs": 4,
+    "inverse": 4,
+    "same_direction": 0,
+    "eurusd_to_dxy_ratio_median": -0.8199
+   },
+   "2025": {
+    "scored_pairs": 140,
+    "inverse": 140,
+    "same_direction": 0,
+    "eurusd_to_dxy_ratio_median": -1.1076
+   },
+   "2026": {
+    "scored_pairs": 126,
+    "inverse": 126,
+    "same_direction": 0,
+    "eurusd_to_dxy_ratio_median": -1.0489
+   }
+  },
+  "confirmed": true,
+  "reading": "confirmed exactly: 270 scored pairs, 270 inverse, 0 same-direction, no exception; the 270 are all Monday-Thursday sessions because EURUSD has no Friday outcome; the other 107 both-present pairs have at least one side inside its flat band; the inverse sign is structural (the euro is the largest weight of the DXY basket) and the ratio column is the residual - the median EURUSD move is about -1.03 times the DXY move in percent"
+ },
+ "direction_tables": {
+  "basis_note": "the own-basis figures are carried unchanged from the sealed sources (results-521 for the standalone engine, the ledger outcomes for the USD models); the common-basis tables and the horizon split are rebuilt here from those same sealed inputs and reconcile to directional-20261229 section 7",
+  "standalone_own_basis": {
+   "EURUSD": {
+    "label": "asset engine EUR 24h on EURUSD",
+    "basis": "results-521.json: each asset engine on its own sealed tape, session i cutoff close to session i+1 cutoff close, Friday sessions held over the weekend (its own horizon convention: 24h = 1 session step)",
+    "sessions_evaluated": 512,
+    "directional_calls": 490,
+    "hits": 250,
+    "hit_rate_pct": 51,
+    "native_hit_rate_ci95_pct": [
+     47,
+     55
+    ],
+    "mean_signed_return_bp": -2.22,
+    "t_stat_signed": -1.11,
+    "no_call_sessions": 22,
+    "hard_calls_only": {
+     "calls": 420,
+     "hit_rate_pct": 51,
+     "ci95_pct": null
+    },
+    "lean_calls_only": {
+     "calls": 70,
+     "hit_rate_pct": 50,
+     "ci95_pct": null
+    },
+    "native_conviction_buckets": [
+     {
+      "bucket": "<55",
+      "calls": 28,
+      "hit_rate_pct": 43,
+      "mean_signed_return_bp": -10.09
+     },
+     {
+      "bucket": "55-70",
+      "calls": 103,
+      "hit_rate_pct": 54,
+      "mean_signed_return_bp": -2.47
+     },
+     {
+      "bucket": "70-85",
+      "calls": 70,
+      "hit_rate_pct": 49,
+      "mean_signed_return_bp": -1.13
+     },
+     {
+      "bucket": ">=85",
+      "calls": 289,
+      "hit_rate_pct": 51,
+      "mean_signed_return_bp": -1.63
+     }
+    ]
+   },
+   "XAUUSD": {
+    "label": "asset engine GOLD 24h on XAUUSD",
+    "basis": "results-521.json: each asset engine on its own sealed tape, session i cutoff close to session i+1 cutoff close, Friday sessions held over the weekend (its own horizon convention: 24h = 1 session step)",
+    "sessions_evaluated": 508,
+    "directional_calls": 492,
+    "hits": 261,
+    "hit_rate_pct": 53,
+    "native_hit_rate_ci95_pct": [
+     49,
+     57
+    ],
+    "mean_signed_return_bp": 7.25,
+    "t_stat_signed": 1.04,
+    "no_call_sessions": 16,
+    "hard_calls_only": {
+     "calls": 153,
+     "hit_rate_pct": 58,
+     "ci95_pct": null
+    },
+    "lean_calls_only": {
+     "calls": 339,
+     "hit_rate_pct": 51,
+     "ci95_pct": null
+    },
+    "native_conviction_buckets": [
+     {
+      "bucket": "<55",
+      "calls": 387,
+      "hit_rate_pct": 52,
+      "mean_signed_return_bp": 3.18
+     },
+     {
+      "bucket": "55-70",
+      "calls": 98,
+      "hit_rate_pct": 57,
+      "mean_signed_return_bp": 28.51
+     },
+     {
+      "bucket": "70-85",
+      "calls": 7,
+      "hit_rate_pct": 43,
+      "mean_signed_return_bp": -65.13
+     },
+     {
+      "bucket": ">=85",
+      "calls": 0,
+      "hit_rate_pct": null,
+      "mean_signed_return_bp": null
+     }
+    ]
+   },
+   "NAS100": {
+    "label": "asset engine NQ 24h on NAS100",
+    "basis": "results-521.json: each asset engine on its own sealed tape, session i cutoff close to session i+1 cutoff close, Friday sessions held over the weekend (its own horizon convention: 24h = 1 session step)",
+    "sessions_evaluated": 500,
+    "directional_calls": 469,
+    "hits": 220,
+    "hit_rate_pct": 47,
+    "native_hit_rate_ci95_pct": [
+     42,
+     51
+    ],
+    "mean_signed_return_bp": -10.12,
+    "t_stat_signed": -1.46,
+    "no_call_sessions": 31,
+    "hard_calls_only": {
+     "calls": 422,
+     "hit_rate_pct": 47,
+     "ci95_pct": null
+    },
+    "lean_calls_only": {
+     "calls": 47,
+     "hit_rate_pct": 47,
+     "ci95_pct": null
+    },
+    "native_conviction_buckets": [
+     {
+      "bucket": "<55",
+      "calls": 22,
+      "hit_rate_pct": 45,
+      "mean_signed_return_bp": 18.04
+     },
+     {
+      "bucket": "55-70",
+      "calls": 78,
+      "hit_rate_pct": 44,
+      "mean_signed_return_bp": -8.19
+     },
+     {
+      "bucket": "70-85",
+      "calls": 46,
+      "hit_rate_pct": 48,
+      "mean_signed_return_bp": -16.12
+     },
+     {
+      "bucket": ">=85",
+      "calls": 323,
+      "hit_rate_pct": 48,
+      "mean_signed_return_bp": -11.65
+     }
+    ]
+   },
+   "BTCUSD": {
+    "label": "asset engine BTC 24h on BTCUSD",
+    "basis": "results-521.json: each asset engine on its own sealed tape, session i cutoff close to session i+1 cutoff close, Friday sessions held over the weekend (its own horizon convention: 24h = 1 session step)",
+    "sessions_evaluated": 520,
+    "directional_calls": 486,
+    "hits": 213,
+    "hit_rate_pct": 44,
+    "native_hit_rate_ci95_pct": [
+     39,
+     48
+    ],
+    "mean_signed_return_bp": -11.37,
+    "t_stat_signed": -0.92,
+    "no_call_sessions": 34,
+    "hard_calls_only": {
+     "calls": 106,
+     "hit_rate_pct": 47,
+     "ci95_pct": null
+    },
+    "lean_calls_only": {
+     "calls": 380,
+     "hit_rate_pct": 43,
+     "ci95_pct": null
+    },
+    "native_conviction_buckets": [
+     {
+      "bucket": "<55",
+      "calls": 30,
+      "hit_rate_pct": 47,
+      "mean_signed_return_bp": 30.98
+     },
+     {
+      "bucket": "55-70",
+      "calls": 122,
+      "hit_rate_pct": 43,
+      "mean_signed_return_bp": -26.59
+     },
+     {
+      "bucket": "70-85",
+      "calls": 79,
+      "hit_rate_pct": 47,
+      "mean_signed_return_bp": 17.68
+     },
+     {
+      "bucket": ">=85",
+      "calls": 255,
+      "hit_rate_pct": 43,
+      "mean_signed_return_bp": -18.06
+     }
+    ]
+   }
+  },
+  "usd_own_basis_window_521": {
+   "A": {
+    "DXY": {
+     "calls": 507,
+     "hit": 184,
+     "miss": 180,
+     "flat": 94,
+     "no_outcome": 49,
+     "scored": 364,
+     "accuracy_pct": 50.55,
+     "wilson_lower_95_pct": 45.43
+    },
+    "EURUSD": {
+     "calls": 507,
+     "hit": 165,
+     "miss": 150,
+     "flat": 85,
+     "no_outcome": 107,
+     "scored": 315,
+     "accuracy_pct": 52.38,
+     "wilson_lower_95_pct": 46.87
+    },
+    "XAUUSD": {
+     "calls": 507,
+     "hit": 223,
+     "miss": 206,
+     "flat": 64,
+     "no_outcome": 14,
+     "scored": 429,
+     "accuracy_pct": 51.98,
+     "wilson_lower_95_pct": 47.26
+    },
+    "NAS100": {
+     "calls": 507,
+     "hit": 207,
+     "miss": 197,
+     "flat": 80,
+     "no_outcome": 23,
+     "scored": 404,
+     "accuracy_pct": 51.24,
+     "wilson_lower_95_pct": 46.37
+    },
+    "BTCUSD": {
+     "calls": 507,
+     "hit": 175,
+     "miss": 194,
+     "flat": 127,
+     "no_outcome": 11,
+     "scored": 369,
+     "accuracy_pct": 47.43,
+     "wilson_lower_95_pct": 42.38
+    }
+   },
+   "B": {
+    "DXY": {
+     "calls": 109,
+     "hit": 37,
+     "miss": 47,
+     "flat": 18,
+     "no_outcome": 7,
+     "scored": 84,
+     "accuracy_pct": 44.05,
+     "wilson_lower_95_pct": 33.92
+    },
+    "EURUSD": {
+     "calls": 109,
+     "hit": 32,
+     "miss": 37,
+     "flat": 20,
+     "no_outcome": 20,
+     "scored": 69,
+     "accuracy_pct": 46.38,
+     "wilson_lower_95_pct": 35.11
+    },
+    "XAUUSD": {
+     "calls": 109,
+     "hit": 50,
+     "miss": 35,
+     "flat": 21,
+     "no_outcome": 3,
+     "scored": 85,
+     "accuracy_pct": 58.82,
+     "wilson_lower_95_pct": 48.2
+    },
+    "NAS100": {
+     "calls": 109,
+     "hit": 46,
+     "miss": 43,
+     "flat": 14,
+     "no_outcome": 6,
+     "scored": 89,
+     "accuracy_pct": 51.69,
+     "wilson_lower_95_pct": 41.45
+    },
+    "BTCUSD": {
+     "calls": 109,
+     "hit": 39,
+     "miss": 40,
+     "flat": 28,
+     "no_outcome": 2,
+     "scored": 79,
+     "accuracy_pct": 49.37,
+     "wilson_lower_95_pct": 38.63
+    }
+   },
+   "C": {
+    "DXY": {
+     "calls": 196,
+     "hit": 70,
+     "miss": 70,
+     "flat": 40,
+     "no_outcome": 16,
+     "scored": 140,
+     "accuracy_pct": 50,
+     "wilson_lower_95_pct": 41.83
+    },
+    "EURUSD": {
+     "calls": 196,
+     "hit": 57,
+     "miss": 58,
+     "flat": 42,
+     "no_outcome": 39,
+     "scored": 115,
+     "accuracy_pct": 49.57,
+     "wilson_lower_95_pct": 40.59
+    },
+    "XAUUSD": {
+     "calls": 196,
+     "hit": 79,
+     "miss": 77,
+     "flat": 35,
+     "no_outcome": 5,
+     "scored": 156,
+     "accuracy_pct": 50.64,
+     "wilson_lower_95_pct": 42.87
+    },
+    "NAS100": {
+     "calls": 196,
+     "hit": 85,
+     "miss": 82,
+     "flat": 24,
+     "no_outcome": 5,
+     "scored": 167,
+     "accuracy_pct": 50.9,
+     "wilson_lower_95_pct": 43.38
+    },
+    "BTCUSD": {
+     "calls": 196,
+     "hit": 71,
+     "miss": 74,
+     "flat": 44,
+     "no_outcome": 7,
+     "scored": 145,
+     "accuracy_pct": 48.97,
+     "wilson_lower_95_pct": 40.96
+    }
+   },
+   "D": {
+    "DXY": {
+     "calls": 69,
+     "hit": 27,
+     "miss": 37,
+     "flat": 2,
+     "no_outcome": 3,
+     "scored": 64,
+     "accuracy_pct": 42.19,
+     "wilson_lower_95_pct": 30.87
+    },
+    "EURUSD": {
+     "calls": 69,
+     "hit": 22,
+     "miss": 26,
+     "flat": 8,
+     "no_outcome": 13,
+     "scored": 48,
+     "accuracy_pct": 45.83,
+     "wilson_lower_95_pct": 32.58
+    },
+    "XAUUSD": {
+     "calls": 69,
+     "hit": 33,
+     "miss": 23,
+     "flat": 13,
+     "no_outcome": 0,
+     "scored": 56,
+     "accuracy_pct": 58.93,
+     "wilson_lower_95_pct": 45.88
+    },
+    "NAS100": {
+     "calls": 69,
+     "hit": 21,
+     "miss": 38,
+     "flat": 6,
+     "no_outcome": 4,
+     "scored": 59,
+     "accuracy_pct": 35.59,
+     "wilson_lower_95_pct": 24.6
+    },
+    "BTCUSD": {
+     "calls": 69,
+     "hit": 23,
+     "miss": 31,
+     "flat": 13,
+     "no_outcome": 2,
+     "scored": 54,
+     "accuracy_pct": 42.59,
+     "wilson_lower_95_pct": 30.33
+    }
+   }
+  },
+  "usd_own_basis_astra_union_88": {
+   "A": {
+    "DXY": {
+     "calls": 85,
+     "hit": 38,
+     "miss": 39,
+     "flat": 4,
+     "no_outcome": 4,
+     "scored": 77,
+     "accuracy_pct": 49.35,
+     "wilson_lower_95_pct": 38.48
+    },
+    "EURUSD": {
+     "calls": 85,
+     "hit": 34,
+     "miss": 28,
+     "flat": 8,
+     "no_outcome": 15,
+     "scored": 62,
+     "accuracy_pct": 54.84,
+     "wilson_lower_95_pct": 42.53
+    },
+    "XAUUSD": {
+     "calls": 85,
+     "hit": 40,
+     "miss": 29,
+     "flat": 16,
+     "no_outcome": 0,
+     "scored": 69,
+     "accuracy_pct": 57.97,
+     "wilson_lower_95_pct": 46.21
+    },
+    "NAS100": {
+     "calls": 85,
+     "hit": 32,
+     "miss": 40,
+     "flat": 9,
+     "no_outcome": 4,
+     "scored": 72,
+     "accuracy_pct": 44.44,
+     "wilson_lower_95_pct": 33.54
+    },
+    "BTCUSD": {
+     "calls": 85,
+     "hit": 30,
+     "miss": 33,
+     "flat": 20,
+     "no_outcome": 2,
+     "scored": 63,
+     "accuracy_pct": 47.62,
+     "wilson_lower_95_pct": 35.78
+    }
+   },
+   "B": {
+    "DXY": {
+     "calls": 88,
+     "hit": 35,
+     "miss": 45,
+     "flat": 4,
+     "no_outcome": 4,
+     "scored": 80,
+     "accuracy_pct": 43.75,
+     "wilson_lower_95_pct": 33.41
+    },
+    "EURUSD": {
+     "calls": 88,
+     "hit": 32,
+     "miss": 32,
+     "flat": 8,
+     "no_outcome": 16,
+     "scored": 64,
+     "accuracy_pct": 50,
+     "wilson_lower_95_pct": 38.1
+    },
+    "XAUUSD": {
+     "calls": 88,
+     "hit": 40,
+     "miss": 32,
+     "flat": 16,
+     "no_outcome": 0,
+     "scored": 72,
+     "accuracy_pct": 55.56,
+     "wilson_lower_95_pct": 44.09
+    },
+    "NAS100": {
+     "calls": 88,
+     "hit": 40,
+     "miss": 35,
+     "flat": 9,
+     "no_outcome": 4,
+     "scored": 75,
+     "accuracy_pct": 53.33,
+     "wilson_lower_95_pct": 42.16
+    },
+    "BTCUSD": {
+     "calls": 88,
+     "hit": 32,
+     "miss": 32,
+     "flat": 22,
+     "no_outcome": 2,
+     "scored": 64,
+     "accuracy_pct": 50,
+     "wilson_lower_95_pct": 38.1
+    }
+   },
+   "C": {
+    "DXY": {
+     "calls": 82,
+     "hit": 34,
+     "miss": 40,
+     "flat": 4,
+     "no_outcome": 4,
+     "scored": 74,
+     "accuracy_pct": 45.95,
+     "wilson_lower_95_pct": 35.07
+    },
+    "EURUSD": {
+     "calls": 82,
+     "hit": 30,
+     "miss": 31,
+     "flat": 8,
+     "no_outcome": 13,
+     "scored": 61,
+     "accuracy_pct": 49.18,
+     "wilson_lower_95_pct": 37.06
+    },
+    "XAUUSD": {
+     "calls": 82,
+     "hit": 37,
+     "miss": 29,
+     "flat": 16,
+     "no_outcome": 0,
+     "scored": 66,
+     "accuracy_pct": 56.06,
+     "wilson_lower_95_pct": 44.08
+    },
+    "NAS100": {
+     "calls": 82,
+     "hit": 38,
+     "miss": 32,
+     "flat": 8,
+     "no_outcome": 4,
+     "scored": 70,
+     "accuracy_pct": 54.29,
+     "wilson_lower_95_pct": 42.7
+    },
+    "BTCUSD": {
+     "calls": 82,
+     "hit": 27,
+     "miss": 31,
+     "flat": 22,
+     "no_outcome": 2,
+     "scored": 58,
+     "accuracy_pct": 46.55,
+     "wilson_lower_95_pct": 34.33
+    }
+   },
+   "D": {
+    "DXY": {
+     "calls": 69,
+     "hit": 27,
+     "miss": 37,
+     "flat": 2,
+     "no_outcome": 3,
+     "scored": 64,
+     "accuracy_pct": 42.19,
+     "wilson_lower_95_pct": 30.87
+    },
+    "EURUSD": {
+     "calls": 69,
+     "hit": 22,
+     "miss": 26,
+     "flat": 8,
+     "no_outcome": 13,
+     "scored": 48,
+     "accuracy_pct": 45.83,
+     "wilson_lower_95_pct": 32.58
+    },
+    "XAUUSD": {
+     "calls": 69,
+     "hit": 33,
+     "miss": 23,
+     "flat": 13,
+     "no_outcome": 0,
+     "scored": 56,
+     "accuracy_pct": 58.93,
+     "wilson_lower_95_pct": 45.88
+    },
+    "NAS100": {
+     "calls": 69,
+     "hit": 21,
+     "miss": 38,
+     "flat": 6,
+     "no_outcome": 4,
+     "scored": 59,
+     "accuracy_pct": 35.59,
+     "wilson_lower_95_pct": 24.6
+    },
+    "BTCUSD": {
+     "calls": 69,
+     "hit": 23,
+     "miss": 31,
+     "flat": 13,
+     "no_outcome": 2,
+     "scored": 54,
+     "accuracy_pct": 42.59,
+     "wilson_lower_95_pct": 30.33
+    }
+   }
+  },
+  "common_basis_window_521": {
+   "EURUSD": {
+    "sessions_scored": 321,
+    "standalone": {
+     "calls": 312,
+     "hit": 166,
+     "miss": 146,
+     "scored": 312,
+     "accuracy_pct": 53.21,
+     "wilson_lower_95_pct": 47.66
+    },
+    "models": {
+     "A": {
+      "calls": 315,
+      "hit": 165,
+      "miss": 150,
+      "scored": 315,
+      "accuracy_pct": 52.38,
+      "wilson_lower_95_pct": 46.87
+     },
+     "B": {
+      "calls": 69,
+      "hit": 32,
+      "miss": 37,
+      "scored": 69,
+      "accuracy_pct": 46.38,
+      "wilson_lower_95_pct": 35.11
+     },
+     "C": {
+      "calls": 115,
+      "hit": 57,
+      "miss": 58,
+      "scored": 115,
+      "accuracy_pct": 49.57,
+      "wilson_lower_95_pct": 40.59
+     },
+     "D": {
+      "calls": 48,
+      "hit": 22,
+      "miss": 26,
+      "scored": 48,
+      "accuracy_pct": 45.83,
+      "wilson_lower_95_pct": 32.58
+     }
+    }
+   },
+   "XAUUSD": {
+    "sessions_scored": 439,
+    "standalone": {
+     "calls": 424,
+     "hit": 224,
+     "miss": 200,
+     "scored": 424,
+     "accuracy_pct": 52.83,
+     "wilson_lower_95_pct": 48.07
+    },
+    "models": {
+     "A": {
+      "calls": 429,
+      "hit": 223,
+      "miss": 206,
+      "scored": 429,
+      "accuracy_pct": 51.98,
+      "wilson_lower_95_pct": 47.26
+     },
+     "B": {
+      "calls": 85,
+      "hit": 50,
+      "miss": 35,
+      "scored": 85,
+      "accuracy_pct": 58.82,
+      "wilson_lower_95_pct": 48.2
+     },
+     "C": {
+      "calls": 156,
+      "hit": 79,
+      "miss": 77,
+      "scored": 156,
+      "accuracy_pct": 50.64,
+      "wilson_lower_95_pct": 42.87
+     },
+     "D": {
+      "calls": 56,
+      "hit": 33,
+      "miss": 23,
+      "scored": 56,
+      "accuracy_pct": 58.93,
+      "wilson_lower_95_pct": 45.88
+     }
+    }
+   },
+   "NAS100": {
+    "sessions_scored": 417,
+    "standalone": {
+     "calls": 392,
+     "hit": 186,
+     "miss": 206,
+     "scored": 392,
+     "accuracy_pct": 47.45,
+     "wilson_lower_95_pct": 42.55
+    },
+    "models": {
+     "A": {
+      "calls": 404,
+      "hit": 207,
+      "miss": 197,
+      "scored": 404,
+      "accuracy_pct": 51.24,
+      "wilson_lower_95_pct": 46.37
+     },
+     "B": {
+      "calls": 89,
+      "hit": 46,
+      "miss": 43,
+      "scored": 89,
+      "accuracy_pct": 51.69,
+      "wilson_lower_95_pct": 41.45
+     },
+     "C": {
+      "calls": 167,
+      "hit": 85,
+      "miss": 82,
+      "scored": 167,
+      "accuracy_pct": 50.9,
+      "wilson_lower_95_pct": 43.38
+     },
+     "D": {
+      "calls": 59,
+      "hit": 21,
+      "miss": 38,
+      "scored": 59,
+      "accuracy_pct": 35.59,
+      "wilson_lower_95_pct": 24.6
+     }
+    }
+   },
+   "BTCUSD": {
+    "sessions_scored": 377,
+    "standalone": {
+     "calls": 352,
+     "hit": 157,
+     "miss": 195,
+     "scored": 352,
+     "accuracy_pct": 44.6,
+     "wilson_lower_95_pct": 39.5
+    },
+    "models": {
+     "A": {
+      "calls": 369,
+      "hit": 175,
+      "miss": 194,
+      "scored": 369,
+      "accuracy_pct": 47.43,
+      "wilson_lower_95_pct": 42.38
+     },
+     "B": {
+      "calls": 79,
+      "hit": 39,
+      "miss": 40,
+      "scored": 79,
+      "accuracy_pct": 49.37,
+      "wilson_lower_95_pct": 38.63
+     },
+     "C": {
+      "calls": 145,
+      "hit": 71,
+      "miss": 74,
+      "scored": 145,
+      "accuracy_pct": 48.97,
+      "wilson_lower_95_pct": 40.96
+     },
+     "D": {
+      "calls": 54,
+      "hit": 23,
+      "miss": 31,
+      "scored": 54,
+      "accuracy_pct": 42.59,
+      "wilson_lower_95_pct": 30.33
+     }
+    }
+   }
+  },
+  "common_basis_astra_union_88": {
+   "EURUSD": {
+    "sessions_scored": 64,
+    "standalone": {
+     "calls": 61,
+     "hit": 32,
+     "miss": 29,
+     "scored": 61,
+     "accuracy_pct": 52.46,
+     "wilson_lower_95_pct": 40.16
+    },
+    "models": {
+     "A": {
+      "calls": 62,
+      "hit": 34,
+      "miss": 28,
+      "scored": 62,
+      "accuracy_pct": 54.84,
+      "wilson_lower_95_pct": 42.53
+     },
+     "B": {
+      "calls": 64,
+      "hit": 32,
+      "miss": 32,
+      "scored": 64,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 38.1
+     },
+     "C": {
+      "calls": 61,
+      "hit": 30,
+      "miss": 31,
+      "scored": 61,
+      "accuracy_pct": 49.18,
+      "wilson_lower_95_pct": 37.06
+     },
+     "D": {
+      "calls": 48,
+      "hit": 22,
+      "miss": 26,
+      "scored": 48,
+      "accuracy_pct": 45.83,
+      "wilson_lower_95_pct": 32.58
+     }
+    }
+   },
+   "XAUUSD": {
+    "sessions_scored": 72,
+    "standalone": {
+     "calls": 68,
+     "hit": 38,
+     "miss": 30,
+     "scored": 68,
+     "accuracy_pct": 55.88,
+     "wilson_lower_95_pct": 44.08
+    },
+    "models": {
+     "A": {
+      "calls": 69,
+      "hit": 40,
+      "miss": 29,
+      "scored": 69,
+      "accuracy_pct": 57.97,
+      "wilson_lower_95_pct": 46.21
+     },
+     "B": {
+      "calls": 72,
+      "hit": 40,
+      "miss": 32,
+      "scored": 72,
+      "accuracy_pct": 55.56,
+      "wilson_lower_95_pct": 44.09
+     },
+     "C": {
+      "calls": 66,
+      "hit": 37,
+      "miss": 29,
+      "scored": 66,
+      "accuracy_pct": 56.06,
+      "wilson_lower_95_pct": 44.08
+     },
+     "D": {
+      "calls": 56,
+      "hit": 33,
+      "miss": 23,
+      "scored": 56,
+      "accuracy_pct": 58.93,
+      "wilson_lower_95_pct": 45.88
+     }
+    }
+   },
+   "NAS100": {
+    "sessions_scored": 75,
+    "standalone": {
+     "calls": 73,
+     "hit": 35,
+     "miss": 38,
+     "scored": 73,
+     "accuracy_pct": 47.95,
+     "wilson_lower_95_pct": 36.88
+    },
+    "models": {
+     "A": {
+      "calls": 72,
+      "hit": 32,
+      "miss": 40,
+      "scored": 72,
+      "accuracy_pct": 44.44,
+      "wilson_lower_95_pct": 33.54
+     },
+     "B": {
+      "calls": 75,
+      "hit": 40,
+      "miss": 35,
+      "scored": 75,
+      "accuracy_pct": 53.33,
+      "wilson_lower_95_pct": 42.16
+     },
+     "C": {
+      "calls": 70,
+      "hit": 38,
+      "miss": 32,
+      "scored": 70,
+      "accuracy_pct": 54.29,
+      "wilson_lower_95_pct": 42.7
+     },
+     "D": {
+      "calls": 59,
+      "hit": 21,
+      "miss": 38,
+      "scored": 59,
+      "accuracy_pct": 35.59,
+      "wilson_lower_95_pct": 24.6
+     }
+    }
+   },
+   "BTCUSD": {
+    "sessions_scored": 64,
+    "standalone": {
+     "calls": 59,
+     "hit": 27,
+     "miss": 32,
+     "scored": 59,
+     "accuracy_pct": 45.76,
+     "wilson_lower_95_pct": 33.7
+    },
+    "models": {
+     "A": {
+      "calls": 63,
+      "hit": 30,
+      "miss": 33,
+      "scored": 63,
+      "accuracy_pct": 47.62,
+      "wilson_lower_95_pct": 35.78
+     },
+     "B": {
+      "calls": 64,
+      "hit": 32,
+      "miss": 32,
+      "scored": 64,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 38.1
+     },
+     "C": {
+      "calls": 58,
+      "hit": 27,
+      "miss": 31,
+      "scored": 58,
+      "accuracy_pct": 46.55,
+      "wilson_lower_95_pct": 34.33
+     },
+     "D": {
+      "calls": 54,
+      "hit": 23,
+      "miss": 31,
+      "scored": 54,
+      "accuracy_pct": 42.59,
+      "wilson_lower_95_pct": 30.33
+     }
+    }
+   }
+  }
+ },
+ "horizon_split_tables": {
+  "window_521": {
+   "EURUSD": {
+    "midweek": {
+     "horizon": "Monday-Thursday: 24 h on 377 sessions, 48 h on 4 and 96 h on 2 (holiday-straddling, listed in horizon_split.extended_midweek_sessions), unmeasured on the rest",
+     "sessions_scored": 321,
+     "standalone": {
+      "calls": 312,
+      "hit": 166,
+      "miss": 146,
+      "scored": 312,
+      "accuracy_pct": 53.21,
+      "wilson_lower_95_pct": 47.66
+     },
+     "models": {
+      "A": {
+       "calls": 315,
+       "hit": 165,
+       "miss": 150,
+       "scored": 315,
+       "accuracy_pct": 52.38,
+       "wilson_lower_95_pct": 46.87
+      },
+      "B": {
+       "calls": 69,
+       "hit": 32,
+       "miss": 37,
+       "scored": 69,
+       "accuracy_pct": 46.38,
+       "wilson_lower_95_pct": 35.11
+      },
+      "C": {
+       "calls": 115,
+       "hit": 57,
+       "miss": 58,
+       "scored": 115,
+       "accuracy_pct": 49.57,
+       "wilson_lower_95_pct": 40.59
+      },
+      "D": {
+       "calls": 48,
+       "hit": 22,
+       "miss": 26,
+       "scored": 48,
+       "accuracy_pct": 45.83,
+       "wilson_lower_95_pct": 32.58
+      }
+     }
+    },
+    "friday": {
+     "horizon": "Friday: the outcome holds the weekend (71-73 h measured on the 94 Friday sessions with an ice record; 10 Friday sessions have no record)",
+     "sessions_scored": 0,
+     "standalone": {
+      "calls": 0,
+      "hit": 0,
+      "miss": 0,
+      "scored": 0,
+      "accuracy_pct": null,
+      "wilson_lower_95_pct": null
+     },
+     "models": {
+      "A": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null,
+       "wilson_lower_95_pct": null
+      },
+      "B": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null,
+       "wilson_lower_95_pct": null
+      },
+      "C": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null,
+       "wilson_lower_95_pct": null
+      },
+      "D": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null,
+       "wilson_lower_95_pct": null
+      }
+     }
+    }
+   },
+   "XAUUSD": {
+    "midweek": {
+     "horizon": "Monday-Thursday: 24 h on 377 sessions, 48 h on 4 and 96 h on 2 (holiday-straddling, listed in horizon_split.extended_midweek_sessions), unmeasured on the rest",
+     "sessions_scored": 351,
+     "standalone": {
+      "calls": 340,
+      "hit": 182,
+      "miss": 158,
+      "scored": 340,
+      "accuracy_pct": 53.53,
+      "wilson_lower_95_pct": 48.22
+     },
+     "models": {
+      "A": {
+       "calls": 345,
+       "hit": 182,
+       "miss": 163,
+       "scored": 345,
+       "accuracy_pct": 52.75,
+       "wilson_lower_95_pct": 47.48
+      },
+      "B": {
+       "calls": 70,
+       "hit": 44,
+       "miss": 26,
+       "scored": 70,
+       "accuracy_pct": 62.86,
+       "wilson_lower_95_pct": 51.15
+      },
+      "C": {
+       "calls": 126,
+       "hit": 66,
+       "miss": 60,
+       "scored": 126,
+       "accuracy_pct": 52.38,
+       "wilson_lower_95_pct": 43.72
+      },
+      "D": {
+       "calls": 44,
+       "hit": 28,
+       "miss": 16,
+       "scored": 44,
+       "accuracy_pct": 63.64,
+       "wilson_lower_95_pct": 48.87
+      }
+     }
+    },
+    "friday": {
+     "horizon": "Friday: the outcome holds the weekend (71-73 h measured on the 94 Friday sessions with an ice record; 10 Friday sessions have no record)",
+     "sessions_scored": 88,
+     "standalone": {
+      "calls": 84,
+      "hit": 42,
+      "miss": 42,
+      "scored": 84,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 39.54
+     },
+     "models": {
+      "A": {
+       "calls": 84,
+       "hit": 41,
+       "miss": 43,
+       "scored": 84,
+       "accuracy_pct": 48.81,
+       "wilson_lower_95_pct": 38.41
+      },
+      "B": {
+       "calls": 15,
+       "hit": 6,
+       "miss": 9,
+       "scored": 15,
+       "accuracy_pct": 40,
+       "wilson_lower_95_pct": 19.82
+      },
+      "C": {
+       "calls": 30,
+       "hit": 13,
+       "miss": 17,
+       "scored": 30,
+       "accuracy_pct": 43.33,
+       "wilson_lower_95_pct": 27.38
+      },
+      "D": {
+       "calls": 12,
+       "hit": 5,
+       "miss": 7,
+       "scored": 12,
+       "accuracy_pct": 41.67,
+       "wilson_lower_95_pct": 19.33
+      }
+     }
+    }
+   },
+   "NAS100": {
+    "midweek": {
+     "horizon": "Monday-Thursday: 24 h on 377 sessions, 48 h on 4 and 96 h on 2 (holiday-straddling, listed in horizon_split.extended_midweek_sessions), unmeasured on the rest",
+     "sessions_scored": 330,
+     "standalone": {
+      "calls": 308,
+      "hit": 150,
+      "miss": 158,
+      "scored": 308,
+      "accuracy_pct": 48.7,
+      "wilson_lower_95_pct": 43.17
+     },
+     "models": {
+      "A": {
+       "calls": 322,
+       "hit": 167,
+       "miss": 155,
+       "scored": 322,
+       "accuracy_pct": 51.86,
+       "wilson_lower_95_pct": 46.42
+      },
+      "B": {
+       "calls": 74,
+       "hit": 37,
+       "miss": 37,
+       "scored": 74,
+       "accuracy_pct": 50,
+       "wilson_lower_95_pct": 38.89
+      },
+      "C": {
+       "calls": 134,
+       "hit": 68,
+       "miss": 66,
+       "scored": 134,
+       "accuracy_pct": 50.75,
+       "wilson_lower_95_pct": 42.38
+      },
+      "D": {
+       "calls": 48,
+       "hit": 19,
+       "miss": 29,
+       "scored": 48,
+       "accuracy_pct": 39.58,
+       "wilson_lower_95_pct": 27.02
+      }
+     }
+    },
+    "friday": {
+     "horizon": "Friday: the outcome holds the weekend (71-73 h measured on the 94 Friday sessions with an ice record; 10 Friday sessions have no record)",
+     "sessions_scored": 87,
+     "standalone": {
+      "calls": 84,
+      "hit": 36,
+      "miss": 48,
+      "scored": 84,
+      "accuracy_pct": 42.86,
+      "wilson_lower_95_pct": 32.82
+     },
+     "models": {
+      "A": {
+       "calls": 82,
+       "hit": 40,
+       "miss": 42,
+       "scored": 82,
+       "accuracy_pct": 48.78,
+       "wilson_lower_95_pct": 38.26
+      },
+      "B": {
+       "calls": 15,
+       "hit": 9,
+       "miss": 6,
+       "scored": 15,
+       "accuracy_pct": 60,
+       "wilson_lower_95_pct": 35.75
+      },
+      "C": {
+       "calls": 33,
+       "hit": 17,
+       "miss": 16,
+       "scored": 33,
+       "accuracy_pct": 51.52,
+       "wilson_lower_95_pct": 35.22
+      },
+      "D": {
+       "calls": 11,
+       "hit": 2,
+       "miss": 9,
+       "scored": 11,
+       "accuracy_pct": 18.18,
+       "wilson_lower_95_pct": 5.14
+      }
+     }
+    }
+   },
+   "BTCUSD": {
+    "midweek": {
+     "horizon": "Monday-Thursday: 24 h on 377 sessions, 48 h on 4 and 96 h on 2 (holiday-straddling, listed in horizon_split.extended_midweek_sessions), unmeasured on the rest",
+     "sessions_scored": 309,
+     "standalone": {
+      "calls": 287,
+      "hit": 129,
+      "miss": 158,
+      "scored": 287,
+      "accuracy_pct": 44.95,
+      "wilson_lower_95_pct": 39.3
+     },
+     "models": {
+      "A": {
+       "calls": 304,
+       "hit": 143,
+       "miss": 161,
+       "scored": 304,
+       "accuracy_pct": 47.04,
+       "wilson_lower_95_pct": 41.5
+      },
+      "B": {
+       "calls": 66,
+       "hit": 32,
+       "miss": 34,
+       "scored": 66,
+       "accuracy_pct": 48.48,
+       "wilson_lower_95_pct": 36.85
+      },
+      "C": {
+       "calls": 119,
+       "hit": 55,
+       "miss": 64,
+       "scored": 119,
+       "accuracy_pct": 46.22,
+       "wilson_lower_95_pct": 37.52
+      },
+      "D": {
+       "calls": 44,
+       "hit": 19,
+       "miss": 25,
+       "scored": 44,
+       "accuracy_pct": 43.18,
+       "wilson_lower_95_pct": 29.68
+      }
+     }
+    },
+    "friday": {
+     "horizon": "Friday: the outcome holds the weekend (71-73 h measured on the 94 Friday sessions with an ice record; 10 Friday sessions have no record)",
+     "sessions_scored": 68,
+     "standalone": {
+      "calls": 65,
+      "hit": 28,
+      "miss": 37,
+      "scored": 65,
+      "accuracy_pct": 43.08,
+      "wilson_lower_95_pct": 31.76
+     },
+     "models": {
+      "A": {
+       "calls": 65,
+       "hit": 32,
+       "miss": 33,
+       "scored": 65,
+       "accuracy_pct": 49.23,
+       "wilson_lower_95_pct": 37.46
+      },
+      "B": {
+       "calls": 13,
+       "hit": 7,
+       "miss": 6,
+       "scored": 13,
+       "accuracy_pct": 53.85,
+       "wilson_lower_95_pct": 29.14
+      },
+      "C": {
+       "calls": 26,
+       "hit": 16,
+       "miss": 10,
+       "scored": 26,
+       "accuracy_pct": 61.54,
+       "wilson_lower_95_pct": 42.53
+      },
+      "D": {
+       "calls": 10,
+       "hit": 4,
+       "miss": 6,
+       "scored": 10,
+       "accuracy_pct": 40,
+       "wilson_lower_95_pct": 16.82
+      }
+     }
+    }
+   }
+  },
+  "astra_union_88": {
+   "EURUSD": {
+    "midweek": {
+     "horizon": "Monday-Thursday: 24 h on 377 sessions, 48 h on 4 and 96 h on 2 (holiday-straddling, listed in horizon_split.extended_midweek_sessions), unmeasured on the rest",
+     "sessions_scored": 64,
+     "standalone": {
+      "calls": 61,
+      "hit": 32,
+      "miss": 29,
+      "scored": 61,
+      "accuracy_pct": 52.46,
+      "wilson_lower_95_pct": 40.16
+     },
+     "models": {
+      "A": {
+       "calls": 62,
+       "hit": 34,
+       "miss": 28,
+       "scored": 62,
+       "accuracy_pct": 54.84,
+       "wilson_lower_95_pct": 42.53
+      },
+      "B": {
+       "calls": 64,
+       "hit": 32,
+       "miss": 32,
+       "scored": 64,
+       "accuracy_pct": 50,
+       "wilson_lower_95_pct": 38.1
+      },
+      "C": {
+       "calls": 61,
+       "hit": 30,
+       "miss": 31,
+       "scored": 61,
+       "accuracy_pct": 49.18,
+       "wilson_lower_95_pct": 37.06
+      },
+      "D": {
+       "calls": 48,
+       "hit": 22,
+       "miss": 26,
+       "scored": 48,
+       "accuracy_pct": 45.83,
+       "wilson_lower_95_pct": 32.58
+      }
+     }
+    },
+    "friday": {
+     "horizon": "Friday: the outcome holds the weekend (71-73 h measured on the 94 Friday sessions with an ice record; 10 Friday sessions have no record)",
+     "sessions_scored": 0,
+     "standalone": {
+      "calls": 0,
+      "hit": 0,
+      "miss": 0,
+      "scored": 0,
+      "accuracy_pct": null,
+      "wilson_lower_95_pct": null
+     },
+     "models": {
+      "A": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null,
+       "wilson_lower_95_pct": null
+      },
+      "B": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null,
+       "wilson_lower_95_pct": null
+      },
+      "C": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null,
+       "wilson_lower_95_pct": null
+      },
+      "D": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null,
+       "wilson_lower_95_pct": null
+      }
+     }
+    }
+   },
+   "XAUUSD": {
+    "midweek": {
+     "horizon": "Monday-Thursday: 24 h on 377 sessions, 48 h on 4 and 96 h on 2 (holiday-straddling, listed in horizon_split.extended_midweek_sessions), unmeasured on the rest",
+     "sessions_scored": 58,
+     "standalone": {
+      "calls": 56,
+      "hit": 35,
+      "miss": 21,
+      "scored": 56,
+      "accuracy_pct": 62.5,
+      "wilson_lower_95_pct": 49.41
+     },
+     "models": {
+      "A": {
+       "calls": 56,
+       "hit": 34,
+       "miss": 22,
+       "scored": 56,
+       "accuracy_pct": 60.71,
+       "wilson_lower_95_pct": 47.63
+      },
+      "B": {
+       "calls": 58,
+       "hit": 34,
+       "miss": 24,
+       "scored": 58,
+       "accuracy_pct": 58.62,
+       "wilson_lower_95_pct": 45.8
+      },
+      "C": {
+       "calls": 55,
+       "hit": 32,
+       "miss": 23,
+       "scored": 55,
+       "accuracy_pct": 58.18,
+       "wilson_lower_95_pct": 45.03
+      },
+      "D": {
+       "calls": 44,
+       "hit": 28,
+       "miss": 16,
+       "scored": 44,
+       "accuracy_pct": 63.64,
+       "wilson_lower_95_pct": 48.87
+      }
+     }
+    },
+    "friday": {
+     "horizon": "Friday: the outcome holds the weekend (71-73 h measured on the 94 Friday sessions with an ice record; 10 Friday sessions have no record)",
+     "sessions_scored": 14,
+     "standalone": {
+      "calls": 12,
+      "hit": 3,
+      "miss": 9,
+      "scored": 12,
+      "accuracy_pct": 25,
+      "wilson_lower_95_pct": 8.89
+     },
+     "models": {
+      "A": {
+       "calls": 13,
+       "hit": 6,
+       "miss": 7,
+       "scored": 13,
+       "accuracy_pct": 46.15,
+       "wilson_lower_95_pct": 23.21
+      },
+      "B": {
+       "calls": 14,
+       "hit": 6,
+       "miss": 8,
+       "scored": 14,
+       "accuracy_pct": 42.86,
+       "wilson_lower_95_pct": 21.38
+      },
+      "C": {
+       "calls": 11,
+       "hit": 5,
+       "miss": 6,
+       "scored": 11,
+       "accuracy_pct": 45.45,
+       "wilson_lower_95_pct": 21.27
+      },
+      "D": {
+       "calls": 12,
+       "hit": 5,
+       "miss": 7,
+       "scored": 12,
+       "accuracy_pct": 41.67,
+       "wilson_lower_95_pct": 19.33
+      }
+     }
+    }
+   },
+   "NAS100": {
+    "midweek": {
+     "horizon": "Monday-Thursday: 24 h on 377 sessions, 48 h on 4 and 96 h on 2 (holiday-straddling, listed in horizon_split.extended_midweek_sessions), unmeasured on the rest",
+     "sessions_scored": 61,
+     "standalone": {
+      "calls": 59,
+      "hit": 31,
+      "miss": 28,
+      "scored": 59,
+      "accuracy_pct": 52.54,
+      "wilson_lower_95_pct": 40.04
+     },
+     "models": {
+      "A": {
+       "calls": 59,
+       "hit": 27,
+       "miss": 32,
+       "scored": 59,
+       "accuracy_pct": 45.76,
+       "wilson_lower_95_pct": 33.7
+      },
+      "B": {
+       "calls": 61,
+       "hit": 32,
+       "miss": 29,
+       "scored": 61,
+       "accuracy_pct": 52.46,
+       "wilson_lower_95_pct": 40.16
+      },
+      "C": {
+       "calls": 59,
+       "hit": 33,
+       "miss": 26,
+       "scored": 59,
+       "accuracy_pct": 55.93,
+       "wilson_lower_95_pct": 43.29
+      },
+      "D": {
+       "calls": 48,
+       "hit": 19,
+       "miss": 29,
+       "scored": 48,
+       "accuracy_pct": 39.58,
+       "wilson_lower_95_pct": 27.02
+      }
+     }
+    },
+    "friday": {
+     "horizon": "Friday: the outcome holds the weekend (71-73 h measured on the 94 Friday sessions with an ice record; 10 Friday sessions have no record)",
+     "sessions_scored": 14,
+     "standalone": {
+      "calls": 14,
+      "hit": 4,
+      "miss": 10,
+      "scored": 14,
+      "accuracy_pct": 28.57,
+      "wilson_lower_95_pct": 11.72
+     },
+     "models": {
+      "A": {
+       "calls": 13,
+       "hit": 5,
+       "miss": 8,
+       "scored": 13,
+       "accuracy_pct": 38.46,
+       "wilson_lower_95_pct": 17.71
+      },
+      "B": {
+       "calls": 14,
+       "hit": 8,
+       "miss": 6,
+       "scored": 14,
+       "accuracy_pct": 57.14,
+       "wilson_lower_95_pct": 32.59
+      },
+      "C": {
+       "calls": 11,
+       "hit": 5,
+       "miss": 6,
+       "scored": 11,
+       "accuracy_pct": 45.45,
+       "wilson_lower_95_pct": 21.27
+      },
+      "D": {
+       "calls": 11,
+       "hit": 2,
+       "miss": 9,
+       "scored": 11,
+       "accuracy_pct": 18.18,
+       "wilson_lower_95_pct": 5.14
+      }
+     }
+    }
+   },
+   "BTCUSD": {
+    "midweek": {
+     "horizon": "Monday-Thursday: 24 h on 377 sessions, 48 h on 4 and 96 h on 2 (holiday-straddling, listed in horizon_split.extended_midweek_sessions), unmeasured on the rest",
+     "sessions_scored": 52,
+     "standalone": {
+      "calls": 48,
+      "hit": 24,
+      "miss": 24,
+      "scored": 48,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 36.39
+     },
+     "models": {
+      "A": {
+       "calls": 51,
+       "hit": 24,
+       "miss": 27,
+       "scored": 51,
+       "accuracy_pct": 47.06,
+       "wilson_lower_95_pct": 34.05
+      },
+      "B": {
+       "calls": 52,
+       "hit": 25,
+       "miss": 27,
+       "scored": 52,
+       "accuracy_pct": 48.08,
+       "wilson_lower_95_pct": 35.1
+      },
+      "C": {
+       "calls": 49,
+       "hit": 22,
+       "miss": 27,
+       "scored": 49,
+       "accuracy_pct": 44.9,
+       "wilson_lower_95_pct": 31.85
+      },
+      "D": {
+       "calls": 44,
+       "hit": 19,
+       "miss": 25,
+       "scored": 44,
+       "accuracy_pct": 43.18,
+       "wilson_lower_95_pct": 29.68
+      }
+     }
+    },
+    "friday": {
+     "horizon": "Friday: the outcome holds the weekend (71-73 h measured on the 94 Friday sessions with an ice record; 10 Friday sessions have no record)",
+     "sessions_scored": 12,
+     "standalone": {
+      "calls": 11,
+      "hit": 3,
+      "miss": 8,
+      "scored": 11,
+      "accuracy_pct": 27.27,
+      "wilson_lower_95_pct": 9.75
+     },
+     "models": {
+      "A": {
+       "calls": 12,
+       "hit": 6,
+       "miss": 6,
+       "scored": 12,
+       "accuracy_pct": 50,
+       "wilson_lower_95_pct": 25.38
+      },
+      "B": {
+       "calls": 12,
+       "hit": 7,
+       "miss": 5,
+       "scored": 12,
+       "accuracy_pct": 58.33,
+       "wilson_lower_95_pct": 31.95
+      },
+      "C": {
+       "calls": 9,
+       "hit": 5,
+       "miss": 4,
+       "scored": 9,
+       "accuracy_pct": 55.56,
+       "wilson_lower_95_pct": 26.67
+      },
+      "D": {
+       "calls": 10,
+       "hit": 4,
+       "miss": 6,
+       "scored": 10,
+       "accuracy_pct": 40,
+       "wilson_lower_95_pct": 16.82
+      }
+     }
+    }
+   }
+  }
+ },
+ "native_confidence_bands": {
+  "rule": "each model is reported on its OWN band scale: A the verdict_strength label (VERY_STRONG / STRONG / MODERATE / WEAK), B the frozen rulebook band 1-5, D the analyst conviction 1-4, the standalone engine its own conviction buckets. No band is mapped onto another scale and no probability is invented.",
+  "model_C": {
+   "available": false,
+   "note": "the research-led model emits no conviction: its band is null with band_status NOT_CALIBRATED (directional-20261228 conviction.C), so it has no native band table and none is invented. The directional-20261228 raw-score-strength analysis is a separately labelled score magnitude, not a confidence band, and is not repeated here."
+  },
+  "window_521": {
+   "standalone": {
+    "engine": "standalone",
+    "band_scale": "the asset engine own conviction, bucket edges as published in results-521.json: <55, 55-70, 70-85, >=85",
+    "basis": "the ledger outcome (common basis), not the engine own tape",
+    "markets": {
+     "EURUSD": {
+      "<55": {
+       "calls": 20,
+       "hit": 10,
+       "miss": 10,
+       "scored": 20,
+       "accuracy_pct": 50
+      },
+      "55-70": {
+       "calls": 62,
+       "hit": 36,
+       "miss": 26,
+       "scored": 62,
+       "accuracy_pct": 58.06
+      },
+      "70-85": {
+       "calls": 43,
+       "hit": 21,
+       "miss": 22,
+       "scored": 43,
+       "accuracy_pct": 48.84
+      },
+      ">=85": {
+       "calls": 187,
+       "hit": 99,
+       "miss": 88,
+       "scored": 187,
+       "accuracy_pct": 52.94
+      }
+     },
+     "XAUUSD": {
+      "<55": {
+       "calls": 332,
+       "hit": 170,
+       "miss": 162,
+       "scored": 332,
+       "accuracy_pct": 51.2
+      },
+      "55-70": {
+       "calls": 86,
+       "hit": 51,
+       "miss": 35,
+       "scored": 86,
+       "accuracy_pct": 59.3
+      },
+      "70-85": {
+       "calls": 6,
+       "hit": 3,
+       "miss": 3,
+       "scored": 6,
+       "accuracy_pct": 50
+      },
+      ">=85": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null
+      }
+     },
+     "NAS100": {
+      "<55": {
+       "calls": 17,
+       "hit": 8,
+       "miss": 9,
+       "scored": 17,
+       "accuracy_pct": 47.06
+      },
+      "55-70": {
+       "calls": 66,
+       "hit": 29,
+       "miss": 37,
+       "scored": 66,
+       "accuracy_pct": 43.94
+      },
+      "70-85": {
+       "calls": 40,
+       "hit": 21,
+       "miss": 19,
+       "scored": 40,
+       "accuracy_pct": 52.5
+      },
+      ">=85": {
+       "calls": 269,
+       "hit": 128,
+       "miss": 141,
+       "scored": 269,
+       "accuracy_pct": 47.58
+      }
+     },
+     "BTCUSD": {
+      "<55": {
+       "calls": 17,
+       "hit": 8,
+       "miss": 9,
+       "scored": 17,
+       "accuracy_pct": 47.06
+      },
+      "55-70": {
+       "calls": 94,
+       "hit": 41,
+       "miss": 53,
+       "scored": 94,
+       "accuracy_pct": 43.62
+      },
+      "70-85": {
+       "calls": 55,
+       "hit": 27,
+       "miss": 28,
+       "scored": 55,
+       "accuracy_pct": 49.09
+      },
+      ">=85": {
+       "calls": 186,
+       "hit": 81,
+       "miss": 105,
+       "scored": 186,
+       "accuracy_pct": 43.55
+      }
+     }
+    }
+   },
+   "A": {
+    "engine": "A",
+    "band_scale": "the node own verdict_strength: |net edge| >= 40 VERY_STRONG, >= 25 STRONG, >= 15 MODERATE, else WEAK",
+    "markets": {
+     "DXY": {
+      "VERY_STRONG": {
+       "calls": 373,
+       "hit": 135,
+       "miss": 131,
+       "flat": 67,
+       "no_outcome": 40,
+       "scored": 266,
+       "accuracy_pct": 50.75
+      },
+      "MODERATE": {
+       "calls": 22,
+       "hit": 8,
+       "miss": 9,
+       "flat": 5,
+       "no_outcome": 0,
+       "scored": 17,
+       "accuracy_pct": 47.06
+      },
+      "WEAK": {
+       "calls": 46,
+       "hit": 13,
+       "miss": 20,
+       "flat": 11,
+       "no_outcome": 2,
+       "scored": 33,
+       "accuracy_pct": 39.39
+      },
+      "STRONG": {
+       "calls": 66,
+       "hit": 24,
+       "miss": 24,
+       "flat": 11,
+       "no_outcome": 7,
+       "scored": 48,
+       "accuracy_pct": 50
+      }
+     },
+     "EURUSD": {
+      "VERY_STRONG": {
+       "calls": 373,
+       "hit": 112,
+       "miss": 124,
+       "flat": 63,
+       "no_outcome": 74,
+       "scored": 236,
+       "accuracy_pct": 47.46
+      },
+      "MODERATE": {
+       "calls": 22,
+       "hit": 4,
+       "miss": 8,
+       "flat": 3,
+       "no_outcome": 7,
+       "scored": 12,
+       "accuracy_pct": 33.33
+      },
+      "WEAK": {
+       "calls": 46,
+       "hit": 11,
+       "miss": 13,
+       "flat": 8,
+       "no_outcome": 14,
+       "scored": 24,
+       "accuracy_pct": 45.83
+      },
+      "STRONG": {
+       "calls": 66,
+       "hit": 23,
+       "miss": 20,
+       "flat": 11,
+       "no_outcome": 12,
+       "scored": 43,
+       "accuracy_pct": 53.49
+      }
+     },
+     "XAUUSD": {
+      "VERY_STRONG": {
+       "calls": 373,
+       "hit": 147,
+       "miss": 166,
+       "flat": 50,
+       "no_outcome": 10,
+       "scored": 313,
+       "accuracy_pct": 46.96
+      },
+      "MODERATE": {
+       "calls": 22,
+       "hit": 12,
+       "miss": 9,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 21,
+       "accuracy_pct": 57.14
+      },
+      "WEAK": {
+       "calls": 46,
+       "hit": 17,
+       "miss": 22,
+       "flat": 6,
+       "no_outcome": 1,
+       "scored": 39,
+       "accuracy_pct": 43.59
+      },
+      "STRONG": {
+       "calls": 66,
+       "hit": 30,
+       "miss": 26,
+       "flat": 7,
+       "no_outcome": 3,
+       "scored": 56,
+       "accuracy_pct": 53.57
+      }
+     },
+     "NAS100": {
+      "VERY_STRONG": {
+       "calls": 373,
+       "hit": 144,
+       "miss": 153,
+       "flat": 60,
+       "no_outcome": 16,
+       "scored": 297,
+       "accuracy_pct": 48.48
+      },
+      "MODERATE": {
+       "calls": 22,
+       "hit": 11,
+       "miss": 4,
+       "flat": 7,
+       "no_outcome": 0,
+       "scored": 15,
+       "accuracy_pct": 73.33
+      },
+      "WEAK": {
+       "calls": 46,
+       "hit": 19,
+       "miss": 17,
+       "flat": 9,
+       "no_outcome": 1,
+       "scored": 36,
+       "accuracy_pct": 52.78
+      },
+      "STRONG": {
+       "calls": 66,
+       "hit": 23,
+       "miss": 33,
+       "flat": 4,
+       "no_outcome": 6,
+       "scored": 56,
+       "accuracy_pct": 41.07
+      }
+     },
+     "BTCUSD": {
+      "VERY_STRONG": {
+       "calls": 373,
+       "hit": 145,
+       "miss": 136,
+       "flat": 85,
+       "no_outcome": 7,
+       "scored": 281,
+       "accuracy_pct": 51.6
+      },
+      "MODERATE": {
+       "calls": 22,
+       "hit": 12,
+       "miss": 6,
+       "flat": 4,
+       "no_outcome": 0,
+       "scored": 18,
+       "accuracy_pct": 66.67
+      },
+      "WEAK": {
+       "calls": 46,
+       "hit": 14,
+       "miss": 15,
+       "flat": 16,
+       "no_outcome": 1,
+       "scored": 29,
+       "accuracy_pct": 48.28
+      },
+      "STRONG": {
+       "calls": 66,
+       "hit": 23,
+       "miss": 18,
+       "flat": 22,
+       "no_outcome": 3,
+       "scored": 41,
+       "accuracy_pct": 56.1
+      }
+     }
+    }
+   },
+   "B": {
+    "engine": "B",
+    "band_scale": "band 1-5 (the frozen rulebook band; not calibrated)",
+    "markets": {
+     "DXY": {
+      "1": {
+       "calls": 15,
+       "hit": 6,
+       "miss": 7,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 13,
+       "accuracy_pct": 46.15
+      },
+      "2": {
+       "calls": 65,
+       "hit": 28,
+       "miss": 22,
+       "flat": 10,
+       "no_outcome": 5,
+       "scored": 50,
+       "accuracy_pct": 56
+      },
+      "3": {
+       "calls": 25,
+       "hit": 10,
+       "miss": 8,
+       "flat": 5,
+       "no_outcome": 2,
+       "scored": 18,
+       "accuracy_pct": 55.56
+      },
+      "4": {
+       "calls": 4,
+       "hit": 3,
+       "miss": 0,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 100
+      }
+     },
+     "EURUSD": {
+      "1": {
+       "calls": 15,
+       "hit": 3,
+       "miss": 5,
+       "flat": 4,
+       "no_outcome": 3,
+       "scored": 8,
+       "accuracy_pct": 37.5
+      },
+      "2": {
+       "calls": 65,
+       "hit": 20,
+       "miss": 18,
+       "flat": 11,
+       "no_outcome": 16,
+       "scored": 38,
+       "accuracy_pct": 52.63
+      },
+      "3": {
+       "calls": 25,
+       "hit": 11,
+       "miss": 9,
+       "flat": 4,
+       "no_outcome": 1,
+       "scored": 20,
+       "accuracy_pct": 55
+      },
+      "4": {
+       "calls": 4,
+       "hit": 3,
+       "miss": 0,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 100
+      }
+     },
+     "XAUUSD": {
+      "1": {
+       "calls": 15,
+       "hit": 2,
+       "miss": 11,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 13,
+       "accuracy_pct": 15.38
+      },
+      "2": {
+       "calls": 65,
+       "hit": 24,
+       "miss": 23,
+       "flat": 15,
+       "no_outcome": 3,
+       "scored": 47,
+       "accuracy_pct": 51.06
+      },
+      "3": {
+       "calls": 25,
+       "hit": 8,
+       "miss": 14,
+       "flat": 3,
+       "no_outcome": 0,
+       "scored": 22,
+       "accuracy_pct": 36.36
+      },
+      "4": {
+       "calls": 4,
+       "hit": 1,
+       "miss": 2,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 33.33
+      }
+     },
+     "NAS100": {
+      "1": {
+       "calls": 15,
+       "hit": 6,
+       "miss": 5,
+       "flat": 2,
+       "no_outcome": 2,
+       "scored": 11,
+       "accuracy_pct": 54.55
+      },
+      "2": {
+       "calls": 65,
+       "hit": 26,
+       "miss": 27,
+       "flat": 8,
+       "no_outcome": 4,
+       "scored": 53,
+       "accuracy_pct": 49.06
+      },
+      "3": {
+       "calls": 25,
+       "hit": 9,
+       "miss": 13,
+       "flat": 3,
+       "no_outcome": 0,
+       "scored": 22,
+       "accuracy_pct": 40.91
+      },
+      "4": {
+       "calls": 4,
+       "hit": 2,
+       "miss": 1,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 66.67
+      }
+     },
+     "BTCUSD": {
+      "1": {
+       "calls": 15,
+       "hit": 8,
+       "miss": 5,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 13,
+       "accuracy_pct": 61.54
+      },
+      "2": {
+       "calls": 65,
+       "hit": 23,
+       "miss": 27,
+       "flat": 14,
+       "no_outcome": 1,
+       "scored": 50,
+       "accuracy_pct": 46
+      },
+      "3": {
+       "calls": 25,
+       "hit": 7,
+       "miss": 7,
+       "flat": 10,
+       "no_outcome": 1,
+       "scored": 14,
+       "accuracy_pct": 50
+      },
+      "4": {
+       "calls": 4,
+       "hit": 2,
+       "miss": 0,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 2,
+       "accuracy_pct": 100
+      }
+     }
+    }
+   },
+   "D": {
+    "engine": "D",
+    "band_scale": "conviction 1-5 (the analyst own, Astra run 8310)",
+    "markets": {
+     "DXY": {
+      "1": {
+       "calls": 14,
+       "hit": 7,
+       "miss": 5,
+       "flat": 1,
+       "no_outcome": 1,
+       "scored": 12,
+       "accuracy_pct": 58.33
+      },
+      "2": {
+       "calls": 25,
+       "hit": 15,
+       "miss": 9,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 24,
+       "accuracy_pct": 62.5
+      },
+      "3": {
+       "calls": 23,
+       "hit": 14,
+       "miss": 9,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 23,
+       "accuracy_pct": 60.87
+      },
+      "4": {
+       "calls": 7,
+       "hit": 1,
+       "miss": 4,
+       "flat": 0,
+       "no_outcome": 2,
+       "scored": 5,
+       "accuracy_pct": 20
+      }
+     },
+     "EURUSD": {
+      "1": {
+       "calls": 14,
+       "hit": 4,
+       "miss": 2,
+       "flat": 3,
+       "no_outcome": 5,
+       "scored": 6,
+       "accuracy_pct": 66.67
+      },
+      "2": {
+       "calls": 25,
+       "hit": 11,
+       "miss": 9,
+       "flat": 2,
+       "no_outcome": 3,
+       "scored": 20,
+       "accuracy_pct": 55
+      },
+      "3": {
+       "calls": 23,
+       "hit": 10,
+       "miss": 7,
+       "flat": 2,
+       "no_outcome": 4,
+       "scored": 17,
+       "accuracy_pct": 58.82
+      },
+      "4": {
+       "calls": 7,
+       "hit": 1,
+       "miss": 4,
+       "flat": 1,
+       "no_outcome": 1,
+       "scored": 5,
+       "accuracy_pct": 20
+      }
+     },
+     "XAUUSD": {
+      "1": {
+       "calls": 14,
+       "hit": 5,
+       "miss": 8,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 13,
+       "accuracy_pct": 38.46
+      },
+      "2": {
+       "calls": 25,
+       "hit": 7,
+       "miss": 10,
+       "flat": 8,
+       "no_outcome": 0,
+       "scored": 17,
+       "accuracy_pct": 41.18
+      },
+      "3": {
+       "calls": 23,
+       "hit": 9,
+       "miss": 10,
+       "flat": 4,
+       "no_outcome": 0,
+       "scored": 19,
+       "accuracy_pct": 47.37
+      },
+      "4": {
+       "calls": 7,
+       "hit": 2,
+       "miss": 5,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 7,
+       "accuracy_pct": 28.57
+      }
+     },
+     "NAS100": {
+      "1": {
+       "calls": 14,
+       "hit": 8,
+       "miss": 6,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 14,
+       "accuracy_pct": 57.14
+      },
+      "2": {
+       "calls": 25,
+       "hit": 14,
+       "miss": 6,
+       "flat": 2,
+       "no_outcome": 3,
+       "scored": 20,
+       "accuracy_pct": 70
+      },
+      "3": {
+       "calls": 23,
+       "hit": 13,
+       "miss": 5,
+       "flat": 4,
+       "no_outcome": 1,
+       "scored": 18,
+       "accuracy_pct": 72.22
+      },
+      "4": {
+       "calls": 7,
+       "hit": 3,
+       "miss": 4,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 7,
+       "accuracy_pct": 42.86
+      }
+     },
+     "BTCUSD": {
+      "1": {
+       "calls": 14,
+       "hit": 5,
+       "miss": 7,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 12,
+       "accuracy_pct": 41.67
+      },
+      "2": {
+       "calls": 25,
+       "hit": 13,
+       "miss": 6,
+       "flat": 5,
+       "no_outcome": 1,
+       "scored": 19,
+       "accuracy_pct": 68.42
+      },
+      "3": {
+       "calls": 23,
+       "hit": 12,
+       "miss": 5,
+       "flat": 5,
+       "no_outcome": 1,
+       "scored": 17,
+       "accuracy_pct": 70.59
+      },
+      "4": {
+       "calls": 7,
+       "hit": 1,
+       "miss": 5,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 6,
+       "accuracy_pct": 16.67
+      }
+     }
+    }
+   }
+  },
+  "astra_union_88": {
+   "standalone": {
+    "engine": "standalone",
+    "band_scale": "the asset engine own conviction, bucket edges as published in results-521.json: <55, 55-70, 70-85, >=85",
+    "basis": "the ledger outcome (common basis), not the engine own tape",
+    "markets": {
+     "EURUSD": {
+      "<55": {
+       "calls": 5,
+       "hit": 4,
+       "miss": 1,
+       "scored": 5,
+       "accuracy_pct": 80
+      },
+      "55-70": {
+       "calls": 14,
+       "hit": 7,
+       "miss": 7,
+       "scored": 14,
+       "accuracy_pct": 50
+      },
+      "70-85": {
+       "calls": 6,
+       "hit": 2,
+       "miss": 4,
+       "scored": 6,
+       "accuracy_pct": 33.33
+      },
+      ">=85": {
+       "calls": 36,
+       "hit": 19,
+       "miss": 17,
+       "scored": 36,
+       "accuracy_pct": 52.78
+      }
+     },
+     "XAUUSD": {
+      "<55": {
+       "calls": 44,
+       "hit": 23,
+       "miss": 21,
+       "scored": 44,
+       "accuracy_pct": 52.27
+      },
+      "55-70": {
+       "calls": 23,
+       "hit": 14,
+       "miss": 9,
+       "scored": 23,
+       "accuracy_pct": 60.87
+      },
+      "70-85": {
+       "calls": 1,
+       "hit": 1,
+       "miss": 0,
+       "scored": 1,
+       "accuracy_pct": 100
+      },
+      ">=85": {
+       "calls": 0,
+       "hit": 0,
+       "miss": 0,
+       "scored": 0,
+       "accuracy_pct": null
+      }
+     },
+     "NAS100": {
+      "<55": {
+       "calls": 5,
+       "hit": 1,
+       "miss": 4,
+       "scored": 5,
+       "accuracy_pct": 20
+      },
+      "55-70": {
+       "calls": 15,
+       "hit": 8,
+       "miss": 7,
+       "scored": 15,
+       "accuracy_pct": 53.33
+      },
+      "70-85": {
+       "calls": 7,
+       "hit": 6,
+       "miss": 1,
+       "scored": 7,
+       "accuracy_pct": 85.71
+      },
+      ">=85": {
+       "calls": 46,
+       "hit": 20,
+       "miss": 26,
+       "scored": 46,
+       "accuracy_pct": 43.48
+      }
+     },
+     "BTCUSD": {
+      "<55": {
+       "calls": 2,
+       "hit": 1,
+       "miss": 1,
+       "scored": 2,
+       "accuracy_pct": 50
+      },
+      "55-70": {
+       "calls": 16,
+       "hit": 7,
+       "miss": 9,
+       "scored": 16,
+       "accuracy_pct": 43.75
+      },
+      "70-85": {
+       "calls": 7,
+       "hit": 3,
+       "miss": 4,
+       "scored": 7,
+       "accuracy_pct": 42.86
+      },
+      ">=85": {
+       "calls": 34,
+       "hit": 16,
+       "miss": 18,
+       "scored": 34,
+       "accuracy_pct": 47.06
+      }
+     }
+    }
+   },
+   "A": {
+    "engine": "A",
+    "band_scale": "the node own verdict_strength: |net edge| >= 40 VERY_STRONG, >= 25 STRONG, >= 15 MODERATE, else WEAK",
+    "markets": {
+     "DXY": {
+      "VERY_STRONG": {
+       "calls": 65,
+       "hit": 31,
+       "miss": 27,
+       "flat": 3,
+       "no_outcome": 4,
+       "scored": 58,
+       "accuracy_pct": 53.45
+      },
+      "STRONG": {
+       "calls": 9,
+       "hit": 4,
+       "miss": 5,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 9,
+       "accuracy_pct": 44.44
+      },
+      "WEAK": {
+       "calls": 7,
+       "hit": 2,
+       "miss": 4,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 6,
+       "accuracy_pct": 33.33
+      },
+      "MODERATE": {
+       "calls": 4,
+       "hit": 2,
+       "miss": 2,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 4,
+       "accuracy_pct": 50
+      }
+     },
+     "EURUSD": {
+      "VERY_STRONG": {
+       "calls": 65,
+       "hit": 23,
+       "miss": 25,
+       "flat": 7,
+       "no_outcome": 10,
+       "scored": 48,
+       "accuracy_pct": 47.92
+      },
+      "STRONG": {
+       "calls": 9,
+       "hit": 3,
+       "miss": 3,
+       "flat": 1,
+       "no_outcome": 2,
+       "scored": 6,
+       "accuracy_pct": 50
+      },
+      "WEAK": {
+       "calls": 7,
+       "hit": 1,
+       "miss": 4,
+       "flat": 0,
+       "no_outcome": 2,
+       "scored": 5,
+       "accuracy_pct": 20
+      },
+      "MODERATE": {
+       "calls": 4,
+       "hit": 1,
+       "miss": 2,
+       "flat": 0,
+       "no_outcome": 1,
+       "scored": 3,
+       "accuracy_pct": 33.33
+      }
+     },
+     "XAUUSD": {
+      "VERY_STRONG": {
+       "calls": 65,
+       "hit": 19,
+       "miss": 34,
+       "flat": 12,
+       "no_outcome": 0,
+       "scored": 53,
+       "accuracy_pct": 35.85
+      },
+      "STRONG": {
+       "calls": 9,
+       "hit": 4,
+       "miss": 2,
+       "flat": 3,
+       "no_outcome": 0,
+       "scored": 6,
+       "accuracy_pct": 66.67
+      },
+      "WEAK": {
+       "calls": 7,
+       "hit": 4,
+       "miss": 2,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 6,
+       "accuracy_pct": 66.67
+      },
+      "MODERATE": {
+       "calls": 4,
+       "hit": 2,
+       "miss": 2,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 4,
+       "accuracy_pct": 50
+      }
+     },
+     "NAS100": {
+      "VERY_STRONG": {
+       "calls": 65,
+       "hit": 30,
+       "miss": 24,
+       "flat": 7,
+       "no_outcome": 4,
+       "scored": 54,
+       "accuracy_pct": 55.56
+      },
+      "STRONG": {
+       "calls": 9,
+       "hit": 5,
+       "miss": 4,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 9,
+       "accuracy_pct": 55.56
+      },
+      "WEAK": {
+       "calls": 7,
+       "hit": 3,
+       "miss": 3,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 6,
+       "accuracy_pct": 50
+      },
+      "MODERATE": {
+       "calls": 4,
+       "hit": 2,
+       "miss": 1,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 66.67
+      }
+     },
+     "BTCUSD": {
+      "VERY_STRONG": {
+       "calls": 65,
+       "hit": 27,
+       "miss": 24,
+       "flat": 13,
+       "no_outcome": 1,
+       "scored": 51,
+       "accuracy_pct": 52.94
+      },
+      "STRONG": {
+       "calls": 9,
+       "hit": 3,
+       "miss": 2,
+       "flat": 3,
+       "no_outcome": 1,
+       "scored": 5,
+       "accuracy_pct": 60
+      },
+      "WEAK": {
+       "calls": 7,
+       "hit": 1,
+       "miss": 2,
+       "flat": 4,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 33.33
+      },
+      "MODERATE": {
+       "calls": 4,
+       "hit": 2,
+       "miss": 2,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 4,
+       "accuracy_pct": 50
+      }
+     }
+    }
+   },
+   "B": {
+    "engine": "B",
+    "band_scale": "band 1-5 (the frozen rulebook band; not calibrated)",
+    "markets": {
+     "DXY": {
+      "1": {
+       "calls": 13,
+       "hit": 6,
+       "miss": 7,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 13,
+       "accuracy_pct": 46.15
+      },
+      "2": {
+       "calls": 52,
+       "hit": 27,
+       "miss": 20,
+       "flat": 3,
+       "no_outcome": 2,
+       "scored": 47,
+       "accuracy_pct": 57.45
+      },
+      "3": {
+       "calls": 20,
+       "hit": 9,
+       "miss": 8,
+       "flat": 1,
+       "no_outcome": 2,
+       "scored": 17,
+       "accuracy_pct": 52.94
+      },
+      "4": {
+       "calls": 3,
+       "hit": 3,
+       "miss": 0,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 100
+      }
+     },
+     "EURUSD": {
+      "1": {
+       "calls": 13,
+       "hit": 3,
+       "miss": 5,
+       "flat": 2,
+       "no_outcome": 3,
+       "scored": 8,
+       "accuracy_pct": 37.5
+      },
+      "2": {
+       "calls": 52,
+       "hit": 17,
+       "miss": 18,
+       "flat": 5,
+       "no_outcome": 12,
+       "scored": 35,
+       "accuracy_pct": 48.57
+      },
+      "3": {
+       "calls": 20,
+       "hit": 9,
+       "miss": 9,
+       "flat": 1,
+       "no_outcome": 1,
+       "scored": 18,
+       "accuracy_pct": 50
+      },
+      "4": {
+       "calls": 3,
+       "hit": 3,
+       "miss": 0,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 100
+      }
+     },
+     "XAUUSD": {
+      "1": {
+       "calls": 13,
+       "hit": 2,
+       "miss": 9,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 11,
+       "accuracy_pct": 18.18
+      },
+      "2": {
+       "calls": 52,
+       "hit": 22,
+       "miss": 19,
+       "flat": 11,
+       "no_outcome": 0,
+       "scored": 41,
+       "accuracy_pct": 53.66
+      },
+      "3": {
+       "calls": 20,
+       "hit": 7,
+       "miss": 11,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 18,
+       "accuracy_pct": 38.89
+      },
+      "4": {
+       "calls": 3,
+       "hit": 1,
+       "miss": 1,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 2,
+       "accuracy_pct": 50
+      }
+     },
+     "NAS100": {
+      "1": {
+       "calls": 13,
+       "hit": 5,
+       "miss": 4,
+       "flat": 2,
+       "no_outcome": 2,
+       "scored": 9,
+       "accuracy_pct": 55.56
+      },
+      "2": {
+       "calls": 52,
+       "hit": 21,
+       "miss": 25,
+       "flat": 4,
+       "no_outcome": 2,
+       "scored": 46,
+       "accuracy_pct": 45.65
+      },
+      "3": {
+       "calls": 20,
+       "hit": 7,
+       "miss": 10,
+       "flat": 3,
+       "no_outcome": 0,
+       "scored": 17,
+       "accuracy_pct": 41.18
+      },
+      "4": {
+       "calls": 3,
+       "hit": 2,
+       "miss": 1,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 3,
+       "accuracy_pct": 66.67
+      }
+     },
+     "BTCUSD": {
+      "1": {
+       "calls": 13,
+       "hit": 8,
+       "miss": 4,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 12,
+       "accuracy_pct": 66.67
+      },
+      "2": {
+       "calls": 52,
+       "hit": 17,
+       "miss": 22,
+       "flat": 12,
+       "no_outcome": 1,
+       "scored": 39,
+       "accuracy_pct": 43.59
+      },
+      "3": {
+       "calls": 20,
+       "hit": 6,
+       "miss": 6,
+       "flat": 7,
+       "no_outcome": 1,
+       "scored": 12,
+       "accuracy_pct": 50
+      },
+      "4": {
+       "calls": 3,
+       "hit": 1,
+       "miss": 0,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 1,
+       "accuracy_pct": 100
+      }
+     }
+    }
+   },
+   "D": {
+    "engine": "D",
+    "band_scale": "conviction 1-5 (the analyst own, Astra run 8310)",
+    "markets": {
+     "DXY": {
+      "1": {
+       "calls": 14,
+       "hit": 7,
+       "miss": 5,
+       "flat": 1,
+       "no_outcome": 1,
+       "scored": 12,
+       "accuracy_pct": 58.33
+      },
+      "2": {
+       "calls": 25,
+       "hit": 15,
+       "miss": 9,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 24,
+       "accuracy_pct": 62.5
+      },
+      "3": {
+       "calls": 23,
+       "hit": 14,
+       "miss": 9,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 23,
+       "accuracy_pct": 60.87
+      },
+      "4": {
+       "calls": 7,
+       "hit": 1,
+       "miss": 4,
+       "flat": 0,
+       "no_outcome": 2,
+       "scored": 5,
+       "accuracy_pct": 20
+      }
+     },
+     "EURUSD": {
+      "1": {
+       "calls": 14,
+       "hit": 4,
+       "miss": 2,
+       "flat": 3,
+       "no_outcome": 5,
+       "scored": 6,
+       "accuracy_pct": 66.67
+      },
+      "2": {
+       "calls": 25,
+       "hit": 11,
+       "miss": 9,
+       "flat": 2,
+       "no_outcome": 3,
+       "scored": 20,
+       "accuracy_pct": 55
+      },
+      "3": {
+       "calls": 23,
+       "hit": 10,
+       "miss": 7,
+       "flat": 2,
+       "no_outcome": 4,
+       "scored": 17,
+       "accuracy_pct": 58.82
+      },
+      "4": {
+       "calls": 7,
+       "hit": 1,
+       "miss": 4,
+       "flat": 1,
+       "no_outcome": 1,
+       "scored": 5,
+       "accuracy_pct": 20
+      }
+     },
+     "XAUUSD": {
+      "1": {
+       "calls": 14,
+       "hit": 5,
+       "miss": 8,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 13,
+       "accuracy_pct": 38.46
+      },
+      "2": {
+       "calls": 25,
+       "hit": 7,
+       "miss": 10,
+       "flat": 8,
+       "no_outcome": 0,
+       "scored": 17,
+       "accuracy_pct": 41.18
+      },
+      "3": {
+       "calls": 23,
+       "hit": 9,
+       "miss": 10,
+       "flat": 4,
+       "no_outcome": 0,
+       "scored": 19,
+       "accuracy_pct": 47.37
+      },
+      "4": {
+       "calls": 7,
+       "hit": 2,
+       "miss": 5,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 7,
+       "accuracy_pct": 28.57
+      }
+     },
+     "NAS100": {
+      "1": {
+       "calls": 14,
+       "hit": 8,
+       "miss": 6,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 14,
+       "accuracy_pct": 57.14
+      },
+      "2": {
+       "calls": 25,
+       "hit": 14,
+       "miss": 6,
+       "flat": 2,
+       "no_outcome": 3,
+       "scored": 20,
+       "accuracy_pct": 70
+      },
+      "3": {
+       "calls": 23,
+       "hit": 13,
+       "miss": 5,
+       "flat": 4,
+       "no_outcome": 1,
+       "scored": 18,
+       "accuracy_pct": 72.22
+      },
+      "4": {
+       "calls": 7,
+       "hit": 3,
+       "miss": 4,
+       "flat": 0,
+       "no_outcome": 0,
+       "scored": 7,
+       "accuracy_pct": 42.86
+      }
+     },
+     "BTCUSD": {
+      "1": {
+       "calls": 14,
+       "hit": 5,
+       "miss": 7,
+       "flat": 2,
+       "no_outcome": 0,
+       "scored": 12,
+       "accuracy_pct": 41.67
+      },
+      "2": {
+       "calls": 25,
+       "hit": 13,
+       "miss": 6,
+       "flat": 5,
+       "no_outcome": 1,
+       "scored": 19,
+       "accuracy_pct": 68.42
+      },
+      "3": {
+       "calls": 23,
+       "hit": 12,
+       "miss": 5,
+       "flat": 5,
+       "no_outcome": 1,
+       "scored": 17,
+       "accuracy_pct": 70.59
+      },
+      "4": {
+       "calls": 7,
+       "hit": 1,
+       "miss": 5,
+       "flat": 1,
+       "no_outcome": 0,
+       "scored": 6,
+       "accuracy_pct": 16.67
+      }
+     }
+    }
+   }
+  }
+ },
+ "standalone_baselines_five": {
+  "note": "the five live Layer 1 directional baselines: the live USD Layer 1 24H (engine A) and the four asset engines EUR, GOLD, NQ, BTC. Each is read on the common basis of the market it speaks about (one identical denominator per market, the section 5.3 table), and on its own basis for the USD engine (its DXY column at the frozen flat band).",
+  "own_basis_window_521": {
+   "USD": {
+    "market": "DXY",
+    "calls": 507,
+    "hit": 184,
+    "miss": 180,
+    "flat": 94,
+    "no_outcome": 49,
+    "scored": 364,
+    "accuracy_pct": 50.55,
+    "wilson_lower_95_pct": 45.43,
+    "source": "usd-l1-four-engine-session-ledger-v1.json, engine A on DXY, Wilson 95 % lower"
+   },
+   "EUR": {
+    "market": "EURUSD",
+    "sessions_evaluated": 512,
+    "directional_calls": 490,
+    "hits": 250,
+    "hit_rate_pct": 51,
+    "native_hit_rate_ci95_pct": [
+     47,
+     55
+    ]
+   },
+   "GOLD": {
+    "market": "XAUUSD",
+    "sessions_evaluated": 508,
+    "directional_calls": 492,
+    "hits": 261,
+    "hit_rate_pct": 53,
+    "native_hit_rate_ci95_pct": [
+     49,
+     57
+    ]
+   },
+   "NQ": {
+    "market": "NAS100",
+    "sessions_evaluated": 500,
+    "directional_calls": 469,
+    "hits": 220,
+    "hit_rate_pct": 47,
+    "native_hit_rate_ci95_pct": [
+     42,
+     51
+    ]
+   },
+   "BTC": {
+    "market": "BTCUSD",
+    "sessions_evaluated": 520,
+    "directional_calls": 486,
+    "hits": 213,
+    "hit_rate_pct": 44,
+    "native_hit_rate_ci95_pct": [
+     39,
+     48
+    ]
+   }
+  },
+  "common_basis_window_521": {
+   "USD": {
+    "label": "USD — live Layer 1 USD 24H (engine A)",
+    "engine": "A",
+    "speaks_about": "USD",
+    "cells": {
+     "EURUSD": {
+      "calls": 315,
+      "hit": 165,
+      "miss": 150,
+      "scored": 315,
+      "accuracy_pct": 52.38,
+      "wilson_lower_95_pct": 46.87
+     },
+     "XAUUSD": {
+      "calls": 429,
+      "hit": 223,
+      "miss": 206,
+      "scored": 429,
+      "accuracy_pct": 51.98,
+      "wilson_lower_95_pct": 47.26
+     },
+     "NAS100": {
+      "calls": 404,
+      "hit": 207,
+      "miss": 197,
+      "scored": 404,
+      "accuracy_pct": 51.24,
+      "wilson_lower_95_pct": 46.37
+     },
+     "BTCUSD": {
+      "calls": 369,
+      "hit": 175,
+      "miss": 194,
+      "scored": 369,
+      "accuracy_pct": 47.43,
+      "wilson_lower_95_pct": 42.38
+     }
+    }
+   },
+   "EUR": {
+    "label": "EUR — asset engine EUR 24h",
+    "engine": "EUR",
+    "speaks_about": "EURUSD",
+    "cells": {
+     "EURUSD": {
+      "calls": 312,
+      "hit": 166,
+      "miss": 146,
+      "scored": 312,
+      "accuracy_pct": 53.21,
+      "wilson_lower_95_pct": 47.66
+     }
+    }
+   },
+   "GOLD": {
+    "label": "GOLD — asset engine GOLD 24h",
+    "engine": "GOLD",
+    "speaks_about": "XAUUSD",
+    "cells": {
+     "XAUUSD": {
+      "calls": 424,
+      "hit": 224,
+      "miss": 200,
+      "scored": 424,
+      "accuracy_pct": 52.83,
+      "wilson_lower_95_pct": 48.07
+     }
+    }
+   },
+   "NQ": {
+    "label": "NQ — asset engine NQ 24h",
+    "engine": "NQ",
+    "speaks_about": "NAS100",
+    "cells": {
+     "NAS100": {
+      "calls": 392,
+      "hit": 186,
+      "miss": 206,
+      "scored": 392,
+      "accuracy_pct": 47.45,
+      "wilson_lower_95_pct": 42.55
+     }
+    }
+   },
+   "BTC": {
+    "label": "BTC — asset engine BTC 24h",
+    "engine": "BTC",
+    "speaks_about": "BTCUSD",
+    "cells": {
+     "BTCUSD": {
+      "calls": 352,
+      "hit": 157,
+      "miss": 195,
+      "scored": 352,
+      "accuracy_pct": 44.6,
+      "wilson_lower_95_pct": 39.5
+     }
+    }
+   }
+  },
+  "common_basis_astra_union_88": {
+   "USD": {
+    "label": "USD — live Layer 1 USD 24H (engine A)",
+    "engine": "A",
+    "speaks_about": "USD",
+    "cells": {
+     "EURUSD": {
+      "calls": 62,
+      "hit": 34,
+      "miss": 28,
+      "scored": 62,
+      "accuracy_pct": 54.84,
+      "wilson_lower_95_pct": 42.53
+     },
+     "XAUUSD": {
+      "calls": 69,
+      "hit": 40,
+      "miss": 29,
+      "scored": 69,
+      "accuracy_pct": 57.97,
+      "wilson_lower_95_pct": 46.21
+     },
+     "NAS100": {
+      "calls": 72,
+      "hit": 32,
+      "miss": 40,
+      "scored": 72,
+      "accuracy_pct": 44.44,
+      "wilson_lower_95_pct": 33.54
+     },
+     "BTCUSD": {
+      "calls": 63,
+      "hit": 30,
+      "miss": 33,
+      "scored": 63,
+      "accuracy_pct": 47.62,
+      "wilson_lower_95_pct": 35.78
+     }
+    }
+   },
+   "EUR": {
+    "label": "EUR — asset engine EUR 24h",
+    "engine": "EUR",
+    "speaks_about": "EURUSD",
+    "cells": {
+     "EURUSD": {
+      "calls": 61,
+      "hit": 32,
+      "miss": 29,
+      "scored": 61,
+      "accuracy_pct": 52.46,
+      "wilson_lower_95_pct": 40.16
+     }
+    }
+   },
+   "GOLD": {
+    "label": "GOLD — asset engine GOLD 24h",
+    "engine": "GOLD",
+    "speaks_about": "XAUUSD",
+    "cells": {
+     "XAUUSD": {
+      "calls": 68,
+      "hit": 38,
+      "miss": 30,
+      "scored": 68,
+      "accuracy_pct": 55.88,
+      "wilson_lower_95_pct": 44.08
+     }
+    }
+   },
+   "NQ": {
+    "label": "NQ — asset engine NQ 24h",
+    "engine": "NQ",
+    "speaks_about": "NAS100",
+    "cells": {
+     "NAS100": {
+      "calls": 73,
+      "hit": 35,
+      "miss": 38,
+      "scored": 73,
+      "accuracy_pct": 47.95,
+      "wilson_lower_95_pct": 36.88
+     }
+    }
+   },
+   "BTC": {
+    "label": "BTC — asset engine BTC 24h",
+    "engine": "BTC",
+    "speaks_about": "BTCUSD",
+    "cells": {
+     "BTCUSD": {
+      "calls": 59,
+      "hit": 27,
+      "miss": 32,
+      "scored": 59,
+      "accuracy_pct": 45.76,
+      "wilson_lower_95_pct": 33.7
+     }
+    }
+   }
+  }
+ },
+ "call_coverage": {
+  "window_521": {
+   "sessions": 521,
+   "note": "calls = sessions on which the engine issued a direction (blocked sessions and abstentions are counted apart and never in the denominator); correct + incorrect = scored; a flat move or a missing outcome is counted and never scored.",
+   "usd_models": {
+    "A": {
+     "sessions": 521,
+     "evaluated": 521,
+     "blocked": 0,
+     "abstentions": 14,
+     "calls": 507,
+     "coverage_pct": 97.31,
+     "by_market": {
+      "DXY": {
+       "calls": 507,
+       "correct": 184,
+       "incorrect": 180,
+       "flat": 94,
+       "missing_outcome": 49,
+       "scored": 364,
+       "accuracy_pct": 50.55,
+       "wilson_lower_95_pct": 45.43
+      },
+      "EURUSD": {
+       "calls": 507,
+       "correct": 165,
+       "incorrect": 150,
+       "flat": 85,
+       "missing_outcome": 107,
+       "scored": 315,
+       "accuracy_pct": 52.38,
+       "wilson_lower_95_pct": 46.87
+      },
+      "XAUUSD": {
+       "calls": 507,
+       "correct": 223,
+       "incorrect": 206,
+       "flat": 64,
+       "missing_outcome": 14,
+       "scored": 429,
+       "accuracy_pct": 51.98,
+       "wilson_lower_95_pct": 47.26
+      },
+      "NAS100": {
+       "calls": 507,
+       "correct": 207,
+       "incorrect": 197,
+       "flat": 80,
+       "missing_outcome": 23,
+       "scored": 404,
+       "accuracy_pct": 51.24,
+       "wilson_lower_95_pct": 46.37
+      },
+      "BTCUSD": {
+       "calls": 507,
+       "correct": 175,
+       "incorrect": 194,
+       "flat": 127,
+       "missing_outcome": 11,
+       "scored": 369,
+       "accuracy_pct": 47.43,
+       "wilson_lower_95_pct": 42.38
+      }
+     }
+    },
+    "B": {
+     "sessions": 521,
+     "evaluated": 521,
+     "blocked": 318,
+     "abstentions": 94,
+     "calls": 109,
+     "coverage_pct": 20.92,
+     "by_market": {
+      "DXY": {
+       "calls": 109,
+       "correct": 37,
+       "incorrect": 47,
+       "flat": 18,
+       "missing_outcome": 7,
+       "scored": 84,
+       "accuracy_pct": 44.05,
+       "wilson_lower_95_pct": 33.92
+      },
+      "EURUSD": {
+       "calls": 109,
+       "correct": 32,
+       "incorrect": 37,
+       "flat": 20,
+       "missing_outcome": 20,
+       "scored": 69,
+       "accuracy_pct": 46.38,
+       "wilson_lower_95_pct": 35.11
+      },
+      "XAUUSD": {
+       "calls": 109,
+       "correct": 50,
+       "incorrect": 35,
+       "flat": 21,
+       "missing_outcome": 3,
+       "scored": 85,
+       "accuracy_pct": 58.82,
+       "wilson_lower_95_pct": 48.2
+      },
+      "NAS100": {
+       "calls": 109,
+       "correct": 46,
+       "incorrect": 43,
+       "flat": 14,
+       "missing_outcome": 6,
+       "scored": 89,
+       "accuracy_pct": 51.69,
+       "wilson_lower_95_pct": 41.45
+      },
+      "BTCUSD": {
+       "calls": 109,
+       "correct": 39,
+       "incorrect": 40,
+       "flat": 28,
+       "missing_outcome": 2,
+       "scored": 79,
+       "accuracy_pct": 49.37,
+       "wilson_lower_95_pct": 38.63
+      }
+     }
+    },
+    "C": {
+     "sessions": 521,
+     "evaluated": 521,
+     "blocked": 316,
+     "abstentions": 9,
+     "calls": 196,
+     "coverage_pct": 37.62,
+     "by_market": {
+      "DXY": {
+       "calls": 196,
+       "correct": 70,
+       "incorrect": 70,
+       "flat": 40,
+       "missing_outcome": 16,
+       "scored": 140,
+       "accuracy_pct": 50,
+       "wilson_lower_95_pct": 41.83
+      },
+      "EURUSD": {
+       "calls": 196,
+       "correct": 57,
+       "incorrect": 58,
+       "flat": 42,
+       "missing_outcome": 39,
+       "scored": 115,
+       "accuracy_pct": 49.57,
+       "wilson_lower_95_pct": 40.59
+      },
+      "XAUUSD": {
+       "calls": 196,
+       "correct": 79,
+       "incorrect": 77,
+       "flat": 35,
+       "missing_outcome": 5,
+       "scored": 156,
+       "accuracy_pct": 50.64,
+       "wilson_lower_95_pct": 42.87
+      },
+      "NAS100": {
+       "calls": 196,
+       "correct": 85,
+       "incorrect": 82,
+       "flat": 24,
+       "missing_outcome": 5,
+       "scored": 167,
+       "accuracy_pct": 50.9,
+       "wilson_lower_95_pct": 43.38
+      },
+      "BTCUSD": {
+       "calls": 196,
+       "correct": 71,
+       "incorrect": 74,
+       "flat": 44,
+       "missing_outcome": 7,
+       "scored": 145,
+       "accuracy_pct": 48.97,
+       "wilson_lower_95_pct": 40.96
+      }
+     }
+    },
+    "D": {
+     "sessions": 521,
+     "evaluated": 88,
+     "blocked": 0,
+     "abstentions": 19,
+     "calls": 69,
+     "coverage_pct": 13.24,
+     "by_market": {
+      "DXY": {
+       "calls": 69,
+       "correct": 27,
+       "incorrect": 37,
+       "flat": 2,
+       "missing_outcome": 3,
+       "scored": 64,
+       "accuracy_pct": 42.19,
+       "wilson_lower_95_pct": 30.87
+      },
+      "EURUSD": {
+       "calls": 69,
+       "correct": 22,
+       "incorrect": 26,
+       "flat": 8,
+       "missing_outcome": 13,
+       "scored": 48,
+       "accuracy_pct": 45.83,
+       "wilson_lower_95_pct": 32.58
+      },
+      "XAUUSD": {
+       "calls": 69,
+       "correct": 33,
+       "incorrect": 23,
+       "flat": 13,
+       "missing_outcome": 0,
+       "scored": 56,
+       "accuracy_pct": 58.93,
+       "wilson_lower_95_pct": 45.88
+      },
+      "NAS100": {
+       "calls": 69,
+       "correct": 21,
+       "incorrect": 38,
+       "flat": 6,
+       "missing_outcome": 4,
+       "scored": 59,
+       "accuracy_pct": 35.59,
+       "wilson_lower_95_pct": 24.6
+      },
+      "BTCUSD": {
+       "calls": 69,
+       "correct": 23,
+       "incorrect": 31,
+       "flat": 13,
+       "missing_outcome": 2,
+       "scored": 54,
+       "accuracy_pct": 42.59,
+       "wilson_lower_95_pct": 30.33
+      }
+     }
+    }
+   },
+   "standalone_asset_engines": {
+    "EURUSD": {
+     "engine": "EUR",
+     "sessions": 521,
+     "calls": 499,
+     "hard_calls": 427,
+     "correct": 166,
+     "incorrect": 146,
+     "flat": 82,
+     "missing_outcome": 105,
+     "scored": 312,
+     "coverage_pct": 95.78,
+     "accuracy_pct": 53.21,
+     "wilson_lower_95_pct": 47.66
+    },
+    "XAUUSD": {
+     "engine": "GOLD",
+     "sessions": 521,
+     "calls": 504,
+     "hard_calls": 155,
+     "correct": 224,
+     "incorrect": 200,
+     "flat": 66,
+     "missing_outcome": 14,
+     "scored": 424,
+     "coverage_pct": 96.74,
+     "accuracy_pct": 52.83,
+     "wilson_lower_95_pct": 48.07
+    },
+    "NAS100": {
+     "engine": "NQ",
+     "sessions": 521,
+     "calls": 489,
+     "hard_calls": 439,
+     "correct": 186,
+     "incorrect": 206,
+     "flat": 76,
+     "missing_outcome": 21,
+     "scored": 392,
+     "coverage_pct": 93.86,
+     "accuracy_pct": 47.45,
+     "wilson_lower_95_pct": 42.55
+    },
+    "BTCUSD": {
+     "engine": "BTC",
+     "sessions": 521,
+     "calls": 487,
+     "hard_calls": 106,
+     "correct": 157,
+     "incorrect": 195,
+     "flat": 124,
+     "missing_outcome": 11,
+     "scored": 352,
+     "coverage_pct": 93.47,
+     "accuracy_pct": 44.6,
+     "wilson_lower_95_pct": 39.5
+    }
+   }
+  },
+  "astra_union_88": {
+   "sessions": 88,
+   "note": "calls = sessions on which the engine issued a direction (blocked sessions and abstentions are counted apart and never in the denominator); correct + incorrect = scored; a flat move or a missing outcome is counted and never scored.",
+   "usd_models": {
+    "A": {
+     "sessions": 88,
+     "evaluated": 88,
+     "blocked": 0,
+     "abstentions": 3,
+     "calls": 85,
+     "coverage_pct": 96.59,
+     "by_market": {
+      "DXY": {
+       "calls": 85,
+       "correct": 38,
+       "incorrect": 39,
+       "flat": 4,
+       "missing_outcome": 4,
+       "scored": 77,
+       "accuracy_pct": 49.35,
+       "wilson_lower_95_pct": 38.48
+      },
+      "EURUSD": {
+       "calls": 85,
+       "correct": 34,
+       "incorrect": 28,
+       "flat": 8,
+       "missing_outcome": 15,
+       "scored": 62,
+       "accuracy_pct": 54.84,
+       "wilson_lower_95_pct": 42.53
+      },
+      "XAUUSD": {
+       "calls": 85,
+       "correct": 40,
+       "incorrect": 29,
+       "flat": 16,
+       "missing_outcome": 0,
+       "scored": 69,
+       "accuracy_pct": 57.97,
+       "wilson_lower_95_pct": 46.21
+      },
+      "NAS100": {
+       "calls": 85,
+       "correct": 32,
+       "incorrect": 40,
+       "flat": 9,
+       "missing_outcome": 4,
+       "scored": 72,
+       "accuracy_pct": 44.44,
+       "wilson_lower_95_pct": 33.54
+      },
+      "BTCUSD": {
+       "calls": 85,
+       "correct": 30,
+       "incorrect": 33,
+       "flat": 20,
+       "missing_outcome": 2,
+       "scored": 63,
+       "accuracy_pct": 47.62,
+       "wilson_lower_95_pct": 35.78
+      }
+     }
+    },
+    "B": {
+     "sessions": 88,
+     "evaluated": 88,
+     "blocked": 0,
+     "abstentions": 0,
+     "calls": 88,
+     "coverage_pct": 100,
+     "by_market": {
+      "DXY": {
+       "calls": 88,
+       "correct": 35,
+       "incorrect": 45,
+       "flat": 4,
+       "missing_outcome": 4,
+       "scored": 80,
+       "accuracy_pct": 43.75,
+       "wilson_lower_95_pct": 33.41
+      },
+      "EURUSD": {
+       "calls": 88,
+       "correct": 32,
+       "incorrect": 32,
+       "flat": 8,
+       "missing_outcome": 16,
+       "scored": 64,
+       "accuracy_pct": 50,
+       "wilson_lower_95_pct": 38.1
+      },
+      "XAUUSD": {
+       "calls": 88,
+       "correct": 40,
+       "incorrect": 32,
+       "flat": 16,
+       "missing_outcome": 0,
+       "scored": 72,
+       "accuracy_pct": 55.56,
+       "wilson_lower_95_pct": 44.09
+      },
+      "NAS100": {
+       "calls": 88,
+       "correct": 40,
+       "incorrect": 35,
+       "flat": 9,
+       "missing_outcome": 4,
+       "scored": 75,
+       "accuracy_pct": 53.33,
+       "wilson_lower_95_pct": 42.16
+      },
+      "BTCUSD": {
+       "calls": 88,
+       "correct": 32,
+       "incorrect": 32,
+       "flat": 22,
+       "missing_outcome": 2,
+       "scored": 64,
+       "accuracy_pct": 50,
+       "wilson_lower_95_pct": 38.1
+      }
+     }
+    },
+    "C": {
+     "sessions": 88,
+     "evaluated": 88,
+     "blocked": 0,
+     "abstentions": 6,
+     "calls": 82,
+     "coverage_pct": 93.18,
+     "by_market": {
+      "DXY": {
+       "calls": 82,
+       "correct": 34,
+       "incorrect": 40,
+       "flat": 4,
+       "missing_outcome": 4,
+       "scored": 74,
+       "accuracy_pct": 45.95,
+       "wilson_lower_95_pct": 35.07
+      },
+      "EURUSD": {
+       "calls": 82,
+       "correct": 30,
+       "incorrect": 31,
+       "flat": 8,
+       "missing_outcome": 13,
+       "scored": 61,
+       "accuracy_pct": 49.18,
+       "wilson_lower_95_pct": 37.06
+      },
+      "XAUUSD": {
+       "calls": 82,
+       "correct": 37,
+       "incorrect": 29,
+       "flat": 16,
+       "missing_outcome": 0,
+       "scored": 66,
+       "accuracy_pct": 56.06,
+       "wilson_lower_95_pct": 44.08
+      },
+      "NAS100": {
+       "calls": 82,
+       "correct": 38,
+       "incorrect": 32,
+       "flat": 8,
+       "missing_outcome": 4,
+       "scored": 70,
+       "accuracy_pct": 54.29,
+       "wilson_lower_95_pct": 42.7
+      },
+      "BTCUSD": {
+       "calls": 82,
+       "correct": 27,
+       "incorrect": 31,
+       "flat": 22,
+       "missing_outcome": 2,
+       "scored": 58,
+       "accuracy_pct": 46.55,
+       "wilson_lower_95_pct": 34.33
+      }
+     }
+    },
+    "D": {
+     "sessions": 88,
+     "evaluated": 88,
+     "blocked": 0,
+     "abstentions": 19,
+     "calls": 69,
+     "coverage_pct": 78.41,
+     "by_market": {
+      "DXY": {
+       "calls": 69,
+       "correct": 27,
+       "incorrect": 37,
+       "flat": 2,
+       "missing_outcome": 3,
+       "scored": 64,
+       "accuracy_pct": 42.19,
+       "wilson_lower_95_pct": 30.87
+      },
+      "EURUSD": {
+       "calls": 69,
+       "correct": 22,
+       "incorrect": 26,
+       "flat": 8,
+       "missing_outcome": 13,
+       "scored": 48,
+       "accuracy_pct": 45.83,
+       "wilson_lower_95_pct": 32.58
+      },
+      "XAUUSD": {
+       "calls": 69,
+       "correct": 33,
+       "incorrect": 23,
+       "flat": 13,
+       "missing_outcome": 0,
+       "scored": 56,
+       "accuracy_pct": 58.93,
+       "wilson_lower_95_pct": 45.88
+      },
+      "NAS100": {
+       "calls": 69,
+       "correct": 21,
+       "incorrect": 38,
+       "flat": 6,
+       "missing_outcome": 4,
+       "scored": 59,
+       "accuracy_pct": 35.59,
+       "wilson_lower_95_pct": 24.6
+      },
+      "BTCUSD": {
+       "calls": 69,
+       "correct": 23,
+       "incorrect": 31,
+       "flat": 13,
+       "missing_outcome": 2,
+       "scored": 54,
+       "accuracy_pct": 42.59,
+       "wilson_lower_95_pct": 30.33
+      }
+     }
+    }
+   },
+   "standalone_asset_engines": {
+    "EURUSD": {
+     "engine": "EUR",
+     "sessions": 88,
+     "calls": 85,
+     "hard_calls": 73,
+     "correct": 32,
+     "incorrect": 29,
+     "flat": 8,
+     "missing_outcome": 16,
+     "scored": 61,
+     "coverage_pct": 96.59,
+     "accuracy_pct": 52.46,
+     "wilson_lower_95_pct": 40.16
+    },
+    "XAUUSD": {
+     "engine": "GOLD",
+     "sessions": 88,
+     "calls": 84,
+     "hard_calls": 32,
+     "correct": 38,
+     "incorrect": 30,
+     "flat": 16,
+     "missing_outcome": 0,
+     "scored": 68,
+     "coverage_pct": 95.45,
+     "accuracy_pct": 55.88,
+     "wilson_lower_95_pct": 44.08
+    },
+    "NAS100": {
+     "engine": "NQ",
+     "sessions": 88,
+     "calls": 84,
+     "hard_calls": 75,
+     "correct": 35,
+     "incorrect": 38,
+     "flat": 8,
+     "missing_outcome": 3,
+     "scored": 73,
+     "coverage_pct": 95.45,
+     "accuracy_pct": 47.95,
+     "wilson_lower_95_pct": 36.88
+    },
+    "BTCUSD": {
+     "engine": "BTC",
+     "sessions": 88,
+     "calls": 81,
+     "hard_calls": 21,
+     "correct": 27,
+     "incorrect": 32,
+     "flat": 20,
+     "missing_outcome": 2,
+     "scored": 59,
+     "coverage_pct": 92.05,
+     "accuracy_pct": 45.76,
+     "wilson_lower_95_pct": 33.7
+    }
+   }
+  }
+ },
+ "balanced_cohorts_32_32": {
+  "definition": "the five exact balanced 32-correct/32-incorrect market cohorts previously selected from the original (equal-weighted v12) baseline; read from the sealed cohort manifest, never regenerated; each cohort is the hit bucket (32) plus the miss bucket (32) of one market",
+  "note": "each cohort is the 32 correct plus the 32 incorrect sessions engine B (the original equal-weighted v12 baseline) had on that market: engine B is 32/64 = 50.00 % on its own cohort BY CONSTRUCTION, so the cohort compares the other engines against a matched-session set and is not an accuracy estimate for B. The tallies are rebuilt here from the sealed ledger and checked against the sealed directional artefact (cohorts_balanced_64.<market>.engines.<E>.all_cohort.overall).",
+  "cohorts": {
+   "DXY": {
+    "market": "DXY",
+    "sessions": 64,
+    "hit_bucket_sessions": 32,
+    "miss_bucket_sessions": 32,
+    "engine_B_balanced_32_32": true,
+    "engines": {
+     "A": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 3,
+      "calls": 61,
+      "correct": 30,
+      "incorrect": 31,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 61,
+      "accuracy_pct": 49.18,
+      "wilson_lower_95_pct": 37.06
+     },
+     "B": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 0,
+      "calls": 64,
+      "correct": 32,
+      "incorrect": 32,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 64,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 38.1
+     },
+     "C": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 5,
+      "calls": 59,
+      "correct": 31,
+      "incorrect": 28,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 59,
+      "accuracy_pct": 52.54,
+      "wilson_lower_95_pct": 40.04
+     },
+     "D": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 13,
+      "calls": 51,
+      "correct": 22,
+      "incorrect": 29,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 51,
+      "accuracy_pct": 43.14,
+      "wilson_lower_95_pct": 30.5
+     }
+    },
+    "standalone_asset_engine": null,
+    "common_scored": {
+     "sessions": 48,
+     "engines": {
+      "A": {
+       "correct": 21,
+       "incorrect": 27,
+       "scored": 48,
+       "accuracy_pct": 43.75
+      },
+      "B": {
+       "correct": 24,
+       "incorrect": 24,
+       "scored": 48,
+       "accuracy_pct": 50
+      },
+      "C": {
+       "correct": 23,
+       "incorrect": 25,
+       "scored": 48,
+       "accuracy_pct": 47.92
+      },
+      "D": {
+       "correct": 20,
+       "incorrect": 28,
+       "scored": 48,
+       "accuracy_pct": 41.67
+      }
+     }
+    }
+   },
+   "EURUSD": {
+    "market": "EURUSD",
+    "sessions": 64,
+    "hit_bucket_sessions": 32,
+    "miss_bucket_sessions": 32,
+    "engine_B_balanced_32_32": true,
+    "engines": {
+     "A": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 2,
+      "calls": 62,
+      "correct": 34,
+      "incorrect": 28,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 62,
+      "accuracy_pct": 54.84,
+      "wilson_lower_95_pct": 42.53
+     },
+     "B": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 0,
+      "calls": 64,
+      "correct": 32,
+      "incorrect": 32,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 64,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 38.1
+     },
+     "C": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 3,
+      "calls": 61,
+      "correct": 30,
+      "incorrect": 31,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 61,
+      "accuracy_pct": 49.18,
+      "wilson_lower_95_pct": 37.06
+     },
+     "D": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 16,
+      "calls": 48,
+      "correct": 22,
+      "incorrect": 26,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 48,
+      "accuracy_pct": 45.83,
+      "wilson_lower_95_pct": 32.58
+     }
+    },
+    "standalone_asset_engine": {
+     "engine": "EUR",
+     "sessions": 64,
+     "calls": 61,
+     "correct": 32,
+     "incorrect": 29,
+     "flat": 0,
+     "missing_outcome": 0,
+     "scored": 61,
+     "accuracy_pct": 52.46,
+     "wilson_lower_95_pct": 40.16
+    },
+    "common_scored": {
+     "sessions": 46,
+     "engines": {
+      "A": {
+       "correct": 21,
+       "incorrect": 25,
+       "scored": 46,
+       "accuracy_pct": 45.65
+      },
+      "B": {
+       "correct": 22,
+       "incorrect": 24,
+       "scored": 46,
+       "accuracy_pct": 47.83
+      },
+      "C": {
+       "correct": 20,
+       "incorrect": 26,
+       "scored": 46,
+       "accuracy_pct": 43.48
+      },
+      "D": {
+       "correct": 20,
+       "incorrect": 26,
+       "scored": 46,
+       "accuracy_pct": 43.48
+      }
+     }
+    }
+   },
+   "XAUUSD": {
+    "market": "XAUUSD",
+    "sessions": 64,
+    "hit_bucket_sessions": 32,
+    "miss_bucket_sessions": 32,
+    "engine_B_balanced_32_32": true,
+    "engines": {
+     "A": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 3,
+      "calls": 61,
+      "correct": 32,
+      "incorrect": 29,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 61,
+      "accuracy_pct": 52.46,
+      "wilson_lower_95_pct": 40.16
+     },
+     "B": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 0,
+      "calls": 64,
+      "correct": 32,
+      "incorrect": 32,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 64,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 38.1
+     },
+     "C": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 6,
+      "calls": 58,
+      "correct": 29,
+      "incorrect": 29,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 58,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 37.54
+     },
+     "D": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 15,
+      "calls": 49,
+      "correct": 26,
+      "incorrect": 23,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 49,
+      "accuracy_pct": 53.06,
+      "wilson_lower_95_pct": 39.38
+     }
+    },
+    "standalone_asset_engine": {
+     "engine": "GOLD",
+     "sessions": 64,
+     "calls": 60,
+     "correct": 31,
+     "incorrect": 29,
+     "flat": 0,
+     "missing_outcome": 0,
+     "scored": 60,
+     "accuracy_pct": 51.67,
+     "wilson_lower_95_pct": 39.31
+    },
+    "common_scored": {
+     "sessions": 45,
+     "engines": {
+      "A": {
+       "correct": 25,
+       "incorrect": 20,
+       "scored": 45,
+       "accuracy_pct": 55.56
+      },
+      "B": {
+       "correct": 22,
+       "incorrect": 23,
+       "scored": 45,
+       "accuracy_pct": 48.89
+      },
+      "C": {
+       "correct": 23,
+       "incorrect": 22,
+       "scored": 45,
+       "accuracy_pct": 51.11
+      },
+      "D": {
+       "correct": 24,
+       "incorrect": 21,
+       "scored": 45,
+       "accuracy_pct": 53.33
+      }
+     }
+    }
+   },
+   "NAS100": {
+    "market": "NAS100",
+    "sessions": 64,
+    "hit_bucket_sessions": 32,
+    "miss_bucket_sessions": 32,
+    "engine_B_balanced_32_32": true,
+    "engines": {
+     "A": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 3,
+      "calls": 61,
+      "correct": 25,
+      "incorrect": 36,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 61,
+      "accuracy_pct": 40.98,
+      "wilson_lower_95_pct": 29.54
+     },
+     "B": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 0,
+      "calls": 64,
+      "correct": 32,
+      "incorrect": 32,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 64,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 38.1
+     },
+     "C": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 4,
+      "calls": 60,
+      "correct": 31,
+      "incorrect": 29,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 60,
+      "accuracy_pct": 51.67,
+      "wilson_lower_95_pct": 39.31
+     },
+     "D": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 12,
+      "calls": 52,
+      "correct": 18,
+      "incorrect": 34,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 52,
+      "accuracy_pct": 34.62,
+      "wilson_lower_95_pct": 23.15
+     }
+    },
+    "standalone_asset_engine": {
+     "engine": "NQ",
+     "sessions": 64,
+     "calls": 63,
+     "correct": 30,
+     "incorrect": 33,
+     "flat": 0,
+     "missing_outcome": 0,
+     "scored": 63,
+     "accuracy_pct": 47.62,
+     "wilson_lower_95_pct": 35.78
+    },
+    "common_scored": {
+     "sessions": 50,
+     "engines": {
+      "A": {
+       "correct": 19,
+       "incorrect": 31,
+       "scored": 50,
+       "accuracy_pct": 38
+      },
+      "B": {
+       "correct": 23,
+       "incorrect": 27,
+       "scored": 50,
+       "accuracy_pct": 46
+      },
+      "C": {
+       "correct": 24,
+       "incorrect": 26,
+       "scored": 50,
+       "accuracy_pct": 48
+      },
+      "D": {
+       "correct": 16,
+       "incorrect": 34,
+       "scored": 50,
+       "accuracy_pct": 32
+      }
+     }
+    }
+   },
+   "BTCUSD": {
+    "market": "BTCUSD",
+    "sessions": 64,
+    "hit_bucket_sessions": 32,
+    "miss_bucket_sessions": 32,
+    "engine_B_balanced_32_32": true,
+    "engines": {
+     "A": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 1,
+      "calls": 63,
+      "correct": 30,
+      "incorrect": 33,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 63,
+      "accuracy_pct": 47.62,
+      "wilson_lower_95_pct": 35.78
+     },
+     "B": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 0,
+      "calls": 64,
+      "correct": 32,
+      "incorrect": 32,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 64,
+      "accuracy_pct": 50,
+      "wilson_lower_95_pct": 38.1
+     },
+     "C": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 6,
+      "calls": 58,
+      "correct": 27,
+      "incorrect": 31,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 58,
+      "accuracy_pct": 46.55,
+      "wilson_lower_95_pct": 34.33
+     },
+     "D": {
+      "sessions": 64,
+      "blocked": 0,
+      "abstentions": 10,
+      "calls": 54,
+      "correct": 23,
+      "incorrect": 31,
+      "flat": 0,
+      "missing_outcome": 0,
+      "scored": 54,
+      "accuracy_pct": 42.59,
+      "wilson_lower_95_pct": 30.33
+     }
+    },
+    "standalone_asset_engine": {
+     "engine": "BTC",
+     "sessions": 64,
+     "calls": 59,
+     "correct": 27,
+     "incorrect": 32,
+     "flat": 0,
+     "missing_outcome": 0,
+     "scored": 59,
+     "accuracy_pct": 45.76,
+     "wilson_lower_95_pct": 33.7
+    },
+    "common_scored": {
+     "sessions": 50,
+     "engines": {
+      "A": {
+       "correct": 21,
+       "incorrect": 29,
+       "scored": 50,
+       "accuracy_pct": 42
+      },
+      "B": {
+       "correct": 24,
+       "incorrect": 26,
+       "scored": 50,
+       "accuracy_pct": 48
+      },
+      "C": {
+       "correct": 22,
+       "incorrect": 28,
+       "scored": 50,
+       "accuracy_pct": 44
+      },
+      "D": {
+       "correct": 21,
+       "incorrect": 29,
+       "scored": 50,
+       "accuracy_pct": 42
+      }
+     }
+    }
+   }
+  }
+ },
+ "checks": [
+  {
+   "check": "the 05:00 Europe/London cutoff rebuilt from the IANA rule (no stored offset) matches the cutoff stored in window-v1.json, p22-sessions.json and the ledger on all 521 sessions and round-trips to 05:00 local",
+   "pass": true
+  },
+  {
+   "check": "the offset at the cutoff is 0 or +60 minutes only, the stored abbreviation agrees with the recomputed offset, no session crosses a clock change and the window holds four UK clock changes",
+   "pass": true
+  },
+  {
+   "check": "the three session sources agree on the endpoint of all 521 sessions and the nominal session window is 24 hours on all of them",
+   "pass": true
+  },
+  {
+   "check": "the measured ice.json horizon reproduces 24 h x377, 48 h x4, 71 h x2, 72 h x90, 73 h x2, 96 h x2; every Friday record is 71-73 h and no Monday-Thursday record exceeds 96 h",
+   "pass": true
+  },
+  {
+   "check": "EURUSD has no Friday outcome (0 present, 104 missing) while XAUUSD 101, NAS100 100 and BTCUSD 93 Friday outcomes are present; the weekday classes partition the 521 sessions",
+   "pass": true
+  },
+  {
+   "check": "the 270/270 inverse EURUSD-to-DXY claim is confirmed: 377 both present, 270 scored pairs, 270 inverse, 0 same-direction, no exception",
+   "pass": true
+  },
+  {
+   "check": "the USD own-basis DXY tallies reproduce the published anchors: 521 A 184/364, B 37/84, C 70/140, D 27/64 and 88 A 38/77, B 35/80, C 34/74, D 27/64",
+   "pass": true
+  },
+  {
+   "check": "the common-basis denominators and the standalone common-basis hits reproduce directional-20261229 section 7: scored 321 / 439 / 417 / 377 and standalone 166/312, 224/424, 186/392, 157/352",
+   "pass": true
+  },
+  {
+   "check": "the standalone own-basis figures are the published ones: 490/250 EUR, 492/261 GOLD, 469/220 NQ, 486/213 BTC",
+   "pass": true
+  },
+  {
+   "check": "the horizon split reconciles to the common basis on both frames for every market and every engine (midweek + friday = overall)",
+   "pass": true
+  },
+  {
+   "check": "the native band counts reproduce the sealed directional band_counts (A VERY_STRONG 373, STRONG 66, MODERATE 22, WEAK 46; B 1:15, 2:65, 3:25, 4:4; D 1:14, 2:25, 3:23, 4:7) and C has no band",
+   "pass": true
+  },
+  {
+   "check": "the 88-morning Astra union is a strict subset of the 521 window (never pooled): every 88-frame session is a window session",
+   "pass": true
+  },
+  {
+   "check": "the five standalone live Layer 1 baselines carry their published own-basis figures: USD (A on DXY) 184/364, EUR 250/490, GOLD 261/492, NQ 220/469, BTC 213/486",
+   "pass": true
+  },
+  {
+   "check": "the five baselines common-basis cells equal the section 5.3 common-basis table (EURUSD standalone 166/312, XAUUSD 224/424, NAS100 186/392, BTCUSD 157/352; engine A on the four markets 165/315, 223/429, 207/404, 175/369)",
+   "pass": true
+  },
+  {
+   "check": "call coverage window_521: every engine's calls = evaluated - blocked - abstentions and correct + incorrect + flat + missing_outcome = calls on every market; the USD own-basis tallies match the section 5.2 anchors",
+   "pass": true
+  },
+  {
+   "check": "call coverage astra_union_88: every engine's calls = evaluated - blocked - abstentions and correct + incorrect + flat + missing_outcome = calls on every market; the USD own-basis tallies match the section 5.2 anchors",
+   "pass": true
+  },
+  {
+   "check": "the five balanced 32/32 cohorts are 64 sessions each and engine B is exactly 32 correct / 32 incorrect on every one of them; every engine tally (correct, incorrect, calls, scored) reproduces the sealed directional cohorts_balanced_64 artefact on all five markets",
+   "pass": true
+  },
+  {
+   "check": "the 270/270 inverse holds inside every calendar year: 2024 4/4, 2025 140/140, 2026 126/126 (sum 270), with the median EURUSD-to-DXY ratio -0.8199 / -1.1076 / -1.0489",
+   "pass": true
+  }
+ ],
+ "limits": [
+  "the window is exposed and published; nothing here is out of sample and no figure is an edge claim",
+  "the standalone own-basis tables rest on the engine own tape and the engine own horizon convention, not on the ledger outcome; the common-basis tables rest on the USD benchmark outcome and are the only like-for-like denominator",
+  "EURUSD has no Friday outcome, so its Friday column is empty by construction and its accuracy figures rest on Monday-Thursday sessions only; any cross-market USD figure inherits that asymmetry",
+  "the DXY benchmark is the FTMO DXY.cash broker CFD (not the ICE index); the 2026-12-22 tape extension is measured in directional-20261229 and is not folded into this package",
+  "A, B and C are evaluated on the 521 window and D only on its 88 mornings; the 88-frame columns are never pooled with the 521 and no number here extrapolates D to 521",
+  "the horizon classes are a description of the benchmark series; the live trader trades intraday and its holding time is not the benchmark horizon",
+  "band cells are small for the lower bands (D band cells 7-25 calls, B band 4 has 4 calls, A WEAK 46); no band cell is tested for significance and no band is claimed to be predictive"
+ ],
+ "not_claimed": [
+  "no model beats a coin flip on the evidence here: no Wilson 95 % lower bound clears 50 % on the standalone side and each model band is a description of the window, not a predictive claim",
+  "no polarity change: the declared Phase 22 mapping is used unchanged; the 270/270 confirmation describes the window outcomes only",
+  "no execution, re-entry, stop or lane statement: the live-rules execution cells are Phase 2 (sealed) and the fair frame comparison is Phase 4"
+ ]
+}

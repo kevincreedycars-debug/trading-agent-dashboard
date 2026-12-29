@@ -1084,10 +1084,12 @@
     var astraThree = obj(obj(head.astra_directional).three_r);
     var engineFive = obj(obj(head.engine_directional).five_r);
     var engineThree = obj(obj(head.engine_directional).three_r);
-    note(host, "A figure of \u201cAstra +49.48 R\u201d cannot be verified against these four artefacts and is not printed " +
-      "here. No net R total of 49.48 appears in any of them: the only 49.48 in the four files is an equity_units value " +
-      "(49.4853) inside the unfiltered control arm's drawdown curve, which is neither an R total nor an Astra figure. " +
-      "What the ledger does print for Astra on the matched " + text(matched.sessions) + " mornings is " +
+    note(host, "A figure of \u201cAstra +49.48 R\u201d cannot be verified against these four artefacts and none of these " +
+      "five sections prints it from them. No net R total of 49.48 appears in any of them: the only 49.48 in the four " +
+      "files is an equity_units value (49.4853) inside the unfiltered control arm's drawdown curve, which is neither an " +
+      "R total nor an Astra figure. The same figure is reconciled from its own sealed package in section 15, where the " +
+      "first reading and the live-rule revision print side by side. What the ledger does print for Astra on the matched " +
+      text(matched.sessions) + " mornings is " +
       rWords(astraFive.r_net_total) + " R on the Full 5R ladder and " + rWords(astraThree.r_net_total) +
       " R on the Half 3R, against the engine's " + rWords(engineFive.r_net_total) + " R and " +
       rWords(engineThree.r_net_total) + " R on the same mornings and the same ladders.");

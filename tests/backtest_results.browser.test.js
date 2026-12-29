@@ -17,8 +17,12 @@
 // expanded grid is new to the page, while the four-condition report, the direction-filtered ladder pass and the
 // comparison summary the sections above already read are read a second time, because the review reconciles its own
 // four from its own read - and it paints all five of its hosts.
+// Sections 15 to 17 are the live-rules update: its own module reads two further committed USD artefacts - the Astra
+// execution 8310 reconciliation, where the first reading is kept as history beside its live-rule revision, and the
+// Phase 3 direction tables on the live rules - and it paints its own three hosts, reading neither of the review's
+// four nor borrowing any figure the sections above drew.
 // It also counts the requests the page makes: its own files, its fonts, the three committed artefacts, the thirteen
-// optional USD ones and section 09's own three, and nothing else.
+// optional USD ones, section 09's own three and the live-rules update's own two, and nothing else.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -46,7 +50,7 @@ const flat = value => value.replace(/\s+/g, ' ').trim();
 const ready = page => page.waitForFunction(() => /Read from the three committed artefacts/.test(document.getElementById('brStatus').textContent), null, { timeout: 20000 });
 const bodyText = async (page, id) => flat(await page.locator(`#${id}`).innerText());
 
-test('the page draws its fourteen sections from the three committed artefacts, the thirteen optional USD ones, section 09\'s own three and the review\'s own four, under the shared bar and rail, and asks for nothing else', async () => {
+test('the page draws its seventeen sections from the three committed artefacts, the thirteen optional USD ones, section 09\'s own three, the review\'s own four and the live-rules update\'s own two, under the shared bar and rail, and asks for nothing else', async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -56,6 +60,7 @@ test('the page draws its fourteen sections from the three committed artefacts, t
     const optional = [];
     const standalone = [];
     const review = [];
+    const liveRules = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
       // Optional USD artefacts are absent on this commit, so the browser logs a 404 for each: that is the awaiting
@@ -73,6 +78,8 @@ test('the page draws its fourteen sections from the three committed artefacts, t
       // The two artefacts no optional bucket above covers: the expanded grid is the review's alone, while the
       // four-condition report is the one section 01 already reads for its four testing conditions.
       if (/usd-25f-v12-(four-condition-report|l2l-expanded-grid)-v1\.json$/.test(url.pathname)) review.push(url.pathname);
+      // The live-rules update's own two: the Astra reconciliation and the Phase 3 direction tables.
+      if (/usd-l1-(astra-headline-reconciliation|direction-tables-live)-v1\.json$/.test(url.pathname)) liveRules.push(url.pathname);
     });
     // Section 09's three requests are issued on DOMContentLoaded and settle after the page's own status line, so they
     // are awaited by URL: the page is only finished when its last section has its answer.
@@ -88,6 +95,12 @@ test('the page draws its fourteen sections from the three committed artefacts, t
     // four have settled, so the page's requests are only complete when that host is drawn.
     await page.waitForFunction(() => {
       const host = document.getElementById('brReviewStatusBody');
+      return !!host && host.children.length > 0;
+    }, null, { timeout: 20000 });
+    // The live-rules update issues its own two reads on DOMContentLoaded and fills its last host only once both have
+    // settled, so the page's requests are complete when that host is drawn.
+    await page.waitForFunction(() => {
+      const host = document.getElementById('brLiveRulesStatusBody');
       return !!host && host.children.length > 0;
     }, null, { timeout: 20000 });
     assert.deepEqual(errors, [], 'the page must open without a script error');
@@ -124,6 +137,10 @@ test('the page draws its fourteen sections from the three committed artefacts, t
       '/data/standalone-layer1-inputs/standalone-l1-results-v1.json',
       '/data/standalone-layer1-inputs/standalone-l1-vs-usd-l1-v1.json'
     ], 'section 09 asks for its own three artefacts once, and the USD sections ask for none of them');
+    assert.deepEqual(liveRules.sort(), [
+      '/data/usd-layer1-inputs/usd-l1-astra-headline-reconciliation-v1.json',
+      '/data/usd-layer1-inputs/usd-l1-direction-tables-live-v1.json'
+    ], 'the live-rules update asks for its own two artefacts once each and reads none of the review\'s four');
 
     // One bar, one rail, and the rail entry the button on the control room also offers.
     assert.equal(await page.locator('.topbar.site-nav').count(), 1);
@@ -135,7 +152,7 @@ test('the page draws its fourteen sections from the three committed artefacts, t
     const mainBox = await page.locator('#backtestResults').boundingBox();
     assert.ok(mainBox.x >= railBox.x + railBox.width - 100, 'the page must sit beside the rail, not under its column');
 
-    // The fourteen sections, in the agreed order, each with its own host filled.
+    // The seventeen sections, in the agreed order, each with its own host filled.
     const headings = (await page.locator('.br-section > h2').allInnerTexts()).map(flat);
     assert.deepEqual(headings, [
       '01 Performance overview', '02 Analysis engine comparison', '03 Market performance',
@@ -144,12 +161,16 @@ test('the page draws its fourteen sections from the three committed artefacts, t
       '10 Arrival statistics \u2014 the 521 sealed mornings', '11 The four USD models \u2014 three frames, five markets',
       '12 The ladder ledger \u2014 simulation, replay and the 64 matched mornings',
       '13 The order-row gallery \u2014 every card is a ledger row',
-      '14 The four artefacts read, the checks and the limits'
+      '14 The four artefacts read, the checks and the limits',
+      '15 Astra execution 8310 \u2014 the first reading and the live-rule revision',
+      '16 The direction tables on the live rules \u2014 the session, the horizon and the bands',
+      '17 The live-rules update read \u2014 the checks and the limits'
     ]);
     for (const id of ['brOverviewBody', 'brConditionsBody', 'brMeasuresBody', 'brComparisonBody', 'brMarketsBody',
       'brStrategiesBody', 'brCurvesBody', 'brGalleryBody', 'brExamplesBody', 'brSessionEvidenceBody', 'brFourEngineBody',
       'brStandaloneLayer1Body', 'brReviewArrivalBody', 'brReviewModelsBody', 'brReviewExecutionBody',
-      'brReviewGalleryBody', 'brReviewStatusBody']) {
+      'brReviewGalleryBody', 'brReviewStatusBody', 'brLiveRulesV2Body', 'brLiveRulesDirectionBody',
+      'brLiveRulesStatusBody']) {
       assert.ok(await page.locator(`#${id} > *`).count() > 0, `${id} must be drawn`);
     }
     // The four testing conditions, the words, the selected examples and the private preview pointer.
@@ -865,6 +886,65 @@ test('section 08 links the reviewed PDF prominently the moment it is published, 
     assert.match(sources, /data\/usd-layer1-inputs\/usd-l1-four-engine-comparison-v1\.json/);
     assert.match(sources, /the reviewed four-engine comparative evidence PDF, linked from section 08/);
     assert.equal(pdfUrl.test(await links.getAttribute('href')), true);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('sections 15 to 17 print the first reading beside its live-rule revision, the direction tables and the limits', async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
+    });
+    await page.goto(`http://127.0.0.1:${server.address().port}/backtest-results.html`, { waitUntil: 'load' });
+    await ready(page);
+    await page.waitForFunction(() => {
+      const host = document.getElementById('brLiveRulesStatusBody');
+      return !!host && host.children.length > 0;
+    }, null, { timeout: 20000 });
+    assert.deepEqual(errors, [], 'the page must open without a script error');
+
+    // Section 15: the four revised headline figures, with the first reading still printed beside them.
+    const v2 = await bodyText(page, 'brLiveRulesV2Body');
+    assert.match(v2, /\+25\.9474 R/, 'the Full 5R model-approved revision');
+    assert.match(v2, /\+17\.3245 R/, 'the Half 3R model-approved revision');
+    assert.match(v2, /-65\.4326 R/, 'the Full 5R predicted-direction revision');
+    assert.match(v2, /-44\.9683 R/, 'the Half 3R predicted-direction revision');
+    assert.match(v2, /\+49\.4789/, 'the first reading of the headline condition is kept as history');
+    assert.match(v2, /First reading \(v1, kept as history\)/);
+    assert.match(v2, /Live-rule revision \(v2\)/);
+    assert.match(v2, /ORDERS FILLED TRADES POSITIVE R OUTCOMES NEGATIVE R OUTCOMES/, 'the plain-English columns');
+    assert.match(v2, /WIN RATE REALISED REWARD-TO-RISK NET R DRAWDOWN \(R\)/);
+    assert.match(v2, /Change, revised minus first/, 'the change is the revision less the first reading');
+    assert.equal(/NaN|\[object /.test(v2), false);
+
+    // Section 16: the session, the horizon split and the 270-of-270 check.
+    const direction = await bodyText(page, 'brLiveRulesDirectionBody');
+    assert.match(direction, /270 of 270 pairs move against each other/);
+    assert.match(direction, /270 of 270 scored pairs inverse, 0 same direction|270 of 270/);
+    assert.match(direction, /The four UK clock changes inside the window/);
+    assert.match(direction, /Monday to Thursday against the weekend hold/);
+    assert.match(direction, /One denominator per market/, 'the common basis is printed and named');
+    assert.match(direction, /No band is harmonised across models/);
+    assert.equal(/NaN|\[object /.test(direction), false);
+
+    // Section 17: what was read, the checks re-run on load and the records' own limits.
+    const status = await bodyText(page, 'brLiveRulesStatusBody');
+    assert.match(status, /28 reconciliations re-derived in the browser from these two files/);
+    // The check list sits inside a closed disclosure, so it is read from its text rather than its inner text.
+    const statusDetails = flat(await page.locator('#brLiveRulesStatusBody details').textContent());
+    assert.match(statusDetails, /All 28 pass\./);
+    assert.match(statusDetails, /directions_native_bands_sum_to_the_calls/, 'the checks are listed by name');
+    assert.match(status, /usd-l1-astra-headline-reconciliation-v1\.json/);
+    assert.match(status, /usd-l1-direction-tables-live-v1\.json/);
+    assert.match(status, /no model is selected/);
+    assert.match(status, /No price path, no candle and no historical tape/);
   } finally {
     await browser.close();
     server.close();
