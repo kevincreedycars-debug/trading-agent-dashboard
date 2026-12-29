@@ -41,6 +41,7 @@ nothing is typed into the page and nothing is fetched from a vendor, a broker or
 | 15 | Astra execution 8310 - the first reading and the live-rule revision | The four published conditions (Full 5R and Half 3R, model-approved and predicted direction) on the 88 Astra mornings, the first reading kept as history beside the live-rule revision: orders, filled trades, positive and negative R outcomes, win rate, realised reward-to-risk, net R and drawdown, pooled and per market, with the change between the two readings |
 | 16 | The direction tables on the live rules - the session, the horizon and the bands | The 05:00 Europe/London session rebuilt from the calendar rule on 521 sessions, the four UK clock changes, the measured outcome horizon and its classes, the 270-of-270 inverse EUR/USD against DXY check, the own-basis and common-basis direction tables, the 24-hour against Friday-to-Monday split, each model's native confidence bands, the five live Layer 1 baselines, call coverage and the balanced 32/32 cohorts |
 | 17 | The live-rules update read - the checks and the limits | The two further committed files sections 15 and 16 read, the twenty-eight reconciliations re-run in the browser, and what each record refuses to claim |
+| 18 | The final four-model comparison - the identical 88 mornings, the identical 26, and each model's own | The decisive finding first - on Astra's 26 selected mornings A, C and D issued identical directions and generated identical revised v2 trade outcomes, so the improvement those mornings show is associated with Astra's selection of trading days and not with superior directional predictions on them - then all four models across the identical 88 Astra assessment mornings, across the identical 26 Astra-selected mornings and on each model's own trade-recommended mornings, Full 5R and Half 3R on separate tables: morning counts, orders, fills, the R-sign split, win rate, realised reward-to-risk, net R and drawdown, with the direction agreement on the 26, the directional accuracy and its Wilson lower bound, the unique trading mornings behind Astra's 129 and 321 fills, and the record's own limits and provisional labels |
 
 ## The filters
 
@@ -71,6 +72,7 @@ A market or strategy change resets the gallery's outcome chip, so a reader is ne
 | `data/usd-layer1-inputs/usd-l1-four-engine-comparison-summary-v1.json` (optional) | The shared summary: the 1,035 directional and 848 execution rows the page draws and the comparative evidence PDF reads, built by `scripts/build_usd_l1_comparison_summary.js`; the page compares it row for row on every open |
 | `data/usd-layer1-inputs/usd-l1-research-led-coordinator-transfer-v1.json` (optional) | The hand-over manifest: the crosswalk, the eight schema differences and their adapters, the adapted 8310 results block and the digest of every frozen original |
 | `data/usd-layer1-inputs/usd-llm-challenger-v2-cohort-run-8310-answers.json`, `…-record.json`, `usd-llm-challenger-v2-cohort-results-v1.json` (optional) | Astra's own 88-morning answers under execution 8310, the run record, and the same arm filed in the section 2 results shape (69 calls, 64 scored, 27 hit, 42.19 % on DXY); the 64-morning run 8308 keeps its own file and the two are never merged |
+| `data/usd-layer1-inputs/model-comparison-v1.json` | The Data Gatherer's final four-model USD comparison on the sealed live-fidelity v2 rules, section 18's only source: the three frames (88 Astra assessment mornings, 26 Astra-selected mornings, each model's own trade-recommended mornings), every cell of the three comparisons (order, fill and exit counts, day counts, the R-sign split, win rate, realised reward-to-risk, net R, drawdown and the date lists), the 521-window reconciliation cells, the direction agreement on the 26, the trading days behind Astra's 129 and 321 fills, the anchors, the record's own checks, the sealed inputs and the limits; sealed at sha256 `603ae681d51082057ca078af8edcbc6c1320dc6652c5a1eeecf2f663a2d816b0`, 613,117 bytes, as the package manifest names it |
 | `docs/research/usd-session/comparative/USD_L1_FOUR_ENGINE_COMPARISON_20261228.pdf` (link only) | The Designer's reviewed comparative evidence PDF; asked for with a HEAD request and linked prominently from section 08 the moment it exists, and named as awaited until then. The written report beside it (`docs/research/usd-session/comparative/USD_L1_FOUR_ENGINE_COMPARISON_20261228.md`) is linked from section 08 today |
 
 The Phase 22 and four-condition artefacts are the same ones the Required inputs card prints; that card is untouched by
@@ -123,12 +125,13 @@ committed; the V2 run itself is published in `usd-llm-challenger-v2-results-v1.j
 | --- | --- |
 | `tests/usd_llm_challenger_v1_diagnostic.test.js` | 7 tests: the artefact's identity and provenance, the one paid request, the sample, the DXY figures and every re-derivation, the bands and the cost, the absence of any challenger L2L claim, and the builder's `--check` and its refusals |
 | `tests/backtest_results.test.js` | 10 tests: the nine sections in order with their own hosts, the sixteen USD artefact URLs the page script names and no other, the script tags once each, the four filters, the direction-filtered and diagnostic wording, the shared navigation and the rail entry, the control-room button and its stylesheet, and the nav builder's `--check` |
-| `tests/backtest_results.browser.test.js` | 10 tests: the page over the repository's own server - requests, bar and rail, seventeen sections, caveat, comparison, markets, strategies, curves and gallery figures; the filters on every section; the gallery's outcome chips and paging; section 07's chips, paging, published replay and audit, 25-factor register and rejected-replay branch; section 08's tables, filters, cohort cell, shared-summary line and the reviewed-PDF link when published; sections 15 to 17's first reading beside its live-rule revision, direction tables and limits |
+| `tests/backtest_results.browser.test.js` | 11 tests: the page over the repository's own server - requests, bar and rail, eighteen sections, caveat, comparison, markets, strategies, curves and gallery figures; the filters on every section; the gallery's outcome chips and paging; section 07's chips, paging, published replay and audit, 25-factor register and rejected-replay branch; section 08's tables, filters, cohort cell, shared-summary line and the reviewed-PDF link when published; sections 15 to 17's first reading beside its live-rule revision, direction tables and limits; section 18's decisive finding, three comparisons, provisional labels, accuracy, trading days and limits |
 | `tests/backtest_results_session_evidence.test.js` | 11 tests: section 07's four conditions counted from the artefacts alone, the rows and their order, the filters and the paging, the awaiting wording for a morning the artefacts do not explain, the replay's and the audit's validation against the sealed dataset, the rejected branch, and the absence of any computed band, score or contribution |
 | `tests/backtest_results_comparison.test.js` | 11 tests: the eighteen reconciliation checks, the published directional and execution figures, the ten cohorts, the direction and band arithmetic, the outcome filter and the unattributable unfilled order, the shared summary on disk, the independent verification script, the refusal path, and the absence of eval, innerHTML, fetch or network |
 | `tests/backtest_results_selection.test.js` | 4 tests: section 06's five wins and five losses per market, rule and pass, chosen by digest and stable across runs |
 | `tests/backtest_results_section_review.test.js` | 8 tests: the review module's four paths, schemas and exports; the awaiting and rejected branches; the committed four-artefact package at twenty-nine checks; one perturbation per check; the five hosts painted over a stub document; and the page wiring, its contents entries and its styles |
 | `tests/backtest_results_live_rules.test.js` | 8 tests: the live-rules module's two paths, schemas and exports; awaiting and rejected; the committed two-artefact package at twenty-eight checks; one perturbation per check; the three hosts painted over a stub document; and the page wiring for sections 15 to 17, its contents entries and its styles |
+| `tests/backtest_results_model_comparison.test.js` | 12 tests: the comparison module's one path, schema, seal and exports; awaiting and rejected; the committed record at twenty-three checks; the three books of each frame re-read by hand; the agreement, the trading days, the accuracy and the limits; one perturbation per check; the two hosts painted over a stub document for the awaiting, rejected and published branches; and the page wiring for section 18, its contents entry and its styles |
 | `backtester/tests/site_nav_consistency.browser.test.js` | Updated: seventeen pages, eleven outbound entries, the new outbound link pinned in both rail variants |
 
 ## What is not claimed
@@ -370,3 +373,59 @@ morning by morning, from the artefacts alone:
   `tests/backtest_results.browser.test.js` (10) and `tests/backtest_results.test.js` (10) pass together with the
   review's 8: 36 tests, 0 failures.
 
+
+## Added 2026-12-29: section 18, the final four-model comparison
+
+- **One more section, the last on the page.** Section 18 (`#section-model-comparison`, host `#brModelComparisonBody`
+  and `#brModelComparisonStatusBody`) is drawn by `backtester/assets/backtest-results-model-comparison.js`, loaded after
+  the live-rules module and mounted on DOMContentLoaded. It reads one committed artefact under
+  `data/usd-layer1-inputs/` and no other file: `model-comparison-v1.json`, the Data Gatherer's final four-model USD
+  comparison on the sealed live-fidelity v2 rules - A the existing live USD Layer 1, B the equal-weighted programmatic
+  baseline, C the research-led programmatic model (v021 rules) and D Astra 8310. Sections 1 to 17 are untouched.
+- **Delivered byte-exact and sealed.** The file was copied from the Data Gatherer's package
+  (`.local/final-model-comparison-20261229/model-comparison-v1.json`) without modification: 613,117 bytes, sha256
+  `603ae681d51082057ca078af8edcbc6c1320dc6652c5a1eeecf2f663a2d816b0`, the digest the package manifest names for it. All
+  ten files in that package - the three artefacts, the six builders and the manifest - were hashed against the manifest
+  before the copy and matched; the accompanying verification report records 20 of 20 checks passed. The page prints that
+  seal in section 18's status host and the test suite holds the printed constant to the committed file's own hash. The
+  artefact is counts, averages and date lists only: no price path, no candle and no tape.
+- **The decisive finding, printed first.** On Astra's 26 selected mornings the existing live Layer 1 (A), the
+  research-led model (C) and Astra 8310 (D) called the same side on every one of the 26 dates - the record's own
+  pairwise difference counts are 0 for A against C, A against D and C against D, and 1 each for the three pairs with B -
+  and produced identical revised v2 books: 182 orders, 129 fills, 44 positive and 85 negative R outcomes, 34.11 % win
+  rate, realised reward-to-risk 2.5161, +25.9474 R net and 17.2529 R drawdown on Full 5R; 459 orders, 321 fills, 164 and
+  157, 51.09 %, 1.0637, +17.3245 R and 23.8844 R on Half 3R. The section states, in those terms, that the improvement
+  on those mornings is associated with Astra's selection of trading days and not with superior directional predictions
+  on those mornings, and quotes the record's own refusal to call it a verdict on which model is best.
+- **The three comparisons.** Comparison 1, all four models across the identical 88 Astra assessment mornings, on both
+  arms (predicted direction and own trade approval): A -32.1986 / -61.1707 R, B -16.4994 / -7.0821 R, C -2.5690 /
+  +15.4779 R, D -65.4326 / -44.9683 R on the direction arm, with D's own-approval arm the +25.9474 / +17.3245 R book.
+  Comparison 2, the identical 26 Astra-selected mornings with Astra's mask on every model: A, C and D the same book
+  above; B, one date different, 180 orders, 127 fills, +25.3102 R Full 5R and +20.0597 R Half 3R; B approves on 7 of the
+  26 and C on 25. Comparison 3, each model on its own trade-recommended mornings: masks A 85 of 88, B 14, C 77, D 26,
+  with A -32.1986 / -61.1707 R, B +9.3522 / +6.7892 R, C +17.7880 / +16.9322 R and D +25.9474 / +17.3245 R. Every
+  table prints mornings in frame, approved mornings, mornings armed, mornings filled, exit dates, orders, fills, the
+  positive / negative / zero / open split, win rate, realised reward-to-risk, net R and drawdown - Full 5R and Half 3R
+  always on separate tables and never added.
+- **The accuracy, the trading days and the provisional label.** The accuracy table prints all twelve model-frame
+  blocks - A 136/266 = 51.13 % (Wilson lower 45.15) on the 88 mornings, D 99/217 = 45.62 % (39.13), A, C and D 44/83 =
+  53.01 % and B 45/83 = 54.22 % on the 26, B 26/46 = 56.52 % on its own 14 - with the note that no cell's Wilson lower
+  bound clears 50 %. The trading-day table prints the unique mornings behind Astra's fills: 129 Full 5R fills on 23
+  fill dates (23 armed, 39 exit dates, 104 closed on their own fill morning, 25 later) and 321 Half 3R fills on 26 (25
+  armed, 40 exit dates, 302 and 19), with 0 fill dates outside the 88. Every Half 3R surface carries a `Provisional`
+  pill and the record's own reason: lane 2's standing "bounded" rule is declared and not built.
+- **Reconciled on load.** Twenty-three checks run before a figure is drawn: the schema and the research-only flag; the
+  four models in their fixed A to D order; the 88 and 26 frames, the 26 inside the 88; every cell's mask against its
+  frame (88, 26, or the model's own approvals); the order split, the R-sign split, the three order events summing to
+  orders, the win rate, the date lists against their day counts, the exit kinds, the average win and loss R and the
+  realised reward-to-risk, net R and net R per filled trade over the 40 comparison cells; the twelve accuracy blocks,
+  their Wilson lower bounds and coverage, and the pooled cell as the four traded markets added up; the decisive check
+  that A, C and D print one book on the 26 and that the agreement counts say so; the 26-morning mask under Astra's
+  selection for all four models; comparison 3 as comparison 1's own-approval arm; the Astra trading-day block against
+  the D own-approval cell's own date lists; the sixteen 521-window cells (kept for the reconciliation only, never
+  printed); the record's anchors (16/16, 16/16, 20/20), its own 13 checks, its 6 limits and 3 not-claimed lines and its
+  13 sealed inputs. A record failing any check reads `Rejected`, prints the failed checks in full and draws no figure;
+  an absent record reads `Awaiting`, names its path and prints no figure, no zero and no placeholder.
+- **Guards.** `tests/backtest_results_model_comparison.test.js` (12 tests, one perturbation per check),
+  `tests/backtest_results.browser.test.js` (11 tests, section 18's rendered text and its own request bucket) and the
+  seven other `backtest_results` files pass together: 81 tests, 0 failures.

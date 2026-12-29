@@ -50,7 +50,7 @@ const flat = value => value.replace(/\s+/g, ' ').trim();
 const ready = page => page.waitForFunction(() => /Read from the three committed artefacts/.test(document.getElementById('brStatus').textContent), null, { timeout: 20000 });
 const bodyText = async (page, id) => flat(await page.locator(`#${id}`).innerText());
 
-test('the page draws its seventeen sections from the three committed artefacts, the thirteen optional USD ones, section 09\'s own three, the review\'s own four and the live-rules update\'s own two, under the shared bar and rail, and asks for nothing else', async () => {
+test('the page draws its eighteen sections from the three committed artefacts, the thirteen optional USD ones, section 09\'s own three, the review\'s own four, the live-rules update\'s own two and the final comparison\'s own one, under the shared bar and rail, and asks for nothing else', async () => {
   const server = await serve();
   const browser = await chromium.launch({ headless: true });
   try {
@@ -61,6 +61,7 @@ test('the page draws its seventeen sections from the three committed artefacts, 
     const standalone = [];
     const review = [];
     const liveRules = [];
+    const modelComparison = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => {
       // Optional USD artefacts are absent on this commit, so the browser logs a 404 for each: that is the awaiting
@@ -80,6 +81,8 @@ test('the page draws its seventeen sections from the three committed artefacts, 
       if (/usd-25f-v12-(four-condition-report|l2l-expanded-grid)-v1\.json$/.test(url.pathname)) review.push(url.pathname);
       // The live-rules update's own two: the Astra reconciliation and the Phase 3 direction tables.
       if (/usd-l1-(astra-headline-reconciliation|direction-tables-live)-v1\.json$/.test(url.pathname)) liveRules.push(url.pathname);
+      // The final comparison's own one: the Data Gatherer's four-model record, read once by section 18 alone.
+      if (/usd-layer1-inputs\/model-comparison-v1\.json$/.test(url.pathname)) modelComparison.push(url.pathname);
     });
     // Section 09's three requests are issued on DOMContentLoaded and settle after the page's own status line, so they
     // are awaited by URL: the page is only finished when its last section has its answer.
@@ -101,6 +104,11 @@ test('the page draws its seventeen sections from the three committed artefacts, 
     // settled, so the page's requests are complete when that host is drawn.
     await page.waitForFunction(() => {
       const host = document.getElementById('brLiveRulesStatusBody');
+      return !!host && host.children.length > 0;
+    }, null, { timeout: 20000 });
+    // The final comparison issues its own one read on DOMContentLoaded and fills its status host once it settles.
+    await page.waitForFunction(() => {
+      const host = document.getElementById('brModelComparisonStatusBody');
       return !!host && host.children.length > 0;
     }, null, { timeout: 20000 });
     assert.deepEqual(errors, [], 'the page must open without a script error');
@@ -141,6 +149,8 @@ test('the page draws its seventeen sections from the three committed artefacts, 
       '/data/usd-layer1-inputs/usd-l1-astra-headline-reconciliation-v1.json',
       '/data/usd-layer1-inputs/usd-l1-direction-tables-live-v1.json'
     ], 'the live-rules update asks for its own two artefacts once each and reads none of the review\'s four');
+    assert.deepEqual(modelComparison, ['/data/usd-layer1-inputs/model-comparison-v1.json'],
+      'the final comparison asks for its own one artefact once and reads none of the sections above');
 
     // One bar, one rail, and the rail entry the button on the control room also offers.
     assert.equal(await page.locator('.topbar.site-nav').count(), 1);
@@ -152,7 +162,7 @@ test('the page draws its seventeen sections from the three committed artefacts, 
     const mainBox = await page.locator('#backtestResults').boundingBox();
     assert.ok(mainBox.x >= railBox.x + railBox.width - 100, 'the page must sit beside the rail, not under its column');
 
-    // The seventeen sections, in the agreed order, each with its own host filled.
+    // The eighteen sections, in the agreed order, each with its own host filled.
     const headings = (await page.locator('.br-section > h2').allInnerTexts()).map(flat);
     assert.deepEqual(headings, [
       '01 Performance overview', '02 Analysis engine comparison', '03 Market performance',
@@ -164,13 +174,14 @@ test('the page draws its seventeen sections from the three committed artefacts, 
       '14 The four artefacts read, the checks and the limits',
       '15 Astra execution 8310 \u2014 the first reading and the live-rule revision',
       '16 The direction tables on the live rules \u2014 the session, the horizon and the bands',
-      '17 The live-rules update read \u2014 the checks and the limits'
+      '17 The live-rules update read \u2014 the checks and the limits',
+      '18 The final four-model comparison \u2014 the identical 88 mornings, the identical 26, and each model\u2019s own'
     ]);
     for (const id of ['brOverviewBody', 'brConditionsBody', 'brMeasuresBody', 'brComparisonBody', 'brMarketsBody',
       'brStrategiesBody', 'brCurvesBody', 'brGalleryBody', 'brExamplesBody', 'brSessionEvidenceBody', 'brFourEngineBody',
       'brStandaloneLayer1Body', 'brReviewArrivalBody', 'brReviewModelsBody', 'brReviewExecutionBody',
       'brReviewGalleryBody', 'brReviewStatusBody', 'brLiveRulesV2Body', 'brLiveRulesDirectionBody',
-      'brLiveRulesStatusBody']) {
+      'brLiveRulesStatusBody', 'brModelComparisonBody', 'brModelComparisonStatusBody']) {
       assert.ok(await page.locator(`#${id} > *`).count() > 0, `${id} must be drawn`);
     }
     // The four testing conditions, the words, the selected examples and the private preview pointer.
@@ -945,6 +956,71 @@ test('sections 15 to 17 print the first reading beside its live-rule revision, t
     assert.match(status, /usd-l1-direction-tables-live-v1\.json/);
     assert.match(status, /no model is selected/);
     assert.match(status, /No price path, no candle and no historical tape/);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
+
+test('section 18 prints the decisive finding, the three comparisons and the unique trading mornings behind Astra\'s fills', async () => {
+  const server = await serve();
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text());
+    });
+    await page.goto(`http://127.0.0.1:${server.address().port}/backtest-results.html`, { waitUntil: 'load' });
+    await ready(page);
+    await page.waitForFunction(() => {
+      const host = document.getElementById('brModelComparisonStatusBody');
+      return !!host && host.children.length > 0;
+    }, null, { timeout: 20000 });
+    assert.deepEqual(errors, [], 'the page must open without a script error');
+
+    // The decisive finding, first in the section, and the two Astra books it names.
+    const body = await bodyText(page, 'brModelComparisonBody');
+    assert.match(body, /\+25\.9474 R/, 'the Full 5R Astra book on the 26 mornings');
+    assert.match(body, /\+17\.3245 R/, 'the Half 3R Astra book on the 26 mornings');
+    assert.match(body, /26 of 26 agree/, 'A, C and D call the same side on all 26 mornings');
+    assert.match(body, /identical directions and generated identical revised v2 trade outcomes/i);
+    assert.match(body, /associated with Astra's selection of trading days, not with superior directional/i);
+    assert.match(body, /182 orders, 129 fills and \+25\.9474 R on Full 5R/);
+    assert.match(body, /459 orders, 321 fills and \+17\.3245 R on Half 3R/);
+
+    // The three comparisons, each with Full 5R and Half 3R on their own table, in the accepted column order.
+    assert.match(body, /Comparison 1 · all four models across the identical 88 mornings/i);
+    assert.match(body, /Comparison 2 · all four models across the identical 26 Astra-selected mornings/i);
+    assert.match(body, /Comparison 3 · each model on its own trade-recommended mornings/i);
+    assert.match(body, /MODEL ARM MORNINGS IN FRAME APPROVED MORNINGS MORNINGS ARMED MORNINGS FILLED EXIT DATES ORDERS FILLS/);
+    assert.match(body, /WIN RATE REALISED REWARD-TO-RISK NET R DRAWDOWN \(R\)/);
+    assert.equal(await page.locator('#brModelComparisonBody table').count(), 9,
+      'six comparison tables, the agreement, the accuracy and the trading days');
+    assert.match(body, /PROVISIONAL/i, 'every Half 3R surface is labelled provisional');
+    assert.match(body, /every Half 3R cell is provisional/);
+    assert.match(body, /A, C and D call the same side on every one of the 26 dates; B differs on 1 of them/);
+    assert.match(body, /182/, 'the Full 5R orders');
+    assert.match(body, /116 1481 1034/, 'A on its own 85 mornings, Half 3R: armed, filled, orders, fills');
+    assert.match(body, /45\.15/, 'the Wilson lower bound of A on the 88 mornings');
+    assert.match(body, /no per-market drawdown is added to it/);
+    assert.equal(/NaN|\[object /.test(body), false);
+
+    // The status host: the seal, the frames, the sealed inputs, the checks re-run and the record's own limits.
+    const status = await bodyText(page, 'brModelComparisonStatusBody');
+    assert.match(status, /23 reconciliations re-derived in the browser from this one file/);
+    const details = flat(await page.locator('#brModelComparisonStatusBody details').textContent());
+    assert.match(details, /All 23 pass\./);
+    assert.match(details, /comparison_astra_26_books_are_identical_for_a_c_and_d/, 'the checks are listed by name');
+    assert.match(status, /603ae681d5108205/, 'the seal the package manifest names is printed');
+    assert.match(status, /model-comparison-v1\.json/);
+    assert.match(status, /tmp\/live-trading-orders\.log/, 'the absent journal is named');
+    assert.match(status, /4,114/, 'the disputed figure is named, not confirmed or refuted');
+    assert.match(status, /not a verdict on which model is best/);
+    assert.match(status, /Half 3R cell is provisional/);
+    assert.match(status, /No price path, no candle and no historical tape/);
+    assert.equal(/NaN|\[object /.test(status), false);
   } finally {
     await browser.close();
     server.close();
