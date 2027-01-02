@@ -1,6 +1,6 @@
 {
   "schema_version": "live-ctrader-copier-v1",
-  "generated_at_utc": "2027-01-02T07:30:20.873Z",
+  "generated_at_utc": "2027-01-02T07:50:21.136Z",
   "stale_after_seconds": 1800,
   "publisher": "scripts/publish-ctrader-copier.js",
   "note": "Read-only. One destination read plus the copier's own files; no order function is called to build this document, and nothing on the tab can trade.",
@@ -12,8 +12,8 @@
     "account_login_masked": "***614",
     "account_server": "FTMO-Server",
     "probe": "C:\\ctrader-relay\\live-trading-positions-probe.py",
-    "probed_at_utc": null,
-    "positions_seen": null
+    "probed_at_utc": "2027-01-02T07:49:20.644864Z",
+    "positions_seen": 2
   },
   "destination": {
     "login": 7348195,
@@ -24,7 +24,7 @@
   },
   "connection": {
     "connected": true,
-    "read_at_utc": "2027-01-02T07:30:20.466Z",
+    "read_at_utc": "2027-01-02T07:50:20.743Z",
     "account_id": "42585819",
     "broker": "ftmo",
     "environment": "demo",
@@ -35,9 +35,9 @@
       "schema": 1,
       "state": "ok",
       "since_utc": "2027-01-02T07:30:20.460Z",
-      "updated_utc": "2027-01-02T07:30:20.657Z",
-      "last_attempt_utc": "2027-01-02T07:30:20.657Z",
-      "last_success_utc": "2027-01-02T07:30:20.657Z",
+      "updated_utc": "2027-01-02T07:50:20.951Z",
+      "last_attempt_utc": "2027-01-02T07:50:20.951Z",
+      "last_success_utc": "2027-01-02T07:50:20.951Z",
       "last_failure_utc": "2027-01-02T07:29:45.930Z",
       "last_failure": {
         "at_utc": "2027-01-02T07:29:45.930Z",
@@ -103,7 +103,7 @@
           "refreshed": false
         }
       ],
-      "record_read_at_utc": "2027-01-02T07:30:20.873Z"
+      "record_read_at_utc": "2027-01-02T07:50:21.136Z"
     }
   },
   "copier": {
@@ -116,30 +116,112 @@
       "restart_recovery": "a lock left by a dead pid is taken over on the next run; the mapping store is the dedupe key"
     },
     "heartbeat": {
-      "state": "error",
-      "label": "ERROR",
-      "age_seconds": 35,
-      "last_poll_utc": "2027-01-02T07:29:45.935Z",
-      "last_success_utc": null,
-      "detail": "the last poll finished failed: the copier could not reach cTrader: broker_error: Cannot route request"
+      "state": "ok",
+      "label": "OK",
+      "age_seconds": 60,
+      "last_poll_utc": "2027-01-02T07:49:20.777Z",
+      "last_success_utc": "2027-01-02T07:49:20.777Z",
+      "detail": "the last poll finished 60s ago and reported ok"
     },
-    "last_poll_utc": "2027-01-02T07:29:45.935Z",
-    "last_success_utc": null,
+    "last_poll_utc": "2027-01-02T07:49:20.777Z",
+    "last_success_utc": "2027-01-02T07:49:20.777Z",
     "health": {
-      "status": "failed",
-      "started_utc": "2027-01-02T07:29:45.935Z",
-      "finished_utc": "2027-01-02T07:29:45.935Z",
-      "polls": null,
+      "status": "ok",
+      "started_utc": "2027-01-02T07:49:20.268Z",
+      "finished_utc": "2027-01-02T07:49:20.777Z",
+      "polls": 1,
       "dry_run": false,
-      "source": null,
-      "destination": null,
-      "reconcile": null,
+      "source": {
+        "ok": true,
+        "account": {
+          "login": 511428614,
+          "server": "FTMO-Server"
+        },
+        "positions": 2,
+        "rows": [
+          {
+            "ticket": "320006432",
+            "symbol": "XAUUSD",
+            "side": "buy",
+            "volume": 0.01,
+            "entry": 3568.65,
+            "current": 3577.91,
+            "stop": 3554.37,
+            "target": 3640.15,
+            "open_time_utc": "2026-12-31T18:00:31Z"
+          },
+          {
+            "ticket": "320083033",
+            "symbol": "US100.cash",
+            "side": "buy",
+            "volume": 0.01,
+            "entry": 27201.78,
+            "current": 27242.24,
+            "stop": 27092.02,
+            "target": 27751.59,
+            "open_time_utc": "2026-12-31T22:49:52Z"
+          }
+        ],
+        "cause": null,
+        "probed_at_utc": "2027-01-02T07:49:20.644864Z",
+        "orders": []
+      },
+      "destination": {
+        "account_id": "42585819",
+        "symbols": [
+          "XAUUSD",
+          "US100.cash"
+        ],
+        "references": {
+          "XAUUSD": 3578.66,
+          "US100.cash": 27244.47
+        },
+        "exposure": {
+          "XAUUSD": {
+            "positions": 1,
+            "orders": 0
+          },
+          "US100.cash": {
+            "positions": 1,
+            "orders": 0
+          }
+        },
+        "spec_summary": {
+          "XAUUSD": {
+            "digits": 2,
+            "lotSizeBtc": 100,
+            "volumeScale": 10000,
+            "minVolume": 0.01,
+            "maxVolume": 100000,
+            "volumeStep": 0.01,
+            "tradeMode": "full",
+            "minStopDistance": 0,
+            "minStopPercent": null
+          },
+          "US100.cash": {
+            "digits": 2,
+            "lotSizeBtc": 1,
+            "volumeScale": 100,
+            "minVolume": 0.01,
+            "maxVolume": 1000,
+            "volumeStep": 0.01,
+            "tradeMode": "full",
+            "minStopDistance": 0,
+            "minStopPercent": null
+          }
+        },
+        "spec_refusals": []
+      },
+      "reconcile": {
+        "checked": 0,
+        "mapped": 0,
+        "dropped": 0,
+        "filled": 0
+      },
       "refusals": [],
       "actions": [],
       "closes": [],
-      "notes": [
-        "the copier could not reach cTrader: broker_error: Cannot route request"
-      ]
+      "notes": []
     }
   },
   "account": {
@@ -153,12 +235,12 @@
     "open_positions": 2,
     "pending_orders": 0,
     "closed_trades": 89,
-    "read_at_utc": "2027-01-02T07:30:20.466Z"
+    "read_at_utc": "2027-01-02T07:50:20.743Z"
   },
   "horizon": {
     "window_days": 30,
-    "from_utc": "2026-12-03T07:30:20.466Z",
-    "to_utc": "2027-01-02T07:30:20.466Z"
+    "from_utc": "2026-12-03T07:50:20.743Z",
+    "to_utc": "2027-01-02T07:50:20.743Z"
   },
   "closed_trades": [
     {
@@ -5978,7 +6060,7 @@
     {
       "behaviour": "Copying a filled FTMO-1 position",
       "state": "broker_observed",
-      "detail": "broker read 2027-01-02T07:30:20.466Z: #64243612 XAUUSD buy 0.01 lot, #64258702 US100.cash buy 0.01 lot from source 320006432, 320083033"
+      "detail": "broker read 2027-01-02T07:50:20.743Z: #64243612 XAUUSD buy 0.01 lot, #64258702 US100.cash buy 0.01 lot from source 320006432, 320083033"
     },
     {
       "behaviour": "Size conversion through the destination contract",
