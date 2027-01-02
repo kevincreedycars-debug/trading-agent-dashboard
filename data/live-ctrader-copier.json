@@ -1,6 +1,6 @@
 {
   "schema_version": "live-ctrader-copier-v1",
-  "generated_at_utc": "2027-01-02T06:50:20.569Z",
+  "generated_at_utc": "2027-01-02T07:30:20.873Z",
   "stale_after_seconds": 1800,
   "publisher": "scripts/publish-ctrader-copier.js",
   "note": "Read-only. One destination read plus the copier's own files; no order function is called to build this document, and nothing on the tab can trade.",
@@ -12,8 +12,8 @@
     "account_login_masked": "***614",
     "account_server": "FTMO-Server",
     "probe": "C:\\ctrader-relay\\live-trading-positions-probe.py",
-    "probed_at_utc": "2027-01-02T06:49:20.012962Z",
-    "positions_seen": 2
+    "probed_at_utc": null,
+    "positions_seen": null
   },
   "destination": {
     "login": 7348195,
@@ -24,7 +24,7 @@
   },
   "connection": {
     "connected": true,
-    "read_at_utc": "2027-01-02T06:50:20.195Z",
+    "read_at_utc": "2027-01-02T07:30:20.466Z",
     "account_id": "42585819",
     "broker": "ftmo",
     "environment": "demo",
@@ -34,31 +34,31 @@
     "connection_record": {
       "schema": 1,
       "state": "ok",
-      "since_utc": "2026-12-29T16:07:46.312Z",
-      "updated_utc": "2027-01-02T06:50:20.386Z",
-      "last_attempt_utc": "2027-01-02T06:50:20.386Z",
-      "last_success_utc": "2027-01-02T06:50:20.386Z",
-      "last_failure_utc": "2026-12-29T16:07:38.420Z",
+      "since_utc": "2027-01-02T07:30:20.460Z",
+      "updated_utc": "2027-01-02T07:30:20.657Z",
+      "last_attempt_utc": "2027-01-02T07:30:20.657Z",
+      "last_success_utc": "2027-01-02T07:30:20.657Z",
+      "last_failure_utc": "2027-01-02T07:29:45.930Z",
       "last_failure": {
-        "at_utc": "2026-12-29T16:07:38.420Z",
+        "at_utc": "2027-01-02T07:29:45.930Z",
         "phase": "connect",
         "source": "copier",
-        "code": "ENOTFOUND",
-        "message": "getaddrinfo ENOTFOUND demo.ctraderapi.com"
+        "code": "broker_error",
+        "message": "Cannot route request"
       },
       "last_recovery": {
-        "utc": "2026-12-29T16:07:46.312Z",
-        "started_utc": "2026-12-29T15:46:38.630Z",
-        "ended_utc": "2026-12-29T16:07:46.312Z",
-        "duration_seconds": 1267.7,
-        "failed_attempts": 27,
+        "utc": "2027-01-02T07:30:20.460Z",
+        "started_utc": "2027-01-02T07:03:19.810Z",
+        "ended_utc": "2027-01-02T07:30:20.460Z",
+        "duration_seconds": 1620.7,
+        "failed_attempts": 87,
         "recovered_by": "connect",
         "refreshed": false
       },
       "open_outage": null,
       "consecutive_failures": 0,
-      "failures_total": 141,
-      "recoveries_total": 3,
+      "failures_total": 228,
+      "recoveries_total": 4,
       "refreshes_total": 1,
       "last_refresh_utc": "2026-12-23T17:28:45.233Z",
       "outages": [
@@ -91,9 +91,19 @@
           "first_message": "getaddrinfo ENOTFOUND demo.ctraderapi.com",
           "recovered_by": "connect",
           "refreshed": false
+        },
+        {
+          "started_utc": "2027-01-02T07:03:19.810Z",
+          "ended_utc": "2027-01-02T07:30:20.460Z",
+          "duration_seconds": 1620.7,
+          "failed_attempts": 87,
+          "first_code": "broker_error",
+          "first_message": "Cannot route request",
+          "recovered_by": "connect",
+          "refreshed": false
         }
       ],
-      "record_read_at_utc": "2027-01-02T06:50:20.569Z"
+      "record_read_at_utc": "2027-01-02T07:30:20.873Z"
     }
   },
   "copier": {
@@ -106,112 +116,30 @@
       "restart_recovery": "a lock left by a dead pid is taken over on the next run; the mapping store is the dedupe key"
     },
     "heartbeat": {
-      "state": "ok",
-      "label": "OK",
-      "age_seconds": 60,
-      "last_poll_utc": "2027-01-02T06:49:20.150Z",
-      "last_success_utc": "2027-01-02T06:49:20.150Z",
-      "detail": "the last poll finished 60s ago and reported ok"
+      "state": "error",
+      "label": "ERROR",
+      "age_seconds": 35,
+      "last_poll_utc": "2027-01-02T07:29:45.935Z",
+      "last_success_utc": null,
+      "detail": "the last poll finished failed: the copier could not reach cTrader: broker_error: Cannot route request"
     },
-    "last_poll_utc": "2027-01-02T06:49:20.150Z",
-    "last_success_utc": "2027-01-02T06:49:20.150Z",
+    "last_poll_utc": "2027-01-02T07:29:45.935Z",
+    "last_success_utc": null,
     "health": {
-      "status": "ok",
-      "started_utc": "2027-01-02T06:49:19.647Z",
-      "finished_utc": "2027-01-02T06:49:20.150Z",
-      "polls": 1,
+      "status": "failed",
+      "started_utc": "2027-01-02T07:29:45.935Z",
+      "finished_utc": "2027-01-02T07:29:45.935Z",
+      "polls": null,
       "dry_run": false,
-      "source": {
-        "ok": true,
-        "account": {
-          "login": 511428614,
-          "server": "FTMO-Server"
-        },
-        "positions": 2,
-        "rows": [
-          {
-            "ticket": "320006432",
-            "symbol": "XAUUSD",
-            "side": "buy",
-            "volume": 0.01,
-            "entry": 3568.65,
-            "current": 3577.91,
-            "stop": 3554.37,
-            "target": 3640.15,
-            "open_time_utc": "2026-12-31T18:00:31Z"
-          },
-          {
-            "ticket": "320083033",
-            "symbol": "US100.cash",
-            "side": "buy",
-            "volume": 0.01,
-            "entry": 27201.78,
-            "current": 27242.24,
-            "stop": 27092.02,
-            "target": 27751.59,
-            "open_time_utc": "2026-12-31T22:49:52Z"
-          }
-        ],
-        "cause": null,
-        "probed_at_utc": "2027-01-02T06:49:20.012962Z",
-        "orders": []
-      },
-      "destination": {
-        "account_id": "42585819",
-        "symbols": [
-          "XAUUSD",
-          "US100.cash"
-        ],
-        "references": {
-          "XAUUSD": 3578.66,
-          "US100.cash": 27244.47
-        },
-        "exposure": {
-          "XAUUSD": {
-            "positions": 1,
-            "orders": 0
-          },
-          "US100.cash": {
-            "positions": 1,
-            "orders": 0
-          }
-        },
-        "spec_summary": {
-          "XAUUSD": {
-            "digits": 2,
-            "lotSizeBtc": 100,
-            "volumeScale": 10000,
-            "minVolume": 0.01,
-            "maxVolume": 100000,
-            "volumeStep": 0.01,
-            "tradeMode": "full",
-            "minStopDistance": 0,
-            "minStopPercent": null
-          },
-          "US100.cash": {
-            "digits": 2,
-            "lotSizeBtc": 1,
-            "volumeScale": 100,
-            "minVolume": 0.01,
-            "maxVolume": 1000,
-            "volumeStep": 0.01,
-            "tradeMode": "full",
-            "minStopDistance": 0,
-            "minStopPercent": null
-          }
-        },
-        "spec_refusals": []
-      },
-      "reconcile": {
-        "checked": 0,
-        "mapped": 0,
-        "dropped": 0,
-        "filled": 0
-      },
+      "source": null,
+      "destination": null,
+      "reconcile": null,
       "refusals": [],
       "actions": [],
       "closes": [],
-      "notes": []
+      "notes": [
+        "the copier could not reach cTrader: broker_error: Cannot route request"
+      ]
     }
   },
   "account": {
@@ -225,12 +153,12 @@
     "open_positions": 2,
     "pending_orders": 0,
     "closed_trades": 89,
-    "read_at_utc": "2027-01-02T06:50:20.195Z"
+    "read_at_utc": "2027-01-02T07:30:20.466Z"
   },
   "horizon": {
     "window_days": 30,
-    "from_utc": "2026-12-03T06:50:20.195Z",
-    "to_utc": "2027-01-02T06:50:20.195Z"
+    "from_utc": "2026-12-03T07:30:20.466Z",
+    "to_utc": "2027-01-02T07:30:20.466Z"
   },
   "closed_trades": [
     {
@@ -6050,7 +5978,7 @@
     {
       "behaviour": "Copying a filled FTMO-1 position",
       "state": "broker_observed",
-      "detail": "broker read 2027-01-02T06:50:20.195Z: #64243612 XAUUSD buy 0.01 lot, #64258702 US100.cash buy 0.01 lot from source 320006432, 320083033"
+      "detail": "broker read 2027-01-02T07:30:20.466Z: #64243612 XAUUSD buy 0.01 lot, #64258702 US100.cash buy 0.01 lot from source 320006432, 320083033"
     },
     {
       "behaviour": "Size conversion through the destination contract",
